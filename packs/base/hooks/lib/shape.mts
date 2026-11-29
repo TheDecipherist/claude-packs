@@ -15,6 +15,7 @@ import { shortHash } from './hash.mts';
 import { toJson } from './json.mts';
 import { logRefusal } from './hook-log.mts';
 import { matchesAny } from './glob.mts';
+import { readLayout } from './layout.mts';
 import { blankPaths } from './shape-prose.mts';
 import { handLists } from './shape-lists.mts';
 import type { InstanceFinding } from './shape-lists.mts';
@@ -33,6 +34,21 @@ export const ASK = 'example, rule, or constant?';
 const HINT = '(an example goes on a "seen in:" line; a rule is a selector in design/shape.json; a constant is a named row there; the word in another sense (the "CPU part" of a board) is a phrase in the "senses" of that concept there)';
 
 export const isExcluded = (rel: string, shape: Pick<LoadedShape, 'exclude'> | null | undefined): boolean => rel === SHAPE_FILE || matchesAny(rel, shape?.exclude ?? []);
+/** A data table, where the law puts instance literals (instances-by-index-identities-by-id): a .csv or .tsv anywhere, or a file in
+ *  the layout's data folder. Three refusals of a parameter table's choice list and two of a generated table were wrong (KWB-271). */
+export function isDataTable(rel: string, root: string): boolean {
+  if (/\.(?:csv|tsv)$/i.test(rel)) return true;
+  const data = readLayout(root).folders?.['data']?.path;
+  return Boolean(data) && (rel === data || rel.startsWith(`${String(data)}/`));
+}
+
+/** The text the shape laws judge. In the project's bug and workflow-bug logs a quoted span ("...", `...`) is the words a hook refused
+ *  or a page printed, kept as evidence, so it is blanked: a log could not record a wrong refusal without being refused (KWB-271). */
+export function judgedText(rel: string, text: string, root: string): string {
+  const files = readLayout(root).files ?? {};
+  const logs = [files['bugs'] ?? 'bugs.md', files['workflowBugs'] ?? 'workflow-bugs.md'];
+  return logs.includes(rel) ? text.replace(/"[^"\n]*"|`[^`\n]*`|\u201c[^\u201d\n]*\u201d/g, (q) => ' '.repeat(q.length)) : text;
+}
 export const isTestFile = (rel: string): boolean => /(^|\/)(test|tests|probes)\//.test(rel) || /test|_probe/i.test(rel.split('/').pop() ?? '');
 
 export type FindMode = 'example' | 'brief' | null;
