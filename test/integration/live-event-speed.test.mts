@@ -26,7 +26,8 @@ const MB = 1024 * 1024;
 const SETTLE_MS = 2000;
 const POOL = 8;   // the most workers the daemon grows to, and so the events at once that keep every one of them busy
 const ROUNDS = 128;
-const IDLE_BUDGET_MB = 100;   // the order's budget (W8 Done when, 2026-11-12), held by a daemon idle with its 2 warm workers
+// the user's budget for 2.0 (2026-11-29, KWB-309): the W8 order's 100 MB was set for 2 warm workers; with 4 that all preload, measured 124 MB
+const IDLE_BUDGET_MB = 130;
 // Up to 8 workers busy with Bash, Write and Stop events (before the pool was cut to 8: 315 to 326 MB with 16, see agents/rss-report.md).
 // The order's line is 150 MB and is NOT reached: measured 226 MB by ps (175 MB by the daemon's own count) with the pool grown to 8, 128 MB with the pool held at 2,
 // about 15 MB for each grown worker (agents/pool-report.md). This bound holds what is measured until the memory work brings a worker down.

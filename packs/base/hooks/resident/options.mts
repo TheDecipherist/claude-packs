@@ -6,8 +6,10 @@ import { WIRE } from '../lib/proxy-wire-table.mts';
 /** The workers the pool starts with, each importing every hook at start. An event of a Bash write runs 37 judges at once, one of them
  *  once-only (80 to 100 ms): with 4 warm workers of which 1 preloaded and a hook held by at most 4, the jobs queued on the few holders
  *  while workers sat idle, and the event's worst queue read 15 to 27 ms over 12 rounds at load 3.8 (8 such workers read alike); with 6
- *  workers that all preload it read 4.0 to 4.2, with 5 4.3, with 8 3.1 (scratch pool-harness, real index). About 17 MB a worker (W8.4). */
-export const WARM = 6;
+ *  workers that all preload it read 4.0 to 4.2, with 5 4.3, with 8 3.1 (scratch pool-harness, real index).
+ *  4, all preloading (the user's choice for 2.0, 2026-11-29, KWB-309): measured with live-event-speed at load 10 to 15, idle 124 MB
+ *  (6: 147, 3: 113; about 11.5 MB a worker over a daemon of about 79), Bash p50 4 p95 8 ms and Write p50 27 p95 31 (6: 4/5 and 29/34). */
+export const WARM = 4;
 
 /** At most this many workers import any one hook while the pool is not full (W8.4): every warm worker, and a grown one only after a job's
  *  spread wait. Doctor lets each hook this many cold calls after a start (one per worker). */

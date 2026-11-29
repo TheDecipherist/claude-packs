@@ -31,6 +31,7 @@ The kit is now strict TypeScript, and a project's hooks run in one resident proc
 - time-guard no longer counts a worktree that holds only a tool's `.cache/` folder as unsaved work (KWB-269).
 - `logs refusals --hook <h>` filters again from the command line (the parser took `--hook` for another command's switch and listed every hook), and `--verdict right|wrong` lists a hook's judged refusals with the reason given for each (KWB-266).
 - The kit's TypeScript build-info lives in each checkout's own `build/` folder. Kept in `node_modules`, which every worktree links to the main checkout's, one file served them all, and a build could skip hook libraries without an error (KWB-270).
+- The hook daemon starts 4 warm workers, not 6, each still loading every hook: it idles at 123 MB instead of 147 MB, with Bash and Write calls as fast as before (KWB-309).
 - For working on the kit: `scripts/replay-wrong.mts` runs a project's wrongly refused writes through the hooks as they are now, so a hook fix is measured on the refusals that asked for it.
 
 ### Folded in from 1.9.0

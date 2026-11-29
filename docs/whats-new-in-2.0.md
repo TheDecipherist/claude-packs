@@ -42,7 +42,7 @@ Each of these is a measured miss, kept as it was and not tuned at the end. Furth
 - The prompt event went from 47 ms to 77 ms. One hook, `reuse-hint`, spends 46 ms of it. Against the 1.9.0 tree on the same replay, which took 128 ms, it is faster. <!-- row: M-4 -->
 - A live Bash call measured wall to wall is 28.9 ms against a goal of 20 ms. The daemon's own line reads 7 ms, and 9 ms of the wall number is the cost of starting any shell. <!-- row: M-5 -->
 - The live status line render is 26.6 ms against a goal of 15 ms. <!-- row: M-6 -->
-- The daemon's memory after 1,000 events with 8 workers is 180 MB by `ps` against a goal of 150 MB. It reads 139 MB by the daemon's own count, 89 MB when idle. A long soak at load 15 read 226.9 MB. <!-- row: M-7 -->
+- The daemon idles at 123 MB against a goal of 100 MB. The goal was set for 2 warm workers, and 2.0 starts 4, each loading every hook so an event's judges never wait on a few busy ones. The daemon alone holds about 79 MB and each warm worker about 11.5 MB. After 1,000 events with the pool grown to 8 it holds 240 MB by `ps`. <!-- row: M-13 --> <!-- row: M-7 -->
 - The package grew from 0.84 MB to 6.95 MB packed, because it now ships the four Go binaries, 14.8 MB of the 17.2 MB unpacked. <!-- row: M-8 -->
 - The TypeScript runner alone is no faster than 1.9 on a scripted feature task: 2,587 ms against 2,662 ms. The gain on that task comes from the proxy. <!-- row: M-9 -->
 - The 60-minute soak played 29,779 events, short of the 200,000 aimed for, because the machine's load rule kept it on the slow cores. <!-- row: M-10 -->

@@ -21,7 +21,8 @@ test('the daemon\'s pool shape: every warm worker preloads every hook, and a hoo
   const shape = poolShape(WARM);
   assert.equal(shape.preload, WARM, `all ${WARM} warm workers import every hook at start, not ${shape.preload}`);
   assert.ok(shape.spread >= WARM, `a hook may be held by every warm worker: spread ${shape.spread} of ${WARM}`);
-  assert.ok(WARM >= 5, `the warm pool is ${WARM}: 4 measured a worst event queue of 15 to 27 ms, 5 and up under 5 ms`);
+  // 4 with 1 preloaded queued 15 to 27 ms; 4 all preloading read Bash p95 8 and Write p95 31 ms beside 6's 5 and 34 (KWB-309)
+  assert.ok(WARM >= 4, `the warm pool is ${WARM}: under 4 all-preloading workers was never measured`);
   assert.equal(SPREAD, WARM, 'doctor\'s cold calls per hook (SPREAD) are one per warm worker');
   assert.deepEqual(poolShape(9), { warm: 9, preload: 9, spread: 9 }, 'a larger --warm preloads and spreads as far');
 });

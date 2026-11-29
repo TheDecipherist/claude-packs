@@ -326,6 +326,7 @@ Decision d-36: each is stated beside its line and not tuned at the end; further 
 10. The 60-minute soak played 29,779 events, not over 200,000 (the efficiency cores played about 8 a second). Evidence: `build/evidence/W10b/summary.md`.
 11. Looks (W11.0): 2 of 5 gates against the original's 5 of 5, in every run. Evidence: `docs/workorders/typescript/ab.md`.
 12. W5's wall: 753 s (637 tests) to a median of 982 s (1,326 tests); the 180 s target is not met. Evidence: `build/evidence/W5/summary.md`.
+13. The daemon idle at release (2026-11-29, KWB-309): 123 MB against W8's 100 MB, which was set for 2 warm workers; 2.0 starts 4, each loading every hook. The daemon alone holds about 79 MB and each warm worker about 11.5 MB (3: 113 MB, 4: 124, 6: 147). After 1,000 events with the pool grown to 8: 240 MB. Evidence: `build/evidence/release-2.0/daemon-rss.txt`.
 
 ## What was converted
 Tracked tree at f2a518e and at 9ca2f8f. The "after" includes later work (daemon, governor, Go client), so it is not a pure conversion count.
