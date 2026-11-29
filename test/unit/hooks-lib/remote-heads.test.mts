@@ -71,9 +71,16 @@ test('a push marked seen in the repo it ran in sends the next offline look of th
   const head = git(dir, 'rev-parse', 'HEAD');
   assert.notEqual(git(dir, 'rev-parse', 'origin/main'), head, 'the tracking ref is stale, as after a push by URL');
   const judge = (h: { heads: ReadonlyMap<string, string> }): string | null => ([...h.heads.values()].includes(head) ? null : 'unpushed');
-  assert.equal(withHeads(dir, {}, 'origin', { offline: true }, judge), 'unpushed', 'unmarked, the offline look is stale');
+  assert.equal(withHeads(dir, {}, 'origin', { offline: true, cachedOnly: true }, judge), 'unpushed', 'cachedOnly: the kept look alone, as asked');
+  // a refusal is looked up live even offline (KWB-273): the kept look and the stale tracking ref alone refused six commits GitHub held
+  assert.equal(withHeads(dir, {}, 'origin', { offline: true }, judge), null, 'unmarked, the would-be refusal is looked up live: GitHub holds it');
   pushSeen(dir, {}, Date.now() + 1000);
   assert.equal(withHeads(dir, {}, 'origin', { offline: true }, judge), null, 'marked, it is taken live: GitHub holds it');
+  put(join(dir, 'a.txt'), 'c\n');
+  git(dir, 'commit', '-q', '-am', 'three');
+  const three = git(dir, 'rev-parse', 'HEAD');
+  const judgeThree = (h: { heads: ReadonlyMap<string, string> }): string | null => ([...h.heads.values()].includes(three) ? null : 'unpushed');
+  assert.equal(withHeads(dir, {}, 'origin', { offline: true }, judgeThree), 'unpushed', 'a commit GitHub lacks is still refused after the live look');
   assert.deepEqual(pushDirs(`cd ${dir} && source ~/.env && git push -q ${remote} main`, '/elsewhere'), [dir]);
   assert.deepEqual(pushDirs(`git -C ${dir} push -q origin main; git status`, '/elsewhere'), [dir]);
   assert.deepEqual(pushDirs("echo 'git push' && git status", dir), [], 'a quoted push is no push');

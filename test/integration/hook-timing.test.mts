@@ -23,19 +23,22 @@ function stellix(): string {
 const matches = (matcher: string | undefined, target: string): boolean => !matcher || matcher === '*' || new RegExp(`^(?:${matcher})$`).test(target);
 const settingsOf = (dir: string): Settings => parseJson<Settings>(readFileSync(join(dir, '.claude/settings.json'), 'utf8')) ?? { hooks: {} };
 
-// The hooks the packs register for an event and a tool (or a SessionStart source), async-rewake ones and the ones the
-// project's layout switches off aside.
+// The hooks the packs register for an event and a tool (or a SessionStart source), async-rewake ones, the ones the project's layout
+// switches off, and a pack's opt-in ones its layout does not enable aside: an opt-in hook is never installed unasked, so it writes no
+// line (refusals-judged on Stop, red here since 2026-11-14 for that alone, KWB-274).
 function expected(dir: string, event: string, target: string): string[] {
-  const layout = parseJson<Parameters<typeof isDisabled>[0]>(readFileSync(join(dir, '.claude/layout.json'), 'utf8')) ?? {};
+  const layout = parseJson<Parameters<typeof isDisabled>[0] & { enable?: string[] }>(readFileSync(join(dir, '.claude/layout.json'), 'utf8')) ?? {};
   const out = new Set<string>();
   for (const p of PACKS) {
-    const groups = (readPack(p).hooks as Hooks | undefined)?.[event] ?? [];
+    const pack = readPack(p);
+    const off = (file: string): boolean => (pack.optIn ?? []).includes(`hooks/${file}`) && !(layout.enable ?? []).some((e) => e === `hooks/${file}` || e === file);
+    const groups = (pack.hooks as Hooks | undefined)?.[event] ?? [];
     for (const g of groups) {
       if (!matches(g.matcher, target)) continue;
       for (const h of g.hooks) {
         const found = h.command.match(/hooks\/(([\w-]+)\.(?:mjs|py))/);
         const [file, name] = [found?.[1], found?.[2]];
-        if (file && name && !h.asyncRewake && !isDisabled(layout, `hooks/${file}`)) out.add(name);
+        if (file && name && !h.asyncRewake && !isDisabled(layout, `hooks/${file}`) && !off(file)) out.add(name);
       }
     }
   }
