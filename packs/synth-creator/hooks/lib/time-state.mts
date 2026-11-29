@@ -65,7 +65,8 @@ export function unsavedMin(wt: string, now: number, env: Env): number | null {
   let oldest: number | null = null;
   for (const line of r.stdout.split('\n')) {
     const f = line.slice(3).trim().replace(/^"|"$/g, '');
-    if (!f || /^(build|listen\/|screenshots\/)/.test(f) || f.includes('/build')) continue;
+    // a tool's cache folder (.cache/) is no work a commit would take: a clean worktree read as stalled for one (KWB-269)
+    if (!f || /^(build|listen\/|screenshots\/)/.test(f) || f.includes('/build') || /(?:^|\/)\.cache\//.test(f)) continue;
     try { const t = statSync(join(wt, f)).mtimeMs / 1000; oldest = oldest === null ? t : Math.min(oldest, t); } catch { /* gone */ }
   }
   return oldest === null ? null : (now - oldest) / 60;

@@ -150,6 +150,12 @@ test('gate 5: the emitted files are current; an edited .mts with no build is fou
   assert.deepEqual(staleEmit(dir, 'tsconfig.json'), ['a.mjs']);
 });
 
+test('the build-info is each checkout\'s own: never under node_modules, which every worktree links to the main checkout\'s', () => {
+  // one build-info shared by every checkout let tsc judge outputs current after a branch switch: 74 of 122 hook libs emitted, no error
+  const file = String((JSON.parse(readFileSync(join(KIT, 'tsconfig.json'), 'utf8')) as { compilerOptions: { tsBuildInfoFile?: string } }).compilerOptions.tsBuildInfoFile ?? '');
+  assert.ok(file.startsWith('build/'), `tsBuildInfoFile is ${file}: it belongs in the checkout's own ignored build/ folder`);
+});
+
 test('gates 11 and 12: no process global and no work at import in a converted hook module; a planted line of each is found', () => {
   assert.deepEqual(processGlobals(KIT), []);
   assert.deepEqual(workAtImport(KIT), []);

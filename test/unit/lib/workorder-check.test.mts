@@ -53,3 +53,12 @@ test('an order with no install block is warned; a missing order throws; workorde
   const bad = project('## W1. a\n');
   assert.equal(await workorderCheck(bad, 'x', { log: () => undefined, withDoctor: false }), 1);
 });
+
+test('a name on a step\'s Skills line that is no skill is refused, a rule of that name said as the likely meaning (KWB-267)', async () => {
+  const dir = project('## W1. Build\n\n**Skills:** `account-every-term`, `no-such-skill`, `own-skill`\n\n**Done when:** 3 tests pass.\n');
+  put(join(dir, '.claude/skills/own-skill/SKILL.md'), '---\nname: own-skill\ndescription: Use when testing.\n---\n');
+  const { refusals } = await checkWorkorder(dir, 'x', { withDoctor: false });
+  assert.ok(refusals.some((r) => /^line 9: `account-every-term` on a Skills line is no skill: it is a rule/.test(r)), refusals.join('\n'));
+  assert.ok(refusals.some((r) => /^line 9: `no-such-skill` on a Skills line is no skill the kit or this project has/.test(r)), refusals.join('\n'));
+  assert.ok(!refusals.some((r) => r.includes('`own-skill`')), 'a project\'s own installed skill is a skill');
+});

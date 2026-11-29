@@ -258,7 +258,8 @@ const COMMANDS: Record<string, Command> = {
     if (slow !== null) console.log(`  PROBLEM: ${slow}`);
     return slow === null ? 0 : 1;
   },
-  logs: (run) => logsCommand(run.dir, run.rest),
+  // logs reads its own flags from the words as typed: --hook is also new-pack's switch, which parse() takes
+  logs: (run) => logsCommand(run.dir, run.argv.filter((w, i, all) => w !== '--dir' && all[i - 1] !== '--dir')),
   daemon: (run) => daemonCommand(run.dir, run.rest, console.log),
   top: (run) => topCommand(run.dir, run.rest),
   status: (run) => statusCommand(run.argv.includes('--dir') ? [...run.rest, '--dir', run.dir] : run.rest), // no --dir: every run on the machine

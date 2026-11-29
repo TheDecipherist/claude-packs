@@ -82,6 +82,22 @@ function doneWhens(lines: readonly OrderLine[]): string[] {
 const installedSkill = (dir: string, files: readonly string[], name: string): boolean => existsSync(join(dir, '.claude', 'skills', name, 'SKILL.md'))
   || files.some((f) => f.endsWith(`.claude/skills/${name}/SKILL.md`));
 
+// A step's **Skills:** line names only skills: a name there that neither the kit nor the project has as a skill is refused
+// here, before `workorder compile` refuses the run with the turn already started (KWB-267); a rule of that name is said.
+function unknownSkills(dir: string, lines: readonly OrderLine[]): string[] {
+  const known = kitSkills();
+  const files = Object.keys(readLock(join(dir, '.claude')).files);
+  const ruleOf = (name: string): string | null => readdirSync(join(KIT, 'packs')).find((p) => existsSync(join(KIT, 'packs', p, 'rules', `${name}.md`))) ?? null;
+  return lines.filter((l) => /^\*\*Skills:\*\*/.test(l.line)).flatMap((l) => [...l.line.matchAll(/`([a-z0-9-]+)`/g)].flatMap((m) => {
+    const name = m[1] ?? '';
+    if (known.has(name) || installedSkill(dir, files, name)) return [];
+    const rule = ruleOf(name);
+    return [rule
+      ? `line ${l.n}: \`${name}\` on a Skills line is no skill: it is a rule (${rule}'s), which loads by its paths; take it off the line`
+      : `line ${l.n}: \`${name}\` on a Skills line is no skill the kit or this project has`];
+  }));
+}
+
 // Every skill the order names in backticks that the kit has: installed in the project, or the pack to add is named.
 function missingSkills(dir: string, lines: readonly OrderLine[]): string[] {
   const known = kitSkills();
@@ -113,7 +129,7 @@ export async function checkWorkorder(dir: string, name: string, { withDoctor = t
   const wanted = block?.ghidra ?? [];
   // every processor the firmware runs on has a disassembler and an emulator settled before the run (the user: "ironclad")
   const toolchain = block?.processors.length ? toolchainRefusals(block.processors, readText(join(dir, 'docs', 'workorders', name, 'toolchain.md')), name) : [];
-  const refusals = [...placeholders(lines), ...doneWhens(lines), ...missingSkills(dir, lines), ...ghidraRefusals(wanted, env ?? process.env), ...toolchain,
+  const refusals = [...placeholders(lines), ...doneWhens(lines), ...unknownSkills(dir, lines), ...missingSkills(dir, lines), ...ghidraRefusals(wanted, env ?? process.env), ...toolchain,
     ...reproductionOrderRefusals(dir, text)]; // a reproduction's engine from its firmware, never its manual and guesses (the user: "ironclad")
   const timingSaid: string[] = [];
   if (withDoctor) {

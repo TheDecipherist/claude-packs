@@ -9,6 +9,7 @@
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { toJson } from './lib/json.mts';
+import { readText } from './lib/files.mts';
 import { contextOf, isMain, runAsHook } from './lib/hook-log.mts';
 import { readLayout } from './lib/layout.mts';
 import { checkoutRoot } from './lib/project.mts';
@@ -42,9 +43,20 @@ const admits = (s: string): boolean => ADMITS.some((re) => {
   return m !== null && !NEGATED.test(s.slice(0, m.index));
 });
 
-/** True when the reply admits a fault in the work, sentences about planted faults and expected failures left out. */
-export function admitsFault(reply: string): boolean {
-  return sentences(reply).filter((s) => !WANTED.test(s)).some(admits);
+// A log id as the logs write them: B-12, WB-7, KWB-224.
+const LOG_ID = /\b(?:K?WB|B)-\d+\b/g;
+
+/** True when the reply admits a fault in the work, sentences about planted faults and expected failures left out, and sentences
+ *  that cite an id already in a log the project keeps: a fault on record, told again, is no new fault (KWB-268). */
+export function admitsFault(reply: string, logged: (id: string) => boolean = () => false): boolean {
+  const recount = (s: string): boolean => [...s.matchAll(LOG_ID)].some((m) => logged(m[0]));
+  return sentences(reply).filter((s) => !WANTED.test(s) && !recount(s)).some(admits);
+}
+
+/** Whether an id stands in one of the project's logs, as an entry's own id (`| WB-7 |`, `**WB-7 `, `- WB-7`), read once per call. */
+function loggedIn(root: string, checkout: string): (id: string) => boolean {
+  const texts = logPaths(root).flatMap((rel) => [readText(resolve(root, rel)), readText(resolve(checkout, rel))]).filter((t): t is string => t !== null).join('\n');
+  return (id: string): boolean => new RegExp(`(?:^\\|\\s*|\\*\\*|^-\\s+\\*{0,2})${id}\\b`, 'm').test(texts);
 }
 
 /** The log files the project keeps, as relative paths. */
@@ -53,18 +65,18 @@ export function logPaths(root: string): string[] {
   return [files['bugs'] ?? 'bugs.md', files['workflowBugs'] ?? 'workflow-bugs.md'];
 }
 
-const wroteALog = (event: HookEvent, root: string, env: Env): boolean => {
+// The project's own log, in its checkout (a worktree has its own): the same file name in another folder is no entry.
+const wroteALog = (event: HookEvent, root: string, checkout: string, env: Env): boolean => {
   const logs = logPaths(root);
   const turn = lastTurn(event.transcript_path ?? '');
-  // The project's own log, in its checkout (a worktree has its own): the same file name in another folder is no entry.
-  const checkout = checkoutRoot(root, join(event.cwd ?? root, 'x'), root);
   return writesOfTurn(turn, root, env).some((w) => logs.some((rel) => w.path === resolve(root, rel) || w.path === resolve(checkout, rel)));
 };
 
 export const hook: Hook = (event, ctx) => {
   if (event.hook_event_name !== 'Stop' || event.stop_hook_active) return pass;
   const reply = event.last_assistant_message ?? (event.transcript_path ? lastTurn(event.transcript_path).text : '');
-  if (!admitsFault(reply) || wroteALog(event, ctx.projectDir, ctx.env)) return pass;
+  const checkout = checkoutRoot(ctx.projectDir, join(event.cwd ?? ctx.projectDir, 'x'), ctx.projectDir);
+  if (!admitsFault(reply, loggedIn(ctx.projectDir, checkout)) || wroteALog(event, ctx.projectDir, checkout, ctx.env)) return pass;
   const [bugs, workflow] = logPaths(ctx.projectDir);
   return refuse(
     `BLOCKED by fault-logged: your last reply admits a fault in the work, and this turn added no entry to ${bugs} or ${workflow}. `
@@ -92,7 +104,7 @@ export const worktreeCase: WorktreeCase = {
 };
 
 export function selftest(): number {
-  const dir = scratchProject({ 'src/a.ts': 'a\n' }, { files: { bugs: 'docs/my-bugs.md' } });
+  const dir = scratchProject({ 'src/a.ts': 'a\n', 'workflow-bugs.md': '| WB-7 | 2026-11-01 | stage-guard blocked a plain add |\n' }, { files: { bugs: 'docs/my-bugs.md' } });
   const ctx = contextOf({ projectDir: dir, cwd: dir, env: { CLAUDE_PROJECT_DIR: dir } });
   const stop = (reply: string, entries: object[] = [], extra: Record<string, unknown> = {}): number => {
     const file = `${dir}/t${Math.random().toString(36).slice(2)}.jsonl`;
@@ -118,6 +130,9 @@ export function selftest(): number {
     ['a plain report', stop('Landed. 46 of 46 green.'), 0],
     ['a report that says no hook refused correct work', stop('No hook refused correct work and nothing the task needed was missing, so I logged no new workflow bug.'), 0],
     ['a plain admission still counts', stop('Done. A hook refused correct work on the last commit.'), 2],
+    // a recount of a fault already on record, by its id in a log the project keeps, is no new fault (KWB-268)
+    ['a recount citing a logged id', stop('As logged, the stage-guard hook blocked correct work on that commit (WB-7).'), 0],
+    ['an id the logs lack is still an admission', stop('The stage-guard hook blocked correct work on that commit (WB-99).'), 2],
     ...must.map((m): VerdictRow => [`must pass: ${m}`, stop(m), 0]),
     ['a hook event that is not Stop', other_event(), 0],
   ];

@@ -34,6 +34,8 @@ export interface LogRecord {
   reason: string | undefined;
   session: string | undefined;
   verdict: string | undefined;
+  /** A verdict's reason, as `logs mark` wrote it. */
+  why: string | undefined;
   clear: string | undefined;
   /** A halt (a hook's `continue: false`): a refusal with code 0 (lib/event-log `isRefusalRow`). */
   halt: boolean;
@@ -68,7 +70,7 @@ function recordOf(value: unknown): LogRecord[] {
   const hooks = Array.isArray(r['hooks']) ? r['hooks'].flatMap(loggedHook) : [];
   return [{
     id: str(r['id']), t: str(r['t']), hook: str(r['hook']), code: num(r['code']), file: str(r['file']), command: str(r['command']),
-    tool: str(r['tool']), reason: str(r['reason']), session: str(r['session']), verdict: str(r['verdict']), clear: str(r['clear']), halt: r['halt'] === true, hooks,
+    tool: str(r['tool']), reason: str(r['reason']), session: str(r['session']), verdict: str(r['verdict']), why: str(r['why']), clear: str(r['clear']), halt: r['halt'] === true, hooks,
   }];
 }
 
@@ -172,12 +174,23 @@ function markVerdict(dir: string, rest: readonly string[], log: Logger): number 
 }
 
 function listRefusals(dir: string, rest: readonly string[], log: Logger): number {
-  const hook = rest.includes('--hook') ? rest[rest.indexOf('--hook') + 1] : null;
+  const flag = (name: string): string | null => (rest.includes(name) ? rest[rest.indexOf(name) + 1] ?? '' : null);
+  const hook = flag('--hook');
+  const wanted = flag('--verdict');
+  if (wanted !== null && wanted !== 'right' && wanted !== 'wrong') throw new Error('use `logs refusals [--hook <h>] [--open | --verdict right|wrong]`');
   const verdicts = verdictsOf(dir);
-  const verdictOf = (r: LogRecord): string | undefined => (r.id === undefined ? undefined : verdicts.get(r.id)?.verdict);
-  const judged = (r: LogRecord): boolean => r.id !== undefined && verdicts.has(r.id);
-  const list = refusalsOf(dir).filter((r) => (!hook || r.hook === hook) && (!rest.includes('--open') || !judged(r)));
-  for (const r of list) log(`${r.id} ${r.t} ${r.hook} ${verdictOf(r) ?? 'not judged'}\n  ${where(r)}\n  ${reasonLines(r)}`);
+  const verdictOf = (r: LogRecord): LogRecord | undefined => (r.id === undefined ? undefined : verdicts.get(r.id));
+  const keep = (r: LogRecord): boolean => {
+    const v = verdictOf(r);
+    if (rest.includes('--open') && v) return false;
+    return wanted === null || v?.verdict === wanted;
+  };
+  const list = refusalsOf(dir).filter((r) => (!hook || r.hook === hook) && keep(r));
+  for (const r of list) {
+    const v = verdictOf(r);
+    const why = v?.why ? `\n  why: ${v.why}` : '';
+    log(`${r.id} ${r.t} ${r.hook} ${v?.verdict ?? 'not judged'}\n  ${where(r)}${why}\n  ${reasonLines(r)}`);
+  }
   log(`${list.length} refusal(s)`);
   return 0;
 }

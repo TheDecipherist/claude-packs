@@ -36,6 +36,20 @@ test('mark joins a verdict to a refusal; a crash or an unknown id is refused wit
   assert.equal(said.at(-1), '1 refusal(s)');
 });
 
+test('logs refusals --verdict wrong lists only the refusals judged wrong, each with its why', () => {
+  const dir = project();
+  const said: string[] = [];
+  const log = (l: string): number => said.push(l);
+  logsCommand(dir, ['mark', 'r1', 'wrong', 'it', 'was', 'fine'], log);
+  logsCommand(dir, ['mark', 'r2', 'right', 'a', 'real', 'fault'], log);
+  said.length = 0;
+  logsCommand(dir, ['refusals', '--verdict', 'wrong'], log);
+  assert.ok(said.some((l) => l.startsWith('r1 ') && l.includes('\n  why: it was fine\n')), said.join('|'));
+  assert.ok(!said.some((l) => l.startsWith('r2 ')), 'r2 is judged right, so --verdict wrong leaves it out');
+  assert.equal(said.at(-1), '1 refusal(s)');
+  assert.throws(() => logsCommand(dir, ['refusals', '--verdict', 'maybe'], log), /--verdict right\|wrong/);
+});
+
 test('a clear hides the crashes before it; a later crash is open again; clear needs a crash and a reason', () => {
   const dir = project();
   const said: string[] = [];
@@ -105,4 +119,17 @@ test('logs refusals prints a reason of several lines whole, up to its limit, say
   assert.match(text, /- line 11/);
   assert.doesNotMatch(text, /- line 12\b/, 'up to 12 lines');
   assert.match(text, /9 more lines/);
+});
+
+test('the command line passes logs its own --hook (the global --hook switch is new-pack\'s), so the filter holds', async () => {
+  const { run } = await import('../../kit-cli.mts');
+  const dir = project();
+  put(join(dir, '.claude/logs/refusals.jsonl'), jsonl([
+    { id: 'r1', t: '2026-01-01T00:00:01Z', hook: 'h', code: 2, file: 'a.ts', reason: 'no', session: 's' },
+    { id: 'r3', t: '2026-01-01T00:00:03Z', hook: 'other', code: 2, file: 'c.ts', reason: 'elsewhere', session: 's' },
+  ]));
+  const out = run(dir, 'logs', 'refusals', '--hook', 'h');
+  assert.match(out, /^r1 /m);
+  assert.doesNotMatch(out, /^r3 /m, out);
+  assert.match(out, /^1 refusal\(s\)$/m);
 });

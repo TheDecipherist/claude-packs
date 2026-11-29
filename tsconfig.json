@@ -18,7 +18,7 @@
     "allowJs": false,
     "rootDir": ".",
     "incremental": true,
-    "tsBuildInfoFile": "node_modules/.cache/claude-packs/tsc.tsbuildinfo",
+    "tsBuildInfoFile": "build/tsc.tsbuildinfo",
     "rootDirs": [
       "packs/admiral", "packs/ai", "packs/audio-core", "packs/base", "packs/ci", "packs/content-site", "packs/cpp", "packs/docker",
       "packs/dynamic-data", "packs/fastify", "packs/full-stack", "packs/go", "packs/gpu-painter", "packs/hook-proof", "packs/host-agent",
