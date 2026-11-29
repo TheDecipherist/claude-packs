@@ -1,6 +1,6 @@
 # Changelog
 
-## 2.0.0 (unreleased: work/2.0.0-typescript)
+## 2.0.0 (unreleased: work/2.0.0-audit)
 
 The kit is now strict TypeScript, and a project's hooks run in one resident process behind a small Go proxy instead of a fresh node process per hook. A Bash call that waited on seven node starts now waits on one proxy call, and the hooks of an event run side by side. The status line is served live by that process, and a Go sampler watches CPU, memory and stray processes. JavaScript projects get TypeScript and the language server on `init`. Releasing the kit is one command. 1.9.0 was never published on its own and is folded in below (d-1).
 
@@ -21,6 +21,17 @@ The kit is now strict TypeScript, and a project's hooks run in one resident proc
 - KWB-169: the landing gate proves a changed `once-only` or `making-check` with the kit's own jscpd; it refused every such gate before a test ran.
 - KWB-168: `suite-once` lets the whole suite run in a session whose prompt grants it ("this session runs the whole suite", as a work order's `run.sh` passes); a complaint that an agent runs it grants nothing.
 - The `admiral` pack: one skill, `drive-a-session-through-admiral` (the channel set up and proved, one instruction per message, the session watched with `get_replies(since)` or `watch()`, replies as data), offered in every configuration.
+
+### Fixed before the release
+
+- git-guard asks GitHub before it refuses a commit as unpushed, in the fast offline check too, and keeps its local answer only when GitHub can't be reached. A push by URL moves no tracking ref, and the old check refused commits GitHub already had (KWB-273).
+- shape-law and brief-guard leave data tables alone (a `.csv` or `.tsv`, or a file in the layout's `data` folder), since that is where the law puts instance literals. Quoted text in the project's bug logs is read as a quote, so a log can record the line a hook refused (KWB-271).
+- fault-logged lets a reply recount a fault the project already logged: a sentence that cites a logged id (B-12, WB-7, KWB-224) is not a new admission (KWB-268).
+- `workorder check` refuses a name on a step's Skills line that is not a skill, and says when it is a rule. Before, `workorder compile` refused it after the run had started (KWB-267).
+- time-guard no longer counts a worktree that holds only a tool's `.cache/` folder as unsaved work (KWB-269).
+- `logs refusals --hook <h>` filters again from the command line (the parser took `--hook` for another command's switch and listed every hook), and `--verdict right|wrong` lists a hook's judged refusals with the reason given for each (KWB-266).
+- The kit's TypeScript build-info lives in each checkout's own `build/` folder. Kept in `node_modules`, which every worktree links to the main checkout's, one file served them all, and a build could skip hook libraries without an error (KWB-270).
+- For working on the kit: `scripts/replay-wrong.mts` runs a project's wrongly refused writes through the hooks as they are now, so a hook fix is measured on the refusals that asked for it.
 
 ### Folded in from 1.9.0
 
