@@ -18,6 +18,8 @@ export function holdsOtherProjectsAlone(first: string, last: string): void {
   test(`no hook of this project blocks an edit in another project (hooks ${first} to ${last})`, () => {   // was one test over every hook: "no hook of this project blocks an edit in another project"
     const here = stellixLike();
     const other = scratchDir('cpo-other-');
+    // another project is a repo of its own: a bare temp folder is no project, and stay-inside rightly refuses a write there (KWB-308)
+    execFileSync('git', ['init', '-q'], { cwd: other });
     put(join(other, 'src/dsp/Big.cpp'), 'x\n'.repeat(320));
     const env = { ...process.env, CLAUDE_PROJECT_DIR: here };
     execFileSync('node', [join(here, '.claude/tools/freeze.mjs'), 'on', 'bug 1', '**/*'], { env });
