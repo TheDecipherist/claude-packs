@@ -25,8 +25,8 @@ The kit is now strict TypeScript, and a project's hooks run in one resident proc
 ### Fixed before the release
 
 - git-guard asks GitHub before it refuses a commit as unpushed, in the fast offline check too, and keeps its local answer only when GitHub can't be reached. A push by URL moves no tracking ref, and the old check refused commits GitHub already had (KWB-273).
-- shape-law and brief-guard leave data tables alone (a `.csv` or `.tsv`, or a file in the layout's `data` folder), since that is where the law puts instance literals. Quoted text in the project's bug logs is read as a quote, so a log can record the line a hook refused (KWB-271).
-- fault-logged lets a reply recount a fault the project already logged: a sentence that cites a logged id (B-12, WB-7, KWB-224) is not a new admission (KWB-268).
+- shape-law and brief-guard leave data tables alone (a `.csv` or `.tsv`, or a file in the layout's `data` folder), since that is where the law puts instance literals (KWB-271).
+- fault-logged lets a reply recount a fault already on record: a sentence that cites an id in the project's logs (B-12, WB-7), or a kit id (KWB-224), is not a new admission (KWB-268, KWB-306).
 - `workorder check` refuses a name on a step's Skills line that is not a skill, and says when it is a rule. Before, `workorder compile` refused it after the run had started (KWB-267).
 - time-guard no longer counts a worktree that holds only a tool's `.cache/` folder as unsaved work (KWB-269).
 - `logs refusals --hook <h>` filters again from the command line (the parser took `--hook` for another command's switch and listed every hook), and `--verdict right|wrong` lists a hook's judged refusals with the reason given for each (KWB-266).

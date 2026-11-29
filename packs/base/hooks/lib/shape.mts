@@ -42,13 +42,6 @@ export function isDataTable(rel: string, root: string): boolean {
   return Boolean(data) && (rel === data || rel.startsWith(`${String(data)}/`));
 }
 
-/** The text the shape laws judge. In the project's bug and workflow-bug logs a quoted span ("...", `...`) is the words a hook refused
- *  or a page printed, kept as evidence, so it is blanked: a log could not record a wrong refusal without being refused (KWB-271). */
-export function judgedText(rel: string, text: string, root: string): string {
-  const files = readLayout(root).files ?? {};
-  const logs = [files['bugs'] ?? 'bugs.md', files['workflowBugs'] ?? 'workflow-bugs.md'];
-  return logs.includes(rel) ? text.replace(/"[^"\n]*"|`[^`\n]*`|\u201c[^\u201d\n]*\u201d/g, (q) => ' '.repeat(q.length)) : text;
-}
 export const isTestFile = (rel: string): boolean => /(^|\/)(test|tests|probes)\//.test(rel) || /test|_probe/i.test(rel.split('/').pop() ?? '');
 
 export type FindMode = 'example' | 'brief' | null;

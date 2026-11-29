@@ -20,7 +20,7 @@ import { checkoutRoot, insideProject, relInCheckout } from './lib/project.mts';
 import { put } from './lib/files.mts';
 import { bashOf, editOf, runHook, scratchProject, snapshot, verdicts, writeOf, writtenSince } from './lib/selftest.mts';
 import type { WorktreeCase } from './lib/selftest.mts';
-import { addedFindings, findInstanceLiterals, findInstanceLiteralsCached, formatFinding, isDataTable, isExcluded, isTestFile, judgedText, readShape } from './lib/shape.mts';
+import { addedFindings, findInstanceLiterals, findInstanceLiteralsCached, formatFinding, isDataTable, isExcluded, isTestFile, readShape } from './lib/shape.mts';
 import type { FormattedFinding } from './lib/shape.mts';
 import { addedDefs, findSelectorDefs, findUnknownTypes } from './lib/shape-code.mts';
 import type { LoadedShape } from './lib/shape-model.mts';
@@ -39,8 +39,7 @@ const PROSE = /\.(?:md|txt)$/i;
 
 function judgeText(rel: string, before: string | null, after: string, shape: LoadedShape, root: string, env: Env): string[] {
   // a call that takes a count looks like one that takes an index; the declaration tells them apart (KF-17)
-  const judged = (t: string | null): string | null => (t === null ? null : judgedText(rel, t, root));
-  const lits = addedFindings(judged(before), judged(after) ?? '', (t) => findInstanceLiteralsCached(t, rel, shape), { window: PROSE.test(rel) }).filter((f) => !(f.call && declaredAmount(root, f.call, after, env)));
+  const lits = addedFindings(before, after, (t) => findInstanceLiteralsCached(t, rel, shape), { window: PROSE.test(rel) }).filter((f) => !(f.call && declaredAmount(root, f.call, after, env)));
   const test = isTestFile(rel);
   const out = lits.map((f) => `${formatFinding(f, rel)}${test ? `\n      ${TEST_NOTE}` : ''}`);
   const window = { window: PROSE.test(rel) };
@@ -206,11 +205,12 @@ export function selftest(): number {
     ['code: the marker in a .cpp exempts nothing (KWB-127)', w('src/engines/Engine.cpp', '// <!-- audience: outside -->\nvoid f() { if (slotIx == 1) startCrew(); }\n'), 2],
     ['code: the marker in a .py exempts nothing (KWB-127)', w('tests/slot_test.py', '# <!-- audience: outside -->\nrun(slot[1])\n'), 2],
     ['code: a .md marker line in a .cpp first line exempts nothing (KWB-127)', w('src/engines/Bank.cpp', '<!-- audience: outside -->\nauto& s = slots[1];\n'), 2],
-    // KWB-271: the law puts instance literals in the data tables; a bug log quotes the words a hook refused
+    // KWB-271: the law puts instance literals in the data tables; a bug log's quote is judged (a quoted manual line can name
+    // instances: MPX's 9b358150, marked right), and its way through is a seen in: line
     ['allowed: a data table (.csv) names every instance (KWB-262)', w('tables/rows.csv', 'p1,slot2.reverb.mix,Slot 2 reverb\n'), 0],
     ['allowed: a table in the layout\'s data folder (KWB-256)', w('data/fields.json', '{ "id": "slot2.reverb.mix" }\n'), 0],
-    ['allowed: a bug log quoting the words a hook refused (KWB-271)', w('workflow-bugs.md', '- **WB-9** shape-law read "Drive slot 2 with the pad" as an instance\n'), 0],
-    ['a bug log naming an instance outside a quote is still refused (KWB-271)', w('bugs.md', '- **B-3** Drive slot 2 with the pad.\n'), 2],
+    ['a bug log quoting an instance is judged (KWB-271, MPX 9b358150)', w('workflow-bugs.md', '- **WB-9** the guide says "Drive slot 2 with the pad"\n'), 2],
+    ['allowed: the same quote on a seen in: line', w('workflow-bugs.md', '- **WB-9** the guide\'s words, quoted:\n  seen in: "Drive slot 2 with the pad"\n'), 0],
     ['a quote in a doc that is no log is still judged (KWB-271)', w('docs/notes.md', 'The pad says "Drive slot 2 with the pad".\n'), 2],
     ['allowed: excluded (build/)', w('build/gen/Table.cpp', 'auto& s = slots[1];\n'), 0],
     ['allowed: no design/shape.json', w('src/engines/Engine.cpp', 'if (slotIx == 1) go();\n', bare), 0],

@@ -49,7 +49,8 @@ const LOG_ID = /\b(?:K?WB|B)-\d+\b/g;
 /** True when the reply admits a fault in the work, sentences about planted faults and expected failures left out, and sentences
  *  that cite an id already in a log the project keeps: a fault on record, told again, is no new fault (KWB-268). */
 export function admitsFault(reply: string, logged: (id: string) => boolean = () => false): boolean {
-  const recount = (s: string): boolean => [...s.matchAll(LOG_ID)].some((m) => logged(m[0]));
+  // a KWB id is the kit's own log's, never a project's: cited, the fault is on record there (supernova2_monitor WB-285)
+  const recount = (s: string): boolean => [...s.matchAll(LOG_ID)].some((m) => m[0].startsWith('KWB-') || logged(m[0]));
   return sentences(reply).filter((s) => !WANTED.test(s) && !recount(s)).some(admits);
 }
 
@@ -132,6 +133,7 @@ export function selftest(): number {
     ['a plain admission still counts', stop('Done. A hook refused correct work on the last commit.'), 2],
     // a recount of a fault already on record, by its id in a log the project keeps, is no new fault (KWB-268)
     ['a recount citing a logged id', stop('As logged, the stage-guard hook blocked correct work on that commit (WB-7).'), 0],
+    ['a recount citing a kit id, logged in the kit (WB-285)', stop('The stage-guard hook blocked correct work on that commit (KWB-273).'), 0],
     ['an id the logs lack is still an admission', stop('The stage-guard hook blocked correct work on that commit (WB-99).'), 2],
     ...must.map((m): VerdictRow => [`must pass: ${m}`, stop(m), 0]),
     ['a hook event that is not Stop', other_event(), 0],

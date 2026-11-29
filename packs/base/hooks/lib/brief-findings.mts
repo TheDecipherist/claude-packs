@@ -4,7 +4,7 @@
 // a hook that judges and records is split in two).
 import { addressedOutside } from './audience.mts';
 import { checkoutRoot, insideProject, relInCheckout } from './project.mts';
-import { ASK, addedFindings, findInstanceLiterals, isDataTable, isExcluded, judgedText, quoteRow, readShape } from './shape.mts';
+import { ASK, addedFindings, findInstanceLiterals, isDataTable, isExcluded, quoteRow, readShape } from './shape.mts';
 import type { InstanceFinding, LoadedShape } from './shape.mts';
 import type { WorktreeCase } from './selftest.mts';
 import type { HookContext, HookEvent } from './types.d.mts';
@@ -57,7 +57,7 @@ export function briefFindings(event: HookEvent, ctx: Pick<HookContext, 'projectD
     const root = checkoutRoot(ctx.projectDir, w.path, ctx.cwd);
     const shape = readShape(root) ?? readShape(ctx.projectDir);
     if (!shape || shape.error || isExcluded(rel, shape) || isDataTable(rel, root) || addressedOutside(rel, w.after)) continue;
-    const findings = addedFindings(w.before === null ? null : judgedText(rel, w.before, root), judgedText(rel, w.after, root), find(shape), { window: /\.(?:md|txt)$/i.test(rel) });
+    const findings = addedFindings(w.before, w.after, find(shape), { window: /\.(?:md|txt)$/i.test(rel) });
     if (findings.length) return { where: rel, findings, shape };
   }
   return null;
