@@ -209,6 +209,9 @@ export function selftest(): number {
     // instances: MPX's 9b358150, marked right), and its way through is a seen in: line
     ['allowed: a data table (.csv) names every instance (KWB-262)', w('tables/rows.csv', 'p1,slot2.reverb.mix,Slot 2 reverb\n'), 0],
     ['allowed: a table in the layout\'s data folder (KWB-256)', w('data/fields.json', '{ "id": "slot2.reverb.mix" }\n'), 0],
+    ['allowed: a spec\'s labels list, a choice\'s printed words (KWB-313)', w('specs/page.json', '{ "labels": ["SLOT 2", "SLOT 3"] }\n'), 0],
+    ['a spec\'s binding beside its labels is still judged (KWB-313)', w('specs/page.json', '{ "field": "slot2.reverb.mix", "labels": ["A"] }\n'), 2],
+    ['a labels list outside a .json is still judged (KWB-313)', w('src/ui/Page.cpp', 'const char* labels[] = { "slot 2" }; if (slotIx == 1) f();\n'), 2],
     ['a bug log quoting an instance is judged (KWB-271, MPX 9b358150)', w('workflow-bugs.md', '- **WB-9** the guide says "Drive slot 2 with the pad"\n'), 2],
     ['allowed: the same quote on a seen in: line', w('workflow-bugs.md', '- **WB-9** the guide\'s words, quoted:\n  seen in: "Drive slot 2 with the pad"\n'), 0],
     ['a quote in a doc that is no log is still judged (KWB-271)', w('docs/notes.md', 'The pad says "Drive slot 2 with the pad".\n'), 2],

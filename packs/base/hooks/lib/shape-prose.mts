@@ -30,6 +30,13 @@ const SOURCE_FILES = ['*.h', '*.hh', '*.hpp', '*.c', '*.cc', '*.cpp', '*.mm', '*
 const PATH = /(?<![\w/])(?:[\w.~@-]*\/)+[\w.@-]+\/?|(?<![\w/])[\w@-]+(?:\.[\w-]+)*\.(?:md|png|jpe?g|gif|webp|svg|pdf|txt|json|csv|ya?ml|html?|wav|bin|rom|syx|mjs|js|ts|tsx|py|cpp|cc|hh?|hpp|cir|log)(?![\w])/g;
 export const blankPaths = (text: string): string => text.replace(PATH, (p) => ' '.repeat(p.length));
 
+// A JSON spec's `labels` list is the printed words of one choice, an enumeration's words as a data table holds them
+// (KWB-313: a page spec's pill labels, the mock-up's "INPUT 1" for one value of an input choice, refused as an
+// instance). Each list is blanked to the same length, its line breaks kept, so lines and columns hold; every other
+// key, a binding's field among them, is still judged.
+const LABELS = /"labels"\s*:\s*\[[^\]]*\]/g;
+export const blankLabelLists = (text: string): string => text.replace(LABELS, (m) => m.replace(/[^\n]/g, ' '));
+
 export function blankMessages(line: string, file: string | null | undefined): string {
   if (!languageOf(extname(file ?? ''))) return line;
   return line.replace(/"(?:[^"\\]|\\.)*"/g, (s) => (s.trim().split(/\s+/).length >= SENTENCE_WORDS ? ' '.repeat(s.length) : s));

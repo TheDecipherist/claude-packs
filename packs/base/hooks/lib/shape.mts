@@ -16,7 +16,7 @@ import { toJson } from './json.mts';
 import { logRefusal } from './hook-log.mts';
 import { matchesAny } from './glob.mts';
 import { readLayout } from './layout.mts';
-import { blankPaths } from './shape-prose.mts';
+import { blankLabelLists, blankPaths } from './shape-prose.mts';
 import { handLists } from './shape-lists.mts';
 import type { InstanceFinding } from './shape-lists.mts';
 import { aliasesOf, classify, conceptOfExpr } from './shape-lines.mts';
@@ -50,6 +50,7 @@ export function findInstanceLiterals(text: string | null | undefined, file: stri
   if (!shape || !text) return [];
   const concepts = Object.values(shape.concepts).filter((c) => c.shape === 'many' || (c.shape === 'one' && c.id));
   let body = only === 'brief' ? blankPaths(text) : text; // in a brief, a path names a file (KWB-117)
+  if (/\.json$/i.test(file ?? '')) body = blankLabelLists(body); // a spec's labels are a choice's words (KWB-313)
   // a sense is blanked whatever its case: a screen draws "Program change", a manual "PROGRAM CHANGE" (supernova2_monitor W2.4, KWB-next)
   for (const c of concepts) for (const q of c.quotes) if (q) body = body.replace(new RegExp(escapeRegExp(q), 'gi'), (m) => ' '.repeat(m.length));
   const lines = body.split('\n');
