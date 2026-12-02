@@ -17,6 +17,7 @@ Always do:
 - Measure the render with the same code that measured the target, and diff each planted fault against the unplanted result: an exit code proves nothing when the gate is already red.
 - Measure depth, as rows of the same gate: for each raised or recessed part (a knob, a screen, a button, a strip), its shadow's offset, blur width and darkness against the ground; its bevel's light and dark edge widths and contrast; its lit edge's brightness and width; each against the reference's own. A flat render beside a raised reference fails on these rows, whatever its glow and colour score. Decide per side or pooled from the reference's reads and write it down before fitting; hold out by name, in the report's `held_out`, a reading no token can make (`analyse-reference-look`'s `depth-measure.md`). Draw depth by `depth-is-designed`. Plant depth off on every theme and show it fail.
 - Measure size by kind and alignment as rows of the same gate where the project follows a house look with sizes by kind: each control's radius against its kind's token, the hub to satellite ratio, the type floors, the gap between texts, the needle's contrast, shared centres and baselines, each with its tolerance. Plant a wrong radius and show it fail.
+- Take a census of the reference: every element it shows (icon, badge, display, drawn diagram, caption, sub-panel, type name) is a row of the gate, found in the render or the gate fails. A typed control shows its type's name, never its number. Plant an icon missing, a display missing and a type shown as a number, and show each fail; `look-gate` refuses a passing report without its `census` and `census_plants`.
 - Check geometry exactly, on its own, from the drawn page: rows, columns, spacing, sizes and shared centres. A whole-picture score is a likeness, and never a pass.
 - Where the reference is a rack unit, gate each front's aspect against the unit's true shape from the 19-inch table in `analyse-reference-look`'s `grade-the-reference.md`; plant a wrong aspect and show it fail.
 - Gate that no two control boxes or legends overlap, re-run after every spec edit; plant an overlap and show it fail.
@@ -34,6 +35,7 @@ Never do:
 - Show the toolkit's default font anywhere a reference names a face, or size a control by eye.
 - Land a page drawn from a reference without a passing look report for its code.
 - Treat a reference drawing as "layout and control list only". Where a drawing is inconsistent with itself, the written spec picks the right version; it is never a reason to drop the look.
+- Pass a page on its measures alone: colour, depth, type size and positions all passed 80 of 80 on a page missing most of its icons, displays and type names (KWB-376).
 - Pass a page on a whole-picture score, or report a side by side as passing from positions alone: it is a likeness, read beside the measures.
 - Call a page done from a side by side seen by eye.
 </constraints>

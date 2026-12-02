@@ -4,7 +4,8 @@
 //   "looks": [{ "name": "home", "reference": "design/reference/home.webp", "code": ["src/app/home/**"],
 //               "report": "build/evidence/looks/home.json" }]      (report defaults to build/evidence/looks/<name>.json)
 // The report is what the project's look gate writes (the analyse-reference-look skill's gate), committed on the branch:
-//   { "reference": "...", "code": "<node .claude/hooks/look-gate.mjs --key <name>>", "verdict": "pass" | "fail", "measures": { ... } }
+//   { "reference": "...", "code": "<node .claude/hooks/look-gate.mjs --key <name>>", "verdict": "pass" | "fail", "measures": { ... },
+//     "census": { ... }, "census_plants": { ... } }   (the detail census, lib/look-census.mts: KWB-376)
 // "code" is a hash of the files that draw the look (what the report is "for"), so a report changes only when that code or the
 // verdict does: two branches that each ran the gate on a page they left alone write the same bytes and merge with no conflict
 // (KWB-121; a "commit" field changed on every run and conflicted at every merge). A report with "commit" and no "code" still
@@ -23,6 +24,7 @@ import { checkoutBranch, refExistsIn } from './lib/git-state.mts';
 import { gitOut } from './lib/git-run.mts';
 import { sha256 } from './lib/hash.mts';
 import { contextOf, isMain, runAsHook, writeVerdict } from './lib/hook-log.mts';
+import { censusFault } from './lib/look-census.mts';
 import { parseJson } from './lib/json.mts';
 import { readLayout } from './lib/layout.mts';
 import { checkoutRoot, claudeRoot } from './lib/project.mts';
@@ -39,7 +41,7 @@ export const MERGE = /(?:^|[;&|\n]\s*)git\s+(?:-C\s+(\S+)\s+)?merge\s+((?:-\S+\s
 /** A look with its report path settled. */
 export type DeclaredLook = Look & { report: string };
 /** What a look report holds that the gate reads. */
-interface Report { verdict?: unknown; code?: unknown; commit?: unknown; held_out?: unknown }
+interface Report { verdict?: unknown; code?: unknown; commit?: unknown; held_out?: unknown; census?: unknown; census_plants?: unknown }
 
 /** How many rows a passing report may hold out, unless the look's own `heldOutMax` says otherwise (KWB-217: a run held out 14). */
 export const HELD_OUT_MAX = 2;
@@ -90,6 +92,8 @@ function verdictOf(root: string, env: Env, look: DeclaredLook, ref: string, tree
   if (report.verdict !== 'pass') return `${look.report} says "${String(report.verdict)}"`;
   const held = heldOutFault(report.held_out, look.heldOutMax ?? HELD_OUT_MAX);
   if (held) return `${look.report} passes only by holding rows out: ${held}`;
+  const census = censusFault(report.census, report.census_plants);   // KWB-376: every element the picture shows, present
+  if (census) return `${look.report} passes, but ${census}`;
   if (report.code !== undefined) {
     const key = codeKey(root, env, look, ref, tree);
     return report.code === key ? null : `${look.report} judged code ${String(report.code).slice(0, 8)}, but the look's code on ${ref} is ${key.slice(0, 8)}`;

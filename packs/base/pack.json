@@ -102,6 +102,7 @@
     "hooks/lib/languages.mts": ["test/unit/hooks-lib/languages.test.mts"],
     "hooks/lib/layout.mts": ["test/unit/hooks-lib/layout.test.mts"],
     "hooks/lib/litter.mts": ["test/unit/hooks-lib/litter.test.mts"],
+    "hooks/lib/look-census.mts": ["test/hooks/base/look-gate.test.mts"],
     "hooks/lib/look-gate-selftest.mts": ["test/hooks/base/look-gate.test.mts"],
     "hooks/lib/making-check-selftest.mts": ["test/hooks/base/making-check-count.test.mts", "test/hooks/base/making-check.test.mts"],
     "hooks/lib/making-check-turn.mts": ["test/unit/hooks-lib/making-check-turn.test.mts"],
