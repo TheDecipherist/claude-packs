@@ -6,7 +6,7 @@
 //   - a write to build.md that ticks a step line (`- [x] ...`) not ticked before;
 //   - the project's step tool finishing a step (`<commands.step> finish`, or any `step.py finish`);
 //   - a landing (`git merge <branch>` on a trunk), as look-gate and cpu-gate read one.
-// Each proof (lib/app-proof-report.mts: launched, controls, follows, voices) whose code the branch changed since the trunk needs
+// Each proof (lib/app-proof-report.mts: launched, controls, follows, voices, layers) whose code the branch changed since the trunk needs
 // its report, passing, for the code as it stands: its "code" equal to `node .claude/hooks/app-proof.mjs --key <name>`. A tick and
 // a finish read the working tree; a landing reads the branch. A layout turns a proof off with `"appProof": { "<name>": false }`.
 // A report is a claim until the lead has run the gate: its key moves with every change to the code it proves, so an agent's old
@@ -75,7 +75,7 @@ function landingFaults(event: HookEvent, ctx: HookContext): string[] {
 const blocked = (what: string, why: readonly string[]): string =>
   `BLOCKED by app-proof: ${what} changed the app's code (what makes sound or draws the UI), and the app the user opens is not proved for that code:\n${why.join('\n')}\n` +
   'Run each gate named (the the-launched-app-proves-the-step rule: the launched app, every control kind reaching the audio, the UI following every load, ' +
-  'voice modes by the firmware), commit its passing report for the code as it stands (`node .claude/hooks/app-proof.mjs --key <name>`), then tick. ' +
+  'voice modes by the firmware, a full-window layer taking the window at 16:9), commit its passing report for the code as it stands (`node .claude/hooks/app-proof.mjs --key <name>`), then tick. ' +
   'A report an agent wrote is a claim: run the gate yourself.\n';
 
 function command(event: HookEvent, ctx: HookContext): Verdict {
@@ -110,7 +110,7 @@ export function printKey(args: readonly string[]): number {
   const name = args[args.indexOf('--key') + 1];
   const root = checkoutRoot(ctx.projectDir, join(ctx.cwd, 'x'), ctx.cwd);
   const proof = proofsOf(layoutAt(root, ctx)).find((p) => p.name === name);
-  if (!proof) { writeVerdict({ code: 1, stdout: '', stderr: `app-proof: no proof named "${String(name)}" (launched, controls, follows, voices; layout.json appProof)\n` }); return 1; }
+  if (!proof) { writeVerdict({ code: 1, stdout: '', stderr: `app-proof: no proof named "${String(name)}" (launched, controls, follows, voices, layers; layout.json appProof)\n` }); return 1; }
   writeVerdict({ code: 0, stdout: `${workingKey(root, ctx.env, asLook(proof))}\n`, stderr: '' });
   return 0;
 }

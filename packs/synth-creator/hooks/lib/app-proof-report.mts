@@ -12,13 +12,16 @@
 //   follows  (C): after a load from each source, every surface's resolved state equals a fresh open on that patch, each render
 //                 in a fresh process.
 //   voices   (D): every patch plays its voice mode (mono, legato, poly) by the law the firmware or the spec gives.
+//   layers   (E): a full-window layer (EDIT, SETTINGS) takes the window at an exact 16:9, aspect locked, as wide as the panel's
+//                 window unless the display holds less, and closing it gives the panel's size and limits back (KWB-379).
 // Every report: { "code": "<node .claude/hooks/app-proof.mjs --key <name>>", "verdict": "pass" | "fail", "plants": { ... } }.
+import { layers as layersFault } from './app-proof-layers.mts';
 import type { Layout } from './types.d.mts';
 
-export const KINDS = ['launched', 'controls', 'follows', 'voices'] as const;
+export const KINDS = ['launched', 'controls', 'follows', 'voices', 'layers'] as const;
 export type ProofKind = typeof KINDS[number];
 /** A proof the project owes, its defaults settled. */
-export interface Proof { name: ProofKind; code: readonly string[]; report: string; sources: readonly string[] }
+export interface Proof { name: ProofKind; code: readonly string[]; report: string; sources: readonly string[]; layers: readonly string[] }
 type Obj = Record<string, unknown>;
 
 /** The layout folders whose code each proof covers, when the project names none. */
@@ -27,9 +30,12 @@ const FOLDERS: Readonly<Record<ProofKind, readonly string[]>> = {
   controls: ['audio', 'engines', 'dsp', 'params'],
   follows: ['app', 'model', 'params', 'panel'],
   voices: ['audio', 'engines'],
+  layers: ['app', 'model', 'panel'],
 };
 /** The load sources follows must cover unless the project names its own (a UI arrow or browser, a program change, a restored state). */
 export const SOURCES: readonly string[] = ['ui', 'program-change', 'state'];
+/** The full-window layers layers must cover unless the project names its own (the house EDIT and SETTINGS buttons). */
+export const LAYERS: readonly string[] = ['edit', 'settings'];
 
 const isObj = (v: unknown): v is Obj => v !== null && typeof v === 'object' && !Array.isArray(v);
 const strings = (v: unknown): string[] | undefined => (Array.isArray(v) ? v.map(String) : undefined);
@@ -44,7 +50,7 @@ export function proofsOf(layout: Layout): Proof[] {
     const folders = FOLDERS[name].map((f) => layout.folders?.[f]?.path).filter((p): p is string => !!p).map((p) => `${p.replace(/\/+$/, '')}/**`);
     const code = strings(set['code']) ?? folders;
     if (!code.length) continue;
-    out.push({ name, code, report: typeof set['report'] === 'string' ? set['report'] : `build/evidence/app/${name}.json`, sources: strings(set['sources']) ?? SOURCES });
+    out.push({ name, code, report: typeof set['report'] === 'string' ? set['report'] : `build/evidence/app/${name}.json`, sources: strings(set['sources']) ?? SOURCES, layers: strings(set['layers']) ?? LAYERS });
   }
   return out;
 }
@@ -71,6 +77,14 @@ export const PASSING: Readonly<Record<string, Readonly<Record<string, unknown>>>
     verdict: 'pass', law: '[FW 0x1000] mono: the newest key alone; legato: a move; poly: a voice a key', patches: 64,
     modes: { poly: { patches: 40, failing: [] }, mono: { patches: 16, failing: [] }, legato: { patches: 8, failing: [] } },
     plants: { 'wrong-mode': 'red' },
+  },
+  layers: {
+    verdict: 'pass',
+    layers: Object.fromEntries(['edit', 'settings'].map((n) => [n, {
+      before: { w: 1280, h: 400, min: { w: 640, h: 200 }, max: { w: 2560, h: 800 } }, display: { w: 2560, h: 1400 },
+      open: { w: 1280, h: 720, aspect_locked: true }, after: { w: 1280, h: 400, min: { w: 640, h: 200 }, max: { w: 2560, h: 800 } },
+    }])),
+    plants: { 'shape-not-applied': 'red', 'size-not-restored': 'red' },
   },
 };
 
@@ -168,8 +182,13 @@ function voices(r: Obj): string | null {
   );
 }
 
+/** E: a full-window layer takes the window at 16:9 and gives the panel's size back (KWB-379). */
+function layers(r: Obj, proof: Proof): string | null {
+  return first(layersFault(r, proof.layers), isObj(r['layers']) && Object.keys(r['layers']).length > 0 && plantFault(r, ['shape-not-applied', 'size-not-restored']));
+}
+
 type Judge = (report: Obj, proof: Proof, previous: Obj) => string | null;
-const JUDGES: Readonly<Record<ProofKind, Judge>> = { launched, controls, follows, voices };
+const JUDGES: Readonly<Record<ProofKind, Judge>> = { launched, controls, follows, voices, layers };
 
 /** Why a proof's report does not let the step be ticked or land, or null. `previous` is the trunk's report, for a floor. */
 export function proofFault(proof: Proof, report: unknown, key: string, previous?: unknown): string | null {

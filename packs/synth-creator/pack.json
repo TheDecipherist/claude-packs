@@ -8,6 +8,7 @@
   "tests": {
     "hooks/app-proof.mts": ["test/hooks/synth-creator/app-proof.test.mts"],
     "hooks/lib/app-proof-report.mts": ["test/hooks/synth-creator/app-proof.test.mts"],
+    "hooks/lib/app-proof-layers.mts": ["test/hooks/synth-creator/app-proof.test.mts"],
     "hooks/lib/app-proof-selftest.mts": ["test/hooks/synth-creator/app-proof.test.mts"],
     "hooks/build-guard.mts": ["test/hooks/synth-creator/build-guard.test.mts"],
     "hooks/build-sweep.mts": ["test/hooks/synth-creator/build-sweep.test.mts"],

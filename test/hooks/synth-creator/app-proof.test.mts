@@ -26,20 +26,20 @@ const proof = (name: string): Proof => {
 const fault = (name: string, report: Record<string, unknown>, previous?: unknown): string => proofFault(proof(name), { code: 'k', verdict: 'pass', ...report }, 'k', previous) ?? '';
 const without = (o: Record<string, unknown>, key: string): Record<string, unknown> => Object.fromEntries(Object.entries(o).filter(([k]) => k !== key));
 
-test('app-proof: the four proofs default to the folders that make sound and UI; a project names its own or turns one off', () => {
-  assert.deepEqual(proofsOf(LAYOUT).map((p) => p.name), ['launched', 'controls', 'follows', 'voices']);
+test('app-proof: the five proofs default to the folders that make sound and UI; a project names its own or turns one off', () => {
+  assert.deepEqual(proofsOf(LAYOUT).map((p) => p.name), ['launched', 'controls', 'follows', 'voices', 'layers']);
   assert.ok(proof('launched').code.includes('src/audio/**') && proof('launched').code.includes('src/app/**') && proof('launched').code.includes('data/**'));
   assert.ok(!proof('launched').code.includes('docs/**'), 'docs make no sound');
   assert.deepEqual(proof('controls').code, ['src/audio/**', 'src/engines/**', 'src/dsp/**', 'src/params/**']);
   assert.equal(proof('follows').report, 'build/evidence/app/follows.json');
   const own = proofsOf({ ...LAYOUT, appProof: { voices: false, follows: { code: ['src/ui/**'], sources: ['ui', 'program-change'] } } });
-  assert.deepEqual(own.map((p) => p.name), ['launched', 'controls', 'follows']);
+  assert.deepEqual(own.map((p) => p.name), ['launched', 'controls', 'follows', 'layers']);
   assert.deepEqual(own.find((p) => p.name === 'follows')?.code, ['src/ui/**']);
   assert.deepEqual(proofsOf({ folders: { docs: { path: 'docs' } }, concepts: {} }), [], 'a project with no app folders has nothing to prove');
 });
 
 test('app-proof: a stale key, a failing verdict or no report object refuses every proof', () => {
-  for (const name of ['launched', 'controls', 'follows', 'voices']) {
+  for (const name of ['launched', 'controls', 'follows', 'voices', 'layers']) {
     assert.match(proofFault(proof(name), null, 'k') ?? '', /not JSON/);
     assert.match(proofFault(proof(name), { code: 'old', verdict: 'pass' }, 'k') ?? '', /measured code old.*run it again/);
   }
@@ -103,4 +103,32 @@ test('app-proof voices (KWB-375): every patch plays its mode by the cited law', 
   assert.match(fault('voices', { ...VOICES, modes: {} }), /no voice mode/);
   assert.match(fault('voices', { ...VOICES, patches: 0 }), /no patch/);
   assert.match(fault('voices', { ...VOICES, plants: {} }), /not seen red on "wrong-mode"/);
+});
+
+// E: a full-window layer (EDIT, SETTINGS) takes the window at 16:9, aspect locked, and gives the panel's size and limits back
+const LAYERS = { ...PASSING['layers'] };
+type Row = Record<string, unknown>;
+const layer = (name: string, change: Row): Record<string, unknown> => ({ ...LAYERS, layers: { ...(LAYERS['layers'] as object), [name]: { ...((LAYERS['layers'] as Row)[name] as object), ...change } } });
+const PANEL = { w: 1280, h: 400, min: { w: 640, h: 200 }, max: { w: 2560, h: 800 } };
+test('app-proof layers (KWB-379): a layer opens at an exact locked 16:9, as wide as the panel unless the display or the layer limits it, and closes to the panel size and limits', () => {
+  assert.equal(fault('layers', LAYERS), '');
+  assert.match(fault('layers', layer('edit', { open: { w: 1280, h: 400, aspect_locked: true } })), /edit: opened at 1280 x 400.*exact 16:9/);
+  assert.match(fault('layers', layer('edit', { open: { w: 1280, h: 722, aspect_locked: true } })), /edit: .*exact 16:9/);
+  assert.equal(fault('layers', layer('edit', { open: { w: 1280, h: 721, aspect_locked: true } })), '', 'one pixel is allowed');
+  assert.match(fault('layers', layer('settings', { open: { w: 1280, h: 720, aspect_locked: false } })), /settings: .*aspect.*locked/);
+  assert.match(fault('layers', layer('edit', { open: { w: 1000, h: 563, aspect_locked: true } })), /edit: opened 1000 wide, but 1280 was due/);
+  const tall = { display: { w: 1920, h: 700 }, before: { ...PANEL, w: 1600 }, after: { ...PANEL, w: 1600 } };
+  assert.match(fault('layers', layer('edit', { ...tall, open: { w: 1600, h: 900, aspect_locked: true } })), /edit: opened 1600 wide, but 1244 was due/);
+  assert.equal(fault('layers', layer('edit', { ...tall, open: { w: 1244, h: 700, aspect_locked: true } })), '', 'the display holds less than the panel was wide');
+  const limited = { limits: { min: { w: 1100 } } };
+  assert.equal(fault('layers', layer('edit', { ...limited, before: { ...PANEL, w: 900 }, after: { ...PANEL, w: 900 }, open: { w: 1100, h: 619, aspect_locked: true } })), '', 'clamped to the layer\'s own minimum');
+  assert.match(fault('layers', layer('edit', { after: { ...PANEL, w: 1200, h: 675 } })), /edit: closed at 1200 x 675, not the panel's 1280 x 400/);
+  assert.match(fault('layers', layer('edit', { after: { ...PANEL, min: { w: 1280, h: 720 } } })), /edit: .*resize limits/);
+  assert.match(fault('layers', layer('edit', { before: { w: 1280 } })), /edit: .*"before"/);
+  assert.match(fault('layers', { ...LAYERS, layers: {} }), /no layer/);
+  assert.match(fault('layers', without(LAYERS, 'layers')), /no layer/);
+  assert.match(fault('layers', { ...LAYERS, layers: { edit: (LAYERS['layers'] as Row)['edit'] } }), /no "settings" layer/);
+  assert.match(fault('layers', { ...LAYERS, plants: { 'shape-not-applied': 'red' } }), /not seen red on "size-not-restored"/);
+  assert.equal(fault('layers', { ...LAYERS, layers: {}, none: '[deferred] the edit layer is built at W12E' }), '', 'a synth with no layer yet says so, tagged');
+  assert.match(fault('layers', { ...LAYERS, layers: {}, none: 'not built' }), /no layer/);
 });

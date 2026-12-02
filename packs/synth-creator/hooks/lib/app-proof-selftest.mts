@@ -1,6 +1,6 @@
 // app-proof's selftest, kept apart so the hook stays small: a real repo with a trunk and branches that change the app's code.
 // A tick in build.md, a step finish and a landing are refused with no proofs, a stale one, and one with each proof's planted
-// fault (A: no Info.plist read; B: calls counted; C: a surface that kept the old patch; D: a mono patch that plays a chord); they
+// fault (A: no Info.plist read; B: calls counted; C: a surface that kept the old patch; D: a mono patch that plays a chord; E: a layer that opens in the panel's window, or leaves it resized); they
 // pass with fresh passing proofs; a branch that changed only docs, an edit that ticks nothing and a proof turned off pass (KWB-377).
 import { join } from 'node:path';
 import { PASSING } from './app-proof-report.mts';
@@ -9,6 +9,7 @@ import { commitFiles, git, put, runHook, scratchProject, snapshot, verdicts, wri
 
 const FOLDERS = { audio: { path: 'src/audio' }, app: { path: 'src/app' }, docs: { path: 'docs' } };
 const STEPS = (mark: string): string => `## Steps\n- [${mark}] W3 the voices sound\n`;
+const LAYERS = PASSING['layers'] ?? {};
 const REPORT = (name: string): string => `build/evidence/app/${name}.json`;
 
 export function selftest(hook: string): number {
@@ -67,6 +68,9 @@ export function selftest(hook: string): number {
     ['KWB-377: a proof gone stale, the audio code changed after it', stale, 2],
     ['KWB-374: a UI branch whose edit layer kept the old patch', ui.stale, 2],
     ['KWB-374: a UI branch with no follows proof', ui.none, 2],
+    ['KWB-379: a UI branch with no layers proof', ui.shaped, 2],
+    ['KWB-379: a layer that opens in the panel\'s own window, which is not 16:9', ui.inPanel, 2],
+    ['KWB-379: a layer that leaves the window resized after it closes', ui.resized, 2],
     ['a UI branch with its proofs', ui.proved, 0],
     ['a landing whose branch carries fresh proofs', landedProved, 0],
     ['KWB-377: a landing whose branch changed UI code and carries no proof', landedBare, 2],
@@ -77,7 +81,7 @@ export function selftest(hook: string): number {
 
 type Prove = (name: string, change?: Record<string, unknown>) => void;
 /** C on its own branch: the edit layer drawn from the old patch after a program change, then no proof, then every proof. */
-function runUi(dir: string, prove: Prove, tick: () => number | null): { stale: number | null; none: number | null; proved: number | null } {
+function runUi(dir: string, prove: Prove, tick: () => number | null): { stale: number | null; none: number | null; shaped: number | null; inPanel: number | null; resized: number | null; proved: number | null } {
   git(dir, 'switch', '-q', '-c', 'work/ui-unproved', 'main');
   commitFiles(dir, 'the editor change', { 'src/app/Editor.cpp': 'e2\n' });
   git(dir, 'switch', '-q', '-c', 'work/ui');
@@ -86,8 +90,15 @@ function runUi(dir: string, prove: Prove, tick: () => number | null): { stale: n
   prove('follows', { sources: { ...(PASSING['follows']?.['sources'] as object), 'program-change': { screen: 'same', lamps: 'same', 'edit-layer': 'old patch' } } });
   const stale = tick();
   prove('follows');
+  const shaped = tick();
+  const edit = (LAYERS['layers'] as Record<string, object>)['edit'] ?? {};
+  prove('layers', { layers: { edit: { ...edit, open: { w: 1280, h: 400, aspect_locked: true } }, settings: edit } });
+  const inPanel = tick();
+  prove('layers', { layers: { edit: { ...edit, after: { w: 1280, h: 720 } }, settings: edit } });
+  const resized = tick();
+  prove('layers');
   const proved = tick();
   git(dir, 'add', '-A');
   git(dir, 'commit', '-qm', 'the ui proofs');
-  return { stale, none, proved };
+  return { stale, none, shaped, inPanel, resized, proved };
 }

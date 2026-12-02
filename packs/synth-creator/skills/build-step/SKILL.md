@@ -91,7 +91,7 @@ plants script (the `plants` command) before ticking: every planted fault red. Th
 - **Measured or seen in the opened app.** Rebuilt, opened, pressed. Not "wired", not "compiles", not "the test I just
   wrote passes".
 - A gate that passed first time is suspect. Plant the fault it exists to catch and watch it fail.
-- A step that changed what makes sound or draws the UI needs the four app proofs (`the-launched-app-proves-the-step`: launched, controls, follows, voices) passing for the code as it stands, run by you, not taken from an agent's report. `app-proof` refuses the tick, the finish and the landing without them (KWB-377).
+- A step that changed what makes sound or draws the UI needs the five app proofs (`the-launched-app-proves-the-step`: launched, controls, follows, voices, layers) passing for the code as it stands, run by you, not taken from an agent's report. `app-proof` refuses the tick, the finish and the landing without them (KWB-377, KWB-379).
 - Say which artefact was checked: the standalone, a probe, a picture the app rendered itself.
 
 If any part is not met, the step is not done. Say which part, `save`, and keep working or ask. The branch stays open;
