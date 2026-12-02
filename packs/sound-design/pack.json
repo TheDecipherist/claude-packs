@@ -35,6 +35,9 @@
     ],
     "tools/vst3host/session.h": [
       "test/hooks/sound-design/sound-design-pack.test.mts"
+    ],
+    "tools/vst3host/state_file.h": [
+      "test/hooks/sound-design/sound-design-pack.test.mts"
     ]
   },
   "concepts": {

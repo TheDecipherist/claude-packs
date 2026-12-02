@@ -6,6 +6,7 @@
 // The `bounce-a-plugin` skill says how to use it and what it took to learn.
 #include "session.h"
 
+#include <cstring>
 #include <fstream>
 #include <iterator>
 #include <stdexcept>
@@ -45,6 +46,7 @@ void writeWav (const std::string& path, Session& session, double sampleRate) {
 void oneNote (Session& session, const Options& o, const std::string& file) {
     session.clearKept();
     session.run (o.settle, false); // let the DSP finish slewing its coefficients
+    session.startFeed();
     session.noteOn (o.note, o.velocity);
     session.run (o.hold, true);
     session.noteOff (o.note);
@@ -114,6 +116,17 @@ void sendSysexFile (Session& session, const std::string& path) {
     }
     std::printf ("  sent %zu sysex message(s) from %s\n", sent, path.c_str());
     session.run (0.5, false);
+}
+
+// `--in` (WB-935): raw 32-bit float stereo, interleaved, so no WAV parser is needed here.
+std::vector<float> readFloats (const std::string& path) {
+    std::ifstream in (path, std::ios::binary);
+    if (! in) throw std::runtime_error ("cannot read " + path);
+    const std::vector<char> bytes ((std::istreambuf_iterator<char> (in)), std::istreambuf_iterator<char>());
+    std::vector<float> samples (bytes.size() / sizeof (float));
+    std::memcpy (samples.data(), bytes.data(), samples.size() * sizeof (float));
+    std::printf ("  input %s: %zu frames\n", path.c_str(), samples.size() / 2);
+    return samples;
 }
 
 std::string named (const Options& o, const char* format, unsigned a, int b) {
@@ -218,6 +231,7 @@ int run (const Options& o) {
         session.printParameters (false);
         return 0;
     }
+    if (! o.input.empty()) session.feed (readFloats (o.input));
     if (const auto failed = session.start(); ! failed.empty()) throw std::runtime_error (failed);
     session.run (o.boot, false); // an emulated firmware boots on a clock: it needs real samples before it answers a note
     for (const auto& [id, value] : o.params) session.setParam (id, value);
