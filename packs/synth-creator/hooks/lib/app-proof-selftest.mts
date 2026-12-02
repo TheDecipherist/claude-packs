@@ -1,0 +1,93 @@
+// app-proof's selftest, kept apart so the hook stays small: a real repo with a trunk and branches that change the app's code.
+// A tick in build.md, a step finish and a landing are refused with no proofs, a stale one, and one with each proof's planted
+// fault (A: no Info.plist read; B: calls counted; C: a surface that kept the old patch; D: a mono patch that plays a chord); they
+// pass with fresh passing proofs; a branch that changed only docs, an edit that ticks nothing and a proof turned off pass (KWB-377).
+import { join } from 'node:path';
+import { PASSING } from './app-proof-report.mts';
+import { toJson } from './json.mts';
+import { commitFiles, git, put, runHook, scratchProject, snapshot, verdicts, writeOf, writtenSince } from './selftest.mts';
+
+const FOLDERS = { audio: { path: 'src/audio' }, app: { path: 'src/app' }, docs: { path: 'docs' } };
+const STEPS = (mark: string): string => `## Steps\n- [${mark}] W3 the voices sound\n`;
+const REPORT = (name: string): string => `build/evidence/app/${name}.json`;
+
+export function selftest(hook: string): number {
+  const layout = { folders: FOLDERS, commands: { step: 'python3 tools/step.py' } };
+  const dir = scratchProject({ 'src/audio/Voice.cpp': 'v1\n', 'src/app/Editor.cpp': 'e1\n', 'docs/notes.md': 'n1\n', 'build.md': STEPS(' '),
+    '.gitignore': '.claude/*\n!.claude/layout.json\n' }, layout);   // the runner's logs stay out of the branches
+  const key = (name: string): string => runHook(hook, dir, null, ['--key', name]).stdout.trim();
+  const prove = (name: string, change: Record<string, unknown> = {}): void => put(join(dir, REPORT(name)), toJson({ ...PASSING[name], code: key(name), ...change }));
+  const tick = (): number | null => runHook(hook, dir, writeOf(join(dir, 'build.md'), STEPS('x'))).status;
+  const finish = (): number | null => runHook(hook, dir, { tool_name: 'Bash', tool_input: { command: 'python3 tools/step.py finish W3 --proof "x"' }, cwd: dir }).status;
+  const land = (branch: string): number | null => runHook(hook, dir, { hook_event_name: 'PreToolUse', tool_name: 'Bash', tool_input: { command: `git merge --no-ff ${branch}` }, cwd: dir }).status;
+  git(dir, 'init', '-q', '-b', 'main');
+  commitFiles(dir, 'base', {});
+  git(dir, 'update-ref', 'refs/remotes/origin/main', 'main');
+
+  git(dir, 'switch', '-q', '-c', 'work/docs');
+  commitFiles(dir, 'docs only', { 'docs/notes.md': 'n2\n' });
+  const docsTick = tick();
+  git(dir, 'switch', '-q', '-c', 'work/voices', 'main');
+  commitFiles(dir, 'the voices change', { 'src/audio/Voice.cpp': 'v2\n' });
+  const [bareTick, bareFinish] = [tick(), finish()];
+  const untouched = runHook(hook, dir, writeOf(join(dir, 'build.md'), `${STEPS(' ')}\nnotes\n`)).status;
+  prove('launched', { plist: { needs: ['NSBluetoothAlwaysUsageDescription'], missing: ['NSBluetoothAlwaysUsageDescription'] } });
+  prove('controls', { measure: 'calls' });
+  prove('voices', { modes: { mono: { patches: 16, failing: ['A11 tone 2: a chord'] } } });
+  const planted = tick();
+  prove('launched');
+  const noPlist = tick();
+  prove('controls');
+  const calls = tick();
+  prove('voices');
+  const [provedTick, provedFinish] = [tick(), finish()];
+  put(join(dir, 'src/audio/Voice.cpp'), 'v3\n');
+  const stale = tick();
+  for (const name of ['launched', 'controls', 'voices']) prove(name);
+  commitFiles(dir, 'the proofs for the code as it stands', {});
+  const ui = runUi(dir, prove, tick);
+  git(dir, 'switch', '-q', 'main');
+  const [landedProved, landedBare] = [land('work/voices'), land('work/ui-unproved')];
+  put(join(dir, '.claude/layout.json'), toJson({ ...layout, appProof: { voices: false } }));
+  git(dir, 'switch', '-q', '-c', 'work/voices-off', 'work/voices');
+  put(join(dir, REPORT('voices')), '{}');
+  const before = snapshot(dir);
+  const off = tick();
+  const wrote = writtenSince(dir, before).filter((f) => !f.startsWith('.claude/')).join(',');
+  return verdicts('app-proof', [
+    ['KWB-377: a branch that changed only docs ticks its step', docsTick, 0],
+    ['KWB-377: a tick on a branch that changed audio code, with no proofs', bareTick, 2],
+    ['KWB-377: the step tool finishing it, with no proofs', bareFinish, 2],
+    ['an edit of build.md that ticks nothing', untouched, 0],
+    ['KWB-375: a mono patch that plays a chord (with A and B planted too)', planted, 2],
+    ['KWB-372: the launched app\'s plist lacks a usage description', noPlist, 2],
+    ['KWB-373: controls counted by calls into the input', calls, 2],
+    ['fresh passing proofs: the tick', provedTick, 0],
+    ['fresh passing proofs: the finish', provedFinish, 0],
+    ['KWB-377: a proof gone stale, the audio code changed after it', stale, 2],
+    ['KWB-374: a UI branch whose edit layer kept the old patch', ui.stale, 2],
+    ['KWB-374: a UI branch with no follows proof', ui.none, 2],
+    ['a UI branch with its proofs', ui.proved, 0],
+    ['a landing whose branch carries fresh proofs', landedProved, 0],
+    ['KWB-377: a landing whose branch changed UI code and carries no proof', landedBare, 2],
+    ['a proof the layout turns off is not owed', off, 0],
+    ['a judge writes no file (the write trap)', wrote, ''],
+  ]);
+}
+
+type Prove = (name: string, change?: Record<string, unknown>) => void;
+/** C on its own branch: the edit layer drawn from the old patch after a program change, then no proof, then every proof. */
+function runUi(dir: string, prove: Prove, tick: () => number | null): { stale: number | null; none: number | null; proved: number | null } {
+  git(dir, 'switch', '-q', '-c', 'work/ui-unproved', 'main');
+  commitFiles(dir, 'the editor change', { 'src/app/Editor.cpp': 'e2\n' });
+  git(dir, 'switch', '-q', '-c', 'work/ui');
+  const none = tick();
+  prove('launched');
+  prove('follows', { sources: { ...(PASSING['follows']?.['sources'] as object), 'program-change': { screen: 'same', lamps: 'same', 'edit-layer': 'old patch' } } });
+  const stale = tick();
+  prove('follows');
+  const proved = tick();
+  git(dir, 'add', '-A');
+  git(dir, 'commit', '-qm', 'the ui proofs');
+  return { stale, none, proved };
+}

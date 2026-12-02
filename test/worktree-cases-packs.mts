@@ -31,6 +31,7 @@ export const PACK_CASES: Record<string, PackCase> = {
   'time-guard.mjs': installedCase('time-guard.mjs'),
   'user-asks.mjs': installedCase('user-asks.mjs'),
   'fault-logged.mjs': installedCase('fault-logged.mjs'),
+  'app-proof.mjs': installedCase('app-proof.mjs'),
   // the wake is timed, so its case needs the environment and stays a function (slice 6 rebuilds it)
   'idle-wake.mjs': async (checkouts) => {
     const { here, wt } = checkouts;

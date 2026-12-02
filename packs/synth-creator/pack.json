@@ -6,6 +6,9 @@
   "fits": [],
   "requires": [],
   "tests": {
+    "hooks/app-proof.mts": ["test/hooks/synth-creator/app-proof.test.mts"],
+    "hooks/lib/app-proof-report.mts": ["test/hooks/synth-creator/app-proof.test.mts"],
+    "hooks/lib/app-proof-selftest.mts": ["test/hooks/synth-creator/app-proof.test.mts"],
     "hooks/build-guard.mts": ["test/hooks/synth-creator/build-guard.test.mts"],
     "hooks/build-sweep.mts": ["test/hooks/synth-creator/build-sweep.test.mts"],
     "hooks/chart-first.mts": ["test/hooks/synth-creator/chart-first.test.mts"],
@@ -79,6 +82,13 @@
             "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/chart-first.mjs\"",
             "role": "judge",
             "order": 80,
+            "timeout": 10
+          },
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/app-proof.mjs\"",
+            "role": "judge",
+            "order": 90,
             "timeout": 10
           }
         ]

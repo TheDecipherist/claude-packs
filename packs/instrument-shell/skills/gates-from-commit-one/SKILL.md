@@ -11,6 +11,7 @@ Always do:
 2. Give each gate an in-process fault injection, and see it red.
 3. Write to the state you inject: an injection that passes means dead code or a missing check.
 4. Gate: clock, render reproduces, byte-exact round trip, spread, panel hit test.
+   - Gate the app the user opens, from the first sound (`the-launched-app-proves-the-step`): the launched standalone sounds from a key and a MIDI note with no environment and its plist holds every usage description; one control of each template changes the audio through its real input; every surface follows every patch load; every patch keeps its voice mode's law. A harness that wires its own inputs proves the harness (KWB-372 to KWB-375).
 5. Gate the plugin as a host sees it: pluginval at strictness 10 on every format the build makes, and `auval -v` on macOS, finishing in under 30 s. These are what `host-parameters-at-scale` demands at release; here they hold from commit one.
 6. Audit for dead bindings, and for fields decoded but never read.
 7. Test the gate itself, against a known-good unit and a known-bad one.

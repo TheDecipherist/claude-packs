@@ -159,7 +159,7 @@
     "hooks/lib/verdict.mts": ["test/unit/hooks-lib/verdict.test.mts"],
     "hooks/lib/write-layout.mts": ["test/unit/hooks-lib/write-layout.test.mts"],
     "hooks/lib/writes.mts": ["test/unit/hooks-lib/writes.test.mts"],
-    "hooks/look-gate.mts": ["test/hooks/base/look-gate.test.mts"],
+    "hooks/look-gate.mts": ["test/hooks/base/look-gate.test.mts", "test/hooks/synth-creator/app-proof.test.mts"],
     "hooks/making-check-count.mts": ["test/hooks/base/making-check-count.test.mts"],
     "hooks/making-check.mts": ["test/hooks/base/making-check-count.test.mts", "test/hooks/base/making-check.test.mts"],
     "hooks/making.mts": ["test/hooks/base/making-check-count.test.mts", "test/hooks/base/making-check.test.mts", "test/hooks/base/making.test.mts"],

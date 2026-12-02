@@ -165,13 +165,17 @@ function workingRows(root: string, env: Env, look: Look): string {
   }).join('\n');
 }
 
+/** The key of a look's code as the working tree holds it, committed or not: what `--key` prints, and what app-proof compares a
+ *  report with before a tick. */
+export const workingKey = (root: string, env: Env, look: Look): string => codeKey(root, env, look, 'HEAD', workingRows(root, env, look));
+
 export function printKey(args: readonly string[]): number {
   const ctx = contextOf();
   const name = args[args.indexOf('--key') + 1];
   const root = checkoutRoot(ctx.projectDir, join(ctx.cwd, 'x'), ctx.cwd);
   const look = looksOf(root, ctx).find((l) => l.name === name);
   if (!look) { writeVerdict({ code: 1, stdout: '', stderr: `look-gate: no look named "${String(name)}" in layout.json\n` }); return 1; }
-  writeVerdict({ code: 0, stdout: `${codeKey(root, ctx.env, look, 'HEAD', workingRows(root, ctx.env, look))}\n`, stderr: '' });
+  writeVerdict({ code: 0, stdout: `${workingKey(root, ctx.env, look)}\n`, stderr: '' });
   return 0;
 }
 
