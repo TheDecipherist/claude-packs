@@ -5,6 +5,7 @@
 
 #include "host_events.h"
 #include "options.h"
+#include "state_file.h"
 
 #include "pluginterfaces/vst/ivstaudioprocessor.h"
 #include "pluginterfaces/vst/ivstcomponent.h"
@@ -33,7 +34,17 @@ inline std::string titleOf (const Vst::ParameterInfo& info) {
 
 class Session {
 public:
-    Session (const Options& options) : sampleRate (options.sampleRate), block (options.block) {}
+    Session (const Options& options)
+        : sampleRate (options.sampleRate), block (options.block), tempo (options.tempo), timed (options.timed),
+          stateFile (options.state) {}
+
+    // `--in` (WB-935): what plays into input bus 0 from the start of the kept render; `--change`'s times count from there.
+    void feed (std::vector<float> interleaved) { input = std::move (interleaved); }
+
+    void startFeed() {
+        fed = 0;
+        feeding = true;
+    }
 
     // Loads the module and wires the two halves. An empty return is success; anything else is why it failed.
     std::string open (const std::string& path) {
@@ -155,6 +166,7 @@ private:
         }
         if (! controller) return;
         wireHalves();
+        statefile::load (component, stateFile);   // `--state`: before the controller mirrors the component
         MemoryStream state;
         if (component->getState (&state) != kResultOk) return;
         state.seek (0, IBStream::kIBSeekSet, nullptr);
@@ -192,7 +204,7 @@ private:
         }
         context.state = Vst::ProcessContext::kPlaying | Vst::ProcessContext::kTempoValid;
         context.sampleRate = sampleRate;
-        context.tempo = 120.0;
+        context.tempo = tempo;
         data.processMode = Vst::kOffline;
         data.symbolicSampleSize = Vst::kSample32;
         data.numInputs = component->getBusCount (Vst::kAudio, Vst::kInput) > 0 ? 1 : 0;
@@ -209,6 +221,7 @@ private:
         data.numSamples = count;
         std::fill (buffers[0].begin(), buffers[0].end(), 0.0f);
         std::fill (buffers[1].begin(), buffers[1].end(), 0.0f);
+        if (feeding) feedBlock (count);
         context.projectTimeSamples = position;
         processor->process (data);
         events.clear();
@@ -217,8 +230,30 @@ private:
         position += count;
     }
 
+    // This block's share of the input, and the timed changes that fall in it, set at its first sample.
+    void feedBlock (int32 count) {
+        auto& inL = buffers[buffers.size() - 2];
+        auto& inR = buffers[buffers.size() - 1];
+        for (int32 i = 0; i < count; ++i) {
+            const size_t at = (size_t) (fed + i) * 2;
+            inL[(size_t) i] = at + 1 < input.size() ? input[at] : 0.0f;
+            inR[(size_t) i] = at + 1 < input.size() ? input[at + 1] : 0.0f;
+        }
+        for (const auto& change : timed) {
+            const auto sample = (int64) (change.at * sampleRate);
+            if (sample >= fed && sample < fed + count) setParam (change.id, change.value);
+        }
+        fed += count;
+    }
+
     double sampleRate;
     int block;
+    double tempo;
+    std::vector<Change> timed;
+    std::string stateFile;   // `--state`'s file, or empty
+    std::vector<float> input;
+    int64 fed = 0;
+    bool feeding = false;
     VST3::Hosting::Module::Ptr module;
     Vst::HostApplication* host = nullptr;
     Vst::IComponent* component = nullptr;

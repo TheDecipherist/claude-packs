@@ -18,8 +18,22 @@ struct Axis {
     int max = 127;
 };
 
+// A parameter set at a time into the kept render (WB-935): `--change SECONDS:ID=VALUE`.
+struct Change {
+    double at = 0.0;
+    uint32_t id = 0;
+    double value = 0.0;
+};
+
 struct Options {
     std::string plugin;
+    // `--in`: raw 32-bit float stereo, interleaved, played into input bus 0 from the start of the kept render (WB-935)
+    std::string input;
+    double tempo = 120.0; // `--tempo`: the host's tempo (WB-935)
+    // `--state`: a file handed to the component's setState as it loads (state_file.h): a plugin whose chain or routing
+    // is state, not parameters (a multi-effect's slots)
+    std::string state;
+    std::vector<Change> timed;
     std::string out = "render.wav";
     std::string dir = ".";
     double sampleRate = 44100.0;
@@ -95,10 +109,24 @@ inline void mapOf (Options& o, const std::string& text) {
     if (parts.size() > 1) o.mapValue = std::stoi (parts[1]);
 }
 
-inline void paramOf (Options& o, const std::string& text) {
+// ID=VALUE, for `--param` and the tail of `--change`.
+inline std::pair<uint32_t, double> idValueOf (const std::string& text) {
     const auto parts = split (text, '=');
     if (parts.size() != 2) throw std::invalid_argument ("expected ID=VALUE, got " + text);
-    o.params[(uint32_t) std::stoul (parts[0])] = std::stod (parts[1]);
+    return { (uint32_t) std::stoul (parts[0]), std::stod (parts[1]) };
+}
+
+inline void paramOf (Options& o, const std::string& text) {
+    const auto [id, value] = idValueOf (text);
+    o.params[id] = value;
+}
+
+// SECONDS:ID=VALUE (WB-935).
+inline void changeOf (Options& o, const std::string& text) {
+    const auto colon = text.find (':');
+    if (colon == std::string::npos) throw std::invalid_argument ("expected SECONDS:ID=VALUE, got " + text);
+    const auto [id, value] = idValueOf (text.substr (colon + 1));
+    o.timed.push_back ({ std::stod (text.substr (0, colon)), id, value });
 }
 
 inline void dt1Of (Options& o, const std::string& text) {
@@ -122,6 +150,11 @@ inline void bankOf (Options& o, const std::string& text) {
 }
 
 using Row = std::function<void (Options&, const std::string&)>;
+
+/** A flag whose value is a text option kept as it is (a path). */
+inline Row textInto (std::string Options::* field) {
+    return [field] (Options& o, const std::string& v) { o.*field = v; };
+}
 
 inline const std::map<std::string, Row>& valueFlags() {
     static const std::map<std::string, Row> rows {
@@ -148,6 +181,10 @@ inline const std::map<std::string, Row>& valueFlags() {
         { "--axis", [] (Options& o, const std::string& v) { o.axes.push_back (axisOf (v)); } },
         { "--probe", probeOf },
         { "--map", mapOf },
+        { "--in", [] (Options& o, const std::string& v) { o.input = v; } },
+        { "--tempo", [] (Options& o, const std::string& v) { o.tempo = std::stod (v); } },
+        { "--change", changeOf },
+        { "--state", textInto (&Options::state) },
     };
     return rows;
 }

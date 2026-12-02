@@ -6,7 +6,7 @@ import { KIT, assert, existsSync, fresh, mkdirSync, readFileSync, spawnSync, tes
 import { extraFixture } from '../hook-rig.mts';
 
 const TOOL = join(KIT, 'packs/sound-design/tools/vst3host');
-const FILES = ['build.sh', 'host_events.h', 'options.h', 'render.cpp', 'session.h'];
+const FILES = ['build.sh', 'host_events.h', 'options.h', 'render.cpp', 'session.h', 'state_file.h'];
 
 test('sound-design installs the renderer and its skill', () => {
   // a new synth's doctor is red until design/shape.json is written, which is not this test: only the install is looked at
@@ -29,6 +29,26 @@ test('a host that hands a plugin fewer buses than it declares gets silence: ever
   assert.match(session, /activateBus \(Vst::kAudio, Vst::kOutput, bus, true\)/);
   assert.match(session, /data\.numOutputs = \(int32\) outputs/);
   assert.match(session, /data\.outputParameterChanges = &outChanges/);
+});
+
+test('an effect is measured: audio in, the host tempo, a parameter changed at a time (WB-935)', () => {
+  const options = readFileSync(join(TOOL, 'options.h'), 'utf8');
+  for (const flag of ['"--in"', '"--tempo"', '"--change"']) assert.ok(options.includes(flag), flag);
+  assert.match(readFileSync(join(TOOL, 'session.h'), 'utf8'), /activateBus \(Vst::kAudio, Vst::kInput, 0, true\)/);
+});
+
+test('--state hands a file to setState before the controller mirrors it; an XML file goes as a JUCE block', () => {
+  // a multi-effect's chain is state, not parameters: a module switched on renders the same until it is in a slot
+  const session = readFileSync(join(TOOL, 'session.h'), 'utf8');
+  const loads = session.indexOf('statefile::load (component, stateFile)');
+  assert.ok(loads > 0, 'the state file is loaded');
+  assert.ok(loads < session.indexOf('controller->setComponentState'), 'before the controller mirrors the component');
+  const state = readFileSync(join(TOOL, 'state_file.h'), 'utf8');
+  assert.match(state, /rfind \("<\?xml", 0\)/);
+  assert.match(state, /"VC2!"/);
+  assert.match(state, /component->setState \(&stream\)/);
+  assert.match(state, /REFUSED/, 'a refused state is said, never silent');
+  assert.ok(readFileSync(join(TOOL, 'options.h'), 'utf8').includes('"--state"'));
 });
 
 test('build.sh says what is missing when no SDK can be found, and takes VST3_SDK', () => {
