@@ -3,7 +3,7 @@
 // worktree and project on the machine; a build folder whose CMakeCache.txt names no ccache launcher wastes it. Its base
 // directory is the source root, so the same file in another worktree hashes the same.
 import { execFileSync } from 'node:child_process';
-import { existsSync } from 'node:fs';
+import { closeSync, existsSync, openSync, readSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { isAbsolute, join } from 'node:path';
 import { basenameOf, whatRuns } from './commands.mts';
@@ -42,6 +42,29 @@ export function foldersBuiltBy(cmd: string, cwd: string): string[] {
 /** What a configure writes once it has generated a build system (Ninja, Makefiles, Xcode, Visual Studio). */
 const BUILD_SYSTEMS: readonly string[] = ['build.ninja', 'Makefile', 'CMakeFiles/rules.ninja', 'CMakeFiles/Makefile2', 'ALL_BUILD.vcxproj'];
 
+/** Whether a file names ccache anywhere, however large: read in chunks, never through `readText`, whose 8 MB cap read a
+ *  9 MB build.ninja as empty and judged a cached folder uncached (KWB-370). A match across a chunk's end is kept by
+ *  carrying the last bytes over. */
+export function namesCcache(file: string): boolean {
+  const word = 'ccache';
+  const buf = Buffer.alloc(1 << 20);
+  let tail = '';
+  let fd = -1;
+  try {
+    fd = openSync(file, 'r');
+    for (let n = readSync(fd, buf, 0, buf.length, null); n > 0; n = readSync(fd, buf, 0, buf.length, null)) {
+      const chunk = tail + buf.toString('latin1', 0, n);
+      if (chunk.includes(word)) return true;
+      tail = chunk.slice(-(word.length - 1));
+    }
+  } catch {
+    return false;   // missing or unreadable: it names nothing
+  } finally {
+    if (fd >= 0) closeSync(fd);
+  }
+  return false;
+}
+
 /** Whether a configured build folder compiles C++ without the cache. A launcher set in the CMakeLists (`set(...)`, the
     usual way) is not in CMakeCache.txt, only in the generated build rules, so both are read. */
 export function uncached(dir: string): boolean {
@@ -54,7 +77,7 @@ export function uncached(dir: string): boolean {
   if (/^CMAKE_CXX_COMPILER_LAUNCHER:[A-Z]+=.*ccache/m.test(text)) return false;
   // Ninja puts the launcher in rules.ninja or, as a LAUNCHER variable, in build.ninja: either one is enough
   const generated = ['CMakeFiles/rules.ninja', 'build.ninja'].map((rel) => join(dir, rel)).filter(existsSync);
-  return !generated.some((file) => /ccache/.test(readText(file) ?? ''));
+  return !generated.some(namesCcache);
 }
 
 /** The first build folder of a command that compiles without the cache, or null. */
