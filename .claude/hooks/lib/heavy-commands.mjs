@@ -91,13 +91,17 @@ function realWords(words) {
     return rest;
 }
 /** What a command's words are: a heavy form, a command already governed (or one that takes its own grant, buildq), or null. */
-export function heavyOf(words) {
+export function heavyOf(words, declared = []) {
     if (words.includes('sudo'))
         return null;
     const real = realWords(words);
     const [head = '', ...args] = real;
     if (GOVERNED.test(head) || (basename(head) === 'node' && GOVERNED.test(args[0] ?? '')))
         return 'governed';
+    // the program itself or the script an interpreter runs, named by the project, by its path or a path ending in it
+    const own = declared.find((d) => real.slice(0, 4).some((w) => w === d.script || w.endsWith(`/${d.script}`)));
+    if (own)
+        return { kind: 'other', want: own.want };
     const name = basename(head);
     if (PACKAGE_MANAGERS.has(name))
         return packageForm(args);
@@ -203,7 +207,7 @@ function wordsOf(text) {
 export const governedPrefix = (tool, heavy) => `node '${tool.replace(/'/g, "'\\''")}' --for ${heavy.kind} --want ${heavy.want} -- `;
 /** The line with each heavy segment that starts a list item or a pipe put through `governed` (the tool's path), or null when nothing
  *  in it is routed. */
-export function routeCommand(command, tool) {
+export function routeCommand(command, tool, declared = []) {
     const segments = segmentsOf(command);
     if (segments === null)
         return null;
@@ -212,7 +216,7 @@ export function routeCommand(command, tool) {
         if (segment.piped)
             continue;
         const words = wordsOf(segment.text);
-        const heavy = heavyOf(words.map((w) => w.word));
+        const heavy = heavyOf(words.map((w) => w.word), declared);
         if (heavy === null || heavy === 'governed')
             continue;
         const first = words.findIndex((w) => !ASSIGNMENT.test(w.word) && !BUILTINS.has(w.word));

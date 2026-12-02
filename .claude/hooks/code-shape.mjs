@@ -27,7 +27,7 @@ const PACKED_WHY = 'One statement a line: a diff, a breakpoint and a coverage li
 // Every line at fault at once: one a refusal cost a whole resend for each, the largest cost the kit added on the MPX 500 (37 of its 132 refusals).
 function lineFaults(lang, text, added, off, limits) {
     const code = lang.blank(text).split('\n');
-    const perLine = statementsOf(text, lang).reduce((m, s) => m.set(s.line, (m.get(s.line) ?? 0) + 1), new Map());
+    const perLine = statementsOf(text, lang, { valueBraces: true }).reduce((m, s) => m.set(s.line, (m.get(s.line) ?? 0) + 1), new Map());
     const faults = [];
     for (const n of added.filter((x) => !off.has(x))) {
         const width = code[n - 1]?.trimEnd().length ?? 0;
@@ -108,6 +108,14 @@ export function selftest() {
         ['a Python set comprehension is one statement (KF-14)', w('src/s.py', 'left = {keep(row) for row in rows} - {drop(row) for row in rows}\n'), 0],
         ['a lambda in a list counts as in a call (KF-27)', w('src/l.cpp', lambdas), 0],
         ['a for header is one statement', w('src/d.cpp', 'void f() {\n  for (int i = 0; i < n; i++) total += v(i);\n}\n'), 0],
+        ['a braced initializer passed to a call is one statement (KWB-238)', w('src/e.cpp', 'void f() {\n  marks.push_back ({ signedDb (db, 0), { 0.0f, yOfDb (db) } });\n}\n'), 0],
+        ['an object parameter with defaults is one statement (KWB-238)', w('src/e.mjs', 'export function run(m, { level = 0, vars = {}, trace = null } = {}) {\n  go(m);\n}\n'), 0],
+        ['three calls in a block on one line still pack it (KWB-238: no change outside a value brace)', w('src/f.mjs', 'function g() {\n  a(); b(); c();\n}\n'), 2],
+        ["KWB-356: a type's braced cast on an assignment's right is one value", w('src/h.cpp', 'void f() {\n  const std::int32_t sum = std::int32_t {m.half (a)} + m.half (b);\n}\n'), 0],
+        ['KWB-356: and a block after a function head still packs its line', w('src/h2.cpp', 'void g() { a(); b(); c(); }\n'), 2],
+        // supernova2_monitor WB-35: a brace inside a regular expression literal opened a block, so `const A = /x{6}/;` read as two statements
+        ['a regex literal holding braces is one statement', w('src/r.mjs', 'const ROW = /^P:\\$([0-9A-F]{6})\\s+(?:[0-9A-F]{6}\\s+){1,2}\\s*(.*)$/;\n'), 0],
+        ['three statements on a line of JavaScript are still packed', w('src/r2.mjs', 'export function f(a) {\n  run(a); go(a); stop(a);\n}\n'), 2],
         ['a wide line', w('src/e.cpp', wide), 2],
         ['a wide comment is no code', w('src/f.cpp', `// ${'word '.repeat(50)}\nint x = 1;\n`), 0],
         ['an old long function, edited without growing', grow('step(3)', 'step(4)'), 0],

@@ -6,7 +6,7 @@ import { existsSync, readFileSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { copyGlobs, excludeGlobs, FIX, isGenerated, isSource, realPath } from './dup.mjs';
 import { judgeCopyWrites } from './dup-index.mjs';
-import { gitLines, gitRun } from './git-run.mjs';
+import { gitBlobs, gitLines, gitRun } from './git-run.mjs';
 import { matchesAny } from './glob.mjs';
 import { readLayout } from './layout.mjs';
 import { addedCode, conceptsIn, makingLines, unknownConcepts } from './making-concepts.mjs';
@@ -78,27 +78,35 @@ function addedRanges(root, files, env) {
 }
 /** The manifest as the duplicate finder reads it: only its exclude list. */
 const excludesOf = (sh) => (sh ? { concepts: {}, exclude: sh.exclude } : null);
-// the file's text at HEAD, null when it is new or there is no git: what a rewrite kept is not what the turn added (KWB-215)
-function headText(root, relPath, env) {
-    const r = gitRun(['show', `HEAD:${relPath}`], { cwd: root, env });
-    return r.status === 0 ? r.stdout : null;
+// the file's text at HEAD, null when it is new or there is no git: what a rewrite kept is not what the turn added (KWB-215). Every
+// file the turn wrote is read in one `git cat-file --batch`: one `git show` per write cost a Stop 920 ms on W2.2's transcript, seven
+// for one file edited seven times and one for each untracked scratch file (supernova2_monitor, KWB-next)
+function headTexts(root, env, relPaths) {
+    const blobs = gitBlobs([...new Set(relPaths)].map((p) => `HEAD:${p}`), { cwd: root, env });
+    return (relPath) => blobs.get(`HEAD:${relPath}`) ?? null;
 }
-/** The making lines build.md holds now that it did not hold at the commit before the session began (its transcript's birth): a step's
- *  line moved to the Log however it was moved, a shell program's slice included, which no tool write records (supernova2_monitor W1.1). */
-function makingAddedThisSession(root, transcript, env) {
+/** build.md's lines at the commit before the session began (its transcript's birth): empty when no commit was before it, null when
+ *  there is no transcript to date the session by (then nothing is known of what it added). */
+function buildMdAtBirth(root, transcript, env) {
     if (!transcript)
-        return [];
+        return null;
     let born;
     try {
         const st = statSync(transcript);
         born = st.birthtimeMs || st.ctimeMs;
     }
     catch {
-        return [];
+        return null;
     }
     const sha = gitRun(['rev-list', '-1', `--before=@${Math.floor(born / 1000)}`, 'HEAD'], { cwd: root, env }).stdout.trim();
     const old = sha ? gitRun(['show', `${sha}:build.md`], { cwd: root, env }) : null;
-    const before = new Set(old && old.status === 0 ? old.stdout.split('\n') : []);
+    return new Set(old && old.status === 0 ? old.stdout.split('\n') : []);
+}
+/** The making lines build.md holds now that it did not hold at the commit before the session began (`before`): a step's line moved to
+ *  the Log however it was moved, a shell program's slice included, which no tool write records (supernova2_monitor W1.1). */
+function makingAddedThisSession(root, before) {
+    if (!before)
+        return [];
     let now = '';
     try {
         now = readFileSync(join(root, 'build.md'), 'utf8');
@@ -115,11 +123,22 @@ function makingAddedThisSession(root, transcript, env) {
     return (end < 0 ? section : section.slice(0, end)).filter((l) => /\bmaking:/i.test(l) && !before.has(l));
 }
 /** Problems 1: the concepts the turn's writes touch, against the making line and the manifest, in one checkout. */
+/** The paths of `rels` that git ignores, by one `git check-ignore --stdin` (none when git cannot say). */
+function ignoredOf(root, env, rels) {
+    if (!rels.length)
+        return new Set();
+    const r = gitRun(['check-ignore', '--stdin'], { cwd: root, env, input: `${[...new Set(rels)].join('\n')}\n` });
+    return new Set(r.stdout.split('\n').map((l) => l.trim()).filter(Boolean));
+}
 function writtenConceptProblems(root, writes, at, rel, transcript) {
     const problems = [];
     const lay = readLayout(root);
     const sh = readShape(root) ?? readShape(at.projectDir);
-    const mine = writes.filter((w) => !matchesAny(rel(w.path), [...PLAN, ...excludeGlobs(lay, excludesOf(sh))]));
+    // a file git ignores (scratch/, a build folder) is no part of what the turn makes: its throwaway probes were judged for their words, and a
+    // probe naming `part` sent the turn back (supernova2_monitor W4.1, KWB-next)
+    const kept = writes.filter((w) => !matchesAny(rel(w.path), [...PLAN, ...excludeGlobs(lay, excludesOf(sh))]));
+    const ignored = ignoredOf(root, at.env, kept.map((w) => rel(w.path)));
+    const mine = kept.filter((w) => !ignored.has(rel(w.path)));
     const sourceNames = [...new Set(mine.filter((w) => isSource(w.path)).map((w) => rel(w.path)))];
     if (!sh && sourceNames.length) {
         problems.push(`no design/shape.json, and this turn wrote source (${sourceNames.slice(0, 4).join(', ')}): ` +
@@ -143,18 +162,25 @@ function writtenConceptProblems(root, writes, at, rel, transcript) {
         }
         return standing.get(p) ?? null;
     };
+    const headText = headTexts(root, at.env, mine.filter((w) => isCode(rel(w.path), lay)).map((w) => rel(w.path)));
     for (const w of mine) {
         if (!isCode(rel(w.path), lay))
             continue;
-        for (const c of conceptsIn(addedCode(w.path, w.text ?? '', headText(root, rel(w.path), at.env)), sh))
+        for (const c of conceptsIn(addedCode(w.path, w.text ?? '', headText(rel(w.path))), sh))
             if (!written.has(c) && (holds(w.path)?.has(c) ?? true))
                 written.set(c, rel(w.path));
     }
     // a making line this turn wrote into build.md counts wherever it now stands: the order moves a finished step's line to the Log, and
-    // reading In progress alone sent such a turn back at every Stop (supernova2_monitor W1.1, seven send-backs, KWB-next)
+    // reading In progress alone sent such a turn back at every Stop (supernova2_monitor W1.1, seven send-backs, KWB-next). Only a line
+    // build.md did not hold when the session began: a write's text may be the whole file (a shell program's rewrite, a Write), and its
+    // earlier steps' lines are not this turn's (supernova2_monitor W1b.1, W0.3's "bank", forty send-backs, KWB-next)
+    const atBirth = buildMdAtBirth(root, transcript, at.env);
     const movedHere = writes.filter((w) => w.path.endsWith('/build.md') && w.text)
-        .flatMap((w) => (w.text ?? '').split('\n').filter((l) => /\bmaking:/i.test(l)));
-    const making = [...makingLines(root, at.projectDir), ...movedHere, ...makingAddedThisSession(root, transcript, at.env)].join('\n');
+        .flatMap((w) => (w.text ?? '').split('\n').filter((l) => /\bmaking:/i.test(l) && !atBirth?.has(l)));
+    const own = [...makingLines(root, at.projectDir), ...movedHere].join('\n');
+    // a Log line the session added counts only as the step's line being there: a long session (a supervisor's) holds every earlier
+    // step's line, and judging their concepts sent back a turn that wrote none of them (supernova2_monitor, W0.3's "bank", KWB-next)
+    const making = [own, ...makingAddedThisSession(root, atBirth)].filter(Boolean).join('\n');
     const wroteSource = [...new Set(mine.filter((w) => isSource(w.path)).map((w) => rel(w.path)))];
     // a turn that writes source answers "what are you making" first, even before the manifest knows the concept
     if (!making && (written.size || wroteSource.length)) {
@@ -165,10 +191,13 @@ function writtenConceptProblems(root, writes, at, rel, transcript) {
     else if (making) {
         const named = conceptsIn(making, sh);
         for (const [c, f] of written) {
-            if (!named.has(c))
-                problems.push(`the making line does not name ${c}, which this turn wrote (${f}): add it with its shape from design/shape.json, or take the write back`);
+            if (!named.has(c)) {
+                problems.push(`the making line does not name ${c}, which this turn wrote (${f}): add it with its shape from design/shape.json; ` +
+                    'or, where the word is not that concept (a local name, a slice), rename it, since in code a word the manifest owns means its ' +
+                    'concept (supernova2_monitor WB-29); or take the write back');
+            }
         }
-        for (const u of unknownConcepts(making, sh)) {
+        for (const u of unknownConcepts(own, sh)) {
             problems.push(`the making line names "${u}", which has no row in design/shape.json: add the row first (one or many, its generator, its selectors)`);
         }
     }

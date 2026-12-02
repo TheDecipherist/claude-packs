@@ -33,7 +33,7 @@ import { parseJson, toJson } from './lib/json.mjs';
 import { readLayout } from './lib/layout.mjs';
 import { OUT_CAP, asRecord, capOut, halts, mergeOut } from './lib/merge-out.mjs';
 import { verdicts } from './lib/selftest.mjs';
-import { unreadWrites } from './lib/unread-writes.mjs';
+import { unreadRefusal } from './lib/unread-writes.mjs';
 import { isVerdict } from './lib/verdict.mjs';
 const HERE = dirname(fileURLToPath(import.meta.url));
 // the hooks sit beside the runner and have its extension (the emitted .mjs in a project; the .mts source when the source runs)
@@ -120,7 +120,12 @@ export async function runAll(args, text, root, caller, arrival = { at: Date.now(
         err.push(crash.stderr);
     if (crash.code === 2)
         code = 2;
-    outs.push(...[crash.stdout, code === 0 ? unreadWrites(ev, root, caller.env) : ''].filter((s) => Boolean(s)));
+    const unread = code === 0 ? unreadRefusal(ev, root, caller.env) : ''; // an inline program's unread write is refused
+    if (unread) {
+        err.push(unread);
+        code = 2;
+    }
+    outs.push(...[crash.stdout].filter((s) => Boolean(s)));
     if (halts(outs))
         code = 0; // a halt wins: Claude Code reads JSON only from an exit 0
     const wall = Date.now() - arrival.at;

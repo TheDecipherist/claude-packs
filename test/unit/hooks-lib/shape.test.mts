@@ -79,35 +79,37 @@ test('a sense is blanked whatever its case: the screen\'s own "Program Changes" 
   assert.equal(findInstanceLiterals('program 5 is loaded', 'docs/notes.md', s).length, 1, 'the concept itself is still found');
 });
 
-test('an append to prose is judged on a window: the same findings at the same lines, and the finder never reads the whole old text (KWB-next)', () => {
-  const s = normaliseShape({ concepts: { slot: { shape: 'many', count: 4, generator: 'slotId(i)', words: ['slot', 'slots'] } }, exclude: [] });
-  const before = Array.from({ length: 2000 }, (_, i) => `- line ${i} of the log, about the work and nothing else.`).join('\n') + '\n';
-  const after = `${before}- the reverb sits on slot 2 for now.\n`;
+const WINDOW_SHAPE = normaliseShape({ concepts: { slot: { shape: 'many', count: 4, generator: 'slotId(i)', words: ['slot', 'slots'] } }, exclude: [] });
+const LOG_LINES = Array.from({ length: 2000 }, (_, i) => `- line ${i} of the log, about the work and nothing else.`);
+type Finder = (t: string) => ReturnType<typeof findInstanceLiterals>;
+
+/** The windowed judge of a prose edit against the whole: the same findings, the first at `line`, and the finder never reading a
+ *  tenth of the old text. Returns the counting finder, for the asserts a test adds. */
+function windowMatchesWhole(before: string, after: string, line: number): Finder {
   const read: number[] = [];
-  const find = (t: string): ReturnType<typeof findInstanceLiterals> => { read.push(t.length); return findInstanceLiterals(t, 'docs/log.md', s); };
-  const whole = addedFindings(before, after, (t) => findInstanceLiterals(t, 'docs/log.md', s));
+  const find: Finder = (t) => { read.push(t.length); return findInstanceLiterals(t, 'docs/log.md', WINDOW_SHAPE); };
+  const whole = addedFindings(before, after, (t) => findInstanceLiterals(t, 'docs/log.md', WINDOW_SHAPE));
   const windowed = addedFindings(before, after, find, { window: true });
   assert.deepEqual(windowed.map((f) => [f.line, f.instance]), whole.map((f) => [f.line, f.instance]));
-  assert.equal(windowed[0]?.line, 2001);
+  assert.equal(windowed[0]?.line, line);
   assert.ok(Math.max(...read) < before.length / 10, `the finder read ${Math.max(...read)} of ${before.length} characters`);
+  return find;
+}
+
+test('an append to prose is judged on a window: the same findings at the same lines, and the finder never reads the whole old text (KWB-next)', () => {
+  const before = `${LOG_LINES.join('\n')}\n`;
+  const after = `${before}- the reverb sits on slot 2 for now.\n`;
+  windowMatchesWhole(before, after, 2001);
 });
 
 // KWB-next (2026-11-21): an edit in place, mid-document, cost shape-law 52 ms warm on a 51 KB bug log (every python or Edit change to a
 // row), the window reaching only appends; now any edit to prose is judged on the changed lines and their context
 test('an edit in the middle of prose is judged on a window: the same findings at the same lines, the finder never reading the whole', () => {
-  const s = normaliseShape({ concepts: { slot: { shape: 'many', count: 4, generator: 'slotId(i)', words: ['slot', 'slots'] } }, exclude: [] });
-  const lines = Array.from({ length: 2000 }, (_, i) => `- line ${i} of the log, about the work and nothing else.`);
-  const before = `${lines.join('\n')}\n`;
-  const edited = [...lines];
+  const before = `${LOG_LINES.join('\n')}\n`;
+  const edited = [...LOG_LINES];
   edited[1000] = '- the reverb sits on slot 2 for now.';
   const after = `${edited.join('\n')}\n`;
-  const read: number[] = [];
-  const find = (t: string): ReturnType<typeof findInstanceLiterals> => { read.push(t.length); return findInstanceLiterals(t, 'docs/log.md', s); };
-  const whole = addedFindings(before, after, (t) => findInstanceLiterals(t, 'docs/log.md', s));
-  const windowed = addedFindings(before, after, find, { window: true });
-  assert.deepEqual(windowed.map((f) => [f.line, f.instance]), whole.map((f) => [f.line, f.instance]));
-  assert.equal(windowed[0]?.line, 1001);
-  assert.ok(Math.max(...read) < before.length / 10, `the finder read ${Math.max(...read)} of ${before.length} characters`);
+  const find = windowMatchesWhole(before, after, 1001);
   // the finding taken out again in the middle adds nothing, and an unchanged text adds nothing
   assert.deepEqual(addedFindings(after, before, find, { window: true }), []);
   assert.deepEqual(addedFindings(after, after, find, { window: true }), []);

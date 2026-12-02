@@ -9,6 +9,7 @@ import { readdirSync, statSync } from 'node:fs';
 import { extname, join, relative } from 'node:path';
 import { codeShapes } from './code-shapes.mjs';
 import { slash } from './files.mjs';
+import { ignoredPaths } from './git-run.mjs';
 import { matchesAny } from './glob.mjs';
 import { emittedFrom, extsOf } from './source-exts.mjs';
 export const CODE = extsOf('c', 'cpp', 'objc', 'js', 'ts');
@@ -82,13 +83,14 @@ export const TEMPLATE = {
     run: 'one function, with the differences as parameters',
     rows: 'one table of the arguments, and one loop',
 };
-export function codeFiles(root, skipGlobs = [], exts = CODE) {
+export function codeFiles(root, skipGlobs = [], exts = CODE, env = {}) {
     const out = [];
+    const ignored = ignoredPaths(root, env);
     const walk = (dir) => {
         for (const e of readdirSync(dir, { withFileTypes: true })) {
             const abs = join(dir, e.name);
             const rel = slash(relative(root, abs));
-            if (SKIP.test(rel) || matchesAny(rel, skipGlobs))
+            if (SKIP.test(rel) || matchesAny(rel, skipGlobs) || ignored.has(rel) || (e.isDirectory() && ignored.has(`${rel}/`)))
                 continue;
             if (e.isDirectory())
                 walk(abs);

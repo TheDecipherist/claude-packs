@@ -32,7 +32,18 @@ const WRAPPERS = {
 export function plan(command, env = process.env, platform = process.platform, cwd = process.cwd()) {
     const most = shareOf(coreBudget(env, projectLayout(env.CLAUDE_PROJECT_DIR ?? cwd)), SLOTS);
     const quiet = budgetEnv({ ...env, ...QUIET_ENV }, most);
-    return (WRAPPERS[platform] ?? ((c, e) => ({ command: low(c, e), env: e })))(capJobs(command, most), quiet);
+    const capped = capJobs(command, most);
+    const planned = (WRAPPERS[platform] ?? ((c, e) => ({ command: low(c, e), env: e })))(capped, quiet);
+    const said = cutSaid(command, capped, most);
+    return said ? { ...planned, said } : planned;
+}
+/** What a cut job count is told as (KWB-325: `-j 8` ran as `-j 3` and nothing said so), or null when none was cut. */
+function cutSaid(asked, ran, most) {
+    const cut = asked.flatMap((word, i) => (word === ran[i] ? [] : [`${word} as ${ran[i] ?? ''}`]));
+    if (!cut.length)
+        return null;
+    return `quiet-test: the job count ${cut.join(', ')}: ${most} is this run's share of the machine's core budget ` +
+        '(BUILDQ_CORES, or guards.buildq.cores in .claude/layout.json, sets the budget)';
 }
 const lines = (tool, args) => execFileSync(tool, args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
 function frontApp() {
@@ -73,6 +84,8 @@ export function main(command, env = process.env, platform = process.platform) {
         console.error(run.refused);
         return Promise.resolve(REFUSED);
     }
+    if (run.said)
+        console.error(run.said);
     const [program = '', ...rest] = run.command;
     const child = spawn(program, rest, { env: run.env, stdio: 'inherit' });
     const guard = run.guard && child.pid !== undefined ? guardFocus(child.pid) : undefined;

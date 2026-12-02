@@ -22,6 +22,9 @@ export const PLANTS = [
     { name: 'nap-b', source: source('await nap(100);\nreturn pass;'), row: judge('Par', 20) },
     { name: 'ref-slow', source: source("await nap(20);\nreturn no('REFUSED by ref-slow');"), row: judge('Ref', 10) },
     { name: 'ref-fast', source: source("await nap(5);\nreturn no('REFUSED by ref-fast');"), row: judge('Ref', 20) },
+    // a refusal at once beside a judge still running: the reply is the refusal after the grace, never the TypeScript path (KWB-next)
+    { name: 'grace-ref', source: source("return no('REFUSED by grace-ref');"), row: judge('Grace', 10) },
+    { name: 'grace-slow', source: source('await nap(300);\nreturn pass;'), row: judge('Grace', 20) },
     { name: 'rec-ref', source: source("note(ctx, 'rec.txt', 'rec-ref\\n');\nreturn pass;"), row: recorder('Ref', 50) },
     { name: 'ser-a', source: source("await nap(30);\nnote(ctx, 'ser.txt', 'a');\nreturn pass;"), row: recorder('Ser', 10) },
     { name: 'ser-b', source: source("note(ctx, 'ser.txt', 'b');\nreturn pass;"), row: recorder('Ser', 20) },
@@ -32,6 +35,11 @@ export const PLANTS = [
     { name: 'rm-judge', source: source("return no('rm refused');"), row: judge('Race') },
     { name: 'post-judge', source: source("return no('post refused');"), row: judge('PostRef', 10, ['PostToolUse']) },
     { name: 'rec-post', source: source("note(ctx, 'post.txt', 'rec-post\\n');\nreturn pass;"), row: recorder('PostRef', 20, ['PostToolUse']) },
+    // a Stop and a SubagentStop carry no subject, so only a row with no matcher reaches them ('*'); no other case sends either event
+    { name: 'stop-judge', source: source("return no('stop sent back');"), row: judge('*', 10, ['Stop']) },
+    { name: 'rec-stop', source: source("note(ctx, 'stop.txt', 'rec-stop\\n');\nreturn pass;"), row: recorder('*', 20, ['Stop']) },
+    { name: 'sub-judge', source: source("return no('subagent sent back');"), row: judge('*', 10, ['SubagentStop']) },
+    { name: 'rec-sub', source: source("note(ctx, 'sub.txt', 'rec-sub\\n');\nreturn pass;"), row: recorder('*', 20, ['SubagentStop']) },
     { name: 'rec-post-slow', source: source("await nap(300);\nnote(ctx, 'postslow.txt', 'rec-post-slow\\n');\nreturn pass;"), row: recorder('PostSlow', 20, ['PostToolUse']) },
 ];
 /** A judge that writes a file: the table check of a judge (parallel, writes nothing) finds it. Not in the daemon's table. */

@@ -14,7 +14,7 @@
 //   grantWithin(host, request, giveUpMs, onWait) -> the grant, or null when it did not come in time (an agent's start)
 import { randomBytes } from 'node:crypto';
 import { DEFAULT_WANT } from './governor-budget.mjs';
-import { answerOn, priorityOf } from './governor-policy.mjs';
+import { STARVE_MS, answerOn, priorityOf } from './governor-policy.mjs';
 import { changeState, governorDir, liveState, napSync } from './governor-store.mjs';
 import { settingsFor } from './governor-settings.mjs';
 export { BUDGET_SHARE, CEILING_SHARE, DEFAULT_WANT, HARD_SHARE, budgetOf, coresOf, governorConfig, machineHost } from './governor-budget.mjs';
@@ -39,7 +39,8 @@ export function take(host, request) {
         state.waiting = state.waiting.filter((w) => w.id !== request.ticket);
         const settings = settingsFor(answer.kind, answer.grant);
         const line = `granted ${id}: ${answer.grant} cores at priority ${answer.priority} (${settings.words}); free it with \`load free ${id}\``
-            + ` (freed by itself when pid ${request.pid} ends)`;
+            + ` (freed by itself when pid ${request.pid} ends)`
+            + (answer.starved ? `; starved: first in the queue ${Math.round(STARVE_MS / 60_000)} min under a load no kit job makes, so one core anyway` : '');
         return { ok: true, grant: { id, kind: answer.kind, slots: answer.grant, priority: answer.priority, pid: request.pid, settings, line } };
     });
 }

@@ -139,11 +139,14 @@ export function withHeads(cwd, env, remote, cfg, judge) {
     if (cfg.offline && h.cached)
         h = { ...h, heads: new Map([...h.heads, ...trackedHeads(cwd, env, remote)]) };
     let found = judge(h);
-    if (!cfg.offline && found && h.cached && !cfg.cachedOnly) {
-        h = remoteHeads(cwd, env, remote, { ...cfg, live: true });
-        if ('error' in h)
-            return unreached(h);
-        found = judge(h);
+    // offline too: the kept look may predate a slow push, and a push by URL moves no tracking ref, so a refusal from them alone refused
+    // commits GitHub held (six marked wrong, KWB-273); the network is asked only when the answer would be a refusal
+    if (found && h.cached && !cfg.cachedOnly) {
+        const live = remoteHeads(cwd, env, remote, { ...cfg, live: true });
+        // offline, GitHub out of reach: the verdict this machine holds stands, said as it was
+        if ('error' in live)
+            return cfg.offline ? found : unreached(live);
+        found = judge(live);
     }
     return found;
 }

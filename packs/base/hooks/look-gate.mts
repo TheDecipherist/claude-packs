@@ -102,13 +102,22 @@ function verdictOf(root: string, env: Env, look: DeclaredLook, ref: string, tree
   return null;
 }
 
-function landing(event: HookEvent, ctx: HookContext): ReturnType<Hook> {
+/** Each landing a command makes: a merge into a trunk, of a ref that is not a trunk, with the checkout it lands in. The one reader
+ *  of a landing for every gate that judges one (look-gate, cpu-gate). */
+export function landingsOf(event: HookEvent, ctx: HookContext): { root: string; ref: string }[] {
   const cwd = event.cwd ?? ctx.cwd;
-  const why: string[] = [];
+  const out: { root: string; ref: string }[] = [];
   for (const m of (event.tool_input?.command ?? '').matchAll(MERGE)) {
     const root = checkoutRoot(ctx.projectDir, join(m[1] ? join(cwd, m[1]) : cwd, 'x'), ctx.cwd);
     const ref = m[3] ?? '';
-    if (!TRUNKS.includes(checkoutBranch(root, ctx.env)) || TRUNKS.some((t) => ref === t || ref.endsWith(`/${t}`))) continue;
+    if (TRUNKS.includes(checkoutBranch(root, ctx.env)) && !TRUNKS.some((t) => ref === t || ref.endsWith(`/${t}`))) out.push({ root, ref });
+  }
+  return out;
+}
+
+function landing(event: HookEvent, ctx: HookContext): ReturnType<Hook> {
+  const why: string[] = [];
+  for (const { root, ref } of landingsOf(event, ctx)) {
     for (const look of touched(root, ctx.env, looksOf(root, ctx), 'HEAD', ref)) {
       const no = verdictOf(root, ctx.env, look, ref);
       if (no) why.push(`  ${look.name} (${look.reference}): ${no}`);

@@ -10,7 +10,7 @@
 //   node .claude/tools/shape-symmetry.mjs gen --cmake <out.cmake> [--dir <root>]   add_test lines, one per many concept
 //   node .claude/tools/shape-symmetry.mjs gen --list [--dir <root>]        "<name>\t<command>" lines, for any other build system
 //   node .claude/tools/shape-symmetry.mjs --selftest
-// The kit's CLI runs the same: `npx --no-install @thedecipherist/claude-packs symmetry run|gen ...`.
+// The kit's CLI runs the same: `node .claude/tools/kit.mjs symmetry run|gen ...`.
 import { spawnSync } from 'node:child_process';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -19,6 +19,7 @@ import { isMain } from '../hooks/lib/hook-log.mjs';
 import { parseJson } from '../hooks/lib/json.mjs';
 const SELF = fileURLToPath(import.meta.url);
 const TIMEOUT_S = 600;
+const ownsText = (owns) => (typeof owns === 'string' ? owns : (owns ?? []).join(', '));
 const messageOf = (error) => (error instanceof Error ? error.message : String(error));
 export function readManifest(root) {
     const text = readText(join(root, 'design', 'shape.json'));
@@ -86,7 +87,7 @@ export function runConcept(root, name, log = console.log) {
         log(`${head}: RED: ${messageOf(e)}`);
         return 1;
     }
-    log(`${head}: ${ids.length} instances (${ids.join(', ')}); owns: ${(concept.owns ?? []).join(', ') || '(not listed)'}`);
+    log(`${head}: ${ids.length} instances (${ids.join(', ')}); owns: ${ownsText(concept.owns) || '(not listed)'}`);
     let red = 0;
     // (a) members
     const sets = new Map();
@@ -109,14 +110,20 @@ export function runConcept(root, name, log = console.log) {
     let diffs = 0;
     const against = ids.length > ALL_PAIRS_UP_TO ? [...sets].slice(0, 1) : [...sets];
     // Identical to the first means identical to each other, so many instances cost one pass, not N squared (0.22.0).
+    // both ways: what one holds that the other lacks, either side (KWB-353: against the first only, a member the first holds and a
+    // later instance lacks never showed, 308 against 309 read GREEN)
+    const firstOnly = ids.length > ALL_PAIRS_UP_TO; // every pair otherwise comes up both ways by itself
     for (const [i, mine] of sets)
         for (const [j, theirs] of against) {
             if (i === j)
                 continue;
-            const lacks = [...mine].filter((m) => !theirs.has(m)).sort();
-            if (lacks.length) {
-                diffs += 1;
-                log(`  members DIFFER: instance ${i} has ${lacks.join(', ')} that instance ${j} lacks`);
+            const ways = firstOnly ? [[i, j, mine, theirs], [j, i, theirs, mine]] : [[i, j, mine, theirs]];
+            for (const [has, lacker, a, b] of ways) {
+                const lacks = [...a].filter((m) => !b.has(m)).sort();
+                if (lacks.length) {
+                    diffs += 1;
+                    log(`  members DIFFER: instance ${has} has ${lacks.join(', ')} that instance ${lacker} lacks`);
+                }
             }
         }
     if (diffs)

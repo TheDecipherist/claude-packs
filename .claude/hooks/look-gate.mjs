@@ -15,6 +15,7 @@
 // missing, failing or stale refuses the landing. `--selftest` proves it; `--key <name>` prints a look's key by hand.
 // A judge on the hook contract (typescript order W4): it writes no file. The one hash here is sha256, kept: every key a report
 // already holds was made with it (hash.mts owns the kit's sha1 ids, which these are not).
+import { existsSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { matchesAny } from './lib/glob.mjs';
@@ -26,9 +27,11 @@ import { parseJson } from './lib/json.mjs';
 import { readLayout } from './lib/layout.mjs';
 import { checkoutRoot, claudeRoot } from './lib/project.mjs';
 import { pass, refuse, say } from './lib/verdict.mjs';
-const TRUNKS = ['main', 'master'];
-const BUILD = /\b(?:buildq|cmake\s+--build|ninja|make|npm\s+run\s+build|cargo\s+build|vite\s+build)\b/;
-const MERGE = /(?:^|[;&|\n]\s*)git\s+(?:-C\s+(\S+)\s+)?merge\s+((?:-\S+\s+)*)([\w./-]+)\s*(?=$|[;&|\n])/g;
+export const TRUNKS = ['main', 'master'];
+// The build commands themselves: the queue (buildq) runs test runs too, and a test run changes no look (KWB-247)
+const BUILD = /\b(?:cmake\s+--build|ninja|make|npm\s+run\s+build|cargo\s+build|vite\s+build)\b/;
+/** A landing: `git merge <branch>`, its -C folder in group 1 and its branch in group 3 (cpu-gate reads it too). */
+export const MERGE = /(?:^|[;&|\n]\s*)git\s+(?:-C\s+(\S+)\s+)?merge\s+((?:-\S+\s+)*)([\w./-]+)\s*(?=$|[;&|\n])/g;
 /** How many rows a passing report may hold out, unless the look's own `heldOutMax` says otherwise (KWB-217: a run held out 14). */
 export const HELD_OUT_MAX = 2;
 const num = (v) => typeof v === 'number' && Number.isFinite(v);
@@ -51,16 +54,21 @@ export function heldOutFault(held, max) {
 const git = (root, env, ...args) => gitOut(args, { cwd: root, env });
 const pathspecs = (globs) => globs.map((g) => `:(glob)${g}`);
 const looksOf = (root, ctx) => (readLayout(claudeRoot(ctx.projectDir, join(root, 'x'), ctx.cwd)).looks ?? []).map((l) => ({ ...l, report: l.report ?? `build/evidence/looks/${l.name}.json` }));
-// The looks whose code changed between two commits.
-const touched = (root, env, looks, from, to) => looks.filter((l) => (git(root, env, 'diff', '--name-only', `${from}...${to}`, '--', ...pathspecs(l.code ?? [])) ?? '') !== '');
-/** The key of a look's drawing code at `ref`: a hash of each file's mode, blob and path, so it moves only when that code does. */
-export function codeKey(root, env, look, ref) {
-    const rows = (git(root, env, 'ls-tree', '-r', ref) ?? '').split('\n').filter((r) => matchesAny(r.slice(r.indexOf('\t') + 1), look.code ?? []));
+// The looks whose code changed between two commits: one diff of every changed path, matched against each look's globs
+// (KWB-247: a diff a look cost a git call each, ten looks ten calls after every build)
+const touched = (root, env, looks, from, to) => {
+    const changed = (git(root, env, 'diff', '--name-only', `${from}...${to}`) ?? '').split('\n').filter(Boolean);
+    return looks.filter((l) => changed.some((path) => matchesAny(path, l.code ?? [])));
+};
+/** The key of a look's drawing code at `ref`: a hash of each file's mode, blob and path, so it moves only when that code does.
+ *  `tree` is the ref's `ls-tree -r` when the caller has it (one read serves every look: KWB-247). */
+export function codeKey(root, env, look, ref, tree) {
+    const rows = (tree ?? git(root, env, 'ls-tree', '-r', ref) ?? '').split('\n').filter((r) => matchesAny(r.slice(r.indexOf('\t') + 1), look.code ?? []));
     return sha256(rows.join('\n'), 16);
 }
 // Why a look may not land on `ref`, or null: its report must be on the branch, pass, and judge the code's last change.
-function verdictOf(root, env, look, ref) {
-    const last = git(root, env, 'log', '-1', '--format=%H', ref, '--', ...pathspecs(look.code ?? []));
+// `tree` is the ref's `ls-tree -r`, read once for every look (KWB-250: three git children a look after every build).
+function verdictOf(root, env, look, ref, tree) {
     const text = git(root, env, 'show', `${ref}:${look.report}`);
     if (text === null)
         return `no look report at ${look.report} on ${ref}`;
@@ -73,22 +81,32 @@ function verdictOf(root, env, look, ref) {
     if (held)
         return `${look.report} passes only by holding rows out: ${held}`;
     if (report.code !== undefined) {
-        const key = codeKey(root, env, look, ref);
+        const key = codeKey(root, env, look, ref, tree);
         return report.code === key ? null : `${look.report} judged code ${String(report.code).slice(0, 8)}, but the look's code on ${ref} is ${key.slice(0, 8)}`;
     }
+    // only a report in the old form (a commit, no code key) asks git when the look's code last changed
+    const last = git(root, env, 'log', '-1', '--format=%H', ref, '--', ...pathspecs(look.code ?? []));
     if (!report.commit || git(root, env, 'merge-base', '--is-ancestor', last ?? '', String(report.commit)) === null) {
         return `${look.report} judged ${String(report.commit ?? 'no commit').slice(0, 8)}, before the look's code last changed in ${String(last).slice(0, 8)}`;
     }
     return null;
 }
-function landing(event, ctx) {
+/** Each landing a command makes: a merge into a trunk, of a ref that is not a trunk, with the checkout it lands in. The one reader
+ *  of a landing for every gate that judges one (look-gate, cpu-gate). */
+export function landingsOf(event, ctx) {
     const cwd = event.cwd ?? ctx.cwd;
-    const why = [];
+    const out = [];
     for (const m of (event.tool_input?.command ?? '').matchAll(MERGE)) {
         const root = checkoutRoot(ctx.projectDir, join(m[1] ? join(cwd, m[1]) : cwd, 'x'), ctx.cwd);
         const ref = m[3] ?? '';
-        if (!TRUNKS.includes(checkoutBranch(root, ctx.env)) || TRUNKS.some((t) => ref === t || ref.endsWith(`/${t}`)))
-            continue;
+        if (TRUNKS.includes(checkoutBranch(root, ctx.env)) && !TRUNKS.some((t) => ref === t || ref.endsWith(`/${t}`)))
+            out.push({ root, ref });
+    }
+    return out;
+}
+function landing(event, ctx) {
+    const why = [];
+    for (const { root, ref } of landingsOf(event, ctx)) {
         for (const look of touched(root, ctx.env, looksOf(root, ctx), 'HEAD', ref)) {
             const no = verdictOf(root, ctx.env, look, ref);
             if (no)
@@ -107,7 +125,9 @@ function afterBuild(event, ctx) {
     const trunk = TRUNKS.map((t) => `origin/${t}`).find((t) => refExistsIn(root, ctx.env, t));
     if (!trunk)
         return pass;
-    const due = touched(root, ctx.env, looksOf(root, ctx), trunk, 'HEAD').filter((l) => verdictOf(root, ctx.env, l, 'HEAD') !== null);
+    const changed = touched(root, ctx.env, looksOf(root, ctx), trunk, 'HEAD');
+    const tree = changed.length ? git(root, ctx.env, 'ls-tree', '-r', 'HEAD') ?? undefined : undefined;
+    const due = changed.filter((l) => verdictOf(root, ctx.env, l, 'HEAD', tree) !== null);
     if (!due.length)
         return pass;
     const names = due.map((l) => `${l.name} (${l.reference})`).join(', ');
@@ -119,6 +139,18 @@ export const hook = (event, ctx) => {
     return event.hook_event_name === 'PostToolUse' ? afterBuild(event, ctx) : landing(event, ctx);
 };
 /** The key of a look's code, by hand: `node .claude/hooks/look-gate.mjs --key <name>` (a report's "code" is this). */
+/** The working tree's look files as `git ls-tree -r` prints them (mode, blob, hash, path), tracked or not, deleted ones left out:
+ *  the key `--key` prints before a commit is the key the landing gate reads from the commit (KWB-355: a new look file not yet
+ *  committed left the key as it was). */
+function workingRows(root, env, look) {
+    const files = (git(root, env, 'ls-files', '--cached', '--others', '--exclude-standard') ?? '').split('\n')
+        .filter((f) => f && matchesAny(f, look.code ?? []) && existsSync(join(root, f)));
+    const shas = files.length ? (git(root, env, 'hash-object', '--', ...files) ?? '').split('\n') : [];
+    return files.map((f, i) => `${(statSync(join(root, f)).mode & 0o111) ? '100755' : '100644'} blob ${shas[i] ?? ''}\t${f}`).sort((a, b) => {
+        const [pa = '', pb = ''] = [a.split('\t')[1], b.split('\t')[1]];
+        return pa < pb ? -1 : pa > pb ? 1 : 0;
+    }).join('\n');
+}
 export function printKey(args) {
     const ctx = contextOf();
     const name = args[args.indexOf('--key') + 1];
@@ -128,7 +160,7 @@ export function printKey(args) {
         writeVerdict({ code: 1, stdout: '', stderr: `look-gate: no look named "${String(name)}" in layout.json\n` });
         return 1;
     }
-    writeVerdict({ code: 0, stdout: `${codeKey(root, ctx.env, look, 'HEAD')}\n`, stderr: '' });
+    writeVerdict({ code: 0, stdout: `${codeKey(root, ctx.env, look, 'HEAD', workingRows(root, ctx.env, look))}\n`, stderr: '' });
     return 0;
 }
 /** After a build, the worktree is told which of its looks are due; main, which declares none, says nothing (the layout of the

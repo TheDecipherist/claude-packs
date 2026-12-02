@@ -25,7 +25,18 @@ export function isExampleLine(line) {
         rest = rest.slice(m[0].length);
     return OPENS.test(rest) || EXAMPLE_CELL.test(line);
 }
-export const named = (line, name) => new RegExp(`(?<![\\w])${escapeRegExp(name)}(?![\\w])`).test(line);
+/** Each name's whole-word pattern, compiled once: named runs for every line, every name and every concept, and building the
+ *  pattern each time was the finder's largest cost (KWB-249: 43 ms of a 50 ms scan of four files). The names are a manifest's
+ *  few hundred, so the map stays small. */
+const NAME_PATTERNS = new Map();
+export const named = (line, name) => {
+    let pattern = NAME_PATTERNS.get(name);
+    if (!pattern) {
+        pattern = new RegExp(`(?<![\\w])${escapeRegExp(name)}(?![\\w])`);
+        NAME_PATTERNS.set(name, pattern);
+    }
+    return pattern.test(line);
+};
 export function classify(line, concept, shape) {
     const c = typeof concept === 'string' ? shape?.concepts?.[concept] : concept;
     if (isExampleLine(line))
@@ -62,10 +73,14 @@ export function conceptOfExpr(expr, shape, aliases) {
     const ps = parts(last);
     if (ps.some((p) => COUNTISH.has(p)))
         return null;
+    // the name's head noun, its last part past an index word (slotIx, voiceIndex): toneObjectWord is a word, lfoRateTerms terms (KWB-342)
+    const head = INDEXISH.has(ps.at(-1) ?? '') && ps.length > 1 ? ps.at(-2) : ps.at(-1);
+    if (head === undefined)
+        return null;
     for (const c of Object.values(shape.concepts)) {
-        if (ps.some((p) => c.plural.has(p)))
+        if (c.plural.has(head))
             return null;
-        if (ps.some((p) => c.single.includes(p)))
+        if (c.single.includes(head))
             return c.name;
     }
     return null;

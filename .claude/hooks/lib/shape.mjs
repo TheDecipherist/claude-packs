@@ -10,29 +10,67 @@
 //   shape-lists   a hand-listed set, one line per instance
 //   findInstanceLiterals(text, file, shape, { only }) -> [{ line, text, concept, instance, why }]
 //     only: 'example' (just a seen in / example line excuses), 'brief' (that, or a declared constant read by name)
+import { extname } from 'node:path';
+import { escapeRegExp } from './glob.mjs';
 import { shortHash } from './hash.mjs';
+import { languageOf } from './languages.mjs';
 import { toJson } from './json.mjs';
 import { logRefusal } from './hook-log.mjs';
 import { matchesAny } from './glob.mjs';
-import { blankPaths } from './shape-prose.mjs';
+import { readLayout } from './layout.mjs';
+import { blankLabelLists, blankPaths } from './shape-prose.mjs';
 import { handLists } from './shape-lists.mjs';
 import { aliasesOf, classify, conceptOfExpr } from './shape-lines.mjs';
 import { lineHits } from './shape-hits.mjs';
+import { editWindow } from './edit-window.mjs';
 import { SHAPE_FILE } from './shape-model.mjs';
 export * from './shape-model.mjs';
 export * from './shape-lines.mjs';
 export const ASK = 'example, rule, or constant?';
 const HINT = '(an example goes on a "seen in:" line; a rule is a selector in design/shape.json; a constant is a named row there; the word in another sense (the "CPU part" of a board) is a phrase in the "senses" of that concept there)';
 export const isExcluded = (rel, shape) => rel === SHAPE_FILE || matchesAny(rel, shape?.exclude ?? []);
+/** A data table, where the law puts instance literals (instances-by-index-identities-by-id): a .csv or .tsv anywhere, or a file in
+ *  the layout's data folder. Three refusals of a parameter table's choice list and two of a generated table were wrong (KWB-271). */
+export function isDataTable(rel, root) {
+    if (/\.(?:csv|tsv)$/i.test(rel))
+        return true;
+    const data = readLayout(root).folders?.['data']?.path;
+    return Boolean(data) && (rel === data || rel.startsWith(`${String(data)}/`));
+}
 export const isTestFile = (rel) => /(^|\/)(test|tests|probes)\//.test(rel) || /test|_probe/i.test(rel.split('/').pop() ?? '');
+// A declared sense is "<word> <number> <name>" ("LFO 1 Rate"): two of them said with one shared name ("LFO 1 and LFO 2 Rate") are
+// both senses, blanked the same way, when the first spelled out whole is a sense too (KWB-362, vsynthgt KF-962)
+const SENSE = /^(\S+)\s+(\d+)\s+(.+)$/;
+function blankSenseCoordinations(body, quotes) {
+    const senses = new Set(quotes.map((q) => q.toLowerCase()));
+    let out = body;
+    for (const q of quotes) {
+        const [, word = '', n = '', name = ''] = SENSE.exec(q) ?? [];
+        if (!word)
+            continue;
+        const pair = new RegExp(`\\b${escapeRegExp(word)}\\s+(\\d+)\\s+(?:and|or|&|,)\\s+${escapeRegExp(word)}\\s+${n}\\s+${escapeRegExp(name)}`, 'gi');
+        out = out.replace(pair, (m, first) => (senses.has(`${word} ${first} ${name}`.toLowerCase()) ? ' '.repeat(m.length) : m));
+    }
+    return out;
+}
 export function findInstanceLiterals(text, file, shape, { only = null } = {}) {
     if (!shape || !text)
         return [];
     const concepts = Object.values(shape.concepts).filter((c) => c.shape === 'many' || (c.shape === 'one' && c.id));
-    let body = only === 'brief' ? blankPaths(text) : text; // in a brief, a path names a file (KWB-117)
+    // in a brief, and in any prose (a file of no language: build.md, a log, a page), a path names a file (KWB-117, KWB-334)
+    const prose = !languageOf(extname(file ?? ''));
+    let body = only === 'brief' || prose ? blankPaths(text) : text;
+    if (prose)
+        body = body.replace(/\{#[\w.:-]+\}/g, (a) => ' '.repeat(a.length)); // an anchor is an id made from its heading (KWB-341)
+    if (/\.json$/i.test(file ?? ''))
+        body = blankLabelLists(body); // a spec's labels are a choice's words (KWB-313)
+    // a sense is blanked whatever its case: a screen draws "Program change", a manual "PROGRAM CHANGE" (supernova2_monitor W2.4, KWB-next)
+    for (const c of concepts)
+        body = blankSenseCoordinations(body, c.quotes); // before each sense alone, which would cut the pair
     for (const c of concepts)
         for (const q of c.quotes)
-            body = body.split(q).join(' '.repeat(q.length));
+            if (q)
+                body = body.replace(new RegExp(escapeRegExp(q), 'gi'), (m) => ' '.repeat(m.length));
     const lines = body.split('\n');
     const shown = text.split('\n');
     const aliases = aliasesOf(body, shape);
@@ -88,7 +126,13 @@ export function findInstanceLiteralsCached(text, file, shape) {
     found.set(key, answer);
     return answer;
 }
-export function addedFindings(before, after, find) {
+/** How many of the old text's last lines judge an append in a window: a run of hand-listed lines never spans more. */
+export function addedFindings(before, after, find, { window = false } = {}) {
+    const tail = window && before && after ? editWindow(before, after) : null;
+    if (tail) {
+        const shift = (f) => ('line' in f && typeof f.line === 'number' ? { ...f, line: f.line + tail.offset } : f);
+        return addedFindings(tail.before, tail.after, find).map(shift);
+    }
     const key = (f) => `${f.concept}|${f.instance}|${f.why}`;
     const had = new Map();
     for (const f of find(before ?? ''))
@@ -102,9 +146,10 @@ export function formatFinding(f, file) {
     const tail = f.kind ? f.why : `names ${f.concept} instance ${f.instance} — ${ASK} ${HINT}\n      ${f.why}`;
     return `${file}:${f.line}: "${f.text.length > 140 ? `${f.text.slice(0, 137)}...` : f.text}" ${tail}`;
 }
-/** The manifest row as one line, for a refusal or a brief to quote. */
+/** The manifest row named for a refusal or a brief: its name and its shape, never the row itself (KWB-336: a refusal printed the
+ *  rows' counts and sources, so an agent kept from them, a blind pass, read them in the kit's own message). */
 export function quoteRow(name, shape) {
     const c = shape?.concepts?.[name];
-    return c ? `${SHAPE_FILE} "${name}": ${JSON.stringify(c.row)}` : `${SHAPE_FILE} has no row "${name}"`;
+    return c ? `${SHAPE_FILE} "${name}" (${c.shape}; its generator, selectors and constants are in the row)` : `${SHAPE_FILE} has no row "${name}"`;
 }
 export { logRefusal };

@@ -1,13 +1,14 @@
 // resident/event: one event, from a decoded request to its reply (review-2-go 1.4, 1.11, 2.9 to 2.13, 4.2). The judges of the table's
 // rows for the event run at once on the pool; after the first exit 2 the rest get GRACE_MS more, and every refusal is returned in the
-// table's order, never the order they arrived in. Recorders then run in turn: those of a PreToolUse call for every call (they record
-// the call, a refusal included), the rest only when nothing refused; a PostToolUse call's are not waited for (the reply goes first). A hook that has not answered by the client's deadline sends the whole event to the
+// table's order, never the order they arrived in. Recorders then run in turn: those of a PreToolUse call or a Stop for every one (they
+// record it, a refusal included), the rest only when nothing refused; a PostToolUse call's are not waited for (the reply goes first). A hook that has not answered by the client's deadline sends the whole event to the
 // TypeScript path (KWB-216), named in the crash log; one that answers after that is logged `late`, its exit 2 counted by `logs`. The
 // timing and event lines are written here, in one append, by this thread: workers only return `{hook, ms, code}`.
 import { crashVerdict } from '../lib/crash-policy.mjs';
 import { CRASHES, REFUSALS, logCall } from '../lib/event-log.mjs';
 import { shortHash } from '../lib/hash.mjs';
-import { LOG, appendRotated, hookLogLine } from '../lib/hook-log.mjs';
+import { BUSY_END, BUSY_START, LOG, appendRotated, hookLogLine } from '../lib/hook-log.mjs';
+import { budgetOf, machineHost } from '../lib/governor-budget.mjs';
 import { noteEventGitState } from '../lib/git-state.mjs';
 import { hookRowsFor } from '../lib/hook-table.mjs';
 import { parseJson, toJson } from '../lib/json.mjs';
@@ -15,32 +16,68 @@ import { readLayout } from '../lib/layout.mjs';
 import { asRecord, mergeOut } from '../lib/merge-out.mjs';
 import { PROTOCOL, overTime } from '../lib/proxy-wire.mjs';
 import { real } from '../lib/project.mjs';
-import { unreadWrites } from '../lib/unread-writes.mjs';
+import { unreadRefusal } from '../lib/unread-writes.mjs';
 import { resolve } from 'node:path';
 import { mayHaveWritten } from './index.mjs';
+/** The events whose recorders run when a judge refused: the call or the stop happened, refused or not. */
+const RECORDS_A_REFUSAL = new Set(['PreToolUse', 'Stop']);
+/** Each project's busy window: open while the machine is past the governor's budget, and when it opened its calm. */
+const BUSY = new Map();
+/** How long the load must stay under the budget before a busy window closes: the 5-minute load's span. One dip of the 1-minute load
+ *  closed the window while the 5-minute load was near 30, and the pool waits of the next five minutes were charged to the pool (KWB-next). */
+export const BUSY_CALM_MS = 5 * 60_000;
+/** The load past which the machine is busy for doctor: half the governor's slots. At 7 to 8 on 18 cores (slots 10) other projects'
+ *  runs slowed shape-law's finder from 37.3 to 48.8 ms on the same files and doctor charged it to the hooks (KWB-251). */
+export const BUSY_SHARE = 0.5;
+export const busyLine = (slots) => slots * BUSY_SHARE;
+/** The next busy state: past the budget opens (or holds) the window and ends any calm; under it, an open window closes only once the
+ *  calm has lasted BUSY_CALM_MS. */
+export function busyNext(prev, load, slots, now) {
+    if (load > slots)
+        return { busy: true, calmSince: null };
+    if (!prev.busy)
+        return prev;
+    const calmSince = prev.calmSince ?? now;
+    return now - calmSince >= BUSY_CALM_MS ? { busy: false, calmSince: null } : { busy: true, calmSince };
+}
+/** A marker line when the machine's busy window opens or closes (busyNext), written before the event's own lines so the event lies
+ *  inside the window it opens: doctor judges no hook and no pool wait in a machine others filled (KWB-next), as in a build. Past the
+ *  governor's budget (the share its jobs may hold together), others have taken what it would give work: the load of 8 to 12 another
+ *  project's builds hold on 18 cores sat under the ceiling (12.6) and the pool was charged for it. */
+function busyMark(root, env) {
+    const host = machineHost(env);
+    const prev = BUSY.get(root) ?? { busy: false, calmSince: null };
+    const next = busyNext(prev, host.load(), busyLine(budgetOf(host).slots), host.now());
+    BUSY.set(root, next);
+    if (next.busy === prev.busy)
+        return '';
+    return hookLogLine({ event: 'Load', hook: next.busy ? BUSY_START : BUSY_END, ms: 0, code: 0, tool: 'machine' });
+}
 /** After the first refusal, how long the other judges get to answer before the reply goes (review-2-go 2.9). */
 export const GRACE_MS = 30;
 const fallback = { code: 0, stdout: '', stderr: '', fallback: 'ts' };
 const names = (rows) => rows.map((r) => r.hook);
 /** Every judge at once; resolves at the grace after the first refusal, at the deadline, or when all have answered. A judge that
- *  answers after that is handed to `late`. */
+ *  answers after that is handed to `late`. Only the deadline makes a judge `slow` (the event goes whole to the TypeScript path): at the
+ *  grace the call is refused already, and a judge still running could only add a reason (KWB-next: a task's refused writes went to the
+ *  TypeScript path whole, once-only and shape-law named 'over time' 131 times). */
 function judgeAll(d, judges, job, deadline, late) {
     const ran = new Map();
     const jobs = new Map(names(judges).map((h) => [h, job(h)]));
     return new Promise((resolve) => {
         let over = false;
         let grace;
-        const finish = () => {
+        const finish = (atDeadline) => {
             over = true;
             clearTimeout(grace);
             clearTimeout(cutoff);
-            const slow = names(judges).filter((h) => !ran.has(h));
+            const slow = atDeadline ? names(judges).filter((h) => !ran.has(h)) : [];
             d.pool.abandon(slow.flatMap((h) => jobs.get(h) ?? [])); // KWB-205: what a judge past the deadline started does not outlive it
             resolve({ ran, slow });
         };
-        const cutoff = setTimeout(finish, Math.max(0, deadline - Date.now()));
+        const cutoff = setTimeout(() => finish(true), Math.max(0, deadline - Date.now()));
         if (judges.length === 0)
-            finish();
+            finish(false);
         for (const { hook } of judges) {
             void d.pool.run(jobs.get(hook) ?? job(hook)).then((done) => {
                 if (over) {
@@ -49,9 +86,9 @@ function judgeAll(d, judges, job, deadline, late) {
                 }
                 ran.set(hook, done);
                 if (done.code === 2 && grace === undefined)
-                    grace = setTimeout(finish, GRACE_MS);
+                    grace = setTimeout(() => finish(false), GRACE_MS);
                 if (ran.size === judges.length)
-                    finish();
+                    finish(false);
             });
         }
     });
@@ -93,8 +130,10 @@ export async function serveEvent(d, request, stdin, arrival) {
     if (phase.slow.length > 0)
         return overDeadline(root, text, phase.slow);
     const refused = [...phase.ran.values()].some((r) => r.code === 2);
-    // the recorders: in turn, and only while the client still waits
-    const record = rows.filter((r) => r.role === 'recorder' && (ev.hook_event_name === 'PreToolUse' || !refused));
+    // the recorders: in turn, and only while the client still waits. A refused PreToolUse call's record the refusal; a refused Stop is
+    // a send-back that happened, and making-check-count counts exactly those (its limit never held while the daemon skipped it: KWB-next,
+    // forty send-backs of one turn); a refused PostToolUse or SubagentStop records nothing
+    const record = rows.filter((r) => r.role === 'recorder' && (RECORDS_A_REFUSAL.has(ev.hook_event_name ?? '') || !refused));
     const skipped = [];
     if (ev.hook_event_name === 'PostToolUse') {
         // a Post recorder refuses nothing and the call has already happened: the reply does not wait for it (once-only-index took 120 to 148 ms
@@ -119,14 +158,16 @@ export async function serveEvent(d, request, stdin, arrival) {
         return { hook: r.hook, ms: r2.ms, code: r2.code, reason: r2.stderr, out: r2.stdout, queue: r2.queue };
     });
     const crash = crashVerdict(root, ev, arrived, Date.now());
-    const code = arrived.some((h) => h.code === 2) || crash.code === 2 ? 2 : 0;
-    const outs = [...arrived.map((h) => h.out), crash.stdout, code === 0 ? unreadWrites(ev, root, request.env) : ''].filter((s) => Boolean(s));
-    const reply = { code, stdout: mergeOut(outs), stderr: [...arrived.map((h) => h.reason), crash.stderr ?? ''].join('') };
+    const judgedCode = arrived.some((h) => h.code === 2) || crash.code === 2 ? 2 : 0;
+    const unread = judgedCode === 0 ? unreadRefusal(ev, root, request.env) : ''; // an inline program's unread write is refused
+    const code = unread ? 2 : judgedCode;
+    const outs = [...arrived.map((h) => h.out), crash.stdout].filter((s) => Boolean(s));
+    const reply = { code, stdout: mergeOut(outs), stderr: [...arrived.map((h) => h.reason), crash.stderr ?? '', unread].join('') };
     // the lines: one append for the hooks and the event, then the call's own logs
     const wall = Date.now() - arrival;
     const tool = ev.tool_name ?? ev.source;
     const queue = picked + Math.max(0, ...arrived.map((h) => h.queue));
-    appendRotated(root, LOG, arrived.map((h) => hookLogLine({ event: ev.hook_event_name, hook: h.hook, ms: h.ms, code: h.code, tool })).join('')
+    appendRotated(root, LOG, busyMark(root, request.env) + arrived.map((h) => hookLogLine({ event: ev.hook_event_name, hook: h.hook, ms: h.ms, code: h.code, tool })).join('')
         + hookLogLine({ event: ev.hook_event_name, hook: 'event', ms: wall, code, tool, queue, source: 'daemon' }));
     logCall(root, text, arrived, appendRotated, wall);
     if (ev.hook_event_name === 'PostToolUse' && mayHaveWritten(ev.tool_name))

@@ -14,9 +14,8 @@
 // A judge on the hook contract: it writes no file.
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { MERGE, TRUNKS, codeKey } from './look-gate.mts';
+import { codeKey, landingsOf } from './look-gate.mts';
 import { matchesAny } from './lib/glob.mts';
-import { checkoutBranch } from './lib/git-state.mts';
 import { gitOut } from './lib/git-run.mts';
 import { contextOf, isMain, runAsHook, writeVerdict } from './lib/hook-log.mts';
 import { parseJson } from './lib/json.mts';
@@ -33,12 +32,8 @@ const gateAt = (root: string, ctx: Pick<HookContext, 'projectDir' | 'cwd'>): Cpu
 const keyOf = (root: string, env: Env, gate: CpuGate, ref: string): string => codeKey(root, env, { name: 'cpu', reference: '', code: gate.code }, ref);
 
 function landing(event: HookEvent, ctx: HookContext): ReturnType<Hook> {
-  const cwd = event.cwd ?? ctx.cwd;
   const why: string[] = [];
-  for (const m of (event.tool_input?.command ?? '').matchAll(MERGE)) {
-    const root = checkoutRoot(ctx.projectDir, join(m[1] ? join(cwd, m[1]) : cwd, 'x'), ctx.cwd);
-    const ref = m[3] ?? '';
-    if (!TRUNKS.includes(checkoutBranch(root, ctx.env)) || TRUNKS.some((t) => ref === t || ref.endsWith(`/${t}`))) continue;
+  for (const { root, ref } of landingsOf(event, ctx)) {
     const gate = gateAt(root, ctx);
     if (!gate.code.length) continue;
     const changed = (git(root, ctx.env, 'diff', '--name-only', `HEAD...${ref}`) ?? '').split('\n').filter(Boolean);

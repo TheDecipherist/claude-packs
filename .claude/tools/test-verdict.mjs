@@ -20,7 +20,8 @@ export const USAGE = `usage: test-verdict [-R <regex>]                    run th
        test-verdict --help                          this usage; nothing is run
 Exit 0: the verdict as required. Exit 1: failures (or a --red test passing). Exit 2: the runner itself broke.`;
 export function parseCtest(out) {
-    const total = out.match(/(\d+)% tests passed, (\d+) tests? failed out of (\d+)/);
+    // an all-green run says "100% tests passed out of 22", with no failed clause (KWB-236, supernova2_monitor WB-166)
+    const total = out.match(/(\d+)% tests passed(?:, (\d+) tests? failed)? out of (\d+)/);
     const failed = [];
     const block = out.split(/The following tests FAILED:/)[1] ?? '';
     for (const m of block.matchAll(/^\s*\d+\s+-\s+(\S+)\s+\(([^)]+)\)/gm))
@@ -29,17 +30,46 @@ export function parseCtest(out) {
         return null;
     return { total: Number(total[3]), failed };
 }
+/** pytest's run: its summary (`1 failed, 2 passed in 0.12s`, `3 passed in ...`, errors counted as failures) and its `FAILED
+ *  path::name` rows, each failure by its test's own name; null when the output holds no pytest summary (KWB-351). */
+export function parsePytest(out) {
+    const summary = [...out.matchAll(/^=*\s*((?:\d+ (?:failed|passed|errors?|skipped|xfailed|xpassed|deselected)(?:, )?)+) in [\d.]+s/gm)].at(-1)?.[1];
+    if (summary === undefined)
+        return null;
+    const count = (word) => Number(new RegExp(`(\\d+) ${word}`).exec(summary)?.[1] ?? 0);
+    const failed = [...out.matchAll(/^(?:FAILED|ERROR)\s+(\S+?)(?:\s+-\s+(.*))?$/gm)]
+        .map((m) => ({ name: (m[1] ?? '').split('::').pop() ?? '', why: m[2] ?? 'Failed' }));
+    return { total: count('failed') + count('passed') + count('errors?'), failed };
+}
+/** The run's result from whichever runner spoke: CTest, else pytest. */
+export const parseRun = (out) => parseCtest(out) ?? parsePytest(out);
 function detail(out, name) {
     const at = out.indexOf(`Test: ${name}`) >= 0 ? out.indexOf(`Test: ${name}`) : out.indexOf(name);
     return at < 0 ? '' : out.slice(at, at + 1200).split('\n').slice(0, 15).join('\n');
 }
-function command(args, root) {
-    const dash = args.indexOf('--');
-    if (dash >= 0)
-        return args.slice(dash + 1).join(' ');
+/** A ctest -R pattern that matches exactly the named tests, each escaped. */
+function namesPattern(names) {
+    return `^(${names.map((n) => n.replace(/[.*+?^${}()|[\]\\']/g, '\\$&')).join('|')})$`;
+}
+/** The words after `--` when there are several: run as given, with no shell between (KWB-326: joined into `bash -c`, a quoted glob
+ *  was expanded). One word after `--` is a shell line, run by `bash -c` as before; null when there is no `--`. */
+const givenArgv = (args) => {
+    const given = args.includes('--') ? args.slice(args.indexOf('--') + 1) : [];
+    return given.length > 1 ? given : null;
+};
+const givenLine = (args) => (args.includes('--') ? args.slice(args.indexOf('--') + 1).join(' ') : null);
+/** The run's line, for the verdict and the log: the given words, or the layout's test command for `bash -c`. */
+function command(args, root, red) {
+    const given = givenLine(args);
+    if (given !== null)
+        return given;
     const base = readLayout(root).commands?.test ?? 'ctest --test-dir build --output-on-failure';
     const r = args.indexOf('-R');
-    return r >= 0 ? `${base} -R '${args[r + 1] ?? ''}'` : base;
+    if (r >= 0)
+        return `${base} -R '${args[r + 1] ?? ''}'`;
+    // a red gate names its tests: run those, never the whole suite (supernova2_monitor WB-165: --red with no -R ran
+    // every test for 9 minutes, unasked, twice in two days)
+    return red?.length ? `${base} -R '${namesPattern(red)}'` : base;
 }
 /** Runs the command in `root` and prints the verdict; the exit code. `--help` prints the usage and runs nothing. */
 export function main(args, root, log = console.log) {
@@ -48,13 +78,22 @@ export function main(args, root, log = console.log) {
         return 0;
     }
     const red = args.includes('--red') ? (args[args.indexOf('--red') + 1] ?? '').split(',').filter(Boolean) : null;
-    const cmd = command(args, root);
-    const run = spawnSync('bash', ['-c', cmd], { cwd: root, encoding: 'utf8', maxBuffer: 256 * 1024 * 1024 });
+    // --red takes the tests' plain names: `--red -R <regex>` read "-R" as a test (RED_GATE_FAILED), and a regex as a name was
+    // wrapped again and found nothing (RUNNER_BROKEN); two runs of an 88 s gate lost (KWB-237, supernova2_monitor WB-234)
+    const badName = red?.find((n) => n.startsWith('-') || /[\^$*()|\\[\]]/.test(n));
+    if (red && badName !== undefined) { // an empty --red still runs the command as given (WB-165's planted case)
+        log(`test-verdict: --red takes the tests' plain names, comma-separated, never a flag or a regex (got "${badName ?? ''}").\n${USAGE}`);
+        return 2;
+    }
+    const cmd = command(args, root, red);
+    const given = givenArgv(args);
+    const [exe = 'bash', ...rest] = given ?? ['bash', '-c', cmd];
+    const run = spawnSync(exe, rest, { cwd: root, encoding: 'utf8', maxBuffer: 256 * 1024 * 1024 });
     const out = `${run.stdout ?? ''}${run.stderr ?? ''}`;
     ensureDir(join(root, '.claude', 'state'));
     const logFile = join('.claude', 'state', 'last-test.log');
     put(join(root, logFile), out);
-    const parsed = parseCtest(out);
+    const parsed = parseRun(out);
     if (!parsed || parsed.total === 0) {
         log(toJson({ verdict: 'RUNNER_BROKEN', command: cmd, exit: run.status, log: logFile, tail: out.split('\n').slice(-15).join('\n') }, { pretty: true }));
         return 2;
@@ -75,9 +114,13 @@ export function main(args, root, log = console.log) {
 export function selftest(log = console.log) {
     const sample = '50% tests passed, 1 tests failed out of 2\n\nThe following tests FAILED:\n\t  2 - svf_stable_under_fm (Failed)\nErrors while running CTest\n';
     const p = parseCtest(sample);
-    const ok = p?.total === 2 && p.failed[0]?.name === 'svf_stable_under_fm' && parseCtest('100% tests passed, 0 tests failed out of 9')?.failed.length === 0 && parseCtest('No tests were found!!!') === null;
-    log(ok ? 'test-verdict selftest: OK (3 cases)' : 'test-verdict selftest FAILED');
-    return ok ? 0 : 1;
+    const ok = p?.total === 2 && p.failed[0]?.name === 'svf_stable_under_fm' && parseCtest('100% tests passed, 0 tests failed out of 9')?.failed.length === 0 && parseCtest('100% tests passed out of 22')?.total === 22 && parseCtest('No tests were found!!!') === null;
+    const said = [];
+    const refusesFlag = main(['--red', '-R', '^x$'], '/nonexistent-root', (l) => said.push(l)) === 2 && /plain names/.test(said.join(''));
+    const refusesRegex = main(['--red', '^SN2Monitor.x$'], '/nonexistent-root', () => undefined) === 2;
+    const all = ok && refusesFlag && refusesRegex;
+    log(all ? 'test-verdict selftest: OK (5 cases)' : `test-verdict selftest FAILED${refusesFlag && refusesRegex ? '' : ': --red took a flag or a regex as a test name'}`);
+    return all ? 0 : 1;
 }
 if (isMain(import.meta.url)) {
     const args = process.argv.slice(2);

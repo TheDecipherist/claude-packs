@@ -28,6 +28,10 @@ export const DAEMON_START = 'daemon-start';
  *  because a build that holds the cores slows every hook beside it (KWB-next, supernova2_monitor WB-11). */
 export const BUILD_START = 'build-start';
 export const BUILD_END = 'build-end';
+/** The daemon's lines around a time the machine's load stood past the governor's ceiling (event `Load`, tool `machine`): doctor judges
+ *  no hook's time and no pool wait inside one, as inside a build, since a machine others filled slows every hook (KWB-next). */
+export const BUSY_START = 'busy-start';
+export const BUSY_END = 'busy-end';
 export const LOG_MAX_BYTES = 1024 * 1024;
 export const LOGS = join('.claude', 'logs');
 // The size limit, read from the layout file alone (hook-log needs no layout module for one number). The memo's key holds
@@ -110,10 +114,22 @@ function rotatedHookLogs(root) {
         return [];
     }
 }
+/** The rotated logs' texts, oldest first, back to the newest one that begins before `since`: a window opened in a log that rotated is
+ *  still open in the live one (KWB-252), and the logs before the install are never read (a project keeps about 100 MB of them). */
+function rotatedSince(root, since) {
+    const texts = [];
+    for (const file of rotatedHookLogs(root).reverse()) {
+        const text = readOrEmpty(file);
+        texts.unshift(text);
+        if (Date.parse(text.slice(0, text.indexOf('\t'))) < since)
+            break;
+    }
+    return texts;
+}
 /** The live log, or with `{ rotated: true }` every line it ever held (doctor's crash report: a crash is not over because its line moved). */
-export function readHookLog(root, { rotated = false } = {}) {
-    const old = rotated ? rotatedHookLogs(root) : [];
-    const text = [...old, join(root, LOG)].map(readOrEmpty).join('\n');
+export function readHookLog(root, { rotated = false, since } = {}) {
+    const old = rotated ? rotatedHookLogs(root).map(readOrEmpty) : since === undefined ? [] : rotatedSince(root, since);
+    const text = [...old, readOrEmpty(join(root, LOG))].join('\n');
     const entries = [];
     for (const line of text.split('\n')) {
         const c = line.split('\t');

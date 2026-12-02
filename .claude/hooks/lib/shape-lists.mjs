@@ -3,6 +3,24 @@
 //   handLists(lines, c, out, seen): adds a finding to out for each such set of the concept c
 import { classify, isExampleLine, named } from './shape-lines.mjs';
 import { parts } from './shape-model.mjs';
+/** A line's sentences: each ends at . ! or ? followed by a space (`a.b` in code is no end). A line with none is one sentence. */
+const sentencesRead = (line) => line.split(/(?<=[.!?])\s+/);
+/** A line's answers that do not depend on the concept, read once a line: handLists asks them again for every concept of the
+ *  manifest (KWB-249). Bounded, emptied when full. */
+const LINE_MEMO = 20000;
+const lineMemo = new Map();
+function lineOf(line) {
+    const hit = lineMemo.get(line);
+    if (hit)
+        return hit;
+    if (lineMemo.size >= LINE_MEMO)
+        lineMemo.clear();
+    const read = { sentences: sentencesRead(line), example: isExampleLine(line) };
+    lineMemo.set(line, read);
+    return read;
+}
+const SENTENCES = (line) => lineOf(line).sentences;
+const exampleLine = (line) => lineOf(line).example;
 const templatesOf = (t) => [...t.matchAll(/(?<![\w.])\d+(?![\w.])/g)].map((m) => ({ tpl: t.slice(0, m.index) + '#' + t.slice(m.index + m[0].length), v: Number(m[0]) }));
 export function handLists(lines, c, out, seen) {
     const count = c.count;
@@ -13,7 +31,10 @@ export function handLists(lines, c, out, seen) {
     const runOver = (pieces, whole = null) => {
         for (let i = 0; i + count <= pieces.length; i += 1) {
             for (const first of templatesOf((pieces[i] ?? '').trim())) {
-                if (first.v > 1 || !mentions(whole ?? first.tpl))
+                // pieces that index an array (`bytes[1], bytes[2]`) are that array's: its name must be the concept's, whatever else the
+                // sentence names (KWB-335: `toneOn (tone, bytes[1], bytes[2])` was read as one piece per tone)
+                const indexed = /\w\s*\[\s*#\s*\]/.test(first.tpl);
+                if (first.v > 1 || !mentions(indexed ? first.tpl : whole ?? first.tpl))
                     continue;
                 let ok = true;
                 for (let k = 1; k < count && ok; k += 1)
@@ -29,10 +50,15 @@ export function handLists(lines, c, out, seen) {
         out.push({ line: lineNo + 1, text: (lines[lineNo] ?? '').trim(), concept: c.name, instance: 'each', why: `a hand-listed set, one line per ${c.name}: write one loop over every ${c.name}, or the generator` });
     }
     lines.forEach((l, i) => {
-        if (seen.has(`${i}|${c.name}`) || isExampleLine(l) || classify(l, c, null))
+        if (seen.has(`${i}|${c.name}`) || exampleLine(l) || classify(l, c, null))
             return;
-        const pieces = l.split(/[;,]/);
-        if (pieces.length >= count && runOver(pieces, l) !== null)
+        // the pieces and the concept's mention are read in one sentence: a line of code is one statement, a line of prose a paragraph,
+        // and an lfo named in one sentence made a list of measured boxes in another one piece per lfo (supernova2_monitor, KWB-next)
+        const run = SENTENCES(l).some((sentence) => {
+            const pieces = sentence.split(/[;,]/);
+            return pieces.length >= count && runOver(pieces, sentence) !== null;
+        });
+        if (run)
             out.push({ line: i + 1, text: l.trim(), concept: c.name, instance: 'each', why: `a hand-listed set, one piece per ${c.name}: write one loop over every ${c.name}, or the generator` });
     });
 }

@@ -28,12 +28,11 @@
 // On the hook contract (typescript order W4): `hook(event, ctx)` returns its Verdict. `problem` (the token law) and `house`
 // (the house laws) are exported for the selftest and for stage-guard, which calls the same law. Its state is kept out of the
 // project: GitHub's last look in the git dir, a session's Stop memory in the caller's TMPDIR (lib/remote-heads.mts, stop-verdict.mts).
-import { homedir } from 'node:os';
-import { normalize, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { bareWords } from './lib/command-prefix.mjs';
 import { NEW_INSTALL_GIT, ghLaw, loggedInAs, pushLaw } from './lib/git-auth.mjs';
 import { gitConfigRead } from './lib/git-config.mjs';
+import { baseName, gitParts, pushDirs } from './lib/git-parts.mjs';
 import { gitLines, gitOut, gitRun } from './lib/git-run.mjs';
 import { headRead } from './lib/git-state.mjs';
 import { escapeRegExp } from './lib/glob.mjs';
@@ -41,7 +40,6 @@ import { contextOf, isMain, runAsHook } from './lib/hook-log.mjs';
 import { isRecord, toJson } from './lib/json.mjs';
 import { forRepo, ownerPushes, stopVerdict, unpushed, unpushedMessage } from './lib/pushed.mjs';
 import { failed } from './lib/remote-heads.mjs';
-import { blankQuotes, dropHeredocs } from './lib/shell-lex.mjs';
 import { landedLater, refreshLater, refreshStop } from './lib/stop-look.mjs';
 import { trunkLag } from './lib/trunk-lag.mjs';
 import { pass, refuse } from './lib/verdict.mjs';
@@ -99,6 +97,10 @@ function realEnv(env) {
         hasHead: (cwd) => headRead(cwd, () => gitRun(['rev-parse', '-q', '--verify', 'HEAD'], at(cwd, env)).ok, (h) => h.sha !== null),
         remoteUrl: (cwd, name) => { const config = gitConfigRead(cwd, env); return (config ? config.get('remote', name, 'url') : gitOut(['remote', 'get-url', name], at(cwd, env))) || null; },
         merging: (cwd) => gitRun(['rev-parse', '-q', '--verify', 'MERGE_HEAD'], at(cwd, env)).ok,
+        atHead: (cwd, name) => {
+            const ref = gitOut(['rev-parse', '-q', '--verify', `refs/heads/${name}^{commit}`], at(cwd, env));
+            return ref !== null && ref !== '' && ref === gitOut(['rev-parse', 'HEAD'], at(cwd, env));
+        },
     };
 }
 // What a push sends to: the URL in the command, or the URL of the remote it names (null when neither is known).
@@ -119,8 +121,6 @@ function subOf(w) {
 const neverRx = (entry) => (entry.startsWith('~/')
     ? new RegExp(`(~|\\$HOME|/Users/[^/\\s]+|/home/[^/\\s]+)/${escapeRegExp(entry.slice(2))}`)
     : new RegExp(escapeRegExp(entry.replace(/^\/+/, ''))));
-const expand = (p) => p.replace(/^\$HOME(?=\/|$)/, '~').replace(/^~(?=\/|$)/, homedir());
-const baseName = (word) => (word ?? '').split('/').pop() ?? '';
 const STAGE_ALL = 'Stage by explicit path: `git add <paths>` and `git commit -- <paths>`. `add -A`, `add .` and `commit -a` sweep in other work.';
 const NO_VERIFY = 'Never --no-verify (or -n): the pre-commit hook is the gate. When it refuses, fix what it names; if a commit must hold something that fails the gates (a planted fault for a test), do not commit it: work on an uncommitted copy.';
 /** A checkout, restore, stash, clean or reset over uncommitted work: the refusal's text, or null. */
@@ -135,6 +135,11 @@ function undoRefusal(p, here, env, c) {
         (verb === 'reset' && !rest.includes('--hard')) || (verb === 'checkout' && /\s-b\b/.test(rest)) ||
         (verb === 'clean' && /\s-[a-zA-Z]*n/.test(rest)) ||
         (verb === 'checkout' && /\s--(?:theirs|ours)\b/.test(rest) && env.merging?.(here)); // KF-21: a conflict resolved, not an undo
+    // a branch that points at HEAD's own commit: switching to it changes no file, so it loses nothing (KWB-next: the supervisor switched
+    // the main checkout under a running task and the guard held it on the wrong branch)
+    const onlyArg = rest.trim().split(/\s+/).filter(Boolean);
+    if (verb === 'checkout' && onlyArg.length === 1 && !onlyArg[0]?.startsWith('-') && env.atHead?.(here, onlyArg[0] ?? ''))
+        return null;
     if (harmless)
         return null;
     // an untracked file is touched only by clean: checkout, restore, stash and reset --hard leave it, and git itself refuses a
@@ -151,21 +156,8 @@ export function house(cmd, cwd, env, cfg = {}) {
     const c = { ...DEFAULTS, ...cfg };
     const owner = c.owner;
     const tok = c.tokenVar ?? 'PERSONAL_GITHUB_TOKEN';
-    const body = blankQuotes(dropHeredocs(cmd));
-    let here = cwd;
     let pushedBefore = false;
-    for (const part of body.split(/&&|\|\||;|\||\n|\(|\)|\x60|\$\(/)) {
-        let w = part.trim().split(/\s+/).filter(Boolean);
-        if (w.length >= 2 && w[0] === 'cd' && w[1] !== "''") {
-            here = normalize(resolve(here, expand(w[1] ?? '')));
-            continue;
-        }
-        if (w.length >= 3 && baseName(w[0]) === 'git' && w[1] === '-C' && w[2] !== "''")
-            here = normalize(resolve(here, expand(w[2] ?? '')));
-        while (w.length && (/^[A-Za-z_][A-Za-z0-9_]*=/.test(w[0] ?? '') || ['env', 'command', 'time', 'nohup', 'exec'].includes(w[0] ?? '')))
-            w = w.slice(1);
-        if (!w.length || !['git', 'gh'].includes(baseName(w[0])))
-            continue;
+    for (const { here, w } of gitParts(cmd, cwd)) {
         const p = w.join(' ');
         const sub = baseName(w[0]) === 'git' ? subOf(w) : undefined; // the subcommand, never a word in an argument: `git rev-parse x^{commit}` commits nothing
         const dryRun = sub === 'add' && /\s(-n|--dry-run)(\s|$)/.test(p); // KF-10: it stages nothing
@@ -252,7 +244,7 @@ export const hook = (event, ctx) => {
     };
     const reason = house(command, event.cwd ?? ctx.cwd, env, cfg);
     if (!reason && (cfg.stopCacheMs ?? 1) > 0)
-        landedLater(SELF, command, ctx.projectDir, ctx.env);
+        landedLater(SELF, command, ctx.projectDir, ctx.env, pushDirs(command, event.cwd ?? ctx.cwd));
     const stdout = warnings.length ? toJson({ systemMessage: warnings.join('\n') }) : '';
     return reason ? { ...refuse(`git-guard: ${reason}\n`), stdout } : { ...pass, stdout };
 };

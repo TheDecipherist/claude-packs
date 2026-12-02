@@ -7,7 +7,8 @@ import { put, readText } from '../lib/files.mjs';
 import { parseJson } from '../lib/json.mjs';
 import { asRecord } from '../lib/merge-out.mjs';
 import { PLANTS, asks, INTRUDER } from './selftest-plants.mjs';
-import { alive, ask, dropRig, eventText, filesOf, makeRig, start, stopAll, waitFor } from './selftest-rig.mjs';
+import { alive, ask, dropRig, eventText, filesOf, makeRig, request, start, stopAll, waitFor } from './selftest-rig.mjs';
+import { BUSY_CALM_MS } from './event.mjs';
 import { readState } from './state.mjs';
 const lines = (file) => (readText(file) ?? '').split('\n').filter(Boolean).map((l) => asRecord(parseJson(l)) ?? {});
 const nap = (ms) => new Promise((done) => setTimeout(done, ms));
@@ -48,6 +49,22 @@ export async function eventCases(cases) {
         cases.push(['two serial hooks (30 ms, then 0) keep their order', readText(join(rig.dir, 'ser.txt')), 'ababab']);
         const post = await ask(rig, eventText(rig, 'PostRef', {}, 'PostToolUse'));
         cases.push(['a refused PostToolUse call: its recorder does not run', post.code === 2 && !existsSync(join(rig.dir, 'post.txt')), true]);
+        // a refused Stop is a send-back that happened, and its recorder counts it (making-check-count; KWB-next, forty send-backs never
+        // reached the limit of three); a refused SubagentStop is not: the agent goes on
+        const stop = await ask(rig, eventText(rig, 'StopRef', {}, 'Stop'));
+        cases.push(['a refused Stop: its recorder still runs', stop.code === 2 && existsSync(join(rig.dir, 'stop.txt')), true]);
+        const sub = await ask(rig, eventText(rig, 'SubRef', {}, 'SubagentStop'));
+        cases.push(['a refused SubagentStop: its recorder does not run', sub.code === 2 && !existsSync(join(rig.dir, 'sub.txt')), true]);
+        // KWB-next: a machine past the governor's budget is marked before the event's lines, and marked again once it has had room for
+        // BUSY_CALM_MS: a dip alone does not close the window
+        const planted = (load, now) => ({ env: { ...request(rig).env, CLAUDE_PACKS_GOVERNOR_CORES: '10', CLAUDE_PACKS_GOVERNOR_LOAD: load, CLAUDE_PACKS_GOVERNOR_NOW: String(now) } });
+        const busyMarks = () => (readText(join(rig.dir, '.claude/hooks.log')) ?? '').split('\n')
+            .filter((l) => /\tbusy-(start|end)\t/.test(l)).map((l) => l.split('\t')[2]).join(',');
+        await ask(rig, eventText(rig, 'Fast'), planted('9.5', 1000));
+        await ask(rig, eventText(rig, 'Fast'), planted('0', 2000));
+        cases.push(['a busy machine is marked; one dip under the budget leaves the window open', busyMarks(), 'busy-start']);
+        await ask(rig, eventText(rig, 'Fast'), planted('0', 2000 + BUSY_CALM_MS));
+        cases.push(['the window closes once the load has stayed under the budget BUSY_CALM_MS', busyMarks(), 'busy-start,busy-end']);
         const t3 = Date.now();
         const slowPost = await ask(rig, eventText(rig, 'PostSlow', {}, 'PostToolUse'));
         cases.push(['a PostToolUse call whose recorder takes 300 ms: answered without waiting for it', slowPost.code === 0 && Date.now() - t3 < 150 && !existsSync(join(rig.dir, 'postslow.txt')), true]);
@@ -63,6 +80,13 @@ export async function eventCases(cases) {
         await waitFor(() => (readText(filesOf(rig).log) ?? '').includes('rejected after return'));
         cases.push(['a hook rejecting a promise after returning: the call passes, the rejection is in the daemon log', rejected.code === 0 && (readText(filesOf(rig).log) ?? '').includes('unhandled rejection'), true]);
         cases.push(['and the daemon is alive and serving', (await ask(rig, eventText(rig, 'Fast'))).code, 0]);
+        // KWB-next: after a refusal the other judges get the grace; one still running then is not over the client's deadline, so the call is
+        // refused by the daemon (a task's refused writes went whole to the TypeScript path, 131 false 'over time' crashes)
+        const tg = Date.now();
+        const graced = await ask(rig, eventText(rig, 'Grace'));
+        cases.push(['a refusal beside a judge still running: the daemon refuses after the grace, not the TypeScript path', graced.code === 2 && graced.fallback === undefined && graced.stderr.includes('REFUSED by grace-ref') && Date.now() - tg < 250, true]);
+        await nap(400);
+        cases.push(['and the judge still running is no "over time" crash', logs('crashes.jsonl').some((r) => r.hook === 'grace-slow'), false]);
         const t2 = Date.now();
         const over = await ask(rig, eventText(rig, 'Over'), { deadline: Date.now() + 300 });
         cases.push(['an event past the client\'s deadline is handed whole to the TypeScript path, never answered by the judges that were in time (KWB-216)', Date.now() - t2 < 900 && over.fallback === 'ts' && over.code === 0 && over.stdout === '', true]);

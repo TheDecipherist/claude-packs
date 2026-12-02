@@ -29,6 +29,12 @@ export const holdsNoDefs = (rel) => HOLDS_NO_DEFS.test(rel);
 /** The keys the daemon's index is asked by: a statement's hash is its own key, an element shape's id and a definition's name are prefixed. */
 export const shapeKey = (id) => `shape:${id}`;
 export const defKey = (name) => `def:${name}`;
+/** A word's stem, as reuse-hint reads a prompt and a definition's name alike. */
+export const stemOf = (w) => w.toLowerCase().replace(/(?:ing|ers|er|es|ed|s)$/, '');
+/** A definition name's pieces (camel case and separators split, 3 letters or more), each stemmed. */
+export const namePieces = (name) => name.replace(/([a-z0-9])([A-Z])/g, '$1 $2').split(/[\s_-]+/).filter((w) => w.length >= 3).map(stemOf);
+/** The key a definition is also asked by for each piece of its name: reuse-hint asks by a prompt's stems (KWB-239). */
+export const pieceKey = (piece) => `piece:${piece}`;
 // What a text holds, with its marked one-offs left out: all the law ever compares.
 export function shapesOfText(text, rel) {
     if (GENERATED.test(text.slice(0, 400)))
@@ -45,14 +51,14 @@ const isEntry = (v) => typeof v === 'object' && v !== null && 'm' in v && 's' in
 // What this process last held of each checkout's index (by its file): the next call starts from it, not from the file (KWB-201: reading the
 // whole index back cost a worker 30 ms a write). A caller's skip list is part of the key, as the index it keeps holds only what that list leaves.
 const held = new Map();
-export function repoIndex(root, skip, layout = {}) {
+export function repoIndex(root, skip, layout = {}, env = {}) {
     const file = fileOf(root);
     const skips = skip.join('\0');
     const mine = held.get(file);
     const old = mine && mine.skips === skips ? mine.index : readJson(file) ?? {}; // the first call builds it
     const now = {};
     let changed = false;
-    for (const rel of codeFiles(root, skip, EXTS).filter((f) => !isContent(f, layout))) {
+    for (const rel of codeFiles(root, skip, EXTS, env).filter((f) => !isContent(f, layout))) {
         const st = statSync(join(root, rel));
         const had = old[rel];
         if (isEntry(had) && had.m === st.mtimeMs && had.s === st.size) {

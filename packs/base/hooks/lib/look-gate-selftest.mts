@@ -4,17 +4,13 @@
 import { join } from 'node:path';
 import { gitOut } from './git-run.mts';
 import { toJson } from './json.mts';
-import { git, put, runHook, scratchProject, verdicts } from './selftest.mts';
+import { commitFiles, git, put, runHook, scratchProject, verdicts } from './selftest.mts';
 
 const LOOKS = { looks: [{ name: 'home', reference: 'design/reference/home.webp', code: ['src/ui/**'] }] };
 
 export function selftest(hook: string): number {
   const dir = scratchProject({ 'src/ui/Card.cpp': 'v1\n', 'src/core/Engine.cpp': 'e1\n', 'design/reference/home.webp': 'x' }, LOOKS);
-  const commit = (msg: string, files: Record<string, string>): void => {
-    for (const [f, t] of Object.entries(files)) put(join(dir, f), t);
-    git(dir, 'add', '-A');
-    git(dir, 'commit', '-qm', msg);
-  };
+  const commit = (msg: string, files: Record<string, string>): void => commitFiles(dir, msg, files);
   const head = (): string => (gitOut(['rev-parse', 'HEAD'], { cwd: dir, env: process.env }) ?? '').trim();
   const key = (): string => runHook(hook, dir, null, ['--key', 'home']).stdout.trim();
   const report = (verdict: string): string => toJson({ reference: 'design/reference/home.webp', code: key(), verdict });

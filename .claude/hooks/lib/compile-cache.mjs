@@ -6,7 +6,9 @@ import { execFileSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { isAbsolute, join } from 'node:path';
+import { basenameOf, whatRuns } from './commands.mjs';
 import { readText } from './files.mjs';
+import { commandsIn } from './shell-lex.mjs';
 /** Whether ccache can be run here. */
 export function ccacheInstalled() {
     try {
@@ -17,22 +19,34 @@ export function ccacheInstalled() {
         return false;
     }
 }
-const blankQuotes = (s) => s.replace(/'[^']*'|"(?:\\.|[^"\\])*"/g, "''");
-/** The build folders a command builds: `cmake --build <dir>` and `ninja -C <dir>`, wherever they stand in it. */
-export function foldersBuiltBy(cmd, cwd) {
-    const body = blankQuotes(cmd);
-    const cd = body.match(/(?:^|[;&|(]\s*)cd\s+(\S+)\s*&&/)?.[1];
-    const from = cd ? cd.replace(/^~(?=\/|$)/, homedir()) : cwd;
-    const at = (dir) => (isAbsolute(dir) ? dir : join(from, dir));
-    const found = [...body.matchAll(/\bcmake\s+--build\s+(?!-)(\S+)/g), ...body.matchAll(/\bninja\s+(?:\S+\s+)*?-C\s+(\S+)/g)];
-    return found.map((m) => at(m[1] ?? ''));
+/** The build folder one program builds: `cmake --build <dir>` and `ninja -C <dir>`; null for any other. */
+function builtBy(program) {
+    const exe = basenameOf(program[0] ?? '');
+    const flag = exe === 'cmake' ? '--build' : exe === 'ninja' ? '-C' : null;
+    const i = flag ? program.indexOf(flag) : -1;
+    const dir = i >= 0 ? program[i + 1] : undefined;
+    return dir && !dir.startsWith('-') ? dir : null;
 }
+/** The build folders a command builds, each from the folder every cd before it left, whatever joins them (KWB-322: after
+ *  `cd <wt>;` a relative folder was read against the call's cwd); a build named in a quote or an echo is no build. */
+export function foldersBuiltBy(cmd, cwd) {
+    const home = homedir();
+    return commandsIn(cmd, cwd, home).flatMap((run) => {
+        const dir = builtBy(whatRuns(run.words).program)?.replace(/^~(?=\/|$)/, home);
+        return dir ? [isAbsolute(dir) ? dir : join(run.cwd, dir)] : [];
+    });
+}
+/** What a configure writes once it has generated a build system (Ninja, Makefiles, Xcode, Visual Studio). */
+const BUILD_SYSTEMS = ['build.ninja', 'Makefile', 'CMakeFiles/rules.ninja', 'CMakeFiles/Makefile2', 'ALL_BUILD.vcxproj'];
 /** Whether a configured build folder compiles C++ without the cache. A launcher set in the CMakeLists (`set(...)`, the
     usual way) is not in CMakeCache.txt, only in the generated build rules, so both are read. */
 export function uncached(dir) {
     const cache = join(dir, 'CMakeCache.txt');
     if (!existsSync(cache))
         return false; // not configured yet: nothing to judge
+    // a configure that stopped before it wrote a build system leaves nothing to build (KWB-324)
+    if (!BUILD_SYSTEMS.some((rel) => existsSync(join(dir, rel))))
+        return false;
     const text = readText(cache) ?? '';
     if (!/^CMAKE_CXX_COMPILER:/m.test(text))
         return false; // no C++ here

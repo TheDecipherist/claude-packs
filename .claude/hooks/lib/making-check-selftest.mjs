@@ -27,6 +27,7 @@ export function selftest(hookUrl, recorderUrl) {
     const hook = fileURLToPath(hookUrl);
     const recorder = fileURLToPath(recorderUrl);
     const trapped = [];
+    let held = 0;
     if (!findJscpd(process.env, [process.cwd()])) {
         console.error('making-check selftest FAILED: jscpd not found (once-only\'s detector)');
         return 1;
@@ -57,7 +58,10 @@ export function selftest(hookUrl, recorderUrl) {
         writeFileSync(T, [user('build the slot filter'), ...entries.flat()].map((e) => toJson(e)).join('\n'));
         const stop = { hook_event_name: 'Stop', transcript_path: T, cwd: dir, session_id: named, stop_hook_active: active, last_assistant_message: last };
         const before = snapshot(dir); // the judge's own run: it must leave the project as it is (the fixtures above are in place)
-        const status = runHook(hook, dir, stop).status;
+        const r = runHook(hook, dir, stop);
+        if (r.status === 2)
+            held += 1; // KWB-234: it reports, it never holds the turn
+        const status = r.status === 0 && /making-check found/.test(r.stdout) ? 2 : r.status; // a finding reads as before
         trapped.push(...writtenSince(dir, before).filter((f) => !f.startsWith('.git/'))); // git's own index refresh is no write of the project
         runHook(recorder, dir, stop); // the recorder counts the send-back after the judge, as the runner orders a Stop's hooks
         return status;
@@ -108,6 +112,8 @@ export function selftest(hookUrl, recorderUrl) {
         ['slot code with a making line that names slot', slotTurn(), 0],
         ['slot code, no making line', slotTurn({ making: '' }), 2],
         ['a making line moved to the Log by a shell program counts', slotTurn({ making: '', logged: `S1: ${good}. Done, abc1234.` }), 0],
+        ['an earlier step\'s Log line naming lane is not this turn\'s to judge', slotTurn({ logged: `S0: ${MAKING_LANE}. Done, abc1234.` }), 0],
+        ['nor in a turn that wrote only a doc', turn([W('docs/notes.md', 'The slot filter.\n')], { making: '', logged: `S0: ${MAKING_LANE}. Done, abc1234.` }), 0],
         ['a making line the turn moved to the Log counts', turn([W('src/slot/gain.cpp', slotCode), use('Edit', { file_path: at('build.md'), old_string: '## Log\n', new_string: `## Log\n\n- S1: ${good}. Done, abc1234.\n` })], { making: '' }), 0],
         ['the making line names mixer, the turn wrote slot', slotTurn({ making: 'making: mixer meter; concepts: mixer (one)' }), 2],
         ['the making line names lane, which has no manifest row', slotTurn({ making: MAKING_LANE }), 2],
@@ -144,16 +150,11 @@ export function selftest(hookUrl, recorderUrl) {
         ['an override citing docs/laws.md and logging the brief as the bug', turn([W('src/slot/gain.cpp', slotCode), W('bugs.md', '| B-9 | the brief named slot 2 |\n')], { last: OVERRIDE_CITED }), 0],
         ['an override citing design/shape.json without logging the brief', slotTurn({ last: 'You asked for slot 2 only, but I built every slot instead: design/shape.json row "slot" is many(4).' }), 2],
         ['an override decided overnight under Decisions', turn([W('src/slot/gain.cpp', slotCode), W('docs/decisions.md', '## Decisions\n\n- D-3: no law covered the fade; chose 20 ms.\n')], { last: OVERRIDE_DECIDED }), 0],
-        ['the third send-back with the same findings ends the turn', (() => {
+        ['a finding is reported every time, the turn never held (KWB-234)', (() => {
                 const s = 'loop';
                 slotTurn({ making: '', session: s });
                 return sendBacks(s, { active: true });
-            })(), 0],
-        ['the limit holds when each send-back comes as a new turn (no stop_hook_active; KWB-7)', (() => {
-                const s = 'loop-new-turns';
-                slotTurn({ making: '', session: s });
-                return sendBacks(s);
-            })(), 0],
+            })(), 2],
         ['a turn sent back is judged with what it wrote before the feedback', (() => {
                 const fb = { type: 'user', isMeta: true, message: { content: 'Stop hook feedback: making-check sent this turn back' } };
                 return turn([W('src/slot/gain.cpp', slotCode), [fb], [say('Done.')]], { making: '' });
@@ -175,6 +176,20 @@ export function selftest(hookUrl, recorderUrl) {
         ['the word "never" in a making line is no concept (KWB-215)', slotTurn({ making: `${good.replace('; reuse', '; never a bare literal; reuse')}` }), 0],
         ['the shape word the rule asks for is no concept (KF-24)', turn([W('src/mix/level.cpp', mixerCode)], { making: 'making: x; concepts: slot, many; mixer, one; reuse: none' }), 0],
     ];
+    // KWB-next (supernova2_monitor W1b.1, forty send-backs): a shell program rewrote build.md whole, moving the step's line to the Log
+    // beside an earlier step's line naming lane; the write's text holds both, and only the line the session added is the turn's
+    const rewroteBuildMd = () => {
+        const old = `- S0: ${MAKING_LANE}. Done, abc1234.`;
+        writeFileSync(at('build.md'), `${BUILD('')}\n## Log\n\n${old}\n`);
+        const then = `@${Math.floor(Date.now() / 1000) - 5} +0000`;
+        git('add', 'build.md');
+        gitRun(['commit', '-qm', 'an earlier step'], { cwd: dir, env: { ...process.env, GIT_COMMITTER_DATE: then, GIT_AUTHOR_DATE: then }, identity: IDENTITY });
+        rmSync(T, { force: true }); // a new session: its transcript is born after that commit
+        const whole = `${BUILD('')}\n## Log\n\n- S1: ${good}. Done, abc1235.\n${old}\n`;
+        return turn([W('src/slot/gain.cpp', slotCode), use('Bash', { command: `cat > build.md <<'EOF'\n${whole}EOF` })], { making: '' });
+    };
+    cases.push(['a whole build.md rewritten by the shell: an earlier step\'s Log line naming lane is not this turn\'s (KWB-next)', rewroteBuildMd(), 0]);
     cases.push(['a judge writes no file (the write trap)', trapped.join(','), '']);
+    cases.push(['it never holds a turn: no exit 2 in any case (KWB-234)', held, 0]);
     return verdicts('making-check', cases);
 }

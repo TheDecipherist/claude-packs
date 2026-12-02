@@ -134,7 +134,7 @@ export function offlineCases(hookFile) {
     git(dir, 'push', '-q', hub, 'work/x'); // by URL: no tracking ref moves, the kept look is old
     renameSync(hub, away);
     const blind = bash(C);
-    cases.push(['GitHub away, no push seen: judged from this machine alone, with no network call and no warning', blind.status === 2 && !/could not be reached/.test(blind.stdout + blind.stderr), true]);
+    cases.push(['GitHub away, no push seen: the would-be refusal finds GitHub out of reach and is judged from this machine alone, no warning (KWB-273)', blind.status === 2 && !/could not be reached/.test(blind.stdout + blind.stderr), true]);
     renameSync(away, hub);
     cases.push(['the push command seen: the next commit is looked up once and passes', bash(`git push ${hub} work/x`).status, 0]);
     cases.push(['and the commit after the push passes (the look is kept)', bash(C).status, 0]);

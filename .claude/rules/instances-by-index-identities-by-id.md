@@ -23,7 +23,7 @@ paths:
 
 # Identical containers by index, different things by ID; never a literal of either in logic
 
-Learned on Stellix (2026-10-31, B-175, B-177, B-178, B-200): its four slots are identical containers, yet one slot had its own
+Learned on one project (2026-10-31, B-175, B-177, B-178, B-200): its four slots are identical containers, yet one slot had its own
 effects chain, its own effect moons, the only multi-core rendering, the only push laws, the only ARP controls in the press map and its own
 set of effect parameters, because the first build played that slot and every later step, test and agent brief named it. The checks were
 scoped to the engine folders, so the world and space code left two slots without their effects (B-200). The owner: "slots are index based.
@@ -65,8 +65,8 @@ Never do:
   `buffer[1]`, `channel == 1` and `pos[0]` are not instances and never fire.
 - The `brief-guard` hook refuses a brief, spec or recipe that names an instance outside a `seen in:` or `example:` line.
 - A document addressed to a person outside the project, whose subject is the real machine's own named controls (a page of recording instructions for someone at the hardware, who sets "LFO 1" or "VCO1 FREQ" by their printed names), declares it with `<!-- audience: outside -->` in its first 5 lines (KWB-127). Both guards then skip it. The marker is decided once per document and visible to a reader; it works only in `.md` and `.txt` files, so a marker in source exempts nothing; and it is wrong for a spec, a brief, a recipe or code, whose instances are the project's own.
-- `npx --no-install @thedecipherist/claude-packs shape scan` lists every instance literal already in the repo.
-- `shape_symmetry` (generated at configure time by `npx --no-install @thedecipherist/claude-packs symmetry gen`, run by `.claude/tools/shape-symmetry.mjs`): for each many
+- `node .claude/tools/kit.mjs shape scan` lists every instance literal already in the repo.
+- `shape_symmetry` (generated at configure time by `node .claude/tools/kit.mjs symmetry gen`, run by `.claude/tools/shape-symmetry.mjs`): for each many
   concept, the members of every instance are the same set, and every one of the N·(N-1)/2 pairs swaps the same. Its selftest plants a
   missing member and a swap difference.
 - The generated IDs equal the frozen lock for every instance, in the project's own tests.

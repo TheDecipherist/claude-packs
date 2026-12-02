@@ -4,17 +4,29 @@
 // main checkout's for a worktree, and runs it with the same arguments.
 //   node .claude/tools/kit.mjs <claude-packs arguments>     e.g. node .claude/tools/kit.mjs logs refusals --open
 import { spawnSync } from 'node:child_process';
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { isMain } from '../hooks/lib/hook-log.mts';
+import { parseJson } from '../hooks/lib/json.mts';
 
 const NOT_FOUND = 2;
+const KIT_NAME = '@thedecipherist/claude-packs';
 
-/** The first claude-packs bin in a node_modules at or above `from`, or null. */
+/** The kit's own checkout (or a worktree of it): its package.json names the kit, and its bin is the kit itself (KWB-367). */
+function ownBin(dir: string): string | null {
+  const pkg = join(dir, 'package.json');
+  const bin = join(dir, 'bin', 'claude-packs.mjs');
+  if (!existsSync(pkg) || !existsSync(bin)) return null;
+  return parseJson<{ name?: unknown }>(readFileSync(pkg, 'utf8'))?.name === KIT_NAME ? bin : null;
+}
+
+/** The first claude-packs at or above `from`: a node_modules bin, or the kit's own checkout's bin; null when there is none. */
 export function kitBin(from: string): string | null {
   for (let dir = resolve(from); ; dir = dirname(dir)) {
     const bin = join(dir, 'node_modules', '.bin', 'claude-packs');
     if (existsSync(bin)) return bin;
+    const own = ownBin(dir);
+    if (own) return own;
     if (dirname(dir) === dir) return null;
   }
 }
@@ -26,7 +38,7 @@ function main(args: readonly string[]): number {
       '(npm install --save-dev @thedecipherist/claude-packs), then run this again.');
     return NOT_FOUND;
   }
-  const r = spawnSync(bin, [...args], { stdio: 'inherit' });
+  const r = bin.endsWith('.mjs') ? spawnSync(process.execPath, [bin, ...args], { stdio: 'inherit' }) : spawnSync(bin, [...args], { stdio: 'inherit' });
   return r.status ?? 1;
 }
 

@@ -42,6 +42,14 @@ function leftAfter(free, waiting, me, ticket, slots, now) {
     const held = ahead.reduce((sum, w) => sum + Math.min(w.want, priorityCap(agedPriority(w.priority, w.since, now), slots)), 0);
     return { left: Math.max(0, free - held), ahead: ahead.length };
 }
+/** How long the first job in the queue waits under a load no kit job makes before it is granted one core anyway: the floor that keeps
+ *  "at least 1 core, so none starves" true when the load is another project's ungoverned builds (supernova2_monitor W6.1, KWB-next). */
+export const STARVE_MS = 20 * 60_000;
+/** How long the 1-minute load average takes to show a job just started. */
+export const LOAD_LAG_MS = 60_000;
+/** The slots of the running jobs started inside the load average's minute: load the average has not seen yet, so a burst of asks
+ *  cannot all read the same idle load (KWB: eight docling runs granted at once took an 18-core machine to 17.9). */
+export const unseenLoad = (jobs, now) => jobs.filter((j) => j.pausedAt === null && now - j.start < LOAD_LAG_MS).reduce((sum, j) => sum + j.slots, 0);
 const round1 = (n) => (Math.round(n * 10) / 10).toFixed(1);
 const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 /** The answer for `request` on `state` (read under the lock by take, without it by ask). `ticket`: the caller's place in the queue. */
@@ -51,23 +59,26 @@ export function answerOn(host, state, request, ticket) {
     const load = host.load();
     const now = host.now();
     const used = state.jobs.reduce((sum, j) => sum + j.slots, 0);
-    const free = Math.max(0, Math.min(budget.slots - used, Math.floor(budget.ceiling - load)));
+    const free = Math.max(0, Math.min(budget.slots - used, Math.floor(budget.ceiling - load - unseenLoad(state.jobs, now))));
     const me = queuePlace(state.waiting, request, ticket, now);
     const cap = priorityCap(me.priority, budget.slots);
     const { left, ahead } = leftAfter(free, state.waiting, me, ticket, budget.slots, now);
     const want = request.want === undefined ? null : Math.max(1, Math.min(Math.floor(request.want), cap));
     const grant = want === null ? Math.min(left, cap, Math.max(1, Math.floor(request.upTo ?? DEFAULT_WANT[kind]))) : want <= left ? want : 0;
-    const go = grant >= 1;
+    // the starvation floor: first in the queue, no kit job running to wait for, and waited STARVE_MS: one core
+    const starved = grant < 1 && used === 0 && ahead === 0 && ticket !== null && now - me.since >= STARVE_MS;
+    const given = starved ? 1 : grant;
+    const go = given >= 1;
     // ask with no want: everything this priority may use now; with one: what it would be granted
-    const shown = go && want !== null ? grant : Math.min(left, cap);
+    const shown = starved ? 1 : go && want !== null ? grant : Math.min(left, cap);
     const settings = settingsFor(kind, Math.max(1, shown));
     const tail = `load ${round1(load)} of ${budget.cores}, ceiling ${budget.ceiling}, ${plural(state.jobs.length, 'job')} running; priority ${me.priority}`;
     const line = go
         ? `you may use ${shown} cores now (${settings.words}); ${tail}`
         : `wait: ${waitReason({ budget, load, used, free, want, ahead, left })}; ${plural(left, 'core')} free; ${waitUntil(state.jobs, ahead)}; priority ${me.priority}`;
     const paused = state.jobs.filter((j) => j.pausedAt !== null).length;
-    return { go, kind, priority: me.priority, free, grant: go ? grant : 0, settings, load, budget, used, running: state.jobs.length,
-        queued: state.waiting.length, paused, line };
+    return { go, kind, priority: me.priority, free, grant: go ? given : 0, settings, load, budget, used, running: state.jobs.length,
+        queued: state.waiting.length, paused, starved, line };
 }
 function waitReason({ budget, load, used, free, want, ahead, left }) {
     if (load >= budget.ceiling)

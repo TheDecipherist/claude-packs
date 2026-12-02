@@ -15,7 +15,7 @@ var __rewriteRelativeImportExtension = (this && this.__rewriteRelativeImportExte
 // Its files (folder at mode 700, name = 16 hex of the user, project, lock hash and node, lib/proxy-wire.mts daemonFiles): KEY.sock,
 // KEY.pid (what `claude-packs daemon status|stop` reads), KEY.lock (the start lock) and daemon-KEY.log. The job of each part lives in
 // resident/: socket, pool and worker, event, index, state, lifecycle. The main thread does only socket I/O, framing, the table, the
-// repetition index and every state and timing write; hooks run on the workers (review-2-go 2.2).
+// messages to the index thread and every state and timing write; hooks run on the workers (review-2-go 2.2).
 import { homedir } from 'node:os';
 import { extname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -29,8 +29,8 @@ import { real } from './lib/project.mjs';
 import { cacheFolder, crashReply, daemonFiles, daemonKey, lockHash } from './lib/proxy-wire.mjs';
 import { WIRE } from './lib/proxy-wire-table.mjs';
 import { serveEvent } from './resident/event.mjs';
-import { residentIndex } from './resident/index.mjs';
-import { SPREAD, againOf, givenOf, numberOf, textOf } from './resident/options.mjs';
+import { indexThread } from './resident/index.mjs';
+import { WARM, againOf, poolShape, givenOf, numberOf, textOf } from './resident/options.mjs';
 import { IDLE_MS, MAX_AGE_MS, MAX_RSS, alive, daemonLog, reexec, releaseStartLock, sayReady, takeStartLock, watch } from './resident/lifecycle.mjs';
 import { startPool } from './resident/pool.mjs';
 import { answers, listen, prepareFolder } from './resident/socket.mjs';
@@ -44,14 +44,12 @@ import { ORPHAN_MS, TEST_MS } from './resident/watchdog.mjs';
 const HERE = fileURLToPath(new URL('.', import.meta.url));
 const EXT = extname(fileURLToPath(import.meta.url));
 const LOCK_FILE = WIRE.lockFile;
-/** The warm workers that import every hook at start; the others import a hook when a job first brings it (W8.4: 16 workers holding every hook were 270 MB). */
 /** A stop that has not ended the process in this long ends it (each closing step is bounded too, resident/shutdown). */
 const FORCE_EXIT_MS = 15_000;
 /** Uncaught exceptions and rejections the daemon logs and carries on after, before it restarts itself. */
 const MAX_FAULTS = 5;
-const PRELOAD = 1;
-/** The pool (W8 item 2, 2026-11-12): 2 warm workers, grown on demand to 8, the grown ones retired after 2 idle minutes. */
-const WARM = 2;
+/** The pool (W8 item 2, 2026-11-12): warm workers (resident/options `WARM`, each preloading every hook), grown on demand to 8, the grown ones
+ *  retired after 2 idle minutes. */
 const POOL_MAX = 8;
 const POOL_IDLE_MS = 2 * 60_000;
 /** V8 flags the daemon sets before its workers start, for every isolate after (rss: 16 workers that each ran every hook held 389 MB
@@ -108,13 +106,13 @@ export async function serve(o, host, usage = new UsageStore()) {
     }
     for (const flag of SMALL_V8)
         setFlagsFromString(flag);
-    const index = residentIndex(project, () => readLayout(project));
-    index.warm(new URL(`./resident/warm${EXT}`, import.meta.url)); // the indexes are built beside the start, not on the first Write
+    // the indexes on a thread of their own, built beside the start: no rebuild after a write holds the main thread (KWB-next)
+    const index = indexThread(project, () => readLayout(project), new URL(`./resident/index-thread${EXT}`, import.meta.url), host.env);
     const hooks = [...new Set(table.filter((r) => !r.async && !r.asyncRewake).map((r) => r.hook))];
     // the pool never grows past its size: a burst of 16 events at once grew it to 20 to 22 workers, each about 10 MB the daemon kept (rss)
     const pool = startPool({
-        workerUrl: new URL(`./resident/worker${EXT}`, import.meta.url), data: { dir: o.hooks, hooks, ext: EXT }, warm: o.warm, preload: Math.min(PRELOAD, o.warm), spread: SPREAD, max: o.pool,
-        idleMs: o.poolIdleMs, recycleAfter: o.recycleAfter, growAfterMs: 40, candidates: index.candidates, warming: index.warming, log,
+        workerUrl: new URL(`./resident/worker${EXT}`, import.meta.url), data: { dir: o.hooks, hooks, ext: EXT }, ...poolShape(o.warm), max: o.pool,
+        idleMs: o.poolIdleMs, recycleAfter: o.recycleAfter, growAfterMs: 40, candidates: index.candidates, log,
     });
     const failed = await pool.ready();
     const counts = { events: 0, last: 0, inflight: 0 };

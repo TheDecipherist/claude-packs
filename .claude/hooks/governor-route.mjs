@@ -13,6 +13,7 @@ import { join } from 'node:path';
 import { agentSlot, AGENT_WAIT_MS, freeAgentSlot } from './lib/governor-agents.mjs';
 import { machineHost } from './lib/governor.mjs';
 import { routeCommand } from './lib/heavy-commands.mjs';
+import { readLayout } from './lib/layout.mjs';
 import { isMain, runAsHook } from './lib/hook-log.mjs';
 import { claudeRoot } from './lib/project.mjs';
 import { bashStep } from './lib/selftest.mjs';
@@ -28,12 +29,20 @@ function governedTool(ctx) {
     }
     return null;
 }
+/** The project's own heavy scripts, from layout.json `guards.governor.heavy`: each a script path and the slots it wants. */
+function declaredHeavy(root) {
+    const list = readLayout(root).guards?.['governor'];
+    const heavy = typeof list === 'object' && list !== null ? list.heavy : null;
+    if (!Array.isArray(heavy))
+        return [];
+    return heavy.filter((d) => typeof d?.script === 'string' && Number.isInteger(d?.want) && d.want > 0);
+}
 /** The Bash call with its heavy parts put through `governed`, or nothing to say. */
 function route(event, ctx) {
     const input = event.tool_input ?? {};
     const command = typeof input['command'] === 'string' ? input['command'] : '';
     const tool = command === '' ? null : governedTool(ctx);
-    const routed = tool === null ? null : routeCommand(command, tool);
+    const routed = tool === null ? null : routeCommand(command, tool, declaredHeavy(ctx.projectDir));
     if (routed === null)
         return pass;
     return say({ hookSpecificOutput: { hookEventName: 'PreToolUse', updatedInput: { ...input, command: routed } } });

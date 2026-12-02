@@ -52,7 +52,7 @@ function windowsOf(t, side, hash) {
     }
     return [...out, ...(side.get(hash) ?? [])];
 }
-export function dupWindows(root, layout) {
+export function dupWindows(root, layout, env = {}) {
     const ids = new Map();
     const names = [];
     const held = new Map(); // by id: the files as they are now
@@ -105,7 +105,7 @@ export function dupWindows(root, layout) {
         if (!dirty)
             return;
         dirty = false;
-        const now = new Map(Object.entries(loadIndex(root, { layout: layout(), shape: readShape(root), persist: false, keep: true }).files));
+        const now = new Map(Object.entries(loadIndex(root, { layout: layout(), shape: readShape(root), persist: false, keep: true, env }).files));
         for (const [rel, f] of files)
             if (now.get(rel) !== f) {
                 forget(idOf(rel), f);

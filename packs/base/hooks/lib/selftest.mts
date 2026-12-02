@@ -23,6 +23,13 @@ export const git = (cwd: string, ...a: string[]): void => {
   if (!r.ok) throw new Error(`selftest setup: git ${a.join(' ')}: ${r.stderr.trim()}`);
 };
 
+/** A commit in a selftest's repo of these files (path to text), written first; the one helper every landing gate's rig uses. */
+export function commitFiles(dir: string, msg: string, files: Readonly<Record<string, string>>): void {
+  for (const [f, t] of Object.entries(files)) put(join(dir, f), t);
+  git(dir, 'add', '-A');
+  git(dir, 'commit', '-qm', msg);
+}
+
 /** files: { "rel/path": "text" }; layout, when given, becomes .claude/layout.json. The folder is removed by `verdicts`. */
 export function scratchProject(files: Record<string, string> = {}, layout: Partial<Layout> | null = null): string {
   const dir = scratchDir('cp-selftest-');

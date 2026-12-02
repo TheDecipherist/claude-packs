@@ -63,10 +63,11 @@ export function startPool(o) {
                 else
                     s.groups.delete(m.pid);
             }
-            else if (m.type === 'ask')
-                void Promise.resolve(o.warming?.()).then(() => { if (!s.gone)
-                    send(s, { type: 'answer', id: m.id, files: o.candidates(m.hashes) }); });
-            else
+            else if (m.type === 'ask') {
+                void Promise.resolve(o.warming?.()).then(() => o.candidates(m.hashes)).then((files) => { if (!s.gone)
+                    send(s, { type: 'answer', id: m.id, files }); });
+            }
+            else if (m.type === 'log')
                 o.log(m.line);
         });
         worker.on('error', (e) => o.log(`worker error: ${e.stack ?? e.message}`));

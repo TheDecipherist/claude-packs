@@ -4,7 +4,7 @@
 // a hook that judges and records is split in two).
 import { addressedOutside } from './audience.mjs';
 import { checkoutRoot, insideProject, relInCheckout } from './project.mjs';
-import { ASK, addedFindings, findInstanceLiterals, isExcluded, quoteRow, readShape } from './shape.mjs';
+import { ASK, addedFindings, findInstanceLiterals, isDataTable, isExcluded, quoteRow, readShape } from './shape.mjs';
 import { writesOf } from './writes.mjs';
 const BRIEFS = /^(docs|inbox)\//;
 const find = (shape) => (text) => findInstanceLiterals(text, 'brief.md', shape, { only: 'brief' });
@@ -46,10 +46,11 @@ export function briefFindings(event, ctx) {
         const rel = relInCheckout(ctx.projectDir, w.path, ctx.cwd);
         if (!BRIEFS.test(rel))
             continue;
-        const shape = readShape(checkoutRoot(ctx.projectDir, w.path, ctx.cwd)) ?? readShape(ctx.projectDir);
-        if (!shape || shape.error || isExcluded(rel, shape) || addressedOutside(rel, w.after))
+        const root = checkoutRoot(ctx.projectDir, w.path, ctx.cwd);
+        const shape = readShape(root) ?? readShape(ctx.projectDir);
+        if (!shape || shape.error || isExcluded(rel, shape) || isDataTable(rel, root) || addressedOutside(rel, w.after))
             continue;
-        const findings = addedFindings(w.before, w.after, find(shape));
+        const findings = addedFindings(w.before, w.after, find(shape), { window: /\.(?:md|txt)$/i.test(rel) });
         if (findings.length)
             return { where: rel, findings, shape };
     }

@@ -41,8 +41,9 @@ function regexEnd(src, i) {
     }
     return i;
 }
-// keepStrings: blank comments only, so a check can read string literals in code but not prose
-export function blankCode(src, keepStrings = false) {
+// keepStrings: blank comments only, so a check can read string literals in code but not prose. blankRegexes: a regex literal's body is
+// blanked too, its slashes kept, for a reader of structure (statementsOf): a `{` in `/[0-9A-F]{6}/` opens no block (supernova2_monitor WB-35)
+export function blankCode(src, keepStrings = false, blankRegexes = false) {
     let out = '';
     let i = 0;
     const blank = (s) => s.replace(/[^\n]/g, ' ');
@@ -63,7 +64,8 @@ export function blankCode(src, keepStrings = false) {
         else if (src[i] === '/' && regexAt(src, i)) {
             // A regex literal is kept as written; a quote or backtick inside it opens no string (KWB-178).
             const end = regexEnd(src, i);
-            out += src.slice(i, end);
+            const close = src.lastIndexOf('/', end - 1);
+            out += blankRegexes && close > i ? `/${blank(src.slice(i + 1, close))}${src.slice(close, end)}` : src.slice(i, end);
             i = end;
         }
         else if (src[i] === '"' || src[i] === "'" || src[i] === '`') {

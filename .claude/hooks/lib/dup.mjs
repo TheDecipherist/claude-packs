@@ -26,9 +26,12 @@ export const LIMITS = { tokens: 50, lines: 6, gap: 2 };
 export const SOURCE = extPattern('c', 'cpp', 'objc', 'python', 'js', 'ts', 'rust');
 const FORMATS = 'c,c-header,cpp,cpp-header,objectivec,python,javascript,jsx,typescript,tsx,rust';
 // Import statements are never a copy: they cannot be made one function (KWB-176; languages.mjs's notCode leaves them out too).
+// Nor is a C++ declaration that overrides a virtual with no body: every component that takes the mouse declares the
+// toolkit's same five (KWB-245; dup-tokens.mts leaves them out of once-only's index the same way, KWB-243).
 // jscpd takes the patterns comma-separated, so none holds a comma.
 const IMPORT_LINES = [String.raw `import\s[^;]*;`, String.raw `export\s[^;]*\sfrom\s[^;]*;`, String.raw `#include\s.*`,
-    String.raw `(from\s+\S+\s+)?import\s.*`, String.raw `use\s[^;]*;`].join(',');
+    String.raw `(from\s+\S+\s+)?import\s.*`, String.raw `use\s[^;]*;`,
+    String.raw `[^;{}()\n]*\([^;{}\n]*\)[^;{}()\n]*\boverride\s*;`].join(',');
 // A header and a source are one language: a function copied from a .cpp into a .h is a copy (jscpd compares within a format otherwise).
 const CROSS = 'c,c-header,cpp,cpp-header,objectivec;javascript,jsx,typescript,tsx';
 // Generated files, resources and vendored or built code are never judged (and never a match).
@@ -105,9 +108,19 @@ export function realPath(p) {
 // The files a TypeScript build emitted beside their sources: the build's output, never a copy in the repo (KWB-170).
 const TWIN = { '.mts': '.mjs', '.cts': '.cjs', '.ts': '.js', '.tsx': '.js' };
 const NOT_WALKED = (name) => name === 'node_modules' || name === '.git' || isJunk(name);
+const TS_SOURCE = /\.(?:mts|cts|tsx|ts)$/;
+const twinOf = (f) => f.replace(TS_SOURCE, (ext) => TWIN[ext] ?? ext);
 function emittedTwins(abs) {
-    return walk(abs, NOT_WALKED).filter((f) => /\.(?:mts|cts|tsx|ts)$/.test(f) && !f.endsWith('.d.mts'))
-        .map((f) => f.replace(/\.(?:mts|cts|tsx|ts)$/, (ext) => TWIN[ext] ?? ext)).filter((twin) => existsSync(twin));
+    return walk(abs, NOT_WALKED).filter((f) => TS_SOURCE.test(f) && !f.endsWith('.d.mts')).map(twinOf).filter((twin) => existsSync(twin));
+}
+// The emitted twins among the files a scan is given, by their sources beside them: a scan of a few candidate files does not walk
+// the repo (it cost once-only about 90 ms on every write it confirmed, supernova2_monitor, KWB-next)
+const EMITTED = { '.mjs': ['.mts'], '.cjs': ['.cts'], '.js': ['.ts', '.tsx'] };
+function twinsAmong(files) {
+    return files.filter((f) => {
+        const ext = Object.keys(EMITTED).find((e) => f.endsWith(e));
+        return ext !== undefined && (EMITTED[ext] ?? []).some((src) => existsSync(f.slice(0, -ext.length) + src));
+    });
 }
 export function scan(root, { env, extra = [], ignore: alsoIgnore = [], layout = {}, shape = null, jscpd = null, timeoutMs = 8000, paths = null }) {
     const bin = jscpd ?? findJscpd(env, [root]);
@@ -115,7 +128,7 @@ export function scan(root, { env, extra = [], ignore: alsoIgnore = [], layout = 
         return { clones: [], error: 'jscpd not found (it is an optional dependency of @thedecipherist/claude-packs: npm install in the project, or set CLAUDE_PACKS_JSCPD)' };
     const out = scratchDir('once-only-');
     const abs = realPath(root);
-    const ignore = [...excludeGlobs(layout, shape).map((g) => `${abs}/${g}`), ...extra.map((x) => realPath(x.as)), ...alsoIgnore.map(realPath), ...emittedTwins(abs)];
+    const ignore = [...excludeGlobs(layout, shape).map((g) => `${abs}/${g}`), ...extra.map((x) => realPath(x.as)), ...alsoIgnore.map(realPath), ...(paths ? twinsAmong(paths) : emittedTwins(abs))];
     const args = ['-a', '-s', '-k', String(LIMITS.tokens), '-l', String(LIMITS.lines), '--max-gap-lines', String(LIMITS.gap), '--exit-code', '0',
         '-f', FORMATS, '-r', 'json', '-o', out, '--cross-formats', CROSS, '-i', ignore.join(','), '--ignore-pattern', IMPORT_LINES, ...(paths ?? [abs]), ...extra.map((x) => x.path)];
     const t0 = Date.now();

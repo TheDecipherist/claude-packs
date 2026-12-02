@@ -21,6 +21,7 @@ import { checkoutRoot, claudeRoot } from './lib/project.mjs';
 import { EXTS, repoIndex, shapesOfText } from './lib/repo-index.mjs';
 import { bashOf, editOf, runHook, scratchProject, snapshot, verdicts, writeOf, writtenSince } from './lib/selftest.mjs';
 import { judgeVerdict } from './lib/writes.mjs';
+import { templateUseRows } from './lib/template-law-selftest-classes.mjs';
 // { id: [{ file, line, what }] } over every other file.
 function copiesElsewhere(entries, rel) {
     const by = new Map();
@@ -77,7 +78,8 @@ function remade(defs, entries, rel) {
 const countById = (list) => list.reduce((m, s) => m.set(s.id, (m.get(s.id) ?? 0) + 1), new Map());
 /** `asked`: the index of the files that share something with the event's writes, as the daemon answered it (lib/asked-index.mts); without it the checkout's whole index is read. */
 export function judgeWrite(w, rel, ctx, asked = null) {
-    if (w.op === 'delete' || w.after === null || !EXTS.has(extname(w.path)) || matchesAny(rel, TESTS))
+    // a move takes its source away in the same call: the file is one file under a new name, never a copy of itself (KWB-346)
+    if (w.op === 'delete' || w.op === 'move' || w.after === null || !EXTS.has(extname(w.path)) || matchesAny(rel, TESTS))
         return null;
     const before = shapesOfText(w.before ?? '', rel);
     const after = shapesOfText(w.after, rel);
@@ -92,7 +94,7 @@ export function judgeWrite(w, rel, ctx, asked = null) {
     if (matchesAny(rel, skip) || isContent(rel, layout))
         return null;
     const root = checkoutRoot(ctx.projectDir, w.path, ctx.cwd);
-    const entries = asked ? without(asked, [...TESTS, ...skip]) : repoIndex(root, [...TESTS, ...skip], layout);
+    const entries = asked ? without(asked, [...TESTS, ...skip]) : repoIndex(root, [...TESTS, ...skip], layout, ctx.env ?? {});
     const others = copiesElsewhere(entries, rel);
     for (const s of fresh) {
         const elsewhere = others.get(s.id) ?? [];
@@ -185,6 +187,7 @@ export function selftest() {
         ['a heredoc that adds a copy', runHook(hookFile, dir, bashOf(`cat > src/h.html <<'EOF'\n${card('H')}EOF`, dir)).status, 2],
         ['another project is not ours', runHook(hookFile, dir, writeOf(join(dir, '..', 'elsewhere', 'x.html'), card('X'))).status, 0],
         ['a judge writes no file (the write trap)', writtenSince(dir, before).join(','), ''],
+        ...templateUseRows(hookFile),
     ]);
 }
 if (isMain(import.meta.url))

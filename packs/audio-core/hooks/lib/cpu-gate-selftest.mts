@@ -2,20 +2,15 @@
 // landing is refused with no report, a stale one, a failing one, and one over the budget on one core (whose reason names the
 // worker pool); it passes with a fresh report within the budget; a branch that changed no audio code lands; a merge of the
 // trunk itself is no landing (KWB-264).
-import { join } from 'node:path';
 import { toJson } from './json.mts';
-import { git, put, runHook, scratchProject, verdicts } from './selftest.mts';
+import { commitFiles, git, runHook, scratchProject, verdicts } from './selftest.mts';
 
 const LAYOUT = { folders: { audio: { path: 'src/audio' }, engines: { path: 'src/engines' }, dsp: { path: 'src/dsp' }, app: { path: 'src/app' } } };
 const REPORT = 'build/evidence/cpu.json';
 
 export function selftest(hook: string): number {
   const dir = scratchProject({ 'src/audio/Voices.cpp': 'v1\n', 'src/app/Editor.cpp': 'e1\n' }, LAYOUT);
-  const commit = (msg: string, files: Record<string, string>): void => {
-    for (const [f, t] of Object.entries(files)) put(join(dir, f), t);
-    git(dir, 'add', '-A');
-    git(dir, 'commit', '-qm', msg);
-  };
+  const commit = (msg: string, files: Record<string, string>): void => commitFiles(dir, msg, files);
   const key = (): string => runHook(hook, dir, null, ['--key']).stdout.trim();
   const report = (worst: number, threads: number, verdict = worst <= 0.5 ? 'pass' : 'fail'): string =>
     toJson({ code: key(), verdict, worst, threads, case: '48 keys, heaviest program, 44.1 kHz, 128 samples' });

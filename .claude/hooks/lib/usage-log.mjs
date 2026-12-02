@@ -9,6 +9,8 @@ import { toJson } from './json.mjs';
 import { maskSecrets } from './secret-patterns.mjs';
 export const SKILLS = join('.claude', 'logs', 'skills.jsonl');
 export const RULES = join('.claude', 'logs', 'rules.jsonl');
+/** What making-check found at a Stop, one line a finding, kept by its recorder making-check-count (KWB-234). */
+export const MAKING = join('.claude', 'logs', 'making.jsonl');
 /** One usage line in the main checkout's log (the project's, also for an agent in a worktree). The time is the event's. Never throws. */
 export function logUsage(ctx, event, file, what) {
     const clean = Object.fromEntries(Object.entries(what).filter(([, v]) => v !== undefined).map(([k, v]) => [k, typeof v === 'string' ? maskSecrets(v) : v]));

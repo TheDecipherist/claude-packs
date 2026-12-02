@@ -35,8 +35,14 @@ export async function askedIndex(event, ctx) {
     const keys = keysOfWrites(event, ctx);
     if (keys === null)
         return null;
+    return indexOfKeys(ctx, [...keys]);
+}
+/** The daemon's answer for these keys, as an index of the files that hold one; null with no daemon to ask (the one-shot runner). */
+export async function indexOfKeys(ctx, keys) {
+    if (!ctx.candidates)
+        return null;
     const index = {};
-    if (keys.size === 0)
+    if (keys.length === 0)
         return index;
     for (const f of await ctx.candidates([...keys])) {
         index[f.file] = {

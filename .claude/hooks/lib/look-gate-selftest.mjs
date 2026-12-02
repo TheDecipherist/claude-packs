@@ -4,16 +4,11 @@
 import { join } from 'node:path';
 import { gitOut } from './git-run.mjs';
 import { toJson } from './json.mjs';
-import { git, put, runHook, scratchProject, verdicts } from './selftest.mjs';
+import { commitFiles, git, put, runHook, scratchProject, verdicts } from './selftest.mjs';
 const LOOKS = { looks: [{ name: 'home', reference: 'design/reference/home.webp', code: ['src/ui/**'] }] };
 export function selftest(hook) {
     const dir = scratchProject({ 'src/ui/Card.cpp': 'v1\n', 'src/core/Engine.cpp': 'e1\n', 'design/reference/home.webp': 'x' }, LOOKS);
-    const commit = (msg, files) => {
-        for (const [f, t] of Object.entries(files))
-            put(join(dir, f), t);
-        git(dir, 'add', '-A');
-        git(dir, 'commit', '-qm', msg);
-    };
+    const commit = (msg, files) => commitFiles(dir, msg, files);
     const head = () => (gitOut(['rev-parse', 'HEAD'], { cwd: dir, env: process.env }) ?? '').trim();
     const key = () => runHook(hook, dir, null, ['--key', 'home']).stdout.trim();
     const report = (verdict) => toJson({ reference: 'design/reference/home.webp', code: key(), verdict });
@@ -46,6 +41,15 @@ export function selftest(hook) {
     git(dir, 'update-ref', 'refs/remotes/origin/main', 'main');
     const due = saidAfter('node .claude/tools/buildq.mjs ninja -C out');
     const quiet = saidAfter('git status');
+    // KWB-247: a test run through the queue is no build; the look's code did not change, and the hook's 20 git calls cost a second
+    const tested = saidAfter('node .claude/tools/quiet-test.mjs node .claude/tools/buildq.mjs ctest --preset dev -R x');
+    // KWB-355: the key of a look file written and not yet committed, and the same key once it is committed
+    git(dir, 'switch', '-q', '-c', 'work/key', 'main');
+    const keyClean = key();
+    put(join(dir, 'src/ui/NewKnob.cpp'), 'k1\n');
+    const keyWritten = key();
+    commit('the new look file', {});
+    const keyCommitted = key();
     git(dir, 'switch', '-q', 'main');
     return verdicts('look-gate', [
         ['a branch that changed look code and has no report', land('work/ui'), 2],
@@ -60,5 +64,8 @@ export function selftest(hook) {
         ['merging the trunk itself is no landing', land('origin/main'), 0],
         ['after a build, the due look is named', /look-gate: this branch changed the code that draws home/.test(due) ? 1 : 0, 1],
         ['a command that is no build says nothing', quiet === '' ? 1 : 0, 1],
+        ['a test run through the build queue is no build, and says nothing (KWB-247)', tested === '' ? 1 : 0, 1],
+        ['KWB-355: a new look file not yet committed changes the key', keyWritten !== keyClean && keyWritten !== '', true],
+        ['KWB-355: and the key written before the commit is the key after it', keyWritten === keyCommitted, true],
     ]);
 }

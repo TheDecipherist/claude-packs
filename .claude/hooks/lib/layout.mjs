@@ -58,6 +58,16 @@ export function codeFolders(layout) {
         .map(([, f]) => f.path)
         .sort((a, b) => b.length - a.length);
 }
+/** The project's one scratch folder (no trailing slash): the layout's `scratch`, else out/scratch. stay-inside names it and
+ *  protect-vendor lets it be written, so the advice of one is never refused by the other (KWB-329, KWB-287). */
+export const scratchFolder = (layout) => (typeof layout.scratch === 'string' && layout.scratch.trim() ? layout.scratch.trim() : 'out/scratch').replace(/^\.\/|\/+$/g, '');
+/** The instrument's declared kind (guards.instrument.kind), or null when the layout does not say: the one reader of it, for the
+ *  installer's reproduction law and for a lesson check's notForKinds (KWB-347). */
+export function instrumentKindOf(layout) {
+    const instrument = layout.guards?.['instrument'];
+    const kind = instrument !== null && typeof instrument === 'object' ? instrument['kind'] : undefined; // the project's own keys
+    return kind === 'reproduction' || kind === 'original' ? kind : null;
+}
 // "@alias" entries in a check's exclude/globs resolve to layout.files[alias]; other entries pass through.
 export function resolveAliases(layout, entries = []) {
     return entries.map((e) => (e.startsWith('@') ? layout.files?.[e.slice(1)] ?? `__missing_alias_${e.slice(1)}__` : e));

@@ -21,6 +21,7 @@
 // loadChecks, hitsOf and selftest(checks) from a project's install (scan, InstalledLessonChecksModule in types.d.mts).
 import { readdirSync } from 'node:fs';
 import { join, relative } from 'node:path';
+import { standing } from './lib/check-hits.mjs';
 import { readCompiled } from './lib/checks-compiled.mjs';
 import { blankCode } from './lib/cpp-scan.mjs';
 import { isContent } from './lib/content.mjs';
@@ -28,7 +29,7 @@ import { allWithModuleForms, matchesAny } from './lib/glob.mjs';
 import { isMain, projectRoot, runAsHook } from './lib/hook-log.mjs';
 import { readJson } from './lib/json.mjs';
 import { languageNamed } from './lib/languages.mjs';
-import { conceptGlobs, readLayout, resolveAliases } from './lib/layout.mjs';
+import { conceptGlobs, instrumentKindOf, readLayout, resolveAliases } from './lib/layout.mjs';
 import { blankProse } from './lib/prose.mjs';
 import { checkoutRoot, claudeRoot, insideProject } from './lib/project.mjs';
 import { verdicts } from './lib/selftest.mjs';
@@ -76,28 +77,63 @@ export function loadChecks(root) {
     return withoutReplaced(read.filter((c) => appliesTo(root, c)).map((c) => {
         const fromConcepts = (c.concepts ?? []).flatMap((k) => conceptGlobs(layout, k) ?? []);
         // KWB-198: a check that names .ts files judges .mts and .cts files too, and leaves out the same ones
-        return { ...c, globs: allWithModuleForms([...resolveAliases(layout, c.globs ?? []), ...fromConcepts]), exclude: allWithModuleForms(resolveAliases(layout, c.exclude ?? [])) };
+        return { ...c, layout, globs: allWithModuleForms([...resolveAliases(layout, c.globs ?? []), ...fromConcepts]), exclude: allWithModuleForms(resolveAliases(layout, c.exclude ?? [])) };
     }));
 }
 // What a check reads: one blanking per kind. strings: comments blanked, strings kept.
 const BLANKING = { prose: blankProse, code: blankCode, strings: (text) => blankCode(text, true) };
+// One write is judged by dozens of checks, most with the same blanking: each blanked text is made once per kind and
+// kept for the texts of the write in hand (the two last, before and after), so a 250-line file is blanked a few times,
+// not once per check (KWB-226: doctor's budget was broken by the blanking repeated per check).
+const KEPT_TEXTS = 2;
+const blanked = new Map();
+function blankedOnce(key, text, blank) {
+    let byKind = blanked.get(text);
+    if (!byKind) {
+        if (blanked.size >= KEPT_TEXTS)
+            blanked.delete(blanked.keys().next().value);
+        byKind = new Map();
+        blanked.set(text, byKind);
+    }
+    let subject = byKind.get(key);
+    if (subject === undefined) {
+        subject = blank();
+        byKind.set(key, subject);
+    }
+    return subject;
+}
 function subjectOf(c, text) {
     const row = c.language ? languageNamed(c.language) : null;
-    if (row)
-        return c.notInTests && row.withoutTests ? row.withoutTests(row.blank(text)) : row.blank(text);
+    if (row) {
+        const key = `${c.language}${c.notInTests ? ':no-tests' : ''}`;
+        return blankedOnce(key, text, () => (c.notInTests && row.withoutTests ? row.withoutTests(row.blank(text)) : row.blank(text)));
+    }
     const kind = ['prose', 'code', 'strings'].find((k) => c[k]);
-    return kind ? BLANKING[kind](text) : text;
+    return kind ? blankedOnce(kind, text, () => BLANKING[kind](text)) : text;
+}
+// Each check's pattern compiled once (a check is read from its file and does not change while the process runs).
+const compiled = new WeakMap();
+function patternOf(check) {
+    let re = compiled.get(check);
+    if (!re) {
+        re = new RegExp(check.pattern, `${(check.flags ?? '').replace('g', '')}g`);
+        compiled.set(check, re);
+    }
+    re.lastIndex = 0;
+    return re;
 }
 // Every match: its line number and that line's text.
 function matchLines(check, text) {
     const subject = subjectOf(check, text);
-    const re = new RegExp(check.pattern, `${(check.flags ?? '').replace('g', '')}g`);
+    const re = patternOf(check);
     const lines = text.split('\n');
     const found = [];
     let m;
     while ((m = re.exec(subject)) !== null) {
         const line = subject.slice(0, m.index).split('\n').length;
-        found.push({ line, text: lines[line - 1]?.trim() ?? '' });
+        const lineText = lines[line - 1] ?? '';
+        if (standing(check, m, lineText, text, check.layout ?? null))
+            found.push({ line, text: lineText.trim() }); // lib/check-hits.mts
         if (m[0].length === 0)
             re.lastIndex += 1;
     }
@@ -116,8 +152,15 @@ function unmetNeeds(c, text) {
 const MODES = {
     forbid: {
         violates: (c, text) => matchedTexts(c, text).length > 0,
-        added: (c, before, after) => { if (c.newFilesOnly && before !== '')
-            return []; const had = new Set(matchedTexts(c, before)); return matchedTexts(c, after).filter((t) => !had.has(t)); },
+        added: (c, before, after) => {
+            if (c.newFilesOnly && before !== '')
+                return [];
+            const now = matchedTexts(c, after);
+            if (now.length === 0)
+                return []; // nothing in the new text: nothing added, and the old text need not be read
+            const had = new Set(matchedTexts(c, before));
+            return now.filter((t) => !had.has(t));
+        },
     },
     require: {
         violates: (c, text) => matchedTexts(c, text).length === 0,
@@ -168,8 +211,11 @@ export function selftest(checks) {
 function judgeFile(root, base, file, before, after) {
     const checks = loadChecks(claudeRoot(root, file, base));
     const rel = relative(checkoutRoot(root, file, base), file);
-    const published = isContent(rel, readLayout(claudeRoot(root, file, base)));
-    const relevant = checks.filter((c) => matchesAny(rel, c.globs ?? []) && !matchesAny(rel, c.exclude ?? []) && (!published || c.prose));
+    const layout = readLayout(claudeRoot(root, file, base));
+    const published = isContent(rel, layout);
+    const kind = instrumentKindOf(layout);
+    const relevant = checks.filter((c) => matchesAny(rel, c.globs ?? []) && !matchesAny(rel, c.exclude ?? []) && (!published || c.prose)
+        && !(kind && c.notForKinds?.includes(kind)));
     if (relevant.length === 0)
         return null;
     const hits = relevant.flatMap((c) => (modeOf(c)?.added(c, before, after) ?? []).map((text) => ({ c, text })));
