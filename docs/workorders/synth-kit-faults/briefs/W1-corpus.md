@@ -8,7 +8,7 @@ Other agents write other slices in the same worktree at the same time: touch onl
 - `docs/workorders/synth-kit-faults/workorder.md`, the W1 step.
 - `docs/workorders/synth-kit-faults/triage.md`, your slice's section: each row's Proof, Cause and Fix. Also `triage/<slice>.md`.
 - `docs/workorders/synth-kit-faults/kf-open.md`: the KF rows verbatim (the refused input in the row's own words).
-- `test/synth-kit-faults-drivers.mts` (the case format and its three kinds of check) and `test/synth-kit-faults.test.mts`.
+- `test/synth-kit-faults-drivers.mts` (the case format and its three kinds of check) and `test/kit-faults-order.test.mts`.
 - The model case: `test/fixtures/synth-kit-faults/build-guard/KF-512.json` and its true positive `TP-build-guard-1.json`.
 - The hook or tool each row names, and its selftest, so the case's event is the one the code really reads.
 
@@ -31,7 +31,7 @@ Other agents write other slices in the same worktree at the same time: touch onl
    they need a change, say so in your report.
 
 ## Prove it
-Run only your cases: `node --import ./test/fresh-tmp.mts --test --test-name-pattern "<KF-a>|<KF-b>|TP-<hook>" test/synth-kit-faults.test.mts`
+Run only your cases: `node --import ./test/fresh-tmp.mts --test --test-name-pattern "<KF-a>|<KF-b>|TP-<hook>" test/kit-faults-order.test.mts`
 (through `node .claude/tools/quiet-test.mjs` where the project's rule asks). Every VALID case must FAIL today (it shows as a failing todo,
 with the hook's wrong verdict in `saw`), for the triage row's reason; every true positive must pass. A VALID case that passes today means
 the input is not the one that was refused: rebuild it from the log or the row. If it still passes, keep the file and say so in the report.

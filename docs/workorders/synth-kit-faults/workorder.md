@@ -73,7 +73,7 @@ packs: base
 ## W1. The fault corpus: every holder as a failing case
 
 1. For each VALID row in `triage.md` (74), write its input as a case in one shared corpus, `test/fixtures/synth-kit-faults/{hook}/KF-{n}.json`: the event (a write's path and the line it needs, a Bash command, an Agent call), the project shape it needs (`design/shape.json` and `layout.json` rows, trimmed to what the case reads), and the expected verdict (pass).
-2. Write one test, `test/synth-kit-faults.test.mts`, that runs every case through its 2.0 hook with `runHook` in a `scratchProject`. Today every case fails: it is the measure of the order.
+2. Write one test, `test/kit-faults-order.test.mts`, that runs every case through its 2.0 hook with `runHook` in a `scratchProject`. Today every case fails: it is the measure of the order.
 3. Beside each hook's cases, add its true-positive cases where the hook's selftest lacks one: the refusal the hook exists for, kept red.
 
 **Done when:** 74 cases in the corpus, one per VALID row (0 missing, counted against `triage.md`); the test reports 74 refused today; every true-positive case refused; the counts in `progress.md`.
