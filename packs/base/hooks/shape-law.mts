@@ -26,6 +26,7 @@ import { addedDefs, findSelectorDefs, findUnknownTypes } from './lib/shape-code.
 import type { LoadedShape } from './lib/shape-model.mts';
 import { declaredAmount } from './lib/shape-prose.mts';
 import type { Hook, Layout } from './lib/types.d.mts';
+import { classRows } from './lib/shape-law-selftest-classes.mts';
 import { pass, refuse } from './lib/verdict.mts';
 import { writesOf } from './lib/writes.mts';
 
@@ -97,6 +98,7 @@ const SELFTEST_SHAPE = {
     slot: {
       shape: 'many', count: 4, generator: 'slotId(i, field)', words: ['slot', 'slots'], patterns: ['\\bSlot::(amber|cyan|violet|green)\\b'],
       arrays: ['kSlotNames'], selectors: { selectedSlot: 'the slot the player has open', firstEmpty: 'the first slot with nothing in it' },
+      senses: ['SLOT 1 Gain', 'SLOT 2 Gain'],
       constants: { initSlot: { instance: 1, reason: 'INIT plays one saw in slot 1' } },
     },
     mixer: { shape: 'one', id: 'mixer', words: ['mixer'] },
@@ -131,6 +133,7 @@ export function selftest(): number {
   const moved = '// PLACE\nvoid f() { if (slot == 2) g(); } // closed: B-1';
   put(join(bare, 'outside.cpp'), 'void f() { if (slot == 2) g(); }\n');   // the same literal Old.cpp holds, in a folder outside the project
   return verdicts('shape-law', [
+    ...classRows((rel, text) => w(rel, text)),
     // KWB-next: a copy carries its source's text, judged where it was written; text copied in from outside is new to the project
     ['a copy of a project file is no new text', sh('cp src/world/Old.cpp scratch/Old.cpp'), 0],
     ['a copy into the project from outside it is judged', sh(`cp ${join(bare, 'outside.cpp')} src/world/Copied.cpp`), 2],

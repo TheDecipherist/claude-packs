@@ -1,0 +1,5 @@
+{ "kf": "KF-8", "cluster": "slow-call-judges-wall-clock", "step": "W2", "fixed": true,
+  "why": "step 1 exempts only AskUserQuestion, so a foreground Agent call of 12 min is told it is slow",
+  "checks": [ { "kind": "time", "noMatch": "this call took",
+    "steps": [ { "at": 0, "event": { "hook_event_name": "PreToolUse", "tool_name": "Agent", "tool_use_id": "t1", "tool_input": { "description": "build W6" } } },
+               { "at": 720, "event": { "hook_event_name": "PostToolUse", "tool_name": "Agent", "tool_use_id": "t1", "tool_input": { "description": "build W6" } } } ] } ] }

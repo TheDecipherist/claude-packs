@@ -3,7 +3,7 @@
   "packs": { "with": ["synth-creator"], "default": ["cpp", "audio-core"] },
   "preamble": {
     "always": {
-      "replace": { "3": "claude-packs (`@thedecipherist/claude-packs`) is the source of truth for every rule, check, hook and skill used to build synths. A fix to one of them, or a lesson that should hold in every synth, is made in the kit, with its test, and comes here with `npx --no-install @thedecipherist/claude-packs update`, so every synth gets it. A project edits its installed copy only to try a fix before it goes into the kit." }
+      "replace": { "3": "claude-packs (`@thedecipherist/claude-packs`) is the source of truth for every rule, check, hook and skill used to build synths. A fix to one of them, or a lesson that should hold in every synth, is made in the kit, with its test, and comes here with `node .claude/tools/kit.mjs update`, so every synth gets it. A project edits its installed copy only to try a fix before it goes into the kit." }
     },
     "never": { "insert": { "1": ["Put drawing code in audio or world folders, or audio and world logic in the painter or UI folders."] } }
   }

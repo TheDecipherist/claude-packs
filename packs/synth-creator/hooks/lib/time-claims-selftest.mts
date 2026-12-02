@@ -1,0 +1,71 @@
+// time-guard's selftest rows for the kit-faults work order's W2 (KWB-314 to KWB-319): where a call works, the claim and its end,
+// the clocks, and a project whose agents never commit. Each row plants the fault's input; its twin that is still told (two live
+// agents in one worktree, a worktree really quiet, a Bash call really slow) is in time-guard-selftest.mts.
+import { utimesSync } from 'node:fs';
+import { join } from 'node:path';
+import { git, put, scratchProject } from './selftest.mts';
+import type { RunOptions } from '../time-guard.mts';
+import { DEFAULTS, readOnlyCommand } from './time-findings.mts';
+import { unsavedMin } from './time-state.mts';
+import type { GuardState } from './time-state.mts';
+import type { HookEvent, VerdictRow } from './types.d.mts';
+
+type Call = (event: HookEvent, extra: Partial<RunOptions>) => string[];
+const MINUTE_S = 60;
+const T0 = 5000;
+
+const post = (who: string, input: Record<string, unknown>, tool = 'Bash'): HookEvent =>
+  ({ hook_event_name: 'PostToolUse', tool_name: tool, agent_id: who, tool_input: input });
+
+/** The rows, pushed onto the selftest's own; `dir` is the selftest's project (its agent ledger is written there). */
+export function extraRows(rows: VerdictRow[], dir: string, call: Call): void {
+  const told = (label: string, said: readonly string[], want: boolean): void => { rows.push([label, said.length > 0 ? 1 : 0, want ? 1 : 0]); };
+  const at = (state: GuardState, now: number, extra: Partial<RunOptions> = {}): Partial<RunOptions> => ({ state, now, rows: [], commitMin: 1, ...extra });
+  const wt = (name: string): string => `/x/.claude/worktrees/${name}`;
+
+  // KWB-318: a foreground agent's call lasts as long as its work
+  told('KWB-318: a foreground Agent call of 12 min is no slow call',
+    call({ ...post('main', { description: 'x' }, 'Agent'), tool_use_id: 'g1' }, { now: T0 + 12 * MINUTE_S, state: { starts: { g1: T0 } }, rows: [] }), false);
+  // KWB-314: a path a command only names is no worktree it works in
+  const named: GuardState = {};
+  call(post('aA', { file_path: `${wt('own')}/a.cpp` }, 'Write'), at(named, T0));
+  call(post('aB', { file_path: `${wt('mine')}/b.cpp` }, 'Write'), at(named, T0 + 60));
+  told("KWB-314: a look at another agent's worktree from one's own says nothing",
+    call({ ...post('aB', { command: `ls ${wt('own')}/build` }), cwd: wt('mine') }, at(named, T0 + 90)), false);
+  const ages = (w: string): number => (w.endsWith('/far') ? 500 : 5);
+  told("KWB-314: a configure that names another worktree's sources in a -D option reads its own clock",
+    call({ ...post('aB', { command: `cmake -S . -B out -DSRC=${wt('far')}/juce` }), cwd: wt('mine') }, at(named, T0 + 120, { commitMin: ages })), false);
+  // KWB-315: the claim ends with the agent's finish in the kit's ledger
+  put(join(dir, '.claude/logs/agents.jsonl'), '{"t":"2026-01-01T00:00:00.000Z","event":"finish","agent":"done1","type":"general-purpose","reply":1}\n');
+  const handed: GuardState = {};
+  call(post('done1', { file_path: `${wt('handed2')}/a.cpp` }, 'Write'), at(handed, T0));
+  told("KWB-315: a successor a minute after its predecessor's finish takes the worktree",
+    call(post('next1', { file_path: `${wt('handed2')}/b.cpp` }, 'Write'), at(handed, T0 + 60)), false);
+  // KWB-316: a look with a quoted pipe is a look; a fresh agent's first call is not quiet; a Read claims nothing
+  rows.push(['KWB-316: a grep whose quoted pattern holds a pipe only looks', readOnlyCommand("cd x && grep -n 'a\\|b' f.cpp"), true]);
+  told("KWB-316: an agent's first call in a worktree made from an old commit is not quiet",
+    call(post('fresh', { command: `cd ${wt('old')} && make` }), at({}, T0, { commitMin: 147 })), false);
+  told('KWB-316: a Read in a worktree says nothing of its clocks',
+    call(post('reader', { file_path: `${wt('old')}/a.md` }, 'Read'), at({}, T0, { commitMin: 147 })), false);
+  // KWB-319: a project whose agents never commit tells an agent to hand its work over, not to commit
+  const handOver: GuardState = {};
+  const noGit = { cfg: { ...DEFAULTS, agentsCommit: false } };
+  call(post('ng', { command: `cd ${wt('ng')} && make` }), at(handOver, T0 - 5400, { commitMin: 5, ...noGit }));
+  const said = call(post('ng', { command: `cd ${wt('ng')} && make` }), at(handOver, T0, { commitMin: 90, ...noGit })).join(' ');
+  rows.push(['KWB-319: an agent of a project whose agents never commit is told to tell its lead, never to commit', /tell your lead/.test(said) && !/git commit/.test(said), true]);
+  // KWB-365: the controller is not told of a worktree the project names to leave alone, and is still told of the others
+  const scanCfg = { cfg: { ...DEFAULTS, ignoreWorktrees: ['W12-*'] } };
+  const lead: HookEvent = { hook_event_name: 'PostToolUse', tool_name: 'Bash', tool_input: { command: 'ls' } };
+  told('KWB-365: a stalled worktree the project names to leave alone is not told', call(lead, at({}, T0, { worktrees: { [wt('W12-panel')]: 1444 }, ...scanCfg })), false);
+  told('KWB-365: and a stalled worktree it does not name still is', call(lead, at({}, T0, { worktrees: { [wt('W13-voices')]: 90 }, ...scanCfg })), true);
+  // KWB-317: the unsaved clock reads when a file changed on this disk, not the mtime a copy kept
+  const repo = scratchProject({ 'a.txt': 'one\n' });
+  git(repo, 'init', '-q', '-b', 'main');
+  git(repo, 'add', 'a.txt');
+  git(repo, 'commit', '-q', '-m', 'base');
+  const copied = join(repo, 'copied.md');
+  put(copied, 'x\n');
+  const now = Date.now() / 1000;
+  utimesSync(copied, now - 1444 * MINUTE_S, now - 1444 * MINUTE_S);
+  rows.push(['KWB-317: a file copied in just now, keeping a day-old mtime, is unsaved for minutes, not a day', Math.round(unsavedMin(repo, now, process.env) ?? -1) < 5, true]);
+}

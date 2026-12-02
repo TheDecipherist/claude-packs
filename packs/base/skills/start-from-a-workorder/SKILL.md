@@ -9,7 +9,7 @@ A build goes best when the thinking is done before the code: the work order says
 
 <constraints>
 Always do:
-1. No work order yet: write one from the kit's template, never a blank page. `npx --no-install @thedecipherist/claude-packs workorder <name>` writes the general one; add `--template rebuild` for a hardware instrument rebuilt as a plugin. Then the `write-a-workorder` skill.
+1. No work order yet: write one from the kit's template, never a blank page. `node .claude/tools/kit.mjs workorder <name>` writes the general one; add `--template rebuild` for a hardware instrument rebuilt as a plugin. Then the `write-a-workorder` skill.
 2. A work order handed over: run `workorder <name>` (with the template it was written from) for `PROMPT.md` and `run.sh`, and put the handed order in place of the generated `workorder.md`, word for word.
 3. Read it as the run will, against `write-a-workorder`: what finished looks like, the position, every source by path, the foundation, every step ending in **Done when:** with a number or a test. Open every machine or project the request names (search the folders the user keeps projects in for its name) before designing anything. Every **[if ...]** step is kept or deleted, with the reason in `decisions.md`. List each gap for the user before the run starts, with the recommended fix. Change the order only with the user's yes.
 4. A design handed over: put each picture in `design/reference/` under the name of the screen it shows, and point the order's UI steps at it. Run `analyse-reference-look` on each before the code that draws it.

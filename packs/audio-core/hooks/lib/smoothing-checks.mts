@@ -44,11 +44,14 @@ const IDENT = String.raw`[\w.\->\[\]]+`;
 const DIFF = String.raw`\(\s*[^()]*-\s*[^()]*\)`;
 
 // One row per shape of hand-written smoothing: a line pattern and what it is.
-const SHAPES: readonly { re: RegExp; why: string }[] = [
+// A slew moves a name toward a target by a difference that holds the name itself: `x += k * (t - x)`. Each slew row captures the
+// assigned name (1) and the difference (2); a lerp between two other ends, or an accumulation of a difference of other values,
+// is no slew (KWB-348: `low = kNarrowLow + (kWideLow - kNarrowLow) * quality`, `sum += (1.0 - width_) * sine (t)`).
+const SHAPES: readonly { re: RegExp; why: string; slew?: true }[] = [
   { re: /\b(?:Linear|Multiplicative)?SmoothedValue\b|\bLinearSmoothedValue\b/g, why: 'a hand-made `SmoothedValue`' },
-  { re: new RegExp(String.raw`[-+]=\s*${IDENT}\s*\*\s*${DIFF}|[-+]=\s*${DIFF}\s*\*\s*${IDENT}`, 'g'), why: 'a one-pole slew written out (`x += k * (target - x)`)' },
-  { re: new RegExp(String.raw`(${IDENT})\s*=\s*\1\s*[-+]\s*${IDENT}\s*\*\s*${DIFF}`, 'g'), why: 'a one-pole slew written out (`x = x + k * (target - x)`)' },
-  { re: new RegExp(String.raw`(${IDENT})\s*=\s*${IDENT}\s*\+\s*${DIFF}\s*\*\s*${IDENT}`, 'g'), why: 'a one-pole slew written out (`x = t + (x - t) * k`)' },
+  { re: new RegExp(String.raw`(${IDENT})\s*[-+]=\s*(?:${IDENT}\s*\*\s*(${DIFF})|(${DIFF})\s*\*\s*${IDENT})`, 'g'), why: 'a one-pole slew written out (`x += k * (target - x)`)', slew: true },
+  { re: new RegExp(String.raw`(${IDENT})\s*=\s*\1\s*[-+]\s*${IDENT}\s*\*\s*(${DIFF})`, 'g'), why: 'a one-pole slew written out (`x = x + k * (target - x)`)', slew: true },
+  { re: new RegExp(String.raw`(${IDENT})\s*=\s*${IDENT}\s*\+\s*(${DIFF})\s*\*\s*${IDENT}`, 'g'), why: 'a one-pole slew written out (`x = t + (x - t) * k`)', slew: true },
   { re: /\bexp\s*\(\s*-[^;\n]*\b(?:get)?(?:sampleRate|sample_rate|rate|fs|sr)\b/gi, why: 'a slew coefficient built from `exp (-... / (seconds * rate))`' },
   { re: /\.\s*applyGainRamp\s*\(/g, why: '`applyGainRamp` outside the smoothing module' },
   // 1.7.2: a switch that changes what is heard, done in one sample, clicks: BANDWARP's BYPASS was one
@@ -94,6 +97,14 @@ function argsAt(code: string, open: number): string[] | null {
 
 interface RawHit { index: number; why: string }
 
+/** Whether a slew row's match moves its assigned name by a difference that holds it: the name is the state being smoothed (KWB-348). */
+function movesItself(m: RegExpExecArray): boolean {
+  const name = m[1] ?? '';
+  const diff = m.slice(2).find((g) => g !== undefined) ?? '';
+  const word = new RegExp(`(?<![\\w.>])${name.replace(/[.*+?^${}()|[\]\\-]/g, '\\$&')}(?![\\w])`);
+  return name !== '' && word.test(diff);
+}
+
 function gainSteps(code: string): RawHit[] {
   const found: RawHit[] = [];
   for (const { re, name, gain } of GAIN_CALLS) {
@@ -113,10 +124,10 @@ export function findHandSmoothing(src: string): SmoothingHit[] {
   const code = blankCode(src);
   const lines = src.split('\n');
   const hits: RawHit[] = [...gainSteps(code)];
-  for (const { re, why } of SHAPES) {
+  for (const { re, why, slew } of SHAPES) {
     re.lastIndex = 0;
     let m: RegExpExecArray | null;
-    while ((m = re.exec(code)) !== null) hits.push({ index: m.index, why });
+    while ((m = re.exec(code)) !== null) if (!slew || movesItself(m)) hits.push({ index: m.index, why });
   }
   const found: SmoothingHit[] = [];
   for (const { index, why } of hits) {

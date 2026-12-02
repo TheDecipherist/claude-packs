@@ -1,0 +1,123 @@
+// time-guard's step 3: each agent's own worktree. Where a call works is where it writes or runs (a file tool's file; a command's
+// leading `cd`, else its cwd), never a path it only names: an argument, a `-D` option holding another worktree's sources, an
+// environment value (KWB-314). Only a write claims a worktree, and a claim ends with its agent: its finish in the kit's agent
+// ledger, the agent-cap state, or CLAIM_LAPSE_MIN quiet (KWB-315). The clocks are the agent's own: quiet counts from its first
+// call in that worktree, a look older than a minute is asked again before it speaks (KWB-316), and an agent of a project whose
+// agents never commit is told to hand its work over (KWB-319).
+import { minutesSince } from './time-look.mts';
+import type { MachineSnapshot } from './time-look.mts';
+import { LIMITS, readOnlyCommand } from './time-findings.mts';
+import type { TimeCfg } from './time-findings.mts';
+import { agentFinished, agentRunning, lastCommitMin, unsavedMin } from './time-state.mts';
+import type { GuardState, Place } from './time-state.mts';
+import type { HookEvent } from './types.d.mts';
+
+export const CLAIM_LAPSE_MIN = 15;
+const WORKTREE = /(\/[^\s'"]*?\/\.claude\/worktrees\/([\w.-]+))/;
+const FILE_WRITES: ReadonlySet<string> = new Set(['Write', 'Edit', 'MultiEdit', 'NotebookEdit']);
+
+/** A worktree a call works in: its path, its name, and whether the call writes there. */
+export interface Work { path: string; name: string; writes: boolean }
+
+const worktreeAt = (path: string): { path: string; name: string } | null => {
+  const m = WORKTREE.exec(`${path}/`);
+  return m ? { path: m[1] ?? '', name: m[2] ?? '' } : null;
+};
+
+/** The worktree this call works in, or null: a file tool's file (a Read only looks), a command's leading `cd`, else its cwd. */
+export function workOf(event: HookEvent): Work | null {
+  const input = event.tool_input ?? {};
+  const tool = event.tool_name ?? '';
+  if (FILE_WRITES.has(tool) || tool === 'Read') {
+    const at = worktreeAt(String(input.file_path ?? input.notebook_path ?? ''));
+    return at ? { ...at, writes: tool !== 'Read' } : null;
+  }
+  if (typeof input.command !== 'string') return null;   // a command is judged as one whatever the tool calls it, as before
+  const command = input.command;
+  const lead = /^\s*cd\s+["']?([^\s'";&|]+)/.exec(command)?.[1];
+  const at = (lead ? worktreeAt(lead) : null) ?? worktreeAt(String(event.cwd ?? ''));
+  return at ? { ...at, writes: !readOnlyCommand(command) } : null;
+}
+
+/** What step 3 needs from the call: the guard's memory, where it runs, its settings, the time, and the look (null in a selftest). */
+export interface StepContext {
+  st: GuardState; place: Place; cfg: TimeCfg; now: number;
+  /** A selftest's commit age (the hook's own call has none and asks the look). */
+  commitMin: number | null | ((wt: string) => number | null);
+  look: MachineSnapshot | null;
+  /** true when the guard runs on the look of the machine (the hook), false in a selftest given its own table. */
+  real: boolean;
+  sayOnce: (key: string, msg: string) => string | null;
+}
+
+function claimEnded(prev: string, c: StepContext): boolean {
+  const quiet = c.now - (c.st.seen?.[prev] ?? 0) > CLAIM_LAPSE_MIN * 60;
+  return quiet || !agentRunning(prev, c.place.env) || agentFinished(prev, c.place.projectRoot);
+}
+
+/** The agent's worktree after this call, claimed if it wrote there; a finding when another live agent works in it. */
+function claim(who: string, work: Work, c: StepContext, said: string[]): string | null {
+  const st = c.st;
+  ((st.firstIn ??= {})[`${who} ${work.name}`] ??= c.now);
+  const owner = (st.owner ??= {});
+  let prev = owner[work.name];
+  if (prev && prev !== who && claimEnded(prev, c)) prev = undefined;
+  if (work.writes && prev && prev !== who) {
+    const s = c.sayOnce(`shared-${work.name}`, `the worktree .claude/worktrees/${work.name} is already used by another agent (${prev}). Each agent works only in its own: ` +
+      'make yours (git worktree add --detach .claude/worktrees/<yours> main) and move your files there');
+    if (s) said.push(s);
+    return null;
+  }
+  if (work.writes) {
+    owner[work.name] = who;
+    (st.wt ??= {})[who] = work.path;
+    ((st.wrote ??= {})[who] ??= {})[work.path] = true;
+  }
+  return owner[work.name] === who ? work.path : null;
+}
+
+/** The commit and unsaved ages of the agent's worktree, in minutes, from the look (asked again when it is old) or the selftest's. */
+function clocks(mine: string, sinceMin: number, c: StepContext): { unsaved: number | null; commit: number | null } {
+  const cm = c.commitMin;
+  if (!c.real) {
+    const given = typeof cm === 'function' ? cm(mine) : cm ?? lastCommitMin(mine, c.now, c.place.env);
+    return { unsaved: null, commit: given === null ? null : Math.min(given, sinceMin) };
+  }
+  const stale = !c.look || c.now - c.look.at > LIMITS.lookEveryS;   // a long call ran since the look: git is asked again (KWB-316)
+  let unsaved = minutesSince(c.look?.unsaved[mine], c.now);
+  let commit = minutesSince(c.look?.commit[mine], c.now);
+  if (stale && unsaved !== null && unsaved > LIMITS.save) unsaved = unsavedMin(mine, c.now, c.place.env);
+  if (stale && commit !== null && commit > LIMITS.quiet) commit = lastCommitMin(mine, c.now, c.place.env);
+  return { unsaved, commit: commit === null ? null : Math.min(commit, sinceMin) };
+}
+
+/** Step 3 for one call: what is said, and the worktree whose git the next look should read (null when none is due). */
+export function worktreeStep(event: HookEvent, c: StepContext): { said: string[]; ask: string | null } {
+  const who = event.agent_id ?? 'main';
+  const said: string[] = [];
+  if (who === 'main') return { said, ask: null };
+  (c.st.seen ??= {})[who] = c.now;   // when each agent last ran anything: a finished agent's claim lapses
+  const work = workOf(event);
+  let mine = work ? claim(who, work, c, said) : c.st.wt?.[who] ?? null;
+  if (mine && !c.st.wrote?.[who]?.[mine]) mine = null;   // a worktree the agent has only looked at says nothing
+  if (!mine) return { said, ask: null };
+  const st = c.st;
+  let ask: string | null = null;
+  if (c.real && c.now - (st.checked?.[mine] ?? 0) >= LIMITS.lookEveryS) { (st.checked ??= {})[mine] = c.now; ask = mine; }
+  if (c.real && !c.look) return { said, ask };
+  const name = mine.split('/').pop() ?? '';
+  const sinceMin = (c.now - (st.firstIn?.[`${who} ${name}`] ?? c.now)) / 60;
+  const { unsaved, commit } = clocks(mine, sinceMin, c);
+  const hand = c.cfg.agentsCommit === false;
+  if (unsaved !== null && unsaved > LIMITS.save) {
+    const what = hand ? 'This project\'s agents never commit: tell your lead what is ready, so it is saved' : `Save it now: ${c.cfg.saveCommand}`;
+    const s = c.sayOnce(`unsaved-${mine}`, `your worktree (${name}) holds work unsaved for ${unsaved.toFixed(0)} min (more than ${LIMITS.save}). ` + what);
+    if (s) said.push(s);
+  } else if (commit !== null && commit > LIMITS.quiet) {
+    const moved = hand ? 'tell your lead' : 'save it';
+    const s = c.sayOnce(`quiet-${mine}`, `your worktree's last commit was ${commit.toFixed(0)} min ago (more than ${LIMITS.quiet}). ` +
+      `If you are waiting on something slow, find why it is slow; if the work moved, ${moved}`);
+    if (s) said.push(s);
+  }
+  return { said, ask };
+}

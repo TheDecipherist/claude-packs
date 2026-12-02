@@ -1,0 +1,40 @@
+{
+ "kf": "KF-1030",
+ "cluster": "worktree-claim-outlives-agent",
+ "step": "W2",
+ "fixed": true,
+ "why": "the finish event in the kit's agent ledger is not read, so a finished agent's worktree stays claimed",
+ "files": {
+  ".claude/logs/agents.jsonl": "{\"t\":\"2026-01-01T00:00:00.000Z\",\"event\":\"finish\",\"agent\":\"aOld\",\"type\":\"general-purpose\",\"reply\":100}\n"
+ },
+ "checks": [
+  {
+   "kind": "time",
+   "noMatch": "already used by another agent",
+   "steps": [
+    {
+     "at": 0,
+     "event": {
+      "hook_event_name": "PostToolUse",
+      "tool_name": "Write",
+      "agent_id": "aOld",
+      "tool_input": {
+       "file_path": "{dir}/.claude/worktrees/W13/src/a.cpp"
+      }
+     }
+    },
+    {
+     "at": 240,
+     "event": {
+      "hook_event_name": "PostToolUse",
+      "tool_name": "Bash",
+      "agent_id": "aNew",
+      "tool_input": {
+       "command": "cd {dir}/.claude/worktrees/W13 && cmake --build out/dev --target x"
+      }
+     }
+    }
+   ]
+  }
+ ]
+}

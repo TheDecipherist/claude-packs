@@ -1,0 +1,41 @@
+{
+ "kf": "KF-300",
+ "cluster": "move-is-no-copy",
+ "step": "W6",
+ "fixed": true,
+ "why": "a mv takes the old copy out in the same command, yet the new name is judged a copy of the old",
+ "git": true,
+ "files": {
+  "src/panel/PanelTable.h": "double sumSquares (const double* values, int count, double ceiling)\n{\n    double total = 0.0;\n    for (int i = 0; i < count; ++i)\n        total += values[i] * values[i];\n    if (total > ceiling)\n        total = ceiling;\n    const double mean = total / static_cast<double> (count);\n    return mean * 2.0;\n}\n"
+ },
+ "checks": [
+  {
+   "kind": "hook",
+   "hook": "template-law",
+   "event": {
+    "hook_event_name": "PreToolUse",
+    "tool_name": "Bash",
+    "agent_id": "a1",
+    "cwd": "{dir}",
+    "tool_input": {
+     "command": "mv src/panel/PanelTable.h src/panel/PanelTable.generated.h"
+    }
+   },
+   "status": 0
+  },
+  {
+   "kind": "hook",
+   "hook": "template-law",
+   "event": {
+    "hook_event_name": "PreToolUse",
+    "tool_name": "Bash",
+    "agent_id": "a1",
+    "cwd": "{dir}",
+    "tool_input": {
+     "command": "git mv src/panel/PanelTable.h src/panel/PanelTable.generated.h"
+    }
+   },
+   "status": 0
+  }
+ ]
+}

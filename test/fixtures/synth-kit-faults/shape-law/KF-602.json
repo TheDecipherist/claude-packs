@@ -1,0 +1,25 @@
+{
+ "kf": "KF-602",
+ "cluster": "file-name-run-serial-as-instance",
+ "step": "W5",
+ "fixed": true,
+ "why": "a file name's run serial after a singular concept word reads as an instance, since blankPaths runs only in brief mode",
+ "shape": true,
+ "checks": [
+  {
+   "kind": "hook",
+   "hook": "shape-law",
+   "event": {
+    "hook_event_name": "PreToolUse",
+    "tool_name": "Write",
+    "agent_id": "a1",
+    "cwd": "{dir}",
+    "tool_input": {
+     "file_path": "{dir}/build.md",
+     "content": "- W9.3: the gate's output, `build/evidence/W9/pcm-tone-1.txt` and `reached-voice-1.txt`\n"
+    }
+   },
+   "status": 0
+  }
+ ]
+}

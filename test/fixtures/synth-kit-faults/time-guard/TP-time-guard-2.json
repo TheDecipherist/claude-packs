@@ -1,0 +1,5 @@
+{ "kf": "TP-time-guard-2", "cluster": "quiet-worktree", "step": "W2", "fixed": true, "truePositive": true,
+  "why": "an agent that has written in its own worktree for 90 min with no commit is told so",
+  "checks": [ { "kind": "time", "match": "last commit was 9\\d min ago",
+    "steps": [ { "at": 0, "commitMin": { "W6": 5 }, "event": { "hook_event_name": "PostToolUse", "tool_name": "Write", "agent_id": "aA", "tool_input": { "file_path": "{dir}/.claude/worktrees/W6/src/a.cpp" } } },
+               { "at": 5400, "commitMin": { "W6": 95 }, "event": { "hook_event_name": "PostToolUse", "tool_name": "Write", "agent_id": "aA", "tool_input": { "file_path": "{dir}/.claude/worktrees/W6/src/b.cpp" } } } ] } ] }

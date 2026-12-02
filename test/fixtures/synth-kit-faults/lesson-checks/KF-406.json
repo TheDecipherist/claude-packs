@@ -1,0 +1,31 @@
+{
+ "kf": "KF-406",
+ "cluster": "reproduction-scope-missing",
+ "step": "W7",
+ "fixed": true,
+ "why": "ui-drawn-in-code judges the name drawImage, not a shipped asset, and a project cannot declare its own run-time art source",
+ "layout": {
+  "guards": {
+   "instrument": {
+    "artwork": "the user's firmware file, read at run time"
+   }
+  }
+ },
+ "checks": [
+  {
+   "kind": "hook",
+   "hook": "lesson-checks",
+   "event": {
+    "hook_event_name": "PreToolUse",
+    "tool_name": "Write",
+    "agent_id": "a1",
+    "cwd": "{dir}",
+    "tool_input": {
+     "file_path": "{dir}/src/app/screen/FirmwareItems.cpp",
+     "content": "void blit (Graphics& g, const FirmwareBitmap& art)\n{\n    g.drawImageAt (art.image(), 0, 0);\n}\n"
+    }
+   },
+   "status": 0
+  }
+ ]
+}

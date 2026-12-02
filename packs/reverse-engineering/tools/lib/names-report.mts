@@ -14,6 +14,8 @@ const PROOF = 3; // names: one or two can read by chance in a large image, so fe
 /** What a sweep of one image found. */
 export interface Sweep {
   names: number; wrapping: string | null; reads: number; entropy: number; shortened: [string, string | undefined][]; proven: boolean;
+  /** Of the winner's names, how many read as stored too; null when the winner is the stored text itself (KWB-358). */
+  alsoStored: number | null;
   tried: { name: string; reads: number }[]; groups: Group[]; missing: string[];
 }
 
@@ -28,8 +30,11 @@ export function sweep(image: Buffer, names: readonly Name[], { bases = [0] }: { 
   const shortened = best.hits.length >= PROOF ? abbreviated(best.view, names.filter((n) => !read.has(n.name))) : [];
   best.hits.push(...shortened);
   const seen = new Set(best.hits.map((n) => n.name));
+  // a wider wrapping (the high bit masked) reads a superset of the stored text: how many of its names read as stored too (KWB-358)
+  const stored = new Set(tried.find((t) => t.name === 'as stored')?.hits.map((n) => n.name) ?? []);
+  const alsoStored = best.name === 'as stored' ? null : best.hits.filter((n) => stored.has(n.name)).length;
   return {
-    names: names.length, wrapping: best.hits.length ? best.name : null, reads: best.hits.length, entropy: entropyOf(image), shortened: shortened.map((n): [string, string | undefined] => [n.name, n.abbreviated]),
+    names: names.length, wrapping: best.hits.length ? best.name : null, reads: best.hits.length, alsoStored, entropy: entropyOf(image), shortened: shortened.map((n): [string, string | undefined] => [n.name, n.abbreviated]),
     proven: best.hits.length >= Math.min(PROOF, names.length),
     tried: tried.map((t) => ({ name: t.name, reads: t.hits.length })),
     groups: best.hits.length ? groupsOf(best.hits, best.view, bases, names) : [],
@@ -64,6 +69,7 @@ export function report(label: string, r: Sweep): string {
   const more = r.missing.length > 8 ? `, and ${r.missing.length - 8} more` : '';
   return [
     `${label}: ${r.reads} of ${r.names} names read ${r.wrapping} (${r.tried.length} wrappings tried${others ? `; also ${others}` : ''})`,
+    ...(r.alsoStored ? [`  ${r.alsoStored} of these ${r.reads} also read as stored: the rest are what ${r.wrapping} alone adds, so read those first`] : []),
     ...r.groups.map(groupLine),
     ...(r.shortened.length ? [`  abbreviated: ${r.shortened.slice(0, 8).map(([name, as]) => `${name} as "${as}"`).join(', ')}`] : []),
     r.missing.length ? `  not found: ${r.missing.slice(0, 8).join(', ')}${more}` : '  every name found',

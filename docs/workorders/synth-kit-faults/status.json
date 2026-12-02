@@ -1,0 +1,90 @@
+{
+ "updated": "2026-12-02T00:18:10.448Z",
+ "steps": [
+  {
+   "id": "W0",
+   "title": "set up",
+   "items": 4,
+   "done": 4,
+   "agent": null
+  },
+  {
+   "id": "W1",
+   "title": "fault corpus",
+   "items": 4,
+   "done": 4,
+   "agent": null
+  },
+  {
+   "id": "W2",
+   "title": "time-guard",
+   "items": 5,
+   "done": 5,
+   "agent": null
+  },
+  {
+   "id": "W3",
+   "title": "build-guard, compile-cache",
+   "items": 4,
+   "done": 4,
+   "agent": null
+  },
+  {
+   "id": "W4",
+   "title": "scratch, build output, edges",
+   "items": 5,
+   "done": 5,
+   "agent": null
+  },
+  {
+   "id": "W5",
+   "title": "shape-law, brief-guard",
+   "items": 5,
+   "done": 5,
+   "agent": null
+  },
+  {
+   "id": "W6",
+   "title": "template-law, once-only",
+   "items": 4,
+   "done": 4,
+   "agent": null
+  },
+  {
+   "id": "W7",
+   "title": "the rest",
+   "items": 3,
+   "done": 3,
+   "agent": null
+  },
+  {
+   "id": "W8",
+   "title": "unknown rows",
+   "items": 4,
+   "done": 4,
+   "agent": null
+  },
+  {
+   "id": "W9",
+   "title": "vsynthgt update",
+   "items": 5,
+   "done": 0,
+   "agent": null
+  },
+  {
+   "id": "W10",
+   "title": "senior read",
+   "items": 1,
+   "done": 1,
+   "agent": null
+  },
+  {
+   "id": "W11",
+   "title": "report and land",
+   "items": 2,
+   "done": 0,
+   "agent": null
+  }
+ ],
+ "agents": []
+}

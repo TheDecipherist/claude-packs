@@ -17,12 +17,13 @@
 import { execFileSync } from 'node:child_process';
 import { existsSync, statSync } from 'node:fs';
 import { homedir } from 'node:os';
-import { isAbsolute, join } from 'node:path';
+import { isAbsolute, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { BuildLaws } from './lib/build-guard-selftest.mts';
+import { COMMAND_TOOLS, whatRuns } from './lib/commands.mts';
 import { isMain, runAsHook } from './lib/hook-log.mts';
 import { readJson } from './lib/json.mts';
-import { blankQuotes, dropHeredocs } from './lib/shell-lex.mts';
+import { blankQuotes, commandsIn, dropHeredocs } from './lib/shell-lex.mts';
 import type { WorktreeCase } from './lib/selftest.mts';
 import type { Env, Hook, HookEvent } from './lib/types.d.mts';
 import { pass, refuse } from './lib/verdict.mts';
@@ -38,37 +39,32 @@ export function heavy(w: readonly string[]): boolean {
   if (/(^|\/)(build[^/]*|[^/]*_artefacts)\//.test(first) || /^[A-Z]\w*(Probe|Proto|Tests?)$/.test(exe)) return true;
   if (exe === 'cmake') return w.includes('--build');
   if (exe === 'ninja' && args.some((x) => ['-t', '--version', '-n'].includes(x) || x.startsWith('-t'))) return false; // a question to the build graph
-  if (exe === 'ctest' && args.some((x) => ['--version', '-N', '--show-only'].includes(x) || x.startsWith('--show-only'))) return false; // listing tests
+  if (exe === 'ctest' && listing(args)) return false;
   if (['ctest', 'ninja', 'xcodebuild', 'msbuild', 'gradle', 'gradlew', 'mvn', 'make', 'gmake'].includes(exe)) return true;
   if (['cargo', 'swift', 'go', 'bazel', 'bazelisk'].includes(exe)) return w.length > 1 && ['build', 'test', 'bench', 'run', 'install'].includes(w[1] ?? '');
   return false;
 }
 
-// Heredoc bodies are text written to a file or fed to a program, never commands of this shell; quoted words are no command
-// either (shell-lex owns both: W2.5, the other-packs survey's eight and four copies).
-// Quoted text (a commit note, a bug title) keeps its length but loses its words, so a note naming the test runner is not a test run
-const maskQuotes = (s: string): string => s.replace(/'[^']*'|"(?:\\.|[^"\\])*"/g, (q) => `${q.slice(0, 1)}${' '.repeat(q.length - 2)}${q.slice(-1)}`);
-const words = (part: string): string[] => part.replace(/(^|\s)#.*$/, '').trim().split(/\s+/).filter(Boolean);
+// ctest's flags that take the next word as their value: `-R '-N'` is a pattern, never the listing flag (W10's try)
+const CTEST_VALUED: ReadonlySet<string> = new Set(['-R', '-E', '-L', '-LE', '-j', '--test-dir', '--preset', '-C', '-I', '--timeout', '-O', '--tests-regex', '--label-regex']);
+/** A ctest that lists tests or answers a question runs none (KWB-322). */
+const listing = (args: readonly string[]): boolean =>
+  args.some((x, i) => !CTEST_VALUED.has(args[i - 1] ?? '') && (['--version', '-N', '--show-only', '--print-labels'].includes(x) || x.startsWith('--show-only')));
 
-// The shell's own words before a command: `do make` runs make (KWB-89)
-const KEYWORDS: readonly string[] = ['do', 'then', 'else', 'elif', 'if', 'while', 'until', '!', '{', '}'];
+// A command that only asks where a program is runs nothing
+const ASKS: ReadonlySet<string> = new Set(['which', 'type', 'whence', 'hash']);
+const asks = (w: readonly string[]): boolean => ASKS.has(w[0] ?? '') || (w[0] === 'command' && ['-v', '-V'].includes(w[1] ?? ''));
+
+/** The commands a shell line runs, each as its program past keywords, launchers and the kit's tools (lib/commands.mts), with the
+ *  folder it runs in. Heredoc bodies, quoted text and the words of an argument are never a command (shell-lex: KWB-89, KWB-322). */
+function runsOf(cmd: string, cwd: string): { program: string[]; through: string[]; cwd: string }[] {
+  return commandsIn(cmd, cwd, homedir()).filter((r) => !asks(r.words)).map((r) => ({ ...whatRuns(r.words), cwd: r.cwd }));
+}
 
 export function offending(cmd: string): string | null {
-  const pieces = blankQuotes(dropHeredocs(cmd)).split(/(&&|\|\||;|\||\n|\(|\)|\x60|\$\()/);
-  for (let i = 0; i < pieces.length; i += 2) {
-    if (pieces[i - 1] === ')') continue; // the words after a `$(...)` or `(...)` are its command's arguments, never a new command (KWB-89)
-    let w = words(pieces[i] ?? '');
-    while (w.length && KEYWORDS.includes(w[0] ?? '')) w = w.slice(1);
-    const [head = '', second = ''] = w;
-    if ((w.length >= 2 && ['command', 'type', 'which', 'whence', 'hash'].includes(head) && ['-v', '-V', '-p', '-a'].includes(second)) || ['which', 'type', 'whence'].includes(head)) continue;
-    while (w.length && (/^[A-Za-z_][A-Za-z0-9_]*=/.test(w[0] ?? '') || ['env', 'time', 'nice', 'caffeinate', 'exec', 'nohup', 'command', 'sudo'].includes(w[0] ?? ''))) {
-      w = w.slice(1);
-      while (w.length && (w[0] ?? '').startsWith('-')) w = w.slice(1);
-    }
-    const [exe = '', next = ''] = w;
-    if (!w.length) continue;
-    if (WRAPPERS.includes(base(exe)) || (['bash', 'sh', 'zsh', 'node'].includes(exe) && w.length > 1 && WRAPPERS.includes(base(next)))) continue;
-    if (heavy(w)) return w.slice(0, 3).join(' ');
+  for (const { program, through } of runsOf(cmd, '.')) {
+    if (!program.length || WRAPPERS.includes(base(program[0] ?? '')) || through.some((t) => COMMAND_TOOLS.has(t))) continue;
+    if (heavy(program)) return program.slice(0, 3).join(' ');
   }
   return null;
 }
@@ -94,34 +90,52 @@ function ctestCount(dir: string, pat: string, env: Env): number {
   }
 }
 
-// A build of everything, or a test run with no -R or one matching more than 30 tests. null when the scope is named.
-export function tooWide(cmd: string, cwd: string, countTests: (dir: string, pat: string) => number): string | null {
-  const body = dropHeredocs(cmd);
-  const bare = maskQuotes(body);
-  const cd = body.match(/cd\s+(\S+)\s*&&/)?.[1];
-  const from = cd ? cd.replace(/^~(?=\/|$)/, homedir()) : cwd;
-  if (/(cmake\s+--build|tools\/build\.sh\s+build)\b/.test(bare)) {
-    // `build.sh build <one word>`: a build folder (`build.sh build <dir> [target ...]`) builds everything; a target name
-    // (`build.sh build [target ...]`) builds one (KWB-14: one target was read as a folder)
-    const one = body.match(/tools\/build\.sh\s+build\s+(\S+)\s*($|[;&|])/)?.[1];
-    if (/--target\s+all\b/.test(body) || (/cmake\s+--build/.test(body) && !body.includes('--target')) || (one && isFolder(one, from))) {
-      return 'a build of every target is refused.';
-    }
-  }
-  const m = bare.match(/(?:\bctest\b|tools\/build\.sh\s+test)([^;&|\n]*)/);
-  if (m) {
-    const end = (m.index ?? 0) + m[0].length;
-    const args = body.slice(end - (m[1] ?? '').length, end);
-    if (args.includes('--full-gate') || args.includes('--changed')) return null;
-    const r = args.match(/-R\s+('([^']*)'|"([^"]*)"|(\S+))/);
-    if (!r) return 'a test run with no -R pattern runs the whole suite.';
-    const pat = r[2] ?? r[3] ?? r[4] ?? '';
-    const tdir = args.match(/--test-dir\s+(\S+)/)?.[1] ?? 'build';
-    const n = countTests(isAbsolute(tdir) ? tdir : join(from, tdir), pat);
-    if (n > 30) return `the -R pattern '${pat}' matches ${n} tests.`;
+const MOST_TESTS = 30;
+const after = (args: readonly string[], flag: string): string | undefined => (args.includes(flag) ? args[args.indexOf(flag) + 1] : undefined);
+
+// A build of every target: `cmake --build` with no --target, `--target all`; `build.sh build <one word>` when the word is a folder
+// (`build.sh build <dir> [target ...]`), never when it is a target (KWB-14: one target was read as a folder)
+function buildsAll(exe: string, args: readonly string[], cwd: string): boolean {
+  if (after(args, '--target') === 'all') return true;
+  if (exe === 'cmake') return args.includes('--build') && !args.includes('--target');
+  return exe === 'build.sh' && args[0] === 'build' && args.length === 2 && isFolder(args[1] ?? '', cwd);
+}
+
+// A test run's scope: why it is too wide, or null (no -R, more than MOST_TESTS matched; for an agent where the project has
+// quiet-test, a ctest run that does not go through it, KWB-323)
+function testScope(test: readonly string[], cwd: string, through: readonly string[], quiet: boolean, countTests: (dir: string, pat: string) => number): string | null {
+  if (test.includes('--full-gate') || test.includes('--changed')) return null;
+  const pat = after(test, '-R');
+  if (pat === undefined) return 'a test run with no -R pattern runs the whole suite.';
+  const n = countTests(resolve(cwd, after(test, '--test-dir') ?? 'build'), pat);
+  if (n > MOST_TESTS) return `the -R pattern '${pat}' matches ${n} tests.`;
+  if (quiet && !through.includes('quiet-test.mjs')) {
+    return 'a ctest run not through quiet-test.mjs runs its window tests on the real display (test-only-what-changed). Run it as `node .claude/tools/quiet-test.mjs ctest ...`.';
   }
   return null;
 }
+
+// A build of everything, or a test run with no -R or one matching more than 30 tests: judged on each command the line runs, its
+// program and its own arguments, from the folder every cd before it left (KWB-322). null when the scope is named.
+export function tooWide(cmd: string, cwd: string, countTests: (dir: string, pat: string) => number, quiet = false): string | null {
+  for (const run of runsOf(cmd, cwd)) {
+    const exe = base(run.program[0] ?? '');
+    const args = run.program.slice(1);
+    if (buildsAll(exe, args, run.cwd)) return 'a build of every target is refused.';
+    const test = exe === 'ctest' && !listing(args) ? args : exe === 'build.sh' && args[0] === 'test' ? args.slice(1) : null;
+    const scope = test ? testScope(test, run.cwd, run.through, quiet && exe === 'ctest', countTests) : null;
+    if (scope) return scope;
+  }
+  return null;
+}
+
+/** Whether a line compiles or runs tests: what an agent started as `KIND: light` may not do. */
+const compilesOrTests = (cmd: string): boolean => runsOf(cmd, '.').some(({ program }) => {
+  const exe = base(program[0] ?? '');
+  const args = program.slice(1);
+  if (exe === 'build.sh') return ['build', 'test'].includes(args[0] ?? '');
+  return (exe === 'cmake' && args.includes('--build')) || (exe === 'ctest' && !listing(args)) || ['make', 'ninja', 'xcodebuild'].includes(exe);
+});
 
 /** Whether the cap hook's state file names this agent a `light` one (never when it cannot be read). */
 function lightAgent(event: HookEvent, home: string): boolean {
@@ -136,14 +150,15 @@ export const hook: Hook = (event, ctx) => {
   const aid = event.agent_id;
   // AN AGENT BUILDS AND TESTS ONLY WHAT ITS CHANGE NEEDS (one agent ran all 425 tests on 1 core)
   if (aid) {
-    const scope = tooWide(cmd, event.cwd ?? ctx.cwd, (dir, pat) => ctestCount(dir, pat, ctx.env));
+    const quiet = existsSync(join(ctx.projectDir, '.claude', 'tools', 'quiet-test.mjs'));
+    const scope = tooWide(cmd, event.cwd ?? ctx.cwd, (dir, pat) => ctestCount(dir, pat, ctx.env), quiet);
     if (scope) {
       return refuse(`build-guard: ${scope} Build only the targets your change needs (\`--target X --target Y\`), and run only its tests (\`-R 'pattern'\`, at most 30). ` +
         'The whole suite runs only when the user asks for a full run; the gate before landing is the tests the branch reaches.');
     }
   }
   // A light agent may RUN an already-built program through the queue (a render), never compile or run a test suite
-  if (aid && /(cmake\s+--build|\bctest\b|\bmake\b|\bninja\b|xcodebuild|tools\/build\.sh\s+(build|test))/.test(maskQuotes(dropHeredocs(cmd))) && lightAgent(event, ctx.env.HOME ?? homedir())) {
+  if (aid && compilesOrTests(cmd) && lightAgent(event, ctx.env.HOME ?? homedir())) {
     return refuse('build-guard: this agent was started as KIND: light, and light agents do not build or run tests (at most 3 build agents run at once, ' +
       '). Do the light part, and say in your report what needs building.');
   }

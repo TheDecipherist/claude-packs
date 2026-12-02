@@ -1,0 +1,22 @@
+{
+ "kf": "KF-361",
+ "cluster": "shape-symmetry-owns-string",
+ "step": "W7",
+ "fixed": true,
+ "why": "an owns written as a string is not accepted: the tool joins it as an array and throws",
+ "files": {
+  "design/shape.json": "{\"concepts\": {\"pedal\": {\"shape\": \"many\", \"count\": 2, \"words\": [\"pedal\", \"pedals\"], \"owns\": \"assign, polarity\", \"symmetry\": {\"first\": 1, \"members\": \"printf 'assign\\\\npolarity\\\\n'\", \"swap\": \"true\"}}}}\n"
+ },
+ "checks": [
+  {
+   "kind": "call",
+   "module": "test/synth-kit-faults-rigs/shape.mts",
+   "export": "symmetryOf",
+   "args": [
+    "{dir}",
+    "pedal"
+   ],
+   "match": "^exit 0"
+  }
+ ]
+}

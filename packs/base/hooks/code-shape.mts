@@ -125,6 +125,8 @@ export function selftest(): number {
     ['a braced initializer passed to a call is one statement (KWB-238)', w('src/e.cpp', 'void f() {\n  marks.push_back ({ signedDb (db, 0), { 0.0f, yOfDb (db) } });\n}\n'), 0],
     ['an object parameter with defaults is one statement (KWB-238)', w('src/e.mjs', 'export function run(m, { level = 0, vars = {}, trace = null } = {}) {\n  go(m);\n}\n'), 0],
     ['three calls in a block on one line still pack it (KWB-238: no change outside a value brace)', w('src/f.mjs', 'function g() {\n  a(); b(); c();\n}\n'), 2],
+    ["KWB-356: a type's braced cast on an assignment's right is one value", w('src/h.cpp', 'void f() {\n  const std::int32_t sum = std::int32_t {m.half (a)} + m.half (b);\n}\n'), 0],
+    ['KWB-356: and a block after a function head still packs its line', w('src/h2.cpp', 'void g() { a(); b(); c(); }\n'), 2],
     // supernova2_monitor WB-35: a brace inside a regular expression literal opened a block, so `const A = /x{6}/;` read as two statements
     ['a regex literal holding braces is one statement', w('src/r.mjs', 'const ROW = /^P:\\$([0-9A-F]{6})\\s+(?:[0-9A-F]{6}\\s+){1,2}\\s*(.*)$/;\n'), 0],
     ['three statements on a line of JavaScript are still packed', w('src/r2.mjs', 'export function f(a) {\n  run(a); go(a); stop(a);\n}\n'), 2],

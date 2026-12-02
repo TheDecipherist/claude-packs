@@ -43,11 +43,17 @@ const home = (layout: PlacementLayout, kind: PlacedKind): string[] =>
   (kind.concepts ?? []).flatMap((c) => conceptGlobs({ folders: layout.folders ?? {}, concepts: layout.concepts ?? {} }, c) ?? []);
 const where = (layout: PlacementLayout, kind: PlacedKind): string => (kind.in ? layout.folders?.[kind.in]?.path ?? kind.in : '');
 
+// A scratch folder holds a session's throwaway files: there a name says nothing, and a file is the tests kind only when it holds
+// a test, a test framework's call or definition (KWB-327: a script printing a target list, named test_targets.py, was refused)
+const SCRATCH = /(?:^|\/)scratch\//;
+const HOLDS_A_TEST = /\b(?:import\s+pytest|from\s+pytest|import\s+unittest|unittest\.TestCase|def\s+test_\w*\s*\(|TEST(?:_CASE|_F|_P)?\s*\(|#\[test\]|func\s+Test\w*\s*\(|(?:describe|it|test)\s*\(\s*['"`])/;
+const nameSays = (name: string, rel: string, after: string): boolean => name !== 'tests' || !SCRATCH.test(rel) || HOLDS_A_TEST.test(after);
+
 export function misplaced(layout: PlacementLayout, rel: string, before: string, after: string): Misplaced | null {
   for (const [name, kind] of Object.entries(layout.kinds ?? {})) {
     const globs = home(layout, kind);
     if (globs.length === 0 || matchesAny(rel, globs)) continue;
-    const byName = kind.files && matchesAny(rel, kind.files) && before === '';
+    const byName = kind.files && matchesAny(rel, kind.files) && before === '' && nameSays(name, rel, after);
     let byContent = false;
     if (kind.content && (kind.extensions ? kind.extensions.includes(extname(rel)) : CODE.has(extname(rel)))) {
       const re = new RegExp(kind.content);
@@ -61,7 +67,7 @@ export function misplaced(layout: PlacementLayout, rel: string, before: string, 
 function refusalOf(rel: string, hit: Misplaced): string {
   return `BLOCKED by placement-law: ${rel} holds ${hit.kind.what} (kind "${hit.name}").\n` +
     `That goes in ${hit.where}/, where its rules load (${hit.globs.join(', ')}).\n` +
-    'Put it there instead. If it truly belongs elsewhere, ask the user to change .claude/layout.json, then `npx --no-install @thedecipherist/claude-packs update`.\n';
+    'Put it there instead. If it truly belongs elsewhere, ask the user to change .claude/layout.json, then `node .claude/tools/kit.mjs update`.\n';
 }
 
 export const hook: Hook = (event, ctx) => {
@@ -89,6 +95,7 @@ const SELFTEST_LAYOUT: PlacementLayout = {
   kinds: {
     'audio-entry': { what: 'processBlock', in: 'audio', concepts: ['audio', 'tests'], content: '\\bprocessBlock\\s*\\(' },
     shader: { what: 'WGSL', in: 'painter', concepts: ['painter'], files: ['**/*.wgsl'] },
+    tests: { what: 'tests', in: 'tests', concepts: ['tests'], files: ['**/test_*.*'] },
     'db-gateway': { what: 'the database driver', in: 'adapters', concepts: ['adapters'], content: "from\\s+'mongodb'", extensions: ['.ts'] },
   },
 };
@@ -105,6 +112,9 @@ export function selftest(): number {
     ['a kind with its own extensions: the driver in a handler (KWB-36)', misplaced(layout, 'api/handlers/user.ts', '', "import { MongoClient } from 'mongodb';") !== null],
     ['the driver in the adapters is fine', misplaced(layout, 'api/adapters/db.ts', '', "import { MongoClient } from 'mongodb';") === null],
     ['a kind with extensions leaves other files alone', misplaced(layout, 'api/handlers/notes.md', '', "from 'mongodb'") === null],
+    ['KWB-327: a test_ script in a scratch folder that holds no test', misplaced(layout, 'build/scratch/test_targets.py', '', 'print(1)\n') === null],
+    ['KWB-327: a pytest file in a scratch folder still goes to tests/', misplaced(layout, 'build/scratch/test_x.py', '', 'import pytest\n') !== null],
+    ['KWB-327: a test_ file outside a scratch folder is still judged by its name', misplaced(layout, 'src/test_x.py', '', 'print(1)\n') !== null],
   ] as const;
   // the hook itself, through the runner, on a project with that layout: the law reads layout.json, and the judge writes nothing
   const dir = scratchProject({ 'src/audio/Engine.cpp': '// engine\n' });

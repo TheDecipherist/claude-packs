@@ -1,0 +1,5 @@
+{ "kf": "KF-1251", "cluster": "test-verdict-shell-joins-args", "step": "W3", "fixed": true,
+  "why": "command() joins the argv after -- with spaces and runs it with bash -c, so a quoted glob is expanded",
+  "files": { ".hidden1": "x\n" },
+  "checks": [ { "kind": "call", "module": "test/synth-kit-faults-rigs/build.mts", "export": "verdictOutput",
+    "args": [["--", "printf", "[%s]", "-FA", ".*"], "{dir}"], "match": "\\[\\.\\*\\]", "noMatch": "\\[\\.hidden1\\]" } ] }

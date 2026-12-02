@@ -1,0 +1,25 @@
+{
+ "kf": "KF-791",
+ "cluster": "identifier-containing-concept-word",
+ "step": "W5",
+ "fixed": true,
+ "why": "an identifier that begins with the concept word is read as the instance when compared with a number",
+ "shape": true,
+ "checks": [
+  {
+   "kind": "hook",
+   "hook": "shape-law",
+   "event": {
+    "hook_event_name": "PreToolUse",
+    "tool_name": "Write",
+    "agent_id": "a1",
+    "cwd": "{dir}",
+    "tool_input": {
+     "file_path": "{dir}/src/model/Words.cpp",
+     "content": "bool spoken (const World& world, int toneWord)\n{\n    if (world.toneObjectWord != 0)\n        return true;\n    return toneWord != 0;\n}\n"
+    }
+   },
+   "status": 0
+  }
+ ]
+}

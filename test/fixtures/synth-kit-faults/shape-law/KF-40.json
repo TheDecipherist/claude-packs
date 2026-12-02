@@ -1,0 +1,40 @@
+{
+ "kf": "KF-40",
+ "cluster": "machine-name-before-concept",
+ "step": "W5",
+ "fixed": true,
+ "why": "a model name in caps before a concept word is read as a role name for an instance",
+ "shape": true,
+ "checks": [
+  {
+   "kind": "hook",
+   "hook": "shape-law",
+   "event": {
+    "hook_event_name": "PreToolUse",
+    "tool_name": "Write",
+    "agent_id": "a1",
+    "cwd": "{dir}",
+    "tool_input": {
+     "file_path": "{dir}/docs/plan.md",
+     "content": "The XT patch record is longer than the GT tone record.\n"
+    }
+   },
+   "status": 0
+  },
+  {
+   "kind": "hook",
+   "hook": "brief-guard",
+   "event": {
+    "hook_event_name": "PreToolUse",
+    "tool_name": "Write",
+    "agent_id": "a1",
+    "cwd": "{dir}",
+    "tool_input": {
+     "file_path": "{dir}/docs/plan.md",
+     "content": "The XT patch record is longer than the GT tone record.\n"
+    }
+   },
+   "status": 0
+  }
+ ]
+}

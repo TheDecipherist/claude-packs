@@ -1,0 +1,45 @@
+{
+ "kf": "KF-1210",
+ "cluster": "out-scratch-vs-build-output",
+ "step": "W4",
+ "fixed": true,
+ "why": "stay-inside sends scratch work to out/scratch/ and protect-vendor refuses it as build output",
+ "layout": {
+  "buildOutput": [
+   "out/**"
+  ]
+ },
+ "checks": [
+  {
+   "kind": "hook",
+   "hook": "stay-inside",
+   "event": {
+    "hook_event_name": "PreToolUse",
+    "tool_name": "Write",
+    "agent_id": "a1",
+    "cwd": "{dir}",
+    "tool_input": {
+     "file_path": "{dir}/../elsewhere/probe.py",
+     "content": "print(1)\n"
+    }
+   },
+   "status": 2,
+   "match": "out/scratch/"
+  },
+  {
+   "kind": "hook",
+   "hook": "protect-vendor",
+   "event": {
+    "hook_event_name": "PreToolUse",
+    "tool_name": "Write",
+    "agent_id": "a1",
+    "cwd": "{dir}",
+    "tool_input": {
+     "file_path": "{dir}/out/scratch/gui_pulldown_probe.py",
+     "content": "print(1)\n"
+    }
+   },
+   "status": 0
+  }
+ ]
+}

@@ -8,7 +8,7 @@ import type { VerdictRow } from './types.d.mts';
 export interface BuildLaws {
   offending: (cmd: string) => string | null;
   launchesApp: (cmd: string) => boolean;
-  tooWide: (cmd: string, cwd: string, countTests: (dir: string, pat: string) => number) => string | null;
+  tooWide: (cmd: string, cwd: string, countTests: (dir: string, pat: string) => number, quiet?: boolean) => string | null;
 }
 
 type Plant = readonly [command: string, refused: boolean];
@@ -30,6 +30,8 @@ const OFFENDING: readonly Plant[] = [
   ['for f in $(git diff --name-only a b) build/evidence/M17/differences.txt; do [ -f "$f" ] && grep -l x "$f"; done', false], // KWB-89: a list's word
   ['ls $(pwd)/x build/notes.txt', false], ['for i in 1 2; do ./build/A_artefacts/Release/AProbe --x; done', true], // a command after do
   ['if true; then make -j8; fi', true], ['while read x; do ninja -C out; done < l', true], ['true || { ctest --test-dir b; }', true],
+  // KWB-322: a continued line's -D option is an argument, never a program run from a build folder
+  ['cmake --preset dev -DX=1 \\\n  -DA=/w/build/analog -DB=2', false], ['cmake --build b \\\n  -j8', true],
 ];
 const LAUNCHES: readonly Plant[] = [
   ['open build/Synth_artefacts/RelWithDebInfo/Standalone/Synth.app', true], ['open -a Synth', true],
@@ -49,6 +51,17 @@ const WIDE: readonly Plant[] = [
   ['python3 tools/step.py save "the look gate hung inside ctest"', false], ["python3 tools/next_number.py wb --take 'ctest holds the turn'", false],
   ['git commit -m "ctest: fix"', false], ['python3 tools/step.py save "note" && bash tools/build.sh test build', true],
   ['bash tools/build.sh test build --full-gate', false], ['bash tools/build.sh test build --changed', false],
+  // KWB-322: a listing runs no test, and the runner's name in a file name, a grep or an echo is no run; a cd before a semicolon holds
+  ['ctest --test-dir out/dev -N', false], ['node .claude/tools/buildq.mjs ctest --test-dir out/dev --show-only=json-v1', false],
+  ['ctest --test-dir out/dev --print-labels', false], ["ctest --test-dir out/dev -N -R 'wide'", false],
+  ['grep -c "" build/evidence/W9/voice-ctest-1.txt', false], ['git commit -m x -- a.cpp; tail -20 build/evidence/W8/x-ctest-y.txt', false],
+  ['caffeinate -i -w 83687; echo ctest-ended', false], ['cd out/dev; ctest -j4', true], ['cd out/dev; ctest -N', false],
+  ["ctest --test-dir out/dev -R '-N'", true],   // W10: the listing flag as a pattern's value is no listing
+];
+// KWB-323: in a project with quiet-test, an agent's ctest run goes through it
+const QUIET: readonly Plant[] = [
+  ["node .claude/tools/buildq.mjs ctest --test-dir out/dev -R 'record'", true], ["node .claude/tools/quiet-test.mjs ctest --test-dir out/dev -R 'record'", false],
+  ["node .claude/tools/buildq.mjs node .claude/tools/quiet-test.mjs ctest --test-dir out/dev -R 'record'", false], ['ctest --test-dir out/dev -N', false],
 ];
 
 const plantedRows = (name: string, found: (cmd: string) => unknown, plants: readonly Plant[]): VerdictRow[] =>
@@ -63,6 +76,7 @@ export function selftest(hookFile: string, laws: BuildLaws): number {
     ...plantedRows('offending', laws.offending, OFFENDING),
     ...plantedRows('launchesApp', laws.launchesApp, LAUNCHES),
     ...plantedRows('tooWide', (cmd) => laws.tooWide(cmd, dir, (_dir, pat) => (pat === 'record' ? 4 : 99)), WIDE),
+    ...plantedRows('tooWide with quiet-test', (cmd) => laws.tooWide(cmd, dir, () => 4, true), QUIET),
     ['a build outside the queue is refused through the runner', sh('cmake --build build --target X -j8'), 2],
     ['the same through buildq passes', sh('buildq cmake --build build --target X -j8'), 0],
     ['a judge writes no file (the write trap)', writtenSince(dir, before).join(','), ''],

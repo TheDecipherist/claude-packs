@@ -1,0 +1,18 @@
+{
+ "kf": "KF-260",
+ "cluster": "npx-from-a-worktree",
+ "step": "W7",
+ "fixed": true,
+ "why": "the command the rules name for refusals does not resolve from a worktree, which has no node_modules",
+ "checks": [
+  {
+   "kind": "call",
+   "module": "test/synth-kit-faults-rigs/other.mts",
+   "export": "documentedCommandFromWorktree",
+   "args": [
+    "{dir}"
+   ],
+   "match": "kit ran"
+  }
+ ]
+}

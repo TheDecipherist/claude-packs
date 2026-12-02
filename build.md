@@ -11,6 +11,9 @@ Started 2026-11-04 (the kit had no build.md before 0.11.0; earlier steps are in 
 
 ## In progress
 
+- 2.0.0 synth-kit-faults (work/2.0.0-synth-kit-faults, from work/2.0.0-audit 7f04bbc0), started 2026-12-01 CET: the synth-kit-faults work order (docs/workorders/synth-kit-faults/workorder.md), W0 onward: vsynthgt's 74 standing kit-fault causes fixed with selftests, true positives kept red.
+  making: fixes to the kit's hooks and libs with their selftests, the fault corpus (test/fixtures/synth-kit-faults/, test/synth-kit-faults.test.mts), evidence under build/evidence/W<n>/; concepts: none (design/shape.json declares none); reuse: scratchProject/runHook/writeOf (packs/base/hooks/lib/selftest.mts), scripts/replay-wrong.mts, insideProject/checkoutRoot (packs/base/hooks/lib/project.mts), the shell splitter in packs/base/hooks/lib/shell-lex.mts.
+
 - 2.0.0 release-ready (work/2.0.0-release-ready, from work/2.0.0-audit 51609a01), started 2026-11-29 CET: make 2.0 ready to ship. Triage every open workflow-bugs.md entry (number the KWB-next rows, close what is done, mark each left "for 2.0" or "[deferred] 2.0.1"), fix the wrong-refusal classes of making-check (KWB-224) and the shared instance-literal matcher (KWB-225, KWB-256/257/260/262), the known red tests (hook-timing, worktrees, KWB-244), then CHANGELOG and whats-new-in-2.0.md; the whole suite and the publish wait on the user.
   making: fixes to the kit's hooks and libs with their selftests, the triaged workflow-bugs.md, the 2.0.0 CHANGELOG section; concepts: none (design/shape.json declares none); reuse: scratchProject/runHook/verdicts (packs/base/hooks/lib/selftest.mts), runAsHook (hook-log.mts), writesOf (writes.mts), scripts/test-changed.mts, scripts/counts.mts.
 

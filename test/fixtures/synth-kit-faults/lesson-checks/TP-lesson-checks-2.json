@@ -1,0 +1,32 @@
+{
+ "kf": "TP-lesson-checks-2",
+ "cluster": "drawn-asset",
+ "step": "W7",
+ "fixed": true,
+ "truePositive": true,
+ "why": "an embedded image drawn from BinaryData is what ui-drawn-in-code exists for, a declared art source or not",
+ "layout": {
+  "guards": {
+   "instrument": {
+    "artwork": "the user's firmware file, read at run time"
+   }
+  }
+ },
+ "checks": [
+  {
+   "kind": "hook",
+   "hook": "lesson-checks",
+   "event": {
+    "hook_event_name": "PreToolUse",
+    "tool_name": "Write",
+    "agent_id": "a1",
+    "cwd": "{dir}",
+    "tool_input": {
+     "file_path": "{dir}/src/app/Knob.cpp",
+     "content": "void paintKnob (Graphics& g)\n{\n    g.drawImageAt (ImageCache::getFromMemory (BinaryData::knob_png, BinaryData::knob_pngSize), 0, 0);\n}\n"
+    }
+   },
+   "status": 2
+  }
+ ]
+}

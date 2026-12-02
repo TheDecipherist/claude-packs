@@ -1,6 +1,6 @@
 {
   "id": "ui-drawn-in-code",
-  "why": "Nothing is pre-rendered: the UI is drawn in code, so it scales to any size and a control changes in one place. No images, sprites or embedded assets.",
+  "why": "Nothing is pre-rendered: the UI is drawn in code, so it scales to any size and a control changes in one place. No images, sprites or embedded assets. A project that draws art it reads at run time (its own firmware's bitmaps) names that source in .claude/layout.json guards.instrument.artwork; its drawImage calls then pass, and a shipped asset (ImageCache, BinaryData) never does.",
   "rule": ".claude/rules/ui-drawn-in-code.md",
   "globs": [
     "**/*.cpp",
@@ -20,5 +20,8 @@
   "pattern": "\\bdrawImage(?:At|Within|Transformed)?\\s*\\(|\\bImageCache::|\\bBinaryData::|\\bImageFileFormat::",
   "code": true,
   "bad": "g.drawImageAt (ImageCache::getFromMemory (BinaryData::knob_png, BinaryData::knob_pngSize), 0, 0);",
-  "good": "g.fillEllipse (bounds.reduced (2.0f));"
+  "good": "g.fillEllipse (bounds.reduced (2.0f));",
+  "layoutExcept": {
+    "guards.instrument.artwork": "^drawImage"
+  }
 }

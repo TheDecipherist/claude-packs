@@ -17,7 +17,7 @@ const CHECK_EVERY_MS = 300;
 export const QUIET_ENV = { CI: '1', HEADLESS: '1', QUIET_TEST: '1', BROWSER: 'none', ELECTRON_ENABLE_LOGGING: '0' };
 
 /** How to run a command: the wrapped command and its environment (with `guard` set where the focus is watched), or why it may not. */
-export interface Plan { command?: string[]; env?: Env; guard?: boolean; refused?: string }
+export interface Plan { command?: string[]; env?: Env; guard?: boolean; refused?: string; said?: string }
 
 const has = (tool: string, env: Env): boolean => spawnSync('sh', ['-c', `command -v ${tool}`], { env, stdio: 'ignore' }).status === 0;
 const low = (command: readonly string[], env: Env): string[] => (has('nice', env) ? ['nice', '-n', '10', ...command] : [...command]);
@@ -41,7 +41,18 @@ const WRAPPERS: Readonly<Record<string, Wrapper>> = {
 export function plan(command: readonly string[], env: Env = process.env, platform: string = process.platform, cwd: string = process.cwd()): Plan {
   const most = shareOf(coreBudget(env, projectLayout(env.CLAUDE_PROJECT_DIR ?? cwd)), SLOTS);
   const quiet = budgetEnv({ ...env, ...QUIET_ENV }, most);
-  return (WRAPPERS[platform] ?? ((c, e) => ({ command: low(c, e), env: e })))(capJobs(command, most), quiet);
+  const capped = capJobs(command, most);
+  const planned = (WRAPPERS[platform] ?? ((c, e) => ({ command: low(c, e), env: e })))(capped, quiet);
+  const said = cutSaid(command, capped, most);
+  return said ? { ...planned, said } : planned;
+}
+
+/** What a cut job count is told as (KWB-325: `-j 8` ran as `-j 3` and nothing said so), or null when none was cut. */
+function cutSaid(asked: readonly string[], ran: readonly string[], most: number): string | null {
+  const cut = asked.flatMap((word, i) => (word === ran[i] ? [] : [`${word} as ${ran[i] ?? ''}`]));
+  if (!cut.length) return null;
+  return `quiet-test: the job count ${cut.join(', ')}: ${most} is this run's share of the machine's core budget ` +
+    '(BUILDQ_CORES, or guards.buildq.cores in .claude/layout.json, sets the budget)';
 }
 
 const lines = (tool: string, args: readonly string[]): string => execFileSync(tool, args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
@@ -82,6 +93,7 @@ export function main(command: readonly string[], env: Env = process.env, platfor
     console.error(run.refused);
     return Promise.resolve(REFUSED);
   }
+  if (run.said) console.error(run.said);
   const [program = '', ...rest] = run.command;
   const child = spawn(program, rest, { env: run.env, stdio: 'inherit' });
   const guard = run.guard && child.pid !== undefined ? guardFocus(child.pid) : undefined;

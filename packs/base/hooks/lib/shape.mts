@@ -10,8 +10,10 @@
 //   shape-lists   a hand-listed set, one line per instance
 //   findInstanceLiterals(text, file, shape, { only }) -> [{ line, text, concept, instance, why }]
 //     only: 'example' (just a seen in / example line excuses), 'brief' (that, or a declared constant read by name)
+import { extname } from 'node:path';
 import { escapeRegExp } from './glob.mts';
 import { shortHash } from './hash.mts';
+import { languageOf } from './languages.mts';
 import { toJson } from './json.mts';
 import { logRefusal } from './hook-log.mts';
 import { matchesAny } from './glob.mts';
@@ -46,12 +48,31 @@ export const isTestFile = (rel: string): boolean => /(^|\/)(test|tests|probes)\/
 
 export type FindMode = 'example' | 'brief' | null;
 
+// A declared sense is "<word> <number> <name>" ("LFO 1 Rate"): two of them said with one shared name ("LFO 1 and LFO 2 Rate") are
+// both senses, blanked the same way, when the first spelled out whole is a sense too (KWB-362, vsynthgt KF-962)
+const SENSE = /^(\S+)\s+(\d+)\s+(.+)$/;
+function blankSenseCoordinations(body: string, quotes: readonly string[]): string {
+  const senses = new Set(quotes.map((q) => q.toLowerCase()));
+  let out = body;
+  for (const q of quotes) {
+    const [, word = '', n = '', name = ''] = SENSE.exec(q) ?? [];
+    if (!word) continue;
+    const pair = new RegExp(`\\b${escapeRegExp(word)}\\s+(\\d+)\\s+(?:and|or|&|,)\\s+${escapeRegExp(word)}\\s+${n}\\s+${escapeRegExp(name)}`, 'gi');
+    out = out.replace(pair, (m, first: string) => (senses.has(`${word} ${first} ${name}`.toLowerCase()) ? ' '.repeat(m.length) : m));
+  }
+  return out;
+}
+
 export function findInstanceLiterals(text: string | null | undefined, file: string | null | undefined, shape: LoadedShape | null | undefined, { only = null }: { only?: FindMode } = {}): InstanceFinding[] {
   if (!shape || !text) return [];
   const concepts = Object.values(shape.concepts).filter((c) => c.shape === 'many' || (c.shape === 'one' && c.id));
-  let body = only === 'brief' ? blankPaths(text) : text; // in a brief, a path names a file (KWB-117)
+  // in a brief, and in any prose (a file of no language: build.md, a log, a page), a path names a file (KWB-117, KWB-334)
+  const prose = !languageOf(extname(file ?? ''));
+  let body = only === 'brief' || prose ? blankPaths(text) : text;
+  if (prose) body = body.replace(/\{#[\w.:-]+\}/g, (a) => ' '.repeat(a.length)); // an anchor is an id made from its heading (KWB-341)
   if (/\.json$/i.test(file ?? '')) body = blankLabelLists(body); // a spec's labels are a choice's words (KWB-313)
   // a sense is blanked whatever its case: a screen draws "Program change", a manual "PROGRAM CHANGE" (supernova2_monitor W2.4, KWB-next)
+  for (const c of concepts) body = blankSenseCoordinations(body, c.quotes);   // before each sense alone, which would cut the pair
   for (const c of concepts) for (const q of c.quotes) if (q) body = body.replace(new RegExp(escapeRegExp(q), 'gi'), (m) => ' '.repeat(m.length));
   const lines = body.split('\n');
   const shown = text.split('\n');
@@ -125,10 +146,11 @@ export function formatFinding(f: FormattedFinding, file: string): string {
   return `${file}:${f.line}: "${f.text.length > 140 ? `${f.text.slice(0, 137)}...` : f.text}" ${tail}`;
 }
 
-/** The manifest row as one line, for a refusal or a brief to quote. */
+/** The manifest row named for a refusal or a brief: its name and its shape, never the row itself (KWB-336: a refusal printed the
+ *  rows' counts and sources, so an agent kept from them, a blind pass, read them in the kit's own message). */
 export function quoteRow(name: string, shape: LoadedShape | null | undefined): string {
   const c = shape?.concepts?.[name];
-  return c ? `${SHAPE_FILE} "${name}": ${JSON.stringify(c.row)}` : `${SHAPE_FILE} has no row "${name}"`;
+  return c ? `${SHAPE_FILE} "${name}" (${c.shape}; its generator, selectors and constants are in the row)` : `${SHAPE_FILE} has no row "${name}"`;
 }
 
 export { logRefusal };

@@ -20,23 +20,25 @@
 // context. A judge: what it remembers is kept in the caller's temp folder, never in the project, and its scan of every worktree
 // runs detached as before (lib/time-state.mts; findings in lib/time-findings.mts).
 import { fileURLToPath } from 'node:url';
+import { matchesAny } from './lib/glob.mts';
 import { contextOf, isMain, runAsHook } from './lib/hook-log.mts';
 import { cutHeredocs } from './lib/shell-lex.mts';
 import { parseJson } from './lib/json.mts';
 import type { WorktreeCase } from './lib/selftest.mts';
-import { DEFAULTS, LIMITS, machineFindings, readOnlyCommand } from './lib/time-findings.mts';
+import { worktreeStep } from './lib/time-claims.mts';
+import { DEFAULTS, LIMITS, machineFindings } from './lib/time-findings.mts';
 import type { Row, TimeCfg } from './lib/time-findings.mts';
-import { lookLater, minutesSince, readLook, takeLook } from './lib/time-look.mts';
+import { lookLater, readLook, takeLook } from './lib/time-look.mts';
 import type { LookAsk } from './lib/time-look.mts';
-import { agentRunning, lastCommitMin, lateOf, loadState, placeOf, readLate, saveState, scanLater, scanNow } from './lib/time-state.mts';
+import { lateOf, loadState, placeOf, readLate, saveState, scanLater, scanNow } from './lib/time-state.mts';
 import type { GuardState, Late, Place } from './lib/time-state.mts';
 import type { Hook, HookEvent } from './lib/types.d.mts';
 import { pass, refuse } from './lib/verdict.mts';
 
 export { DEFAULTS };
 
-const CLAIM_LAPSE_MIN = 15;
-const WORKTREE = /(\/[^\s'"]*?\/\.claude\/worktrees\/([\w.-]+))/;
+// A call that lasts as long as someone else's work: a question to the user, and a foreground agent (KWB-318: a 12-minute agent was "slow")
+const WAITS_BY_DESIGN: ReadonlySet<string> = new Set(['AskUserQuestion', 'Agent', 'Task']);
 
 /** What one call to `run` needs. The hook gives the first group from its context; a selftest gives the second (a made-up process table, its own state). */
 export interface RunOptions {
@@ -86,7 +88,7 @@ export function run(event: HookEvent, opts: RunOptions): string[] {
   // 1. the call itself
   const started = tid ? st.starts?.[tid] : undefined;
   if (tid && st.starts) delete st.starts[tid];
-  if (started !== undefined && event.tool_name !== 'AskUserQuestion' && (now - started) / 60 > LIMITS.slowCall) {
+  if (started !== undefined && !WAITS_BY_DESIGN.has(event.tool_name ?? '') && (now - started) / 60 > LIMITS.slowCall) {
     said.push(`this call took ${((now - started) / 60).toFixed(0)} min (more than ${LIMITS.slowCall}): \`${String(input.command ?? event.tool_name ?? '').slice(0, 80)}\`. Find what made it slow before running it again; never wait on it as normal`);
   }
   // 2. the machine, once a minute at most: looked at in a process of its own (W8.3: `ps` and a git call per worktree are 40 to 500 ms),
@@ -100,57 +102,21 @@ export function run(event: HookEvent, opts: RunOptions): string[] {
     if (now - (st.looked ?? 0) >= LIMITS.lookEveryS) { st.looked = now; lookDue = true; }
     if (look && look.at > (st.lookTold ?? 0)) { st.lookTold = look.at; tellFindings(look.findings); }
   }
-  // 3. each agent's own worktree, learned from the commands it runs (.claude/worktrees/<name>)
+  // 3. each agent's own worktree: where its calls work, its claim, its clocks (lib/time-claims.mts; its git at most once a minute, KWB-24)
   const who = event.agent_id ?? 'main';
-  if (who !== 'main') (st.seen ??= {})[who] = now; // when each agent last ran anything: a finished agent's claim lapses (below)
-  const text = `${input.command ?? ''} ${input.file_path ?? ''}`;
-  const lead = /^\s*cd\s+["']?([^\s'";&|]+)/.exec(String(input.command ?? ''))?.[1];
-  const here = (lead ? WORKTREE.exec(lead) : null) ?? WORKTREE.exec(text); // KWB-140: the worktree THIS call works in: its leading cd, else the first it names
-  for (const m of text.matchAll(new RegExp(WORKTREE.source, 'g'))) {
-    if (who === 'main') continue;
-    const [, path = '', name = ''] = m;
-    const owner = (st.owner ??= {});
-    let prev = owner[name];
-    // a claim lapses with its agent: known stopped, or quiet for CLAIM_LAPSE_MIN (the agent-cap state that said "stopped" is no
-    // longer written, so without the quiet rule a finished agent kept its worktree for ever and no successor could reuse its build)
-    if (prev && prev !== who && (!agentRunning(prev, place.env) || now - (st.seen?.[prev] ?? 0) > CLAIM_LAPSE_MIN * 60)) prev = undefined;
-    if (prev && prev !== who) {
-      const s = sayOnce(`shared-${name}`, `the worktree .claude/worktrees/${name} is already used by another agent (${prev}). Each agent works only in its own: ` +
-        'make yours (git worktree add --detach .claude/worktrees/<yours> main) and move your files there', now, st);
-      if (s) said.push(s);
-    } else {
-      owner[name] = who;
-      (st.wt ??= {})[who] = path;
-    }
-  }
-  const readOnly = typeof input.command === 'string' && readOnlyCommand(input.command);
-  let mine: string | null = who !== 'main' ? st.wt?.[who] ?? null : null;
-  if (mine && here && who !== 'main') { // the call's own worktree, never the remembered one (KWB-140); another agent's is its own guard's
-    mine = st.owner?.[here[2] ?? ''] === who ? here[1] ?? null : null;
-    if (mine) (st.wt ??= {})[who] = mine;
-  }
-  if (mine && !readOnly) ((st.wrote ??= {})[who] ??= {})[mine] = true;
-  if (mine && readOnly && !st.wrote?.[who]?.[mine]) mine = null; // a look at a worktree this session has not written to says nothing
-  // its git status at most once a minute (KWB-24: two git commands on every call of every agent)
-  if (mine && rows === null && now - (st.checked?.[mine] ?? 0) >= LIMITS.lookEveryS) { (st.checked ??= {})[mine] = now; ask.worktrees.push(mine); lookDue = true; }
-  if (mine && (rows !== null || look)) {
-    const cm = opts.commitMin;
-    // the look's times, as minutes ago now; a selftest case: never git on a made-up path
-    const u = rows === null ? minutesSince(look?.unsaved[mine], now) : null;
-    const cmn = rows === null ? minutesSince(look?.commit[mine], now) : typeof cm === 'function' ? cm(mine) : cm ?? lastCommitMin(mine, now, place.env);
-    if (u !== null && u > LIMITS.save) {
-      const s = sayOnce(`unsaved-${mine}`, `your worktree (${mine.split('/').pop()}) holds work unsaved for ${u.toFixed(0)} min (more than ${LIMITS.save}). Save it now: ${cfg.saveCommand}`, now, st);
-      if (s) said.push(s);
-    } else if (cmn !== null && cmn > LIMITS.quiet) {
-      const s = sayOnce(`quiet-${mine}`, `your worktree's last commit was ${cmn.toFixed(0)} min ago (more than ${LIMITS.quiet}). If you are waiting on something slow, find why it is slow; if the work moved, save it`, now, st);
-      if (s) said.push(s);
-    }
-  }
+  const three = worktreeStep(event, { st, place, cfg, now, commitMin: opts.commitMin ?? null, look, real: rows === null, sayOnce: (k, m) => sayOnce(k, m, now, st) });
+  said.push(...three.said);
+  if (three.ask) { ask.worktrees.push(three.ask); lookDue = true; }
   // 4. the controller sees every worktree: a git status in each runs in its own process, never in the hook (KWB-24: a synth's
   // 125 worktrees took over a minute, the hook was killed at its timeout before it saved `scanned`, so every call scanned again)
   const controller = who === 'main' && !place.inWorktree; // a session working inside a worktree is not the controller (KWB-87)
   const scan = opts.worktrees ?? (rows !== null ? {} : null);
-  const tell = (list: readonly string[]): void => { if (list.length) said.push(`worktrees holding work unsaved for more than ${LIMITS.save} min: ${list.join(', ')}. Ask their agents to save (${cfg.saveCommand}), or find why they stall`); };
+  // a worktree the project tells its lead to leave alone (guards.time.ignoreWorktrees, globs of names) is never told of (KWB-365)
+  const told = (entry: string): boolean => !matchesAny(entry.split(' ')[0] ?? '', cfg.ignoreWorktrees ?? []);
+  const tell = (all: readonly string[]): void => {
+    const list = all.filter(told);
+    if (list.length) said.push(`worktrees holding work unsaved for more than ${LIMITS.save} min: ${list.join(', ')}. Ask their agents to save (${cfg.saveCommand}), or find why they stall`);
+  };
   if (controller && (now - (st.scanned ?? 0) >= LIMITS.scan * 60 || scan !== null)) {
     st.scanned = now;
     if (scan) tell(lateOf(scan));
@@ -168,8 +134,12 @@ export function run(event: HookEvent, opts: RunOptions): string[] {
 function timeCfg(guards: Readonly<Record<string, unknown>> | undefined): Partial<TimeCfg> {
   const time = guards?.['time'];
   if (time === null || typeof time !== 'object') return {};
-  const { probePattern, saveCommand } = time as Record<string, unknown>;
-  return { ...(typeof probePattern === 'string' ? { probePattern } : {}), ...(typeof saveCommand === 'string' ? { saveCommand } : {}) };
+  const { probePattern, saveCommand, agentsCommit, ignoreWorktrees } = time as Record<string, unknown>;
+  const ignored = Array.isArray(ignoreWorktrees) ? ignoreWorktrees.filter((g): g is string => typeof g === 'string') : [];
+  return {
+    ...(typeof probePattern === 'string' ? { probePattern } : {}), ...(typeof saveCommand === 'string' ? { saveCommand } : {}),
+    ...(typeof agentsCommit === 'boolean' ? { agentsCommit } : {}), ...(ignored.length ? { ignoreWorktrees: ignored } : {}),
+  };
 }
 
 export const hook: Hook = (event, ctx) => {

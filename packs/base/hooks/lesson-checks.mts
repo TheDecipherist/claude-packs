@@ -21,6 +21,7 @@
 // loadChecks, hitsOf and selftest(checks) from a project's install (scan, InstalledLessonChecksModule in types.d.mts).
 import { readdirSync } from 'node:fs';
 import { join, relative } from 'node:path';
+import { standing } from './lib/check-hits.mts';
 import { readCompiled } from './lib/checks-compiled.mts';
 import { blankCode } from './lib/cpp-scan.mts';
 import { isContent } from './lib/content.mts';
@@ -28,12 +29,12 @@ import { allWithModuleForms, matchesAny } from './lib/glob.mts';
 import { isMain, projectRoot, runAsHook } from './lib/hook-log.mts';
 import { readJson } from './lib/json.mts';
 import { languageNamed } from './lib/languages.mts';
-import { conceptGlobs, readLayout, resolveAliases } from './lib/layout.mts';
+import { conceptGlobs, instrumentKindOf, readLayout, resolveAliases } from './lib/layout.mts';
 import { blankProse } from './lib/prose.mts';
 import { checkoutRoot, claudeRoot, insideProject } from './lib/project.mts';
 import { verdicts } from './lib/selftest.mts';
 import type { WorktreeCase } from './lib/selftest.mts';
-import type { Hook, LessonCheck } from './lib/types.d.mts';
+import type { Hook, Layout, LessonCheck } from './lib/types.d.mts';
 import { pass, refuse } from './lib/verdict.mts';
 import { writesOf } from './lib/writes.mts';
 
@@ -47,6 +48,15 @@ export interface Check extends LessonCheck {
   newFilesOnly?: boolean;
   replaces?: readonly string[];
   whenDep?: Readonly<Record<string, number>>;
+  /** Kinds of instrument (layout guards.instrument.kind) the check is off in: a reproduction keeps the firmware's own words (KWB-347). */
+  notForKinds?: readonly string[];
+  /** A line carrying `// <marker>: <reason>` (or `# <marker>: <reason>`) is left alone; the reason is required (KWB-347). */
+  marker?: string;
+  /** What else excuses a match: a pattern found in the file (KWB-349), a layout key the project sets (KWB-350); lib/check-hits.mts. */
+  except?: string;
+  layoutExcept?: Readonly<Record<string, string>>;
+  /** The project's layout the check was resolved through, for layoutExcept. */
+  layout?: Layout;
   examples?: readonly { bad?: string; good?: string }[];
 }
 
@@ -94,7 +104,7 @@ export function loadChecks(root: string): Check[] {
   return withoutReplaced(read.filter((c) => appliesTo(root, c)).map((c) => {
     const fromConcepts = (c.concepts ?? []).flatMap((k) => conceptGlobs(layout, k) ?? []);
     // KWB-198: a check that names .ts files judges .mts and .cts files too, and leaves out the same ones
-    return { ...c, globs: allWithModuleForms([...resolveAliases(layout, c.globs ?? []), ...fromConcepts]), exclude: allWithModuleForms(resolveAliases(layout, c.exclude ?? [])) };
+    return { ...c, layout, globs: allWithModuleForms([...resolveAliases(layout, c.globs ?? []), ...fromConcepts]), exclude: allWithModuleForms(resolveAliases(layout, c.exclude ?? [])) };
   }));
 }
 
@@ -152,7 +162,8 @@ function matchLines(check: Check, text: string): Hit[] {
   let m: RegExpExecArray | null;
   while ((m = re.exec(subject)) !== null) {
     const line = subject.slice(0, m.index).split('\n').length;
-    found.push({ line, text: lines[line - 1]?.trim() ?? '' });
+    const lineText = lines[line - 1] ?? '';
+    if (standing(check, m, lineText, text, check.layout ?? null)) found.push({ line, text: lineText.trim() });   // lib/check-hits.mts
     if (m[0].length === 0) re.lastIndex += 1;
   }
   return found;
@@ -230,8 +241,11 @@ export function selftest(checks?: readonly Check[]): string[] | number {
 function judgeFile(root: string, base: string, file: string, before: string, after: string): string | null {
   const checks = loadChecks(claudeRoot(root, file, base));
   const rel = relative(checkoutRoot(root, file, base), file);
-  const published = isContent(rel, readLayout(claudeRoot(root, file, base)));
-  const relevant = checks.filter((c) => matchesAny(rel, c.globs ?? []) && !matchesAny(rel, c.exclude ?? []) && (!published || c.prose));
+  const layout = readLayout(claudeRoot(root, file, base));
+  const published = isContent(rel, layout);
+  const kind = instrumentKindOf(layout);
+  const relevant = checks.filter((c) => matchesAny(rel, c.globs ?? []) && !matchesAny(rel, c.exclude ?? []) && (!published || c.prose)
+    && !(kind && c.notForKinds?.includes(kind)));
   if (relevant.length === 0) return null;
 
   const hits = relevant.flatMap((c) => (modeOf(c)?.added(c, before, after) ?? []).map((text) => ({ c, text })));

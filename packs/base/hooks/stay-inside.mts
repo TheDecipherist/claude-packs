@@ -16,7 +16,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { contextOf, isMain, runAsHook } from './lib/hook-log.mts';
 import { toJson } from './lib/json.mts';
-import { readLayout } from './lib/layout.mts';
+import { readLayout, scratchFolder } from './lib/layout.mts';
 import { insideProject } from './lib/project.mts';
 import { git, runHook, scratchProject, verdicts } from './lib/selftest.mts';
 import type { WorktreeCase } from './lib/selftest.mts';
@@ -113,7 +113,7 @@ export const hook: Hook = (event, ctx) => {
   return refuse(
     `REFUSED by stay-inside: this call writes outside the project, to ${out.slice(0, 3).join(', ')}${out.length > 3 ? ` and ${out.length - 3} more` : ''}, `
     + 'which is no other project. Every law of the kit judges only what is inside the project, so the call did not run. '
-    + `${insteadOf(out, ctx.env)} Do not write it by another route (another command, a script, a link): that is the same escape.`,
+    + `${insteadOf(out, ctx.env, scratchFolder(ctx.layout))} Do not write it by another route (another command, a script, a link): that is the same escape.`,
   );
 };
 
@@ -122,14 +122,15 @@ const TEMP = /^\/(?:private\/)?(?:tmp|var\/folders)\//;
 /** What to do instead, by where the write was going. The refusal teaches and the session goes on: halting it taught nothing and
  *  left the user to restart the work (the user, 2026-11-25: "You need to receive a message that tells you what you are doing
  *  wrong", after a plug-in install stopped the collider session). */
-export function insteadOf(paths: readonly string[], env: Record<string, string | undefined>): string {
+export function insteadOf(paths: readonly string[], env: Record<string, string | undefined>, scratch = 'out/scratch'): string {
   if (env.HOME && paths.some((p) => PLUGIN_FOLDERS.some((f) => p.startsWith(`${join(env.HOME ?? '', f)}/`)))) {
     return 'Installing a plug-in is the owner\'s: give the user the copy command to run as `! <command>`, or, with their yes, name each '
       + 'bundle in .claude/layout.json `guards.stayInside.pluginCopies` and copy again.';
   }
   const tmp = env.TMPDIR ? resolve(env.TMPDIR) : null;
   if (paths.some((p) => TEMP.test(p) || (tmp !== null && p.startsWith(`${tmp}/`)))) {
-    return 'Scratch files go inside the project, in an ignored folder: use out/scratch/ (or the layout\'s scratch folder) and run the same command there.';
+    // the layout's one scratch folder, which protect-vendor lets be written (KWB-329)
+    return `Scratch files go inside the project, in its ignored scratch folder: use ${scratch}/ (the layout's "scratch") and run the same command there.`;
   }
   return 'A file outside every project is the user\'s to write: give them the command to run as `! <command>`, and go on with the rest of the work.';
 }
@@ -151,6 +152,7 @@ export function selftest(): number {
   const home = scratchProject({});    // a user's home, holding no repository
   const allowed = { guards: { stayInside: { pluginCopies: ['Unit.component', 'Unit.vst3'] } } };
   const yes = scratchProject({ '.claude/layout.json': JSON.stringify({ folders: {}, concepts: {}, ...allowed }) });
+  const ownScratch = scratchProject({ '.claude/layout.json': toJson({ folders: {}, concepts: {}, scratch: 'build/scratch' }) });
   const stopsIn = (root: string, ev: Record<string, unknown>): boolean => {
     const v = hook({ hook_event_name: 'PreToolUse', cwd: root, ...ev }, contextOf({ projectDir: root, cwd: root, env: { CLAUDE_PROJECT_DIR: root, HOME: home } }));
     return !(v instanceof Promise) && v.code === 2 && !v.stdout.includes('"continue":false');
@@ -205,6 +207,9 @@ export function selftest(): number {
     ['the runner gets a refusal on exit 2, and the session goes on', runner.status === 2 && runner.stderr.includes('REFUSED by stay-inside')
       && !runner.stdout.includes('"continue":false'), true],
     ['a scratch write is told to use out/scratch/', adviceIn(dir, write('/tmp/stay-inside-probe.py')).includes('out/scratch/'), true],
+    ["KWB-329: and a project's own scratch folder where its layout names one", adviceIn(ownScratch, write('/tmp/stay-inside-probe.py')).includes('build/scratch/'), true],
+    ["KWB-331: a loop's links inside the project pass", stopsIn(dir, bash(`cd ${dir}/wt14/build && S=${dir}/wt9/build; for d in a b; do [ -e $d ] || ln -s $S/$d $d; done`)), false],
+    ["KWB-331: a loop's write outside the project still stops it", stopsIn(dir, bash('for d in a b; do echo x > /opt/stay-inside-probe/$d; done')), true],
     ['a plug-in copy is told the owner\'s two ways', /pluginCopies[\s\S]*! <command>|! <command>[\s\S]*pluginCopies/
       .test(adviceIn(dir, write(`${plugIns}/VST3/Unit.vst3/x`))), true],
     ['any other write is told to hand the user the command', adviceIn(dir, write('/opt/stay-inside-probe/x.py')).includes('! <command>'), true],

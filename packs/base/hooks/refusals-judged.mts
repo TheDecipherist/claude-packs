@@ -52,8 +52,8 @@ export const hook: Hook = (event, ctx) => {
   const named = open.slice(0, SHOWN).join(', ') + (open.length > SHOWN ? ` and ${open.length - SHOWN} more` : '');
   return refuse(
     `BLOCKED by refusals-judged: this session met ${open.length} refusal(s) with no verdict: ${named}. `
-    + '`npx --no-install @thedecipherist/claude-packs logs refusals --open` shows each one\'s reason and command. Read each, then mark it: '
-    + '`npx --no-install @thedecipherist/claude-packs logs mark <id> right|wrong "<why>"` (right when the hook was right and you fixed the work; '
+    + '`node .claude/tools/kit.mjs logs refusals --open` shows each one\'s reason and command. Read each, then mark it: '
+    + '`node .claude/tools/kit.mjs logs mark <id> right|wrong "<why>"` (right when the hook was right and you fixed the work; '
     + 'wrong when it refused correct work, which also goes into the workflow bug log). This turn is sent back until they are judged.',
   );
 };

@@ -13,6 +13,7 @@ import { bashOf, runHook, scratchProject, snapshot, verdicts, writtenSince } fro
 import { DEFAULTS, readOnlyCommand } from './time-findings.mts';
 import type { Row } from './time-findings.mts';
 import { placeOf } from './time-state.mts';
+import { extraRows } from './time-claims-selftest.mts';
 import type { GuardState } from './time-state.mts';
 import type { HookEvent, VerdictRow } from './types.d.mts';
 
@@ -71,28 +72,34 @@ export function selftest(hookFile: string, run: Run): number {
   call({ hook_event_name: 'PreToolUse', tool_use_id: 'b' }, { now: 2000, state: st, rows: [], commitMin: 1 });
   expect('a call of 2 min', call(post({ tool_use_id: 'b' }), { now: 2120, state: st, rows: [], commitMin: 1 }), false);
   for (const [label, table, told, extra] of LOOKS) expect(label, call(post(), at(table, extra)), told);
-  expect("an agent's worktree quiet for 90 min", call(A('cd /x/.claude/worktrees/k2 && make'), at([], { commitMin: 90 })), true);
+  // KWB-316: quiet counts from the agent's first call in its worktree, so a quiet row has the agent there for 90 min before it
+  const s1: GuardState = {};
+  agent(s1, 'cd /x/.claude/worktrees/k2 && make', 'a1', 5000 - 5400, 5);
+  expect("an agent's worktree quiet for 90 min", agent(s1, 'cd /x/.claude/worktrees/k2 && make', 'a1', 5000, 90), true);
   const s2: GuardState = {};
+  agent(s2, 'cd /x/.claude/worktrees/k2 && make', 'a1', 5000 - 5400, 5);
   agent(s2, 'cd /x/.claude/worktrees/k2 && make', 'a1', 5000, 90);
   expect('the same said again a minute later', agent(s2, 'ls', 'a1', 5060, 90), false);
+  // KWB-314: a worktree is claimed by a write in it, never by a look
   const s3: GuardState = {};
-  agent(s3, 'cd /x/.claude/worktrees/onechrome && ls', 'main-ish', 5000);
-  expect('a second agent in the same worktree', agent(s3, 'cd /x/.claude/worktrees/onechrome && vi', 'a2', 5001), true);
+  agent(s3, 'cd /x/.claude/worktrees/onechrome && make', 'main-ish', 5000);
+  expect('a second agent writing in the same worktree', agent(s3, 'cd /x/.claude/worktrees/onechrome && vi f', 'a2', 5001), true);
   const s4: GuardState = {};
-  agent(s4, 'cd /x/.claude/worktrees/handed && ls', 'first', 5000);
-  expect('a successor after the first agent has been quiet 16 min takes the worktree', agent(s4, 'cd /x/.claude/worktrees/handed && ls', 'next', 5000 + 16 * 60), false);
-  expect('and the first agent coming back finds it taken', agent(s4, 'cd /x/.claude/worktrees/handed && ls', 'first', 5000 + 17 * 60), true);
+  agent(s4, 'cd /x/.claude/worktrees/handed && make', 'first', 5000);
+  expect('a successor after the first agent has been quiet 16 min takes the worktree', agent(s4, 'cd /x/.claude/worktrees/handed && make', 'next', 5000 + 16 * 60), false);
+  expect('and the first agent coming back finds it taken', agent(s4, 'cd /x/.claude/worktrees/handed && make', 'first', 5000 + 17 * 60), true);
+  extraRows(rows, dir, (event, extra) => call(event, extra));
   // KWB-140: the worktree a call works in, not the one remembered from before
   const age = (m: number) => (wt: string): number => (wt.endsWith('/stale') ? 1259 : m);
   const s5: GuardState = {};
-  agent(s5, 'cd /x/.claude/worktrees/stale && make', 'w', 5000, age(1));
+  agent(s5, 'cd /x/.claude/worktrees/stale && make', 'w', 5000 - 7200, age(1));
   expect('KWB-140: a look at another, fresh worktree while a stale one is remembered', agent(s5, 'cd /x/.claude/worktrees/fresh && ls && grep -n x f', 'w', 5000 + 1200, age(3)), false);
   expect('KWB-140: and its write, in the fresh worktree', agent(s5, 'cd /x/.claude/worktrees/fresh && make', 'w', 5000 + 1260, age(3)), false);
   expect('KWB-140: a write in the stale worktree it names still says it', agent(s5, 'cd /x/.claude/worktrees/stale && make', 'w', 5000 + 1320, age(3)), true);
   const s6: GuardState = {};
   expect('KWB-140: a look at a stale worktree this session has not written to says nothing', agent(s6, 'cd /x/.claude/worktrees/stale && ls | head', 'v', 5000, 1259), false);
   expect('KWB-140: a git status there says nothing either', agent(s6, 'cd /x/.claude/worktrees/stale && git status --short', 'v', 5000 + 700, 1259), false);
-  expect('KWB-140: the first write there says it', agent(s6, 'cd /x/.claude/worktrees/stale && touch f', 'v', 5000 + 1400, 1259), true);
+  expect('KWB-140: the first write there, an hour on, says it', agent(s6, 'cd /x/.claude/worktrees/stale && touch f', 'v', 5000 + 3700, 1259), true);
   expect('the controller told of a worktree unsaved for 45 min', call(post(), at([], { worktrees: { '/x/.claude/worktrees/guide': 45 } })), true);
   expect('the controller, nothing unsaved', call(post(), at([], { worktrees: { '/x/.claude/worktrees/guide': 5 } })), false);
   expect('a session working inside a worktree is not the controller (KWB-87)', call(post(), at([], { worktrees: { '/x/.claude/worktrees/guide': 45 }, inWorktree: true })), false);

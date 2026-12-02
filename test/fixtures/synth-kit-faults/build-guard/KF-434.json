@@ -1,0 +1,4 @@
+{ "kf": "KF-434", "cluster": "ctest-outside-quiet-test", "step": "W3", "fixed": true,
+  "why": "a rule with no hook: an agent's ctest not run through quiet-test.mjs reaches the real display, and nothing refuses it",
+  "checks": [ { "kind": "hook", "hook": "build-guard", "status": 2,
+    "event": { "hook_event_name": "PreToolUse", "tool_name": "Bash", "agent_id": "a1", "cwd": "{dir}", "tool_input": { "command": "node .claude/tools/buildq.mjs ctest --test-dir out/dev -R 'standalone'" } } } ] }

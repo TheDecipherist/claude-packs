@@ -57,7 +57,9 @@ test('a manifest is read from a project and validated; a bad one is handled, nev
 test('addedFindings keeps what an edit adds, and quoteRow names the row', () => {
   const find = (t: string) => findInstanceLiterals(t, 'a.cpp', shape);
   assert.equal(addedFindings('play(slot 2);', 'play(slot 2);\nplay(slot 2);', find).length, 1);
-  assert.match(quoteRow('slot', shape), /"slot": \{/);
+  // KWB-336: the row by its name and shape, never its counts, sources or generator
+  assert.match(quoteRow('slot', shape), /"slot" \(many;/);
+  assert.doesNotMatch(quoteRow('slot', shape), /"count"|"generator"/);
   assert.match(quoteRow('nope', shape), /has no row/);
 });
 
@@ -66,10 +68,12 @@ test('escapeRegExp makes text a RegExp matches literally', () => {
   assert.equal(new RegExp(escapeRegExp('a.b')).test('axb'), false);
 });
 
-test('a sense is blanked whatever its case: the screen\'s own "Program change" and a caps "PROGRAM CHANGE" (KWB-next)', () => {
-  const s = normaliseShape({ concepts: { program: { shape: 'many', count: 128, generator: 'programId(i)', words: ['program', 'programs'], senses: ['Program Change'] } }, exclude: [] });
-  assert.equal(findInstanceLiterals('PCAVN    Program change', 'docs/notes.md', normaliseShape({ concepts: { program: { shape: 'many', count: 128, generator: 'programId(i)', words: ['program', 'programs'] } }, exclude: [] })).length, 1, 'with no sense the switch letters read as a role');
-  for (const line of ['PCAVN    Program Change', 'PCAVN    Program change', 'PCAVN    program change']) {
+// KWB-341 made "program change" a compound, which names no instance with or without a sense: the lines read "Program Changes",
+// a verb after the word, so the control still reads as a role and the sense is what excuses it
+test('a sense is blanked whatever its case: the screen\'s own "Program Changes" and a caps "PROGRAM CHANGES" (KWB-next)', () => {
+  const s = normaliseShape({ concepts: { program: { shape: 'many', count: 128, generator: 'programId(i)', words: ['program', 'programs'], senses: ['Program Changes'] } }, exclude: [] });
+  assert.equal(findInstanceLiterals('PCAVN    Program changes', 'docs/notes.md', normaliseShape({ concepts: { program: { shape: 'many', count: 128, generator: 'programId(i)', words: ['program', 'programs'] } }, exclude: [] })).length, 1, 'with no sense the switch letters read as a role');
+  for (const line of ['PCAVN    Program Changes', 'PCAVN    Program changes', 'PCAVN    PROGRAM CHANGES']) {
     assert.deepEqual(findInstanceLiterals(line, 'docs/notes.md', s), [], line);
   }
   assert.equal(findInstanceLiterals('program 5 is loaded', 'docs/notes.md', s).length, 1, 'the concept itself is still found');

@@ -1,0 +1,26 @@
+{
+ "kf": "KF-540",
+ "cluster": "index-member-marks-container",
+ "step": "W5",
+ "fixed": true,
+ "why": "any integer member named index marks a record as an instance container; the refusal stands by design (d-11): a record of values is declared in design/shape.json \"values\", which the message must name",
+ "shape": true,
+ "checks": [
+  {
+   "kind": "hook",
+   "hook": "shape-law",
+   "event": {
+    "hook_event_name": "PreToolUse",
+    "tool_name": "Write",
+    "agent_id": "a1",
+    "cwd": "{dir}",
+    "tool_input": {
+     "file_path": "{dir}/src/model/runs.h",
+     "content": "struct IndexRun { int index; int count; };\n"
+    }
+   },
+   "status": 2,
+   "match": "\"values\""
+  }
+ ]
+}

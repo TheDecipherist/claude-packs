@@ -1,0 +1,25 @@
+{
+ "kf": "KF-1001",
+ "cluster": "container-by-loop-in-method",
+ "step": "W5",
+ "fixed": true,
+ "why": "a type whose method loops over a many concept is read as a container of it",
+ "shape": true,
+ "checks": [
+  {
+   "kind": "hook",
+   "hook": "shape-law",
+   "event": {
+    "hook_event_name": "PreToolUse",
+    "tool_name": "Write",
+    "agent_id": "a1",
+    "cwd": "{dir}",
+    "tool_input": {
+     "file_path": "{dir}/src/audio/GateCounts.h",
+     "content": "struct GateCounts\n{\n    int taken = 0;\n    void count (const Session& session)\n    {\n        for (int index = 0; index < session.workers; ++index)\n            taken += session.jobsOf (index);\n    }\n};\n"
+    }
+   },
+   "status": 0
+  }
+ ]
+}

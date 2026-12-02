@@ -1,0 +1,4 @@
+{ "kf": "TP-protect-vendor-1", "cluster": "write-into-build-output", "step": "W4", "fixed": true, "truePositive": true,
+  "why": "a shell write under out/dev, with out/** the build output and only out/ghidra a work folder, is still refused",
+  "layout": { "buildOutput": ["out/**"], "workFolders": ["out/ghidra/**"] },
+  "checks": [ { "kind": "hook", "hook": "protect-vendor", "status": 2, "event": { "hook_event_name": "PreToolUse", "tool_name": "Bash", "agent_id": "a1", "cwd": "{dir}", "tool_input": { "command": "echo x > out/dev/CMakeCache.txt" } } } ] }

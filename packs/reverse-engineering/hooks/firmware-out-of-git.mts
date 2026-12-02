@@ -10,9 +10,10 @@ import { matchesAny } from './lib/glob.mts';
 import { isMain, runAsHook } from './lib/hook-log.mts';
 import { readLayout } from './lib/layout.mts';
 import { checkoutRoot, claudeRoot } from './lib/project.mts';
-import { bashOf, git, runHook, scratchProject, snapshot, verdicts, writtenSince } from './lib/selftest.mts';
+import { toJson } from './lib/json.mts';
+import { bashOf, git, runHook, scratchProject, snapshot, verdicts, writeOf, writtenSince } from './lib/selftest.mts';
 import type { WorktreeCase } from './lib/selftest.mts';
-import type { Hook, HookContext } from './lib/types.d.mts';
+import type { FileWrite, Hook, HookContext } from './lib/types.d.mts';
 import { judgeVerdict } from './lib/writes.mts';
 
 const FIRMWARE = /\.(bin|rom|eprom|epr|hex|srec|s19|mot|ic\d+|lod|syx|mid|dis|disasm|asm\.txt|lst|wiz|mfw|raf)$/i;
@@ -43,7 +44,22 @@ function judgeAdd(command: string, cwd: string, ctx: HookContext): string | null
   return null;
 }
 
-export const hook: Hook = (event, ctx) => judgeVerdict(event, { name: 'firmware-out-of-git', command: (command, cwd) => judgeAdd(command, cwd, ctx) }, ctx);
+// A byte dump written as escapes: 16 or more `\xNN` in a row, the form a script prints a firmware slice in (vsynthgt B-4)
+const ESCAPED_BYTES = /(?:\\x[0-9A-Fa-f]{2}){16}/;
+
+/** A write of escaped firmware bytes into evidence (the layout's writeOnce globs), refused before it lands: evidence is kept for
+ *  ever, so a byte that should never be in a file must not reach one (KWB-364, vsynthgt KF-12; d-15). */
+function judgeEvidence(w: FileWrite, rel: string, ctx: HookContext): string | null {
+  if (w.after === null || !ESCAPED_BYTES.test(w.after) || ESCAPED_BYTES.test(w.before ?? '')) return null;
+  const layout = readLayout(claudeRoot(ctx.projectDir, w.path, ctx.cwd));
+  if (!matchesAny(rel, layout.writeOnce ?? [])) return null;
+  return `${rel} is evidence, kept for ever, and this write puts a run of escaped bytes in it: firmware stays out of every file. ` +
+    'Keep the bytes local, and write what they mean (an address, a count, a hash).\n';
+}
+
+export const hook: Hook = (event, ctx) => judgeVerdict(event, {
+  name: 'firmware-out-of-git', command: (command, cwd) => judgeAdd(command, cwd, ctx), write: (w, rel) => judgeEvidence(w, rel, ctx),
+}, ctx);
 
 /** The worktree's layout names this fixture; main's does not: the same `git add` passes in the worktree and is refused in main.
  *  The layout file is merged into the worktree's own by the case runner, so `guards` is the one key it brings. */
@@ -59,6 +75,18 @@ export const worktreeCase: WorktreeCase = {
   ],
 };
 
+// KWB-364: escaped bytes written into evidence are refused; the same outside evidence, or a few escapes, pass
+function evidenceRows(hookFile: string): [string, number | null, number][] {
+  const dir = scratchProject({ '.claude/layout.json': toJson({ folders: {}, concepts: {}, writeOnce: ['build/evidence/**'] }) });
+  const dump = `slice = b'${'\\x4f'.repeat(32)}'\n`;
+  const w = (rel: string, content: string): number | null => runHook(hookFile, dir, writeOf(join(dir, rel), content)).status;
+  return [
+    ['KWB-364: a byte dump written into evidence', w('build/evidence/W3/fat.txt', dump), 2],
+    ['KWB-364: the same dump in a tool of our own', w('tools/probe.py', dump), 0],
+    ['KWB-364: an address and two escapes in evidence', w('build/evidence/W3/at.txt', 'at 0x8825982C: \\x4f\\x50\n'), 0],
+  ];
+}
+
 export function selftest(): number {
   const hookFile = fileURLToPath(import.meta.url);
   const layout = JSON.stringify({ guards: { firmware: { fixtures: ['test/fixtures/**'] } } });
@@ -72,6 +100,7 @@ export function selftest(): number {
     ['a sound bank', add('banks/factory.syx'), 2],
     ['a named fixture', add('test/fixtures/one.syx'), 0],
     ['source', add('src/a.cpp'), 0],
+    ...evidenceRows(hookFile),
     ['a judge writes no file (the write trap)', writtenSince(dir, before).join(','), ''],
   ]);
 }

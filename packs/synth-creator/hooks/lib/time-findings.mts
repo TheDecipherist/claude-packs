@@ -3,15 +3,20 @@
 //   machineFindings(rows, own, cfg) -> [[key, message]]   a panel export, headless Chromes and, among the processes this session
 //     started (own-processes.mts, KWB-87), a build, a ctest run, a probe and a wait loop that has run too long
 //   readOnlyCommand(cmd) -> true when every part of the command only looks (a `cd` first is only where)
-import { cutHeredocs } from './shell-lex.mts';
+import { blankQuotes, cutHeredocs, simpleCommands } from './shell-lex.mts';
 
 /** One process: its pid, its age in seconds and its command line. */
 export type Row = readonly [pid: number, age: number, cmd: string];
 /** A finding: the key it is said once under, and what it says. */
 export type Finding = readonly [key: string, message: string];
 
-/** Project values: .claude/layout.json "guards": { "time": { "probePattern", "saveCommand" } }. */
-export interface TimeCfg { probePattern: string; saveCommand: string }
+/** Project values: .claude/layout.json "guards": { "time": { "probePattern", "saveCommand", "agentsCommit" } }. `agentsCommit`
+ *  false: the project's agents never commit (their lead does), so an agent is told to hand its unsaved work over (KWB-319). */
+export interface TimeCfg {
+  probePattern: string; saveCommand: string; agentsCommit?: boolean;
+  /** Worktree names (globs) the controller is never told of: ones the project's prompt says to leave alone (KWB-365). */
+  ignoreWorktrees?: readonly string[];
+}
 
 export const DEFAULTS: TimeCfg = {
   probePattern: '\\S*/\\w*(?:Probe|_probe)\\b', // the probe binary itself, never a shell that names one
@@ -61,12 +66,12 @@ export function machineFindings(rows: readonly Row[], own: ReadonlySet<number> |
 const LOOKS: ReadonlySet<string> = new Set(['ls', 'cat', 'head', 'tail', 'grep', 'rg', 'find', 'wc', 'stat', 'pwd', 'echo', 'file', 'diff', 'du', 'tree', 'sort', 'cut', 'awk']);
 const GIT_LOOKS: ReadonlySet<string> = new Set(['status', 'log', 'diff', 'show', 'branch', 'rev-parse', 'ls-files', 'ls-remote', 'worktree', 'remote', 'blame']);
 
+// Read with the shell's own quoting (KWB-316: `grep -n 'A\|B'` was split at its quoted pipe, and the look counted as a write).
 export function readOnlyCommand(cmd: string): boolean {
-  const body = cutHeredocs(cmd).text;
+  const body = blankQuotes(cutHeredocs(cmd).text);
   if (/(?:^|[^-=])>|\btee\b|\$\(|`/.test(body.replace(/2>&1|>\s*\/dev\/null/g, ''))) return false;
-  const segs = body.split(/&&|\|\||;|\||\n/).map((x) => x.trim()).filter((x) => x && !/^cd(\s|$)/.test(x));
-  return segs.length > 0 && segs.every((x) => {
-    const w = x.split(/\s+/);
+  const commands = simpleCommands(cmd).filter((w) => w[0] !== 'cd');
+  return commands.length > 0 && commands.every((w) => {
     const subcommand = w.find((a, i) => i && !a.startsWith('-') && w[i - 1] !== '-C') ?? '';
     return LOOKS.has(w[0] ?? '') || (w[0] === 'git' && GIT_LOOKS.has(subcommand));
   });

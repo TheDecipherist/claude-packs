@@ -7,7 +7,7 @@ description: Use when template-law refuses a write, when scan lists repeated cod
 
 <constraints>
 Always do:
-1. List the copies. The refusal names them; `npx --no-install @thedecipherist/claude-packs scan` lists them all, with what each becomes.
+1. List the copies. The refusal names them; `node .claude/tools/kit.mjs scan` lists them all, with what each becomes.
 2. Read what differs. The refusal's "differs only in" list is the template's parameters. No differences: it moves as it is.
 3. Pick the form the refusal names: a component (markup), a factory (an object filled in), a function (a run of statements), a table and a loop (one call repeated). In C++, `cpp-extract-template` has the forms.
 4. Find the place every copy can already reach. Name the template for what it builds.

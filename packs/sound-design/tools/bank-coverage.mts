@@ -3,10 +3,10 @@
 // bank.json: { "controls": [ { "id": "cutoff", "needs": "filterOn" } ], "programs": [ { "name": "PAD . Tide", "values": { "cutoff": 0.4, "filterOn": 1 } } ] }
 // A control with `needs` is counted only over the programs where the named switch is non-zero. exempt.json: { "<control id>": "<reason>" }.
 // Exit 0: every control takes two or more distinct values or is exempt with a reason. Exit 1: a flat control, or an exempt one with no reason. Exit 2: misuse.
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { isMain } from '../hooks/lib/hook-log.mts';
-import { readJson } from '../hooks/lib/json.mts';
+import { parseJson } from '../hooks/lib/json.mts';
 
 /** One control of the machine, and the switch that arms it when it has one. */
 export interface Control { id: string; needs?: string }
@@ -46,9 +46,11 @@ function main(args: readonly string[]): number {
     console.error('usage: node .claude/tools/bank-coverage.mjs <bank.json> [exempt.json]');
     return 2;
   }
-  const bank = readJson<Bank>(resolve(bankPath));
-  const exempt = exemptPath ? readJson<Record<string, string>>(resolve(exemptPath)) : {};
-  if (!bank?.controls || !bank.programs || !exempt) { console.error('bank-coverage: the bank or the exempt file is not readable'); return 2; }
+  // the bank is the tool's own input, read whole: the hooks' text reader stops at 8 MiB, and a bank of 9 read as "not readable" (KWB-357)
+  const bank = parseJson<Bank>(readFileSync(resolve(bankPath), 'utf8'));
+  const exempt = exemptPath ? parseJson<Record<string, string>>(readFileSync(resolve(exemptPath), 'utf8')) : {};
+  if (!bank?.controls || !bank.programs) { console.error(`bank-coverage: ${bankPath} is not a bank (JSON with controls and programs)`); return 2; }
+  if (!exempt) { console.error(`bank-coverage: ${String(exemptPath)} is not JSON`); return 2; }
   const todo = coverage(bank, exempt);
   if (todo.length === 0) { console.log(`bank coverage: ${bank.controls.length} controls, each varied or exempt`); return 0; }
   console.log(`bank coverage: ${todo.length} still to do`);

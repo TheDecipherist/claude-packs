@@ -76,6 +76,8 @@ export function selftest(): number {
     ['smoothing: a slew with the difference first', s('src/dsp/Filter.cpp', '    cutoff += (target - cutoff) * k;'), 2],
     ['smoothing: a slew as x = x + k * (t - x)', s('src/dsp/Filter.cpp', '    cutoff = cutoff + k * (target - cutoff);'), 2],
     ['smoothing: a slew as x = t + (x - t) * k', s('src/dsp/Filter.cpp', '    cutoff = target + (cutoff - target) * k;'), 2],
+    ['KWB-348: a lerp between two other ends is no slew', s('src/dsp/Filter.cpp', '    const double low = kNarrowLow + (kWideLow - kNarrowLow) * quality;'), 0],
+    ['KWB-348: an accumulation of other values is no slew', s('src/dsp/Filter.cpp', '    sum += (1.0 - width_) * sine (t);'), 0],
     ['smoothing: a coefficient from exp', s('src/dsp/Filter.cpp', '    const float k = std::exp (-1.0f / (seconds * sampleRate));'), 2],
     ['smoothing: the same in the processor', s('src/app/PluginProcessor.cpp', '    b.applyGain (volume);'), 2],
     ['smoothing: a literal gain', s('src/audio/Out.cpp', '    b.applyGain (0.5f);'), 0],

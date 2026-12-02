@@ -18,7 +18,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { matchesAny } from './lib/glob.mts';
 import { isMain, runAsHook } from './lib/hook-log.mts';
-import { foldersOfKind, readLayout } from './lib/layout.mts';
+import { foldersOfKind, readLayout, scratchFolder } from './lib/layout.mts';
 import { claudeRoot, insideProject, relInCheckout } from './lib/project.mts';
 import { editOf, git, put, runHook, scratchProject, snapshot, verdicts, writtenSince } from './lib/selftest.mts';
 import type { WorktreeCase } from './lib/selftest.mts';
@@ -31,7 +31,7 @@ const DEFAULT_GLOBS: readonly string[] = ['JUCE/**', '**/JUCE/modules/**', 'Juce
 const stringsOf = (value: unknown): string[] => (Array.isArray(value) ? value.filter((v): v is string => typeof v === 'string') : []);
 // The build output; a project whose build lives elsewhere names it in layout.json "buildOutput" (a build in out/, while build/
 // holds the report and the pictures, which agents write). Any nested clone under build/_deps stays vendored either way.
-const buildGlobs = (layout: Layout): string[] => [...(layout['buildOutput'] === undefined ? ['build/**'] : stringsOf(layout['buildOutput'])), 'build/_deps/**'];
+const buildGlobs = (layout: Layout): string[] => [...(layout.buildOutput === undefined ? ['build/**'] : stringsOf(layout.buildOutput)), 'build/_deps/**'];
 /** The project's sanctioned copy tools: layout.json guards.copy.tools. */
 function copyTools(layout: Layout): string[] {
   const copy = layout.guards?.['copy'];
@@ -53,10 +53,20 @@ function judge(root: string, file: string, base: string, op: WriteOp = 'write'):
   if (tree) return { rel, tree, layout };
   // KWB-115: clearing a build folder the layout itself declares as build output is the project's to do; writing into it is not.
   if (op === 'delete' && layout['buildOutput'] !== undefined && matchesAny(rel, stringsOf(layout['buildOutput'])) && !matchesAny(rel, stringsOf(layout.protected))) return null;
-  if (matchesAny(rel, [...DEFAULT_GLOBS, ...buildGlobs(layout), ...stringsOf(layout.protected)])) return { rel, layout };
-  if (matchesAny(rel, stringsOf(layout.writeOnce)) && (op === 'delete' || existsSync(abs))) return { rel, layout, once: true };
+  if (matchesAny(rel, [...DEFAULT_GLOBS, ...stringsOf(layout.protected)])) return { rel, layout };
+  if (matchesAny(rel, buildGlobs(layout)) && !writable(rel, layout)) return { rel, layout };
+  if (matchesAny(rel, stringsOf(layout.writeOnce)) && (op === 'delete' || existsSync(abs)) && !withdrawn(rel, layout, op)) return { rel, layout, once: true };
   return null;
 }
+
+// Under the build output, the project's scratch folder (the one stay-inside names, KWB-329) and the work folders its own tools
+// write into (KWB-328) are writable; the rest of it is the build's.
+const writable = (rel: string, layout: Layout): boolean =>
+  rel.startsWith(`${scratchFolder(layout)}/`) || matchesAny(rel, stringsOf(layout.workFolders));
+
+// A writeOnce file the layout withdraws, with the user's reason, may be removed, and only removed (KWB-330)
+const withdrawn = (rel: string, layout: Layout, op: WriteOp): boolean =>
+  op === 'delete' && typeof layout.withdrawals?.[rel] === 'string' && (layout.withdrawals[rel] ?? '').trim() !== '';
 
 // Every file the call writes, by any route (lib/writes.mts): Write, Edit, MultiEdit, NotebookEdit, and the
 // shell's >, >>, tee, sed -i, perl -i, cp, mv (its source too), ln, rm, truncate, touch, dd of=, a heredoc.
@@ -76,7 +86,8 @@ function message({ why, tree, layout, once }: Hit): string {
   if (!tree) {
     return `BLOCKED by protect-vendor: ${why} is vendored/generated code and is read-only.\n` +
       'Fix our own code, wrap the library, or ask the user if the library itself must change.\n' +
-      'If this folder is not build output, name where the build really goes in .claude/layout.json "buildOutput" (default build/**), and "writeOnce" for evidence kept there.\n';
+      'If this folder is not build output, name where the build really goes in .claude/layout.json "buildOutput" (default build/**), and "writeOnce" for evidence kept there.\n' +
+      `Scratch files go in ${scratchFolder(layout)}/; a folder your own tools write into under the build output is named in "workFolders".\n`;
   }
   const tools = copyTools(layout);
   return `BLOCKED by protect-vendor: ${why}, in the copy tree ${tree}. A copy tree (a folder of kind "copy" in .claude/layout.json) is read-only:\n` +
@@ -186,6 +197,28 @@ function buildOutputRows(hookFile: string): VerdictRow[] {
     ['rm -rf of its fetched sources (KWB-115)', b('rm -rf out/dev/_deps'), 0],
     ['a write into the declared build output', b('echo x > out/dev/x.h'), 2],
     ['rm of build/_deps, not declared build output', b('rm -rf build/_deps/juce-src'), 2],
+    ...scratchAndLoopRows(hookFile),
+  ];
+}
+
+// The one scratch folder (KWB-329), work folders (KWB-328), a withdrawal (KWB-330), a loop's variable (KWB-331) and a cd inside
+// an if (KWB-332), each beside the write it must still refuse.
+function scratchAndLoopRows(hookFile: string): VerdictRow[] {
+  const layout = { folders: {}, concepts: {}, buildOutput: ['out/**'], writeOnce: ['build/evidence/**'], workFolders: ['out/ghidra/**'],
+    withdrawals: { 'build/evidence/s1/run.txt': 'held firmware bytes; the user said yes' } };
+  const dir = scratchProject({ 'build/evidence/s1/run.txt': 'x\n', 'build/evidence/s2/run.txt': 'y\n' }, layout);
+  git(dir, 'init', '-q');
+  const w = (file: string): number | null => runHook(hookFile, dir, { tool_name: 'Write', tool_input: { file_path: join(dir, file), content: 'x\n' } }).status;
+  const b = (command: string): number | null => runHook(hookFile, dir, { tool_name: 'Bash', tool_input: { command }, cwd: dir }).status;
+  return [
+    ['KWB-329: a scratch file in out/scratch, where stay-inside sends it', w('out/scratch/probe.py'), 0],
+    ['KWB-328: a tool writing in a work folder under the build output', b('echo done > out/ghidra/blind/p1.txt'), 0],
+    ['KWB-328: and beside it, the build output itself', b('echo x > out/dev/CMakeCache.txt'), 2],
+    ['KWB-330: rm of a withdrawn evidence file', b('rm build/evidence/s1/run.txt'), 0],
+    ['KWB-330: rm of evidence no withdrawal names', b('rm build/evidence/s2/run.txt'), 2],
+    ['KWB-330: a withdrawn file overwritten, not removed', w('build/evidence/s1/run.txt'), 2],
+    ["KWB-331: a loop's ln into the build output", b('W=/x; for d in a b; do ln -sfn $W/$d out/dev/$d; done'), 2],
+    ['KWB-332: a redirect after `then cd ../..` lands in build/', b('cd out/release && true; if true; then cd ../.. && echo x > build/W13/cases-1.txt; fi'), 0],
   ];
 }
 

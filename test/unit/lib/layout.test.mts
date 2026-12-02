@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import { OWNED, buildLayout } from '../../../lib/layout.mjs';
 import { readConfig } from '../../../lib/configs.mjs';
 import { put, readText, scratchDir } from '../../../packs/base/hooks/lib/files.mts';
-import { parseJson } from '../../../packs/base/hooks/lib/json.mts';
+import { parseJson, toJson } from '../../../packs/base/hooks/lib/json.mts';
 import type { Layout } from '../../../packs/base/hooks/lib/types.d.mts';
 
 const read = (claude: string): Layout | null => parseJson<Layout>(readText(join(claude, 'layout.json')));
@@ -44,6 +44,18 @@ test('an update keeps what the user changed: a folder, a command, a disable, and
   assert.deepEqual(again.commands, { test: 'make check' });
   assert.deepEqual(again.disable, ['hooks/x.mjs']);
   for (const key of OWNED) assert.ok(key in again || !['files', 'commands', 'protected', 'disable', 'enable', 'siblings'].includes(key), key);
+});
+
+test('an update keeps a key of the project\'s own that the kit has no name for, as it stands (KWB-333: vsynthgt\'s pool)', () => {
+  const claude = scratchDir('layout-own-key-');
+  buildLayout(claude, ['base']);
+  const mine = read(claude);
+  assert.ok(mine);
+  put(join(claude, 'layout.json'), toJson({ ...mine, pool: { maxWorkers: 6 }, scratch: 'build/scratch' }));
+  buildLayout(claude, ['base']);
+  const kept = read(claude);
+  assert.deepEqual(kept?.['pool'], { maxWorkers: 6 });
+  assert.equal(kept?.['scratch'], 'build/scratch');
 });
 
 test('a layout.json that is not JSON stops the install and is left as it was (a planted bad file)', () => {

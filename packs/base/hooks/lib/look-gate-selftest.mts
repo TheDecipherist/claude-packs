@@ -49,6 +49,13 @@ export function selftest(hook: string): number {
   const quiet = saidAfter('git status');
   // KWB-247: a test run through the queue is no build; the look's code did not change, and the hook's 20 git calls cost a second
   const tested = saidAfter('node .claude/tools/quiet-test.mjs node .claude/tools/buildq.mjs ctest --preset dev -R x');
+  // KWB-355: the key of a look file written and not yet committed, and the same key once it is committed
+  git(dir, 'switch', '-q', '-c', 'work/key', 'main');
+  const keyClean = key();
+  put(join(dir, 'src/ui/NewKnob.cpp'), 'k1\n');
+  const keyWritten = key();
+  commit('the new look file', {});
+  const keyCommitted = key();
   git(dir, 'switch', '-q', 'main');
   return verdicts('look-gate', [
     ['a branch that changed look code and has no report', land('work/ui'), 2],
@@ -64,5 +71,7 @@ export function selftest(hook: string): number {
     ['after a build, the due look is named', /look-gate: this branch changed the code that draws home/.test(due) ? 1 : 0, 1],
     ['a command that is no build says nothing', quiet === '' ? 1 : 0, 1],
     ['a test run through the build queue is no build, and says nothing (KWB-247)', tested === '' ? 1 : 0, 1],
+    ['KWB-355: a new look file not yet committed changes the key', keyWritten !== keyClean && keyWritten !== '', true],
+    ['KWB-355: and the key written before the commit is the key after it', keyWritten === keyCommitted, true],
   ]);
 }

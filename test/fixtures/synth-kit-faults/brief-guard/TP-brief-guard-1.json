@@ -1,0 +1,26 @@
+{
+ "kf": "TP-brief-guard-1",
+ "cluster": "instance-in-a-brief",
+ "step": "W5",
+ "fixed": true,
+ "truePositive": true,
+ "why": "a brief that names one instance to build on is what brief-guard exists to refuse (KWB-1)",
+ "shape": true,
+ "checks": [
+  {
+   "kind": "hook",
+   "hook": "brief-guard",
+   "event": {
+    "hook_event_name": "PreToolUse",
+    "tool_name": "Write",
+    "agent_id": "a1",
+    "cwd": "{dir}",
+    "tool_input": {
+     "file_path": "{dir}/docs/plan.md",
+     "content": "Build it on tone 2 first, then copy it.\n"
+    }
+   },
+   "status": 2
+  }
+ ]
+}

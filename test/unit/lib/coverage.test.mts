@@ -36,13 +36,15 @@ test('coverage names a dead rule, a waiting rule, a live rule and an uncovered s
   put(join(dir, '.claude/rules/live.md'), rule('src/**'));
   put(join(dir, '.claude/rules/dead.md'), rule('lib/*.go'));
   put(join(dir, '.claude/rules/waiting.md'), rule('dsp/**'));
+  put(join(dir, '.claude/rules/kept.md'), rule('unit/**/*.cpp'));
+  put(join(dir, 'unit/.gitkeep'), '');   // a placeholder keeps the folder in git: its rule still waits (KWB-354)
   put(join(dir, 'src/a.cpp'), 'x');
   put(join(dir, 'lib/readme.txt'), 'x');
   put(join(dir, 'other/o.cpp'), 'x');
   const report = await coverage(dir, SOURCE, env);
   assert.deepEqual(report.liveRules, ['live.md']);
   assert.deepEqual(report.deadRules, ['dead.md']);
-  assert.deepEqual(report.waitingRules, ['waiting.md']);
+  assert.deepEqual(report.waitingRules.sort(), ['kept.md', 'waiting.md']);
   assert.deepEqual(report.uncovered, ['other/o.cpp']);
   assert.equal(report.sourceCount, 2);
 });

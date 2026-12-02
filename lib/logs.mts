@@ -33,6 +33,8 @@ export interface LogRecord {
   tool: string | undefined;
   reason: string | undefined;
   session: string | undefined;
+  /** The folder the refused call ran in. */
+  cwd: string | undefined;
   verdict: string | undefined;
   /** A verdict's reason, as `logs mark` wrote it. */
   why: string | undefined;
@@ -70,7 +72,7 @@ function recordOf(value: unknown): LogRecord[] {
   const hooks = Array.isArray(r['hooks']) ? r['hooks'].flatMap(loggedHook) : [];
   return [{
     id: str(r['id']), t: str(r['t']), hook: str(r['hook']), code: num(r['code']), file: str(r['file']), command: str(r['command']),
-    tool: str(r['tool']), reason: str(r['reason']), session: str(r['session']), verdict: str(r['verdict']), why: str(r['why']), clear: str(r['clear']), halt: r['halt'] === true, hooks,
+    tool: str(r['tool']), reason: str(r['reason']), session: str(r['session']), cwd: str(r['cwd']), verdict: str(r['verdict']), why: str(r['why']), clear: str(r['clear']), halt: r['halt'] === true, hooks,
   }];
 }
 
@@ -177,7 +179,7 @@ function listRefusals(dir: string, rest: readonly string[], log: Logger): number
   const flag = (name: string): string | null => (rest.includes(name) ? rest[rest.indexOf(name) + 1] ?? '' : null);
   const hook = flag('--hook');
   const wanted = flag('--verdict');
-  if (wanted !== null && wanted !== 'right' && wanted !== 'wrong') throw new Error('use `logs refusals [--hook <h>] [--open | --verdict right|wrong]`');
+  if (wanted !== null && wanted !== 'right' && wanted !== 'wrong') throw new Error('use `logs refusals [--hook <h>] [--session <id>] [--cwd <dir>] [--open | --verdict right|wrong]`');
   const verdicts = verdictsOf(dir);
   const verdictOf = (r: LogRecord): LogRecord | undefined => (r.id === undefined ? undefined : verdicts.get(r.id));
   const keep = (r: LogRecord): boolean => {
@@ -185,7 +187,11 @@ function listRefusals(dir: string, rest: readonly string[], log: Logger): number
     if (rest.includes('--open') && v) return false;
     return wanted === null || v?.verdict === wanted;
   };
-  const list = refusalsOf(dir).filter((r) => (!hook || r.hook === hook) && keep(r));
+  // an agent lists its own: one session's, or the ones made in one folder and below it (KWB-336: every agent's commands were listed)
+  const session = flag('--session');
+  const cwd = flag('--cwd');
+  const mine = (r: LogRecord): boolean => (!session || r.session === session) && (!cwd || (r.cwd ?? '').startsWith(cwd));
+  const list = refusalsOf(dir).filter((r) => (!hook || r.hook === hook) && keep(r) && mine(r));
   for (const r of list) {
     const v = verdictOf(r);
     const why = v?.why ? `\n  why: ${v.why}` : '';

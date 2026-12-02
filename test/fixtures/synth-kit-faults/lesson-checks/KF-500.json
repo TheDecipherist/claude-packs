@@ -1,0 +1,5 @@
+{ "kf": "KF-500", "cluster": "float-check-on-reproduction", "step": "W6", "fixed": true,
+  "why": "float-phase-or-rate matches a bare float increment anywhere and has no way for a bit-exact port of single-precision firmware",
+  "checks": [
+    { "kind": "hook", "hook": "lesson-checks", "status": 0, "event": { "hook_event_name": "PreToolUse", "tool_name": "Write", "agent_id": "a1", "cwd": "{dir}", "tool_input": { "file_path": "{dir}/src/engines/grain/grain.cpp", "content": "struct Grain { float increment = 0.5f; float level = 1.0f; };\n" } } },
+    { "kind": "hook", "hook": "lesson-checks", "status": 0, "event": { "hook_event_name": "PreToolUse", "tool_name": "Write", "agent_id": "a1", "cwd": "{dir}", "tool_input": { "file_path": "{dir}/src/engines/apsynth/osc.cpp", "content": "struct Osc { float phaseInc = 0.0f; }; // sh-exact: the SH-4 steps in single precision, bit for bit\n" } } } ] }

@@ -22,6 +22,8 @@ import { asRecord, parseJson } from './json.mts';
 import { programOf, programWrites } from './program-writes.mts';
 import { isMain } from './project.mts';
 import { cutHeredocs, lex } from './shell-lex.mts';
+import { loopBindings, loopHead } from './shell-loops.mts';
+import type { Loops } from './shell-loops.mts';
 import type { Token } from './shell-lex.mts';
 import { inPlaceFiles, runSed, sedPlan } from './shell-sed.mts';
 import type { SedPlan } from './shell-sed.mts';
@@ -170,20 +172,30 @@ export function shellWrites(command: string, cwd: string, env: Env): ShellWrite[
   // a variable set earlier in the command ("S=/tmp/x; cat > $S/a.md") names that folder, not "<cwd>/$S" (KWB-18); one never set
   // stays as written
   const vars: Record<string, string> = {};
-  const sub = (w: string): string => w.replace(/\$(?:\{(\w+)\}|(\w+))/g, (m, a: string | undefined, b: string | undefined) => vars[a ?? b ?? ''] ?? m);
+  const loops: Loops = {};   // each for loop's variable and its values (KWB-331)
+  const subIn = (bound: Readonly<Record<string, string>>) => (w: string): string =>
+    w.replace(/\$(?:\{(\w+)\}|(\w+))/g, (m, a: string | undefined, b: string | undefined) => bound[a ?? b ?? ''] ?? vars[a ?? b ?? ''] ?? m);
+  const sub = subIn({});
   const flush = (): void => {
-    if (cmd.words.length && !cmd.redirs.length && cmd.words.every((w) => /^[A-Za-z_]\w*=/.test(w))) {
-      for (const w of cmd.words) { const i = w.indexOf('='); vars[w.slice(0, i)] = sub(w.slice(i + 1)); }
+    const head = loopHead(cmd.words);
+    if (head || (cmd.words.length && !cmd.redirs.length && cmd.words.every((w) => /^[A-Za-z_]\w*=/.test(w)))) {
+      if (head) loops[head[0]] = head[1].map(sub);
+      else for (const w of cmd.words) { const i = w.indexOf('='); vars[w.slice(0, i)] = sub(w.slice(i + 1)); }
       cmd = { words: [], redirs: [] };
       pipeIn = null;
       return;
     }
-    cmd = { words: cmd.words.map(sub), redirs: cmd.redirs.map((r) => (r.target === undefined ? r : { ...r, target: sub(r.target) })) };
-    if (cmd.words.length || cmd.redirs.length) {
-      const r = judge(cmd, here, pipeIn, writes, bodies, env);
+    const raw = cmd;
+    let out: string | null = null;
+    for (const bound of loopBindings([...raw.words, ...raw.redirs.map((r) => r.target ?? '')], loops)) {
+      const s = subIn(bound);
+      const one: Simple = { words: raw.words.map(s), redirs: raw.redirs.map((r) => (r.target === undefined ? r : { ...r, target: s(r.target) })) };
+      if (!one.words.length && !one.redirs.length) continue;
+      const r = judge(one, here, pipeIn, writes, bodies, env);
       if (r.cd) here = r.cd;
-      pipeIn = r.stdout;
-    } else pipeIn = null;
+      out = r.stdout;
+    }
+    pipeIn = out;
     cmd = { words: [], redirs: [] };
   };
   for (let k = 0; k < tokens.length; k += 1) {

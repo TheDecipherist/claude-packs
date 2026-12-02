@@ -8,7 +8,10 @@
 //   blankQuotes(text) -> text                  every quoted string made '' (the guards used 4 copies)
 //   splitCommand(text, opts) -> [segment]      the pieces between &&, ||, ;, | (and newline, &, subshell marks on request)
 //   installedPackages(command) -> [{ part, packages }]   each npm/pnpm/yarn/bun install|add and what it names
+//   simpleCommands(command) -> [[word]]       each simple command's words, in the order they run (the one parse a judge reads)
+//   commandsIn(command, cwd, home) -> [{ words, cwd }]   the same, each with the folder every cd before it leaves
 // Text inside quotes, and a heredoc's body, is never read as a command.
+import { resolve } from 'node:path';
 
 /** A word, or an operator with its file descriptor and heredoc number when it has them. */
 export type Token = { w: string } | { op: string; fd?: string; doc?: number | undefined };
@@ -103,6 +106,54 @@ export const dropHeredocs = (command: string): string => command.replace(/<<-?\s
 
 // Each quoted string made empty, so a word inside a quote is never read as a command.
 export const blankQuotes = (text: string): string => text.replace(/'[^']*'|"(?:\\.|[^"\\])*"/g, "''");
+
+const REDIRECTS: ReadonlySet<string> = new Set(['>', '>>', '>|', '&>', '&>>', '<', '<<<']);
+
+const OPENS: ReadonlySet<string> = new Set(['$(', '(']);
+
+/** The words of each simple command, in the order they run: split where the shell splits (`;`, `&&`, `||`, `|`, `&`, a newline),
+ *  never inside a quote, a heredoc body or a backslash-newline (KWB-314, KWB-322). A `$( )`, a backtick or a `( )` runs its own
+ *  commands, listed before the command around it, whose words go on after it closes; a redirect's target is no word. */
+export function simpleCommands(command: string): string[][] {
+  const out: string[][] = [];
+  const open: string[][] = [];   // the words of each command a child shell interrupted
+  let words: string[] = [];
+  let ticked = false;
+  const end = (): void => { if (words.length) out.push(words); words = []; };
+  const tokens = lex(cutHeredocs(command).text);
+  for (let k = 0; k < tokens.length; k += 1) {
+    const t = tokens[k];
+    if (!t) continue;
+    if ('w' in t) { words.push(t.w); continue; }
+    if (REDIRECTS.has(t.op)) { k += 1; continue; }
+    if (t.op === '<<' || t.op === '>&') continue;
+    const closes = t.op === ')' || (t.op === '`' && ticked);
+    if (OPENS.has(t.op) || (t.op === '`' && !ticked)) { open.push(words); words = []; ticked = t.op === '`' || ticked; continue; }
+    if (closes) { end(); words = open.pop() ?? []; if (t.op === '`') ticked = false; continue; }
+    end();
+  }
+  end();
+  for (const rest of open.reverse()) if (rest.length) out.push(rest);
+  return out;
+}
+
+/** One simple command and the folder it runs in. */
+export interface Run { words: string[]; cwd: string }
+
+/** Each simple command with the folder it runs in: a `cd` applies to every command after it, whatever joins them (KWB-322: a
+ *  `cd <wt>;` before a build was not followed, so the build folder was read against the call's cwd). `~` is the home given. */
+export function commandsIn(command: string, cwd: string, home: string): Run[] {
+  let here = cwd;
+  const runs: Run[] = [];
+  for (const words of simpleCommands(command)) {
+    if (words[0] === 'cd') {
+      here = resolve(here, (words[1] ?? home).replace(/^~(?=\/|$)/, home));
+      continue;
+    }
+    runs.push({ words, cwd: here });
+  }
+  return runs;
+}
 
 /** What else splits a command: a newline, a background `&`, the marks that open a child shell. */
 export interface SplitOptions {

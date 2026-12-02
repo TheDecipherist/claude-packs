@@ -1,0 +1,5 @@
+{ "kf": "TP-time-guard-1", "cluster": "two-agents-one-worktree", "step": "W2", "fixed": true, "truePositive": true,
+  "why": "a second, live agent writing into a worktree another live agent works in is told it is shared",
+  "checks": [ { "kind": "time", "match": "already used by another agent \\(aA\\)",
+    "steps": [ { "at": 0, "event": { "hook_event_name": "PostToolUse", "tool_name": "Write", "agent_id": "aA", "tool_input": { "file_path": "{dir}/.claude/worktrees/W6/src/a.cpp" } } },
+               { "at": 60, "event": { "hook_event_name": "PostToolUse", "tool_name": "Write", "agent_id": "aB", "tool_input": { "file_path": "{dir}/.claude/worktrees/W6/src/b.cpp" } } } ] } ] }

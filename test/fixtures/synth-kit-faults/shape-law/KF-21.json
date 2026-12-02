@@ -1,0 +1,26 @@
+{
+ "kf": "KF-21",
+ "cluster": "index-member-of-a-record",
+ "step": "W5",
+ "fixed": true,
+ "why": "a record of distinct things with an index field is read as a container, and the message offers only a shape row; the refusal stands by design (d-11): a record of values is declared in design/shape.json \"values\", which the message must name",
+ "shape": true,
+ "checks": [
+  {
+   "kind": "hook",
+   "hook": "shape-law",
+   "event": {
+    "hook_event_name": "PreToolUse",
+    "tool_name": "Write",
+    "agent_id": "a1",
+    "cwd": "{dir}",
+    "tool_input": {
+     "file_path": "{dir}/tools/tasks.py",
+     "content": "from dataclasses import dataclass\n\n\n@dataclass\nclass Task:\n    name: str\n    index: int\n    command: str\n"
+    }
+   },
+   "status": 2,
+   "match": "\"values\""
+  }
+ ]
+}

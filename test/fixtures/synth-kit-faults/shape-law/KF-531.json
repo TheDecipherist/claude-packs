@@ -1,0 +1,25 @@
+{
+ "kf": "KF-531",
+ "cluster": "array-of-row-type-counts-instances",
+ "step": "W5",
+ "fixed": true,
+ "why": "madeN reads a template's size parameter N as a named instance count for std::array<T, N>, so T is called a container of instances",
+ "shape": true,
+ "checks": [
+  {
+   "kind": "hook",
+   "hook": "shape-law",
+   "event": {
+    "hook_event_name": "PreToolUse",
+    "tool_name": "Write",
+    "agent_id": "a1",
+    "cwd": "{dir}",
+    "tool_input": {
+     "file_path": "{dir}/src/model/gates.h",
+     "content": "struct NamedGate { const char* name; int code; };\n\ntemplate <std::size_t N>\nbool madeAll (const std::array<NamedGate, N>& gates);\n"
+    }
+   },
+   "status": 0
+  }
+ ]
+}

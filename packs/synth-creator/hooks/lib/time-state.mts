@@ -7,7 +7,8 @@ import { mkdirSync, readdirSync, statSync } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
 import { basename, join, resolve } from 'node:path';
 import { gitRun } from './git-run.mts';
-import { readJson, writeJson } from './json.mts';
+import { readText } from './files.mts';
+import { readJson, toJson, writeJson } from './json.mts';
 import { LIMITS } from './time-findings.mts';
 import type { Env } from './types.d.mts';
 
@@ -32,6 +33,7 @@ export interface GuardState {
   wt?: Record<string, string>;                     // agent -> its worktree's path
   wrote?: Record<string, Record<string, boolean>>; // agent -> worktree -> it has written there
   checked?: Record<string, number>;                // worktree -> when its git was last asked
+  firstIn?: Record<string, number>;                // "<agent> <worktree>" -> the agent's first call there (KWB-316)
   told?: Record<string, number>;                   // finding key -> when it was last said
   scanned?: number;
   lateTold?: number;
@@ -67,7 +69,8 @@ export function unsavedMin(wt: string, now: number, env: Env): number | null {
     const f = line.slice(3).trim().replace(/^"|"$/g, '');
     // a tool's cache folder (.cache/) is no work a commit would take: a clean worktree read as stalled for one (KWB-269)
     if (!f || /^(build|listen\/|screenshots\/)/.test(f) || f.includes('/build') || /(?:^|\/)\.cache\//.test(f)) continue;
-    try { const t = statSync(join(wt, f)).mtimeMs / 1000; oldest = oldest === null ? t : Math.min(oldest, t); } catch { /* gone */ }
+    // ctime, when the file last changed on this disk: a copy keeps its source's mtime (KWB-317: a kit update's files read as 1,444 min unsaved)
+    try { const t = statSync(join(wt, f)).ctimeMs / 1000; oldest = oldest === null ? t : Math.min(oldest, t); } catch { /* gone */ }
   }
   return oldest === null ? null : (now - oldest) / 60;
 }
@@ -87,6 +90,14 @@ export function agentRunning(aid: string, env: Env): boolean {
   const sessions = Object.values(st).filter((s): s is { running?: Record<string, unknown>; known?: Record<string, unknown> } => Boolean(s) && typeof s === 'object');
   if (sessions.some((s) => aid in (s.running ?? {}))) return true;
   return !sessions.some((s) => aid in (s.known ?? {}));
+}
+
+/** Whether the kit's agent ledger (agent-ledger's `.claude/logs/agents.jsonl`) holds this agent's finish: an agent id is used once, so
+ *  any finish of it means it has ended (KWB-315: the agent-cap state agentRunning reads is no longer written). */
+export function agentFinished(aid: string, projectRoot: string): boolean {
+  const ledger = readText(join(projectRoot, '.claude/logs/agents.jsonl')) ?? '';
+  const id = toJson(aid);   // the ledger's own spelling of the id, as agent-ledger wrote it
+  return ledger.split('\n').some((line) => line.includes('"event":"finish"') && line.includes(`"agent":${id}`));
 }
 
 /** What the controller tells of worktrees holding work unsaved for long. */

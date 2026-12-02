@@ -1,0 +1,22 @@
+{
+ "kf": "KF-362",
+ "cluster": "symmetry-one-way",
+ "step": "W7",
+ "fixed": true,
+ "why": "with more than 8 instances each is compared with the first one way only, so a member the first has and a later one lacks never shows",
+ "files": {
+  "design/shape.json": "{\"concepts\": {\"zone\": {\"shape\": \"many\", \"count\": 10, \"words\": [\"zone\", \"zones\"], \"symmetry\": {\"first\": 1, \"members\": \"if [ {i} -eq 10 ]; then printf 'attack\\\\ndecay\\\\n'; else printf 'attack\\\\ndecay\\\\nrelease\\\\n'; fi\", \"swap\": \"true\"}}}}\n"
+ },
+ "checks": [
+  {
+   "kind": "call",
+   "module": "test/synth-kit-faults-rigs/shape.mts",
+   "export": "symmetryOf",
+   "args": [
+    "{dir}",
+    "zone"
+   ],
+   "match": "members DIFFER: instance 1 has release that instance 10 lacks"
+  }
+ ]
+}

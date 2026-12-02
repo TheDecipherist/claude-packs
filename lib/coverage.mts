@@ -16,6 +16,7 @@ const SKIP = /(^|\/)(\.git|node_modules|build|Builds|_deps|JUCE|JuceLibraryCode|
 // Worktrees, hooks, state and backups stay out, so a worktree's copy never counts as the project's.
 const CLAUDE_KEEP = new Set(['skills', 'rules', 'agents']);
 export const SOURCE = /\.(c|cc|cpp|cxx|h|hh|hpp|mm|m|wgsl|metal|hlsl)$/i;
+const PLACEHOLDER = /(?:^|\/)\.(?:gitkeep|keep)$/;
 
 export interface CoverageReport {
   deadRules: string[];
@@ -88,7 +89,8 @@ export async function coverage(projectDir: string, source: RegExp = SOURCE, env:
   // A rule whose folder holds nothing yet waits for its first file; only one whose folder holds other files disagrees with the structure (KF-9: a new unit's
   // empty src/dsp made `doctor --strict` impossible). A glob with no folder of its own (**/*.py) says nothing about the structure either.
   const folderOf = (glob: string): string => (glob.split(/[*?{[]/)[0] ?? '').replace(/\/?[^/]*$/, '');
-  const holdsFiles = (folder: string): boolean => Boolean(folder) && reachable.some((f) => f.startsWith(`${folder}/`));
+  // a placeholder that keeps an empty folder in git (.gitkeep, .keep) is no file of it: the rule still waits (KWB-354)
+  const holdsFiles = (folder: string): boolean => Boolean(folder) && reachable.some((f) => f.startsWith(`${folder}/`) && !PLACEHOLDER.test(f));
   const waiting = (r: RuleGlobs): boolean => !r.globs.some((g) => holdsFiles(folderOf(g)));
   const deadRules = rules.filter((r) => matchesNothing(r) && !waiting(r)).map((r) => r.rule);
   const waitingRules = rules.filter((r) => matchesNothing(r) && waiting(r)).map((r) => r.rule);

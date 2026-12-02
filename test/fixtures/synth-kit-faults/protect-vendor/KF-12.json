@@ -1,0 +1,5 @@
+{ "kf": "KF-12", "cluster": "writeonce-no-withdrawal", "step": "W4", "fixed": true,
+  "why": "evidence under writeOnce can never be removed, even a file that breaks a higher law (firmware bytes in evidence)",
+  "layout": { "buildOutput": ["out/**"], "writeOnce": ["build/evidence/**"], "withdrawals": { "build/evidence/s1/run.txt": "holds firmware bytes (B-4); the user's yes 2026-11-09" } },
+  "files": { "build/evidence/s1/run.txt": "x\n" },
+  "checks": [ { "kind": "hook", "hook": "protect-vendor", "status": 0, "event": { "hook_event_name": "PreToolUse", "tool_name": "Bash", "agent_id": "a1", "cwd": "{dir}", "tool_input": { "command": "rm build/evidence/s1/run.txt" } } } ] }

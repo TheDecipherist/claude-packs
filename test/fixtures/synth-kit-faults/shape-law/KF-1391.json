@@ -1,0 +1,25 @@
+{
+ "kf": "KF-1391",
+ "cluster": "hand-listed-set-from-neighbour-word",
+ "step": "W5",
+ "fixed": true,
+ "why": "the hand-listed-set test takes the line's tone word as naming the indexed array",
+ "shape": true,
+ "checks": [
+  {
+   "kind": "hook",
+   "hook": "shape-law",
+   "event": {
+    "hook_event_name": "PreToolUse",
+    "tool_name": "Write",
+    "agent_id": "a1",
+    "cwd": "{dir}",
+    "tool_input": {
+     "file_path": "{dir}/src/audio/PatchPlayerArp.cpp",
+     "content": "void play (Player& player, int tone, const Bytes& bytes)\n{\n    player.path_->toneOn (tone, bytes[1], bytes[2], *player.voices_);\n}\n"
+    }
+   },
+   "status": 0
+  }
+ ]
+}

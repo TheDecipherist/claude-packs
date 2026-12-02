@@ -1,0 +1,6 @@
+{ "kf": "KF-1000", "cluster": "cd-before-semicolon-not-followed", "step": "W3", "fixed": true,
+  "why": "foldersBuiltBy follows a cd only when && follows it, so after 'cd <wt>;' a relative build folder resolves against the call's cwd",
+  "files": { "out/dev/CMakeCache.txt": "CMAKE_CXX_COMPILER:FILEPATH=/usr/bin/c++\n",
+    "wt/out/dev/CMakeCache.txt": "CMAKE_CXX_COMPILER:FILEPATH=/usr/bin/c++\nCMAKE_CXX_COMPILER_LAUNCHER:STRING=/opt/homebrew/bin/ccache\n" },
+  "checks": [ { "kind": "hook", "hook": "compile-cache", "status": 0, "env": { "COMPILE_CACHE_INSTALLED": "yes" },
+    "event": { "hook_event_name": "PreToolUse", "tool_name": "Bash", "agent_id": "a1", "cwd": "{dir}", "tool_input": { "command": "cd {dir}/wt; git status --short; cmake --build out/dev --target X" } } } ] }

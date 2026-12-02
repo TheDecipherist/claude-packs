@@ -1,0 +1,8 @@
+{ "kf": "KF-600", "cluster": "constant-runs-read-as-copy", "step": "W6", "fixed": true,
+  "why": "lines of named constexpr offsets differ from another file's named image constants only in names and values, and the run shape reads them as a copy",
+  "git": true,
+  "files": { "src/engines/analog/render_hq.h": "namespace analog {\ninline constexpr std::uint32_t gainTop = 0x88AA9DD4u, gainLow = 0x88AA9DE0u, gainMid = 0x88AA9DECu;\ninline constexpr std::uint32_t curveA = 0x88AB0010u;\ninline constexpr double kneeLow = 0.25, kneeHigh = 0.75;\ninline constexpr std::uint32_t tableAt = 0x88AC0000u, tableEnd = 0x88AC4000u, tableStep = 0x40u;\ninline constexpr int slopes = 4;\ninline constexpr std::uint32_t biasAt = 0x88AD0100u, biasEnd = 0x88AD0180u;\ninline constexpr float trim = 0.5f;\n}\n" },
+  "checks": [ { "kind": "hook", "hook": "template-law", "status": 0,
+    "event": { "hook_event_name": "PreToolUse", "tool_name": "Write", "agent_id": "a1", "cwd": "{dir}",
+      "tool_input": { "file_path": "{dir}/src/engines/pcm/pcm_offsets.h",
+        "content": "namespace pcm {\ninline constexpr std::uint32_t at998 = 0x998u, at99C = 0x99Cu, at9A0 = 0x9A0u;\ninline constexpr std::uint32_t loopAt = 0x9B0u;\ninline constexpr double fadeIn = 0.125, fadeOut = 0.875;\ninline constexpr std::uint32_t waveAt = 0xA00u, waveEnd = 0xC00u, waveStep = 0x10u;\ninline constexpr int banks = 8;\ninline constexpr std::uint32_t rootAt = 0xD00u, rootEnd = 0xD40u;\ninline constexpr float spread = 0.25f;\n}\n" } } } ] }

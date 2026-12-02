@@ -7,7 +7,7 @@ description: Use when a scan has finished and its findings are to be fixed, or w
 
 <constraints>
 Always do:
-1. Make the plan: `npx --no-install @thedecipherist/claude-packs fix`. It writes `.claude/fix-plan.md` from the last scan, and scans first if there is none.
+1. Make the plan: `node .claude/tools/kit.mjs fix`. It writes `.claude/fix-plan.md` from the last scan, and scans first if there is none.
 2. Install the kit first, as its section 0 says, so every fix is held to the laws it is fixing.
 3. Work top to bottom, a section at a time, on its own work branch, pushed from its first commit.
 4. Read the code behind each box before changing it. A finding is a candidate. Not real: tick it and write why on its line, and say which check misfired so it can be tightened.

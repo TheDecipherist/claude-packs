@@ -34,6 +34,20 @@ export function parseCtest(out: string): CtestResult | null {
   return { total: Number(total[3]), failed };
 }
 
+/** pytest's run: its summary (`1 failed, 2 passed in 0.12s`, `3 passed in ...`, errors counted as failures) and its `FAILED
+ *  path::name` rows, each failure by its test's own name; null when the output holds no pytest summary (KWB-351). */
+export function parsePytest(out: string): CtestResult | null {
+  const summary = [...out.matchAll(/^=*\s*((?:\d+ (?:failed|passed|errors?|skipped|xfailed|xpassed|deselected)(?:, )?)+) in [\d.]+s/gm)].at(-1)?.[1];
+  if (summary === undefined) return null;
+  const count = (word: string): number => Number(new RegExp(`(\\d+) ${word}`).exec(summary)?.[1] ?? 0);
+  const failed: CtestFailure[] = [...out.matchAll(/^(?:FAILED|ERROR)\s+(\S+?)(?:\s+-\s+(.*))?$/gm)]
+    .map((m) => ({ name: (m[1] ?? '').split('::').pop() ?? '', why: m[2] ?? 'Failed' }));
+  return { total: count('failed') + count('passed') + count('errors?'), failed };
+}
+
+/** The run's result from whichever runner spoke: CTest, else pytest. */
+export const parseRun = (out: string): CtestResult | null => parseCtest(out) ?? parsePytest(out);
+
 function detail(out: string, name: string): string {
   const at = out.indexOf(`Test: ${name}`) >= 0 ? out.indexOf(`Test: ${name}`) : out.indexOf(name);
   return at < 0 ? '' : out.slice(at, at + 1200).split('\n').slice(0, 15).join('\n');
@@ -44,9 +58,18 @@ function namesPattern(names: readonly string[]): string {
   return `^(${names.map((n) => n.replace(/[.*+?^${}()|[\]\\']/g, '\\$&')).join('|')})$`;
 }
 
+/** The words after `--` when there are several: run as given, with no shell between (KWB-326: joined into `bash -c`, a quoted glob
+ *  was expanded). One word after `--` is a shell line, run by `bash -c` as before; null when there is no `--`. */
+const givenArgv = (args: readonly string[]): string[] | null => {
+  const given = args.includes('--') ? args.slice(args.indexOf('--') + 1) : [];
+  return given.length > 1 ? given : null;
+};
+const givenLine = (args: readonly string[]): string | null => (args.includes('--') ? args.slice(args.indexOf('--') + 1).join(' ') : null);
+
+/** The run's line, for the verdict and the log: the given words, or the layout's test command for `bash -c`. */
 function command(args: readonly string[], root: string, red: readonly string[] | null): string {
-  const dash = args.indexOf('--');
-  if (dash >= 0) return args.slice(dash + 1).join(' ');
+  const given = givenLine(args);
+  if (given !== null) return given;
   const base = readLayout(root).commands?.test ?? 'ctest --test-dir build --output-on-failure';
   const r = args.indexOf('-R');
   if (r >= 0) return `${base} -R '${args[r + 1] ?? ''}'`;
@@ -70,12 +93,14 @@ export function main(args: readonly string[], root: string, log: (line: string) 
     return 2;
   }
   const cmd = command(args, root, red);
-  const run = spawnSync('bash', ['-c', cmd], { cwd: root, encoding: 'utf8', maxBuffer: 256 * 1024 * 1024 });
+  const given = givenArgv(args);
+  const [exe = 'bash', ...rest] = given ?? ['bash', '-c', cmd];
+  const run = spawnSync(exe, rest, { cwd: root, encoding: 'utf8', maxBuffer: 256 * 1024 * 1024 });
   const out = `${run.stdout ?? ''}${run.stderr ?? ''}`;
   ensureDir(join(root, '.claude', 'state'));
   const logFile = join('.claude', 'state', 'last-test.log');
   put(join(root, logFile), out);
-  const parsed = parseCtest(out);
+  const parsed = parseRun(out);
   if (!parsed || parsed.total === 0) {
     log(toJson({ verdict: 'RUNNER_BROKEN', command: cmd, exit: run.status, log: logFile, tail: out.split('\n').slice(-15).join('\n') }, { pretty: true }));
     return 2;

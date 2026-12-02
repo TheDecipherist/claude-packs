@@ -1,0 +1,7 @@
+{ "kf": "KF-845", "cluster": "scratch-advice-names-protected-folder", "step": "W4", "fixed": true,
+  "why": "stay-inside sends scratch work to out/scratch/, and protect-vendor refuses that folder when buildOutput is out/**",
+  "layout": { "buildOutput": ["out/**"], "writeOnce": ["build/evidence/**"] },
+  "checks": [
+    { "kind": "hook", "hook": "protect-vendor", "status": 0, "event": { "hook_event_name": "PreToolUse", "tool_name": "Write", "agent_id": "a1", "cwd": "{dir}", "tool_input": { "file_path": "{dir}/out/scratch/road2.py", "content": "print(1)\n" } } },
+    { "kind": "hook", "hook": "protect-vendor", "status": 0, "event": { "hook_event_name": "PreToolUse", "tool_name": "Bash", "agent_id": "a1", "cwd": "{dir}", "tool_input": { "command": "mkdir -p out/scratch && git show HEAD:README.md > out/scratch/vw.md" } } },
+    { "kind": "hook", "hook": "stay-inside", "status": 2, "match": "out/scratch/", "event": { "hook_event_name": "PreToolUse", "tool_name": "Write", "agent_id": "a1", "cwd": "{dir}", "tool_input": { "file_path": "{dir}/../outside-scratch/probe.py", "content": "print(1)\n" } } } ] }

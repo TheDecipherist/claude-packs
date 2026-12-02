@@ -44,6 +44,10 @@ const C = 'CMAKE_CXX_COMPILER:FILEPATH=/usr/bin/c++\n';
 // Matrix-12's main checkout).
 const FOLDERS: readonly (readonly [string, string])[] = [
   ['bare/CMakeCache.txt', C],
+  ['bare/build.ninja', 'build a.o: CXX_COMPILER__x a.cpp\n'],
+  ['stopped/CMakeCache.txt', C],   // a configure that stopped before it wrote a build system (KWB-324)
+  ['wt/cached/CMakeCache.txt', C],   // a worktree's folder of the same name, uncached (KWB-322)
+  ['wt/cached/build.ninja', 'build a.o: CXX_COMPILER__x a.cpp\n'],
   ['cached/CMakeCache.txt', `${C}CMAKE_CXX_COMPILER_LAUNCHER:STRING=/opt/homebrew/bin/ccache\n`],
   ['plain-c/CMakeCache.txt', 'CMAKE_C_COMPILER:FILEPATH=/usr/bin/cc\n'],
   ['set-in-lists/CMakeCache.txt', C],
@@ -74,6 +78,9 @@ export function selftest(): number {
     ['a folder not configured yet', run('node .claude/tools/buildq.mjs cmake --build fresh --target X', 'yes'), false],
     ['no C++ in it', run('node .claude/tools/buildq.mjs cmake --build plain-c', 'yes'), false],
     ['text that names a build', run("echo 'cmake --build bare'", 'yes'), false],
+    ['KWB-324: a folder whose configure stopped before it wrote a build system', run('node .claude/tools/buildq.mjs cmake --build stopped --target X', 'yes'), false],
+    ["KWB-322: after `cd wt;` the build folder is the worktree's, uncached", run('cd wt; git status --short; node .claude/tools/buildq.mjs cmake --build cached --target X', 'yes'), true],
+    ['KWB-322: the same after `cd wt &&`', run('cd wt && node .claude/tools/buildq.mjs cmake --build cached --target X', 'yes'), true],
     ['no ccache on the machine', run('node .claude/tools/buildq.mjs cmake --build bare --target X', 'no'), false],
     ['a judge writes no file (the write trap)', writtenSince(dir, before).join(','), ''],
   ]);

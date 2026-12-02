@@ -1,0 +1,25 @@
+{
+ "kf": "KF-1110",
+ "cluster": "element-value-compared-with-number",
+ "step": "W5",
+ "fixed": true,
+ "why": "an element read at the loop's index is taken for the instance compared with a number",
+ "shape": true,
+ "checks": [
+  {
+   "kind": "hook",
+   "hook": "shape-law",
+   "event": {
+    "hook_event_name": "PreToolUse",
+    "tool_name": "Write",
+    "agent_id": "a1",
+    "cwd": "{dir}",
+    "tool_input": {
+     "file_path": "{dir}/tests/note_words_envelopes.cpp",
+     "content": "int moved (const Control& control)\n{\n    int movedRates = 0;\n    for (int lfo = 0; lfo < kLfos; ++lfo)\n        movedRates += control.lfoRateTerms[lfo] != 0 ? 1 : 0;\n    return movedRates;\n}\n"
+    }
+   },
+   "status": 0
+  }
+ ]
+}

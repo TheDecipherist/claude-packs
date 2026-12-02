@@ -1,0 +1,40 @@
+{
+ "kf": "KF-511",
+ "cluster": "kind-word-before-concept-read-as-role",
+ "step": "W5",
+ "fixed": true,
+ "why": "a kind's value (an OSC Type word) before the concept's word is read as a role name",
+ "shape": true,
+ "checks": [
+  {
+   "kind": "hook",
+   "hook": "shape-law",
+   "event": {
+    "hook_event_name": "PreToolUse",
+    "tool_name": "Write",
+    "agent_id": "a1",
+    "cwd": "{dir}",
+    "tool_input": {
+     "file_path": "{dir}/docs/plan.md",
+     "content": "The PCM oscillator slice reads the wave from the bank.\n"
+    }
+   },
+   "status": 0
+  },
+  {
+   "kind": "hook",
+   "hook": "brief-guard",
+   "event": {
+    "hook_event_name": "PreToolUse",
+    "tool_name": "Write",
+    "agent_id": "a1",
+    "cwd": "{dir}",
+    "tool_input": {
+     "file_path": "{dir}/docs/plan.md",
+     "content": "The PCM oscillator slice reads the wave from the bank.\n"
+    }
+   },
+   "status": 0
+  }
+ ]
+}

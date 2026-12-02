@@ -152,7 +152,7 @@ test('a brief never names a fixed instance: the subagent rule says so', () => {
 test('CLAUDE.md names claude-packs as the source of truth: a fix goes into the kit, and comes back with update', () => {
   const md = readFileSync(join(fixture('audio-core'), 'CLAUDE.md'), 'utf8');
   assert.match(md, /claude-packs .*is the source of truth for every rule, check, hook and skill/);
-  assert.match(md, /is made in the kit, with its test, and comes here with `npx --no-install @thedecipherist\/claude-packs update`/);
+  assert.match(md, /is made in the kit, with its test, and comes here with `node \.claude\/tools\/kit\.mjs update`/);   // KWB-359, d-13
 });
 
 // WB-69: the shell route reader every write guard judges through.

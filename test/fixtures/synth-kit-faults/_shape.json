@@ -1,0 +1,202 @@
+{
+ "_comment": "trimmed from vsynthgt design/shape.json for the synth-kit-faults corpus: ten concepts, no symmetry commands",
+ "concepts": {
+  "tone": {
+   "shape": "many",
+   "count": 2,
+   "generator": "the two tones of a patch, one Tone template",
+   "words": [
+    "tone",
+    "tones"
+   ],
+   "owns": [
+    "its common, common 2, T-FX, step modulator, AP-Synthesis and Vocal Designer blocks, its 16 zones, its 8 matrix controls"
+   ],
+   "arrays": [
+    "tones"
+   ],
+   "selectors": {
+    "selectedTone": "the tone [SELECT] lit with TONE [UPPER] or [LOWER] chose for"
+   },
+   "constants": {
+    "UPPER": {
+     "instance": 1,
+     "reason": "the machine's own label"
+    },
+    "LOWER": {
+     "instance": 2,
+     "reason": "the machine's own label"
+    }
+   }
+  },
+  "zone": {
+   "shape": "many",
+   "count": 16,
+   "generator": "the key zones of a tone, one Zone template",
+   "words": [
+    "zone",
+    "zones"
+   ],
+   "owns": [
+    "its two oscillators, its 13 envelopes, its 5 LFOs, its two COSM blocks, its key range"
+   ],
+   "arrays": [
+    "zones"
+   ],
+   "selectors": {
+    "zoneForKey": "(tone, key): the first zone, in order, whose Range Upper is "
+   },
+   "constants": {
+    "keyPastEveryZone": {
+     "instance": 1,
+     "reason": "the machine's own label"
+    },
+    "tracedZone": {
+     "instance": 1,
+     "reason": "the machine's own label"
+    }
+   }
+  },
+  "oscillator": {
+   "shape": "many",
+   "count": 2,
+   "generator": "the oscillators of a zone, one Oscillator template",
+   "words": [
+    "oscillator",
+    "oscillators",
+    "osc",
+    "oscs"
+   ],
+   "owns": [
+    "wave number, start offset, time, formant, their keyfollows and depths, tempo sync, robot voice, playback mode, loop, vari, energy, Time Trip switch and beat keep, detune, sub oscillator octave and level"
+   ],
+   "constants": {
+    "OSC1": {
+     "instance": 1,
+     "reason": "the machine's own label"
+    },
+    "OSC2": {
+     "instance": 2,
+     "reason": "the machine's own label"
+    }
+   }
+  },
+  "lfo": {
+   "shape": "many",
+   "count": 5,
+   "generator": "the LFOs of a zone, one Lfo template",
+   "words": [
+    "lfo",
+    "lfos"
+   ],
+   "senses": [
+    "LFO 1 Rate",
+    "LFO 1 Depth",
+    "LFO 1 Phase",
+    "LFO 2 Rate",
+    "LFO 2 Depth",
+    "LFO 2 Phase"
+   ],
+   "owns": [
+    "waveform (SIN, TRI, SAW, SQR, RND, TRP, S&H, CHS), rate, offset, delay time, fade mode, fade time, key sync"
+   ],
+   "selectors": {
+    "lfoFor": "(destination): the table LFO1 OSC1, LFO2 OSC2, LFO3 COSM1, L"
+   }
+  },
+  "patch": {
+   "shape": "many",
+   "count": 512,
+   "generator": "user patches, one Patch template of common, chorus, reverb, controller, two patc",
+   "words": [
+    "patch",
+    "patches"
+   ],
+   "owns": "its records at the offsets of the Patch table",
+   "constants": {
+    "defaultStartupPatch": {
+     "instance": 1,
+     "reason": "the machine's own label"
+    }
+   }
+  },
+  "voice": {
+   "shape": "many",
+   "count": 28,
+   "generator": "the voices the engine allocates, one Voice template",
+   "words": [
+    "voice",
+    "voices"
+   ],
+   "owns": "the zone it plays, its note, its oscillator, COSM, MOD and TVA state"
+  },
+  "eKnob": {
+   "shape": "many",
+   "count": 8,
+   "generator": "the panel's E knobs under the screen, one EKnob template whose job each screen a",
+   "words": [
+    "eKnob",
+    "eKnobs"
+   ],
+   "owns": "its position, the parameter the current screen gives it"
+  },
+  "worker": {
+   "shape": "many",
+   "count": 8,
+   "generator": "the engine's worker threads, one RenderPool worker loop by its index (src/audio/",
+   "words": [
+    "worker",
+    "workers"
+   ],
+   "owns": "its thread, its wake flag and semaphore, its workgroup token, the count of jobs it took"
+  },
+  "envelope": {
+   "shape": "many",
+   "count": 13,
+   "generator": "the envelopes of a zone, one Envelope template of attack, decay, sustain, releas",
+   "words": [
+    "envelope",
+    "envelopes",
+    "env",
+    "envs"
+   ],
+   "owns": [
+    "attack, decay, sustain, release, velocity curve, velocity sens, attack, decay and release velocity sens, time keyfollow"
+   ],
+   "selectors": {
+    "envelopeFor": "(destination): the table OSC1 pitch, time/pulse width, forma"
+   }
+  },
+  "mod": {
+   "shape": "one",
+   "generator": "a voice's MOD block, one Mod: MOD Type and its parameters in the tone [MAN MI p.",
+   "words": [
+    "mod"
+   ],
+   "owns": "its type's render method, its ramps, the FM's two delay lines, its cost"
+  }
+ },
+ "exclude": [
+  "out/**",
+  "build/**",
+  "third_party/**"
+ ],
+ "values": [
+  "PrmValue",
+  "KeyRange",
+  "RenderCall",
+  "CosmKind",
+  "LevelWords",
+  "SliceMove"
+ ],
+ "kinds": {
+  "toneFxType": {
+   "count": 63,
+   "source": "the types of the machine"
+  },
+  "chorusType": {
+   "count": 8,
+   "source": "the types of the machine"
+  }
+ }
+}

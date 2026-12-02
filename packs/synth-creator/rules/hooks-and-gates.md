@@ -13,7 +13,7 @@ Always do:
 - Run Python on files that come from outside with `-I`. Measure files with Python, not with BSD or GNU tool flags.
 - Keep a planted fault in the test build only: one macro or `constexpr` flag that is false in the shipped binary, and a release gate that searches the binary for it (`cpp-faults-only-in-the-test-build`).
 - Treat a hook that blocks correct work as a red check: stop, report its exact message, and log it. The hook is fixed first, with a selftest that plants the right case and the wrong one; the work resumes after.
-- Make a fix to a hook, rule, check or skill that every synth uses in claude-packs, with its test, then take it in with `npx --no-install @thedecipherist/claude-packs update`. Only a law that is about this project alone stays in this project's `.claude/`.
+- Make a fix to a hook, rule, check or skill that every synth uses in claude-packs, with its test, then take it in with `node .claude/tools/kit.mjs update`. Only a law that is about this project alone stays in this project's `.claude/`.
 - Wire a guard into every entry point that reaches the guarded thing, and grep every caller on the day a shared trap is fixed.
 
 Never do:

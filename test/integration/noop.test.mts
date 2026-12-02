@@ -11,8 +11,12 @@ import { drift, readPin } from '../../scripts/noop-pin.mts';
 import { parseJson, toJson } from '../../packs/base/hooks/lib/json.mts';
 
 const FX = join(KIT, 'test/fixtures/noop');
-const expected = (project: string, file: string): string => readFileSync(join(FX, project, 'expected', file), 'utf8');
-const before = (project: string, file: string): string => readFileSync(join(FX, project, 'before', file), 'utf8');
+// The one change an update makes to every CLAUDE.md block since 0.9.15's recordings, listed here: the kit's command is named in the form
+// that runs from a worktree too (KWB-359, d-13 of the kit-faults order). Any other change is still red.
+const nowNamed = (file: string, text: string): string =>
+  (['claude-md.txt', 'layout.json'].includes(file) ? text.replaceAll('npx --no-install @thedecipherist/claude-packs', 'node .claude/tools/kit.mjs') : text);
+const expected = (project: string, file: string): string => nowNamed(file, readFileSync(join(FX, project, 'expected', file), 'utf8'));
+const before = (project: string, file: string): string => nowNamed(file, readFileSync(join(FX, project, 'before', file), 'utf8'));
 // The oracle is the pinned manifest (test/fixtures/noop/pinned-manifest.json), not packs/manifest-<version>.json: that one is written by
 // the code under test. The pin changes only by `node scripts/noop-pin.mts`, which prints each file that differs; a red here lists them.
 const manifest = (): Manifest => {

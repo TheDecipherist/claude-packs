@@ -1,0 +1,4 @@
+{ "kf": "KF-952", "cluster": "setup-members-read-as-copy", "step": "W6", "fixed": true,
+  "why": "the setup reader keys on member names (prepare, reset) of any receivers, so two classes preparing their own different parts read as one object set up by hand again",
+  "git": true, "files": { "src/audio/voice.cpp": "#include \"voice.h\"\nvoid Voice::allocate (double rate, int block)\n{\n    filter.prepare (rate, block);\n    filter.reset ();\n    amp.prepare (rate, block);\n    amp.reset ();\n}\n" },
+  "checks": [ { "kind": "hook", "hook": "template-law", "status": 0, "event": { "hook_event_name": "PreToolUse", "tool_name": "Write", "agent_id": "a1", "cwd": "{dir}", "tool_input": { "file_path": "{dir}/src/dsp/chorus.cpp", "content": "#include \"chorus.h\"\nvoid Chorus::allocate (double rate, int block)\n{\n    delay.prepare (rate, block);\n    delay.reset ();\n    lfo.prepare (rate, block);\n    lfo.reset ();\n}\n" } } } ] }

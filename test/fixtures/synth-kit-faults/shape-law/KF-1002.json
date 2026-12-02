@@ -1,0 +1,25 @@
+{
+ "kf": "KF-1002",
+ "cluster": "number-after-concept-is-name-or-id",
+ "step": "W5",
+ "fixed": true,
+ "why": "a bank and index seed name after the concept word is read as instance 1",
+ "shape": true,
+ "checks": [
+  {
+   "kind": "hook",
+   "hook": "shape-law",
+   "event": {
+    "hook_event_name": "PreToolUse",
+    "tool_name": "Write",
+    "agent_id": "a1",
+    "cwd": "{dir}",
+    "tool_input": {
+     "file_path": "{dir}/docs/workorders/W12/pool.md",
+     "content": "| the costliest tone 1/347 at its own polyphony | 4 | 140.8 / 144.3 (19.9%) |\n"
+    }
+   },
+   "status": 0
+  }
+ ]
+}

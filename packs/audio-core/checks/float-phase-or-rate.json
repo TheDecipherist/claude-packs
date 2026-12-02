@@ -1,13 +1,27 @@
 {
   "id": "float-phase-or-rate",
-  "why": "Sample rate, phase and phase increment must be double (drift over long notes, tempo-synced clocks).",
+  "why": "Sample rate, phase and phase increment must be double (drift over long notes, tempo-synced clocks). A bit-exact reproduction keeps the firmware's single-precision words: a project of kind reproduction is left out, and a line may say `// sh-exact: <the firmware word it copies>`.",
   "rule": ".claude/rules/double-where-precision-matters.md",
   "exclude": [],
   "concepts": [
     "cpp"
   ],
-  "pattern": "\\bfloat\\s+(\\w+\\s*,\\s*)*(sampleRate|sr|fs|phase\\w*|phaseInc\\w*|increment)\\b",
+  "pattern": "\\bfloat\\s+(\\w+\\s*,\\s*)*(sampleRate|sr|fs|phase\\w*|phaseInc\\w*)\\b",
   "code": true,
   "bad": "struct Osc { float phase = 0.0f; float sampleRate = 48000.0f; };",
-  "good": "struct Osc { double phase = 0.0; double sampleRate = 48000.0; float level = 1.0f; };"
+  "good": "struct Osc { double phase = 0.0; double sampleRate = 48000.0; float level = 1.0f; };",
+  "notForKinds": [
+    "reproduction"
+  ],
+  "marker": "sh-exact",
+  "examples": [
+    {
+      "bad": "float phaseIncrement = 0.0f;",
+      "good": "struct Grain { float increment = 0.5f; float level = 1.0f; };"
+    },
+    {
+      "bad": "struct Osc { float phaseInc = 0.0f; };",
+      "good": "struct Osc { float phaseInc = 0.0f; }; // sh-exact: the SH-4 steps it in single precision, CPU 0x8825982C"
+    }
+  ]
 }

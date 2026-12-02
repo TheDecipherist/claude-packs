@@ -1,0 +1,31 @@
+{
+ "kf": "KF-451",
+ "cluster": "reproduction-scope-missing",
+ "step": "W7",
+ "fixed": true,
+ "why": "float-phase-or-rate has no reproduction scope, where the firmware's single-precision words are required",
+ "layout": {
+  "guards": {
+   "instrument": {
+    "kind": "reproduction"
+   }
+  }
+ },
+ "checks": [
+  {
+   "kind": "hook",
+   "hook": "lesson-checks",
+   "event": {
+    "hook_event_name": "PreToolUse",
+    "tool_name": "Write",
+    "agent_id": "a1",
+    "cwd": "{dir}",
+    "tool_input": {
+     "file_path": "{dir}/src/dsp/lfo/LfoClock.h",
+     "content": "struct LfoClock { float increment {}; float phase {}; };\n"
+    }
+   },
+   "status": 0
+  }
+ ]
+}

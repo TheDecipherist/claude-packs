@@ -19,7 +19,9 @@ test('uncached: a configured C++ build with no ccache launcher; a launcher in th
   put(join(none, 'CMakeCache.txt'), 'CMAKE_C_COMPILER:FILEPATH=/cc\n');
   assert.equal(uncached(none), false);                                                 // no C++
   put(join(none, 'CMakeCache.txt'), 'CMAKE_CXX_COMPILER:FILEPATH=/c++\n');
-  assert.equal(uncached(none), true);                                                  // the planted fault
+  assert.equal(uncached(none), false);                                                 // a configure that stopped: nothing to build (KWB-324)
+  put(join(none, 'CMakeFiles/Makefile2'), 'all:\n');
+  assert.equal(uncached(none), true);                                                  // the planted fault: generated, and no launcher
   put(join(none, 'CMakeCache.txt'), 'CMAKE_CXX_COMPILER:FILEPATH=/c++\nCMAKE_CXX_COMPILER_LAUNCHER:STRING=/bin/ccache\n');
   assert.equal(uncached(none), false);
   put(join(none, 'CMakeCache.txt'), 'CMAKE_CXX_COMPILER:FILEPATH=/c++\n');
@@ -30,7 +32,9 @@ test('uncached: a configured C++ build with no ccache launcher; a launcher in th
 test('uncachedBuild: the first uncached folder, null when ccache is missing', () => {
   const dir = scratchDir('cc-');
   put(join(dir, 'b/CMakeCache.txt'), 'CMAKE_CXX_COMPILER:FILEPATH=/c++\n');
+  put(join(dir, 'b/build.ninja'), 'build a.o: CXX a.cpp\n');
   assert.equal(uncachedBuild('cmake --build b', dir, () => true), join(dir, 'b'));
+  assert.equal(uncachedBuild(`cd ${dir}/elsewhere; cd ..; cmake --build b`, '/p', () => true), join(dir, 'b'));   // each cd, KWB-322
   assert.equal(uncachedBuild('cmake --build b', dir, () => false), null);
   assert.equal(uncachedBuild('ls', dir, () => true), null);
 });

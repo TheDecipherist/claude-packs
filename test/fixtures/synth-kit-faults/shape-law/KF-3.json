@@ -1,0 +1,40 @@
+{
+ "kf": "KF-3",
+ "cluster": "count-after-noun",
+ "step": "W5",
+ "fixed": true,
+ "why": "a number after a concept's singular noun is read as an instance although the line lists counts or follows per",
+ "shape": true,
+ "checks": [
+  {
+   "kind": "hook",
+   "hook": "shape-law",
+   "event": {
+    "hook_event_name": "PreToolUse",
+    "tool_name": "Write",
+    "agent_id": "a1",
+    "cwd": "{dir}",
+    "tool_input": {
+     "file_path": "{dir}/docs/plan.md",
+     "content": "shape.json counts: tone 2, zone 16, oscillator 2, patch 512.\nThere are 16 zones per tone, then per zone 2 oscillators.\n"
+    }
+   },
+   "status": 0
+  },
+  {
+   "kind": "hook",
+   "hook": "brief-guard",
+   "event": {
+    "hook_event_name": "PreToolUse",
+    "tool_name": "Write",
+    "agent_id": "a1",
+    "cwd": "{dir}",
+    "tool_input": {
+     "file_path": "{dir}/docs/plan.md",
+     "content": "shape.json counts: tone 2, zone 16, oscillator 2, patch 512.\nThere are 16 zones per tone, then per zone 2 oscillators.\n"
+    }
+   },
+   "status": 0
+  }
+ ]
+}

@@ -1,0 +1,40 @@
+{
+ "kf": "KF-962",
+ "cluster": "quoted-firmware-parameter-name",
+ "step": "W5",
+ "fixed": true,
+ "why": "a quoted firmware parameter name, and a local array named for the word in another sense, are read as instances of the concept; its second line, an array named for a many concept indexed by a literal, is the law's own true positive and stays refused (d-14)",
+ "shape": true,
+ "checks": [
+  {
+   "kind": "hook",
+   "hook": "shape-law",
+   "event": {
+    "hook_event_name": "PreToolUse",
+    "tool_name": "Write",
+    "agent_id": "a1",
+    "cwd": "{dir}",
+    "tool_input": {
+     "file_path": "{dir}/src/dsp/fx/StagePhaser.cpp",
+     "content": "// 23 Analog Phaser: Shift Mode, Center Freq, Resonance, and two sweeps, LFO 1 and LFO 2 Rate\nint phaserRows();\n"
+    }
+   },
+   "status": 0
+  },
+  {
+   "kind": "hook",
+   "hook": "shape-law",
+   "event": {
+    "hook_event_name": "PreToolUse",
+    "tool_name": "Write",
+    "agent_id": "a1",
+    "cwd": "{dir}",
+    "tool_input": {
+     "file_path": "{dir}/src/dsp/fx/StageTape.cpp",
+     "content": "void run (Io& io, int i, float g)\n{\n    setFrame (io, i, io.left[i] + g * tone[0][1].tick (tone[0][0].tick (echo[0])));\n}\n"
+    }
+   },
+   "status": 2
+  }
+ ]
+}

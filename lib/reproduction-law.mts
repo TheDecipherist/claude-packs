@@ -9,7 +9,7 @@
 import { existsSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { readText } from '../packs/base/hooks/lib/files.mts';
-import { readLayout } from '../packs/base/hooks/lib/layout.mts';
+import { instrumentKindOf, readLayout } from '../packs/base/hooks/lib/layout.mts';
 import { parseJson } from '../packs/base/hooks/lib/json.mts';
 import { readLock } from './manifest.mts';
 
@@ -26,11 +26,7 @@ export const DEBT_FILE = 'docs/engine-debt.json';
 const DEBT_TAG = /\[(?:ASSUMED|EAR)\b/g;
 
 /** The instrument's declared kind, or null when the layout does not say. */
-export function instrumentKind(dir: string): 'reproduction' | 'original' | null {
-  const guards = readLayout(dir)['guards'] as Record<string, unknown> | undefined;
-  const kind = (guards?.['instrument'] as Record<string, unknown> | undefined)?.['kind'];
-  return kind === 'reproduction' || kind === 'original' ? kind : null;
-}
+export const instrumentKind = (dir: string): 'reproduction' | 'original' | null => instrumentKindOf(readLayout(dir));
 
 /** The engine folders' paths from the layout (each key's `path`), those the layout names. */
 export function enginePaths(dir: string): string[] {

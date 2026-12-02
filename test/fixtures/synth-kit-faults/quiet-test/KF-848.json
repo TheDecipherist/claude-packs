@@ -1,0 +1,4 @@
+{ "kf": "KF-848", "cluster": "silent-job-cap", "step": "W3", "fixed": true,
+  "why": "capJobs cuts a run's job count to the machine's share and nothing says so",
+  "checks": [ { "kind": "call", "module": "packs/base/tools/quiet-test.mts", "export": "plan",
+    "args": [["ctest", "-j", "8"], {}, "darwin", "{dir}"], "match": "\"said\":\"[^\"]*\\b8\\b[^\"]*\"" } ] }

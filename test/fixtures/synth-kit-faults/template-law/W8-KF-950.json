@@ -1,0 +1,8 @@
+{ "kf": "W8-KF-950", "cluster": "interface-overrides-read-as-copy", "step": "W8", "fixed": true,
+  "why": "two effect classes share only the overrides and the explicit constructor every fx::Effect declares, and the run reader read them as one class copied (an UNKNOWN row found VALID in W8, KWB-361)",
+  "git": true,
+  "files": { "src/dsp/vocoder/VintageVocoder.h": "class VintageVocoder final : public fx::Effect\n{\npublic:\n    explicit VintageVocoder (const fx::TypeSpec& spec) noexcept;\n    void reset() noexcept override;\n    void process (fx::Stereo io) noexcept override;\n\nprivate:\n    void allocate (const fx::Context& context) override;\n    void changed (std::size_t param, bool snap) noexcept override;\n    void setTone (bool snap) noexcept;\n    void chorus (fx::Stereo io) noexcept;\n    [[nodiscard]] double listHz (std::size_t param) const noexcept;\n};\n" },
+  "checks": [ { "kind": "hook", "hook": "template-law", "status": 0,
+    "event": { "hook_event_name": "PreToolUse", "tool_name": "Write", "agent_id": "a1", "cwd": "{dir}",
+      "tool_input": { "file_path": "{dir}/src/dsp/vocoder/MicChain.h",
+        "content": "class MicChain final : public fx::Effect\n{\npublic:\n    explicit MicChain (const fx::TypeSpec& spec) noexcept;\n    void reset() noexcept override;\n    void process (fx::Stereo io) noexcept override;\n\nprivate:\n    void allocate (const fx::Context& context) override;\n    void changed (std::size_t param, bool snap) noexcept override;\n    void setEq (bool snap) noexcept;\n    [[nodiscard]] double fromTable (fx::MicTable table, std::size_t param) const noexcept;\n    [[nodiscard]] double listNumber (std::size_t param) const noexcept;\n};\n" } } } ] }

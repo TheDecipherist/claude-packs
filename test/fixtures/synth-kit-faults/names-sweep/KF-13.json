@@ -1,0 +1,25 @@
+{
+ "kf": "KF-13",
+ "cluster": "names-sweep-wrapping-winner",
+ "step": "W7",
+ "fixed": true,
+ "why": "a superset wrapping (high bit masked) always wins, and the report does not say the winner's names also read as stored",
+ "checks": [
+  {
+   "kind": "call",
+   "module": "test/synth-kit-faults-rigs/other.mts",
+   "export": "namesReport",
+   "args": [
+    [
+     "CUTOFF",
+     "RESONANCE",
+     "ENVELOPE"
+    ],
+    [
+     "ATTACK"
+    ]
+   ],
+   "match": "read as stored"
+  }
+ ]
+}

@@ -1,0 +1,26 @@
+{
+ "kf": "TP-shape-law-1",
+ "cluster": "instance-literal",
+ "step": "W5",
+ "fixed": true,
+ "truePositive": true,
+ "why": "an instance index compared with a number in logic is what shape-law exists to refuse",
+ "shape": true,
+ "checks": [
+  {
+   "kind": "hook",
+   "hook": "shape-law",
+   "event": {
+    "hook_event_name": "PreToolUse",
+    "tool_name": "Write",
+    "agent_id": "a1",
+    "cwd": "{dir}",
+    "tool_input": {
+     "file_path": "{dir}/src/audio/Render.cpp",
+     "content": "void render (int tone)\n{\n    if (tone == 2)\n        boost();\n}\n"
+    }
+   },
+   "status": 2
+  }
+ ]
+}

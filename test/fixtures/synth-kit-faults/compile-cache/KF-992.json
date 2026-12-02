@@ -1,0 +1,5 @@
+{ "kf": "KF-992", "cluster": "failed-configure-judged-uncached", "step": "W3", "fixed": true,
+  "why": "uncached() judges a folder by CMakeCache.txt alone, so a configure that stopped before writing a build system reads as an uncached build",
+  "files": { "out/asan/CMakeCache.txt": "CMAKE_CXX_COMPILER:FILEPATH=/usr/bin/c++\n" },
+  "checks": [ { "kind": "hook", "hook": "compile-cache", "status": 0, "env": { "COMPILE_CACHE_INSTALLED": "yes" },
+    "event": { "hook_event_name": "PreToolUse", "tool_name": "Bash", "agent_id": "a1", "cwd": "{dir}", "tool_input": { "command": "cmake --build out/asan --target X" } } } ] }

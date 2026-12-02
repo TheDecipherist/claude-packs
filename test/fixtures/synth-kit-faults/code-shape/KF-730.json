@@ -1,0 +1,24 @@
+{
+ "kf": "KF-730",
+ "cluster": "typed-brace-in-an-expression",
+ "step": "W7",
+ "fixed": true,
+ "why": "a functional-cast brace after a type name in an expression is read as a block of statements",
+ "checks": [
+  {
+   "kind": "hook",
+   "hook": "code-shape",
+   "event": {
+    "hook_event_name": "PreToolUse",
+    "tool_name": "Write",
+    "agent_id": "a1",
+    "cwd": "{dir}",
+    "tool_input": {
+     "file_path": "{dir}/src/dsp/Half.cpp",
+     "content": "std::int32_t sumOf (const Mix& m, int a, int b)\n{\n    const std::int32_t sum = std::int32_t {m.half (a)} + m.half (b);\n    return sum;\n}\n"
+    }
+   },
+   "status": 0
+  }
+ ]
+}

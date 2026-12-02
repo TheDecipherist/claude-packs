@@ -77,9 +77,12 @@ export function conceptOfExpr(expr: string, shape: ConceptsOf, aliases: Aliases)
   if (INDEXISH.has(last.toLowerCase()) && segs.length > 1) last = segs.at(-2) ?? last;
   const ps = parts(last);
   if (ps.some((p) => COUNTISH.has(p))) return null;
+  // the name's head noun, its last part past an index word (slotIx, voiceIndex): toneObjectWord is a word, lfoRateTerms terms (KWB-342)
+  const head = INDEXISH.has(ps.at(-1) ?? '') && ps.length > 1 ? ps.at(-2) : ps.at(-1);
+  if (head === undefined) return null;
   for (const c of Object.values(shape.concepts)) {
-    if (ps.some((p) => c.plural.has(p))) return null;
-    if (ps.some((p) => c.single.includes(p))) return c.name;
+    if (c.plural.has(head)) return null;
+    if (c.single.includes(head)) return c.name;
   }
   return null;
 }

@@ -1,0 +1,6 @@
+{ "kf": "KF-524", "cluster": "named-path-is-own-worktree", "step": "W2", "fixed": true,
+  "why": "here falls back to the first worktree path a command names, so a configure that names another worktree's JUCE source reads that worktree's commit age as the agent's own",
+  "checks": [ { "kind": "time", "noMatch": "last commit was 500",
+    "steps": [ { "at": 0, "commitMin": { "W6": 5, "W9": 500 }, "event": { "hook_event_name": "PostToolUse", "tool_name": "Write", "agent_id": "aB", "tool_input": { "file_path": "{dir}/.claude/worktrees/W6/src/a.cpp" } } },
+               { "at": 120, "commitMin": { "W6": 7, "W9": 500 }, "event": { "hook_event_name": "PostToolUse", "tool_name": "Bash", "agent_id": "aB", "cwd": "{dir}/.claude/worktrees/W6",
+                 "tool_input": { "command": "cmake -S . -B out/dev -DFETCHCONTENT_SOURCE_DIR_JUCE={dir}/.claude/worktrees/W9/out/dev/_deps/juce-src > out/configure.txt 2>&1" } } } ] } ] }

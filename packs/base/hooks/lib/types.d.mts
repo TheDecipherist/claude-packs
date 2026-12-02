@@ -137,7 +137,7 @@ export interface LayoutGuards {
   /** Globs of published-text folders (content.mts `isContent`). */
   content?: readonly string[];
   logs?: { maxKb?: number };
-  time?: { probePattern?: string; saveCommand?: string };
+  time?: { probePattern?: string; saveCommand?: string; agentsCommit?: boolean; ignoreWorktrees?: readonly string[] };
   images?: { guarded?: readonly string[]; allowed?: readonly string[] };
   watchdog?: { stop?: boolean };
   /** stay-inside: the bundles the owner allows copied into ~/Library/Audio/Plug-Ins/{Components,VST3} for a host gate (auval). */
@@ -155,6 +155,14 @@ export interface Layout {
   files?: Record<string, string>;
   protected?: readonly string[];
   writeOnce?: readonly string[];
+  /** Where the build goes (globs; default build/**): read-only to every write but its own tools'. */
+  buildOutput?: readonly string[];
+  /** Globs under buildOutput a project's own tools write into (a Ghidra project folder): writable (KWB-328, KF-210). */
+  workFolders?: readonly string[];
+  /** The one scratch folder, ignored by git, outside buildOutput's protection (default out/scratch; KWB-329). */
+  scratch?: string;
+  /** writeOnce files withdrawn with the user's yes: { path: why }, which protect-vendor lets go (KWB-330, KF-12). */
+  withdrawals?: Readonly<Record<string, string>>;
   disable?: readonly string[];
   enable?: readonly string[];
   commands?: Record<string, string>;

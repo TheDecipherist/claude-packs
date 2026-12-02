@@ -1,0 +1,25 @@
+{
+ "kf": "TP-lesson-checks-3",
+ "cluster": "real-if-chain",
+ "step": "W7",
+ "fixed": true,
+ "truePositive": true,
+ "why": "three branches on one value in one function are the chain lookup-over-if-chains exists for",
+ "checks": [
+  {
+   "kind": "hook",
+   "hook": "lesson-checks",
+   "event": {
+    "hook_event_name": "PreToolUse",
+    "tool_name": "Write",
+    "agent_id": "a1",
+    "cwd": "{dir}",
+    "tool_input": {
+     "file_path": "{dir}/src/dsp/Mode.cpp",
+     "content": "float gainOf (int mode)\n{\n    if (mode == kSoft)\n        return 0.5f;\n    else if (mode == kHard)\n        return 2.0f;\n    else if (mode == kFold)\n        return 3.0f;\n    return 1.0f;\n}\n"
+    }
+   },
+   "status": 2
+  }
+ ]
+}

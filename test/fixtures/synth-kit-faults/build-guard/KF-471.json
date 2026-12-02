@@ -1,0 +1,6 @@
+{ "kf": "KF-471", "cluster": "ctest-listing-read-as-run", "step": "W3", "fixed": true,
+  "why": "tooWide never skips a listing (-N, --show-only, --print-labels), so a listing reads as a whole-suite run",
+  "checks": [
+    { "kind": "hook", "hook": "build-guard", "status": 0, "event": { "hook_event_name": "PreToolUse", "tool_name": "Bash", "agent_id": "a1", "cwd": "{dir}", "tool_input": { "command": "ctest --test-dir out/dev -N" } } },
+    { "kind": "hook", "hook": "build-guard", "status": 0, "event": { "hook_event_name": "PreToolUse", "tool_name": "Bash", "agent_id": "a1", "cwd": "{dir}", "tool_input": { "command": "ctest --test-dir out/dev --show-only=json-v1" } } },
+    { "kind": "hook", "hook": "build-guard", "status": 0, "event": { "hook_event_name": "PreToolUse", "tool_name": "Bash", "agent_id": "a1", "cwd": "{dir}", "tool_input": { "command": "node .claude/tools/buildq.mjs ctest --test-dir out/dev -N" } } } ] }

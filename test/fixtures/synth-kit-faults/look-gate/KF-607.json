@@ -1,0 +1,36 @@
+{
+ "kf": "KF-607",
+ "cluster": "look-key-of-committed-tree",
+ "step": "W7",
+ "fixed": true,
+ "why": "look-gate's --key hashes the committed tree only, so a new look file not yet committed leaves the key unchanged",
+ "layout": {
+  "looks": [
+   {
+    "name": "panel",
+    "reference": "design/ref.png",
+    "code": [
+     "src/ui/**"
+    ],
+    "report": "build/evidence/looks/panel.json"
+   }
+  ]
+ },
+ "files": {
+  "src/ui/Panel.cpp": "int panel();\n",
+  "design/ref.png": ""
+ },
+ "checks": [
+  {
+   "kind": "call",
+   "module": "test/synth-kit-faults-rigs/other.mts",
+   "export": "lookKeyAfterNewFile",
+   "args": [
+    "{dir}",
+    "panel",
+    "src/ui/NewKnob.cpp"
+   ],
+   "equals": "differs"
+  }
+ ]
+}

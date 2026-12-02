@@ -1,0 +1,40 @@
+{
+ "kf": "KF-90",
+ "cluster": "ordinal-in-a-section-anchor",
+ "step": "W5",
+ "fixed": true,
+ "why": "the ordinal of a round, in a heading or its anchor, is read as an instance",
+ "shape": true,
+ "checks": [
+  {
+   "kind": "hook",
+   "hook": "shape-law",
+   "event": {
+    "hook_event_name": "PreToolUse",
+    "tool_name": "Write",
+    "agent_id": "a1",
+    "cwd": "{dir}",
+    "tool_input": {
+     "file_path": "{dir}/docs/plan.md",
+     "content": "### Third-round patch-map {#third-patch-map-csv}\n\nThe map as the third round left it.\n"
+    }
+   },
+   "status": 0
+  },
+  {
+   "kind": "hook",
+   "hook": "brief-guard",
+   "event": {
+    "hook_event_name": "PreToolUse",
+    "tool_name": "Write",
+    "agent_id": "a1",
+    "cwd": "{dir}",
+    "tool_input": {
+     "file_path": "{dir}/docs/plan.md",
+     "content": "### Third-round patch-map {#third-patch-map-csv}\n\nThe map as the third round left it.\n"
+    }
+   },
+   "status": 0
+  }
+ ]
+}

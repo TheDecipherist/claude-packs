@@ -1,0 +1,25 @@
+{
+ "kf": "KF-452",
+ "cluster": "digit-glued-in-a-literal",
+ "step": "W5",
+ "fixed": true,
+ "why": "a digit glued to a concept word inside a byte literal is read as an instance",
+ "shape": true,
+ "checks": [
+  {
+   "kind": "hook",
+   "hook": "shape-law",
+   "event": {
+    "hook_event_name": "PreToolUse",
+    "tool_name": "Write",
+    "agent_id": "a1",
+    "cwd": "{dir}",
+    "tool_input": {
+     "file_path": "{dir}/tools/lfo_reader.py",
+     "content": "MAGIC = b\"LFO1\"\n\n\ndef is_lfo_block(data):\n    return data[:4] == MAGIC\n"
+    }
+   },
+   "status": 0
+  }
+ ]
+}

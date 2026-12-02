@@ -31,10 +31,13 @@ import type { Configuration, Layout, LayoutKind } from '../packs/base/hooks/lib/
 import { readPack } from './packs.mts';
 
 export const OWNED: readonly string[] = ['files', 'protected', 'buildOutput', 'writeOnce', 'keepWorktrees', 'disable', 'enable', 'commands', 'siblings', 'maxFileLines', 'paramIds',
-  'guards', 'sourceFiles', 'gates', 'ruleTests', 'followFolders', 'looks', 'cpu', 'chart', 'settingsLayer', 'catalog', 'docsFolder', 'skillInvocation', 'modelSkills'];
+  'guards', 'sourceFiles', 'gates', 'ruleTests', 'followFolders', 'looks', 'cpu', 'chart', 'settingsLayer', 'catalog', 'docsFolder', 'skillInvocation', 'modelSkills',
+  'scratch', 'workFolders', 'withdrawals'];   // the scratch folder and protect-vendor's work folders and withdrawals (KWB-328 to KWB-330)
 const OPTIONAL: readonly string[] = ['maxFileLines', 'paramIds', 'guards', 'buildOutput', 'writeOnce', 'keepWorktrees', 'sourceFiles', 'gates', 'ruleTests', 'followFolders', 'looks', 'cpu', 'chart',
-  'settingsLayer', 'catalog', 'docsFolder', 'skillInvocation', 'modelSkills'];   // KWB-144: written only when the project has it
+  'settingsLayer', 'catalog', 'docsFolder', 'skillInvocation', 'modelSkills', 'scratch', 'workFolders', 'withdrawals'];   // KWB-144: written only when the project has it
 // "complete": true marks a tailored layout; see below.
+/** The keys the kit builds itself on every install; every other key of a project's layout is kept as it stands. */
+const BUILT: ReadonlySet<string> = new Set(['_comment', 'configuration', 'folders', 'concepts', 'kinds']);
 
 /** A kind as a pack or configuration ships it: "contentWas" lists the content patterns it used to ship (they are replaced, a project's own is kept). */
 type TemplateKind = LayoutKind & { contentWas?: readonly unknown[] };
@@ -72,7 +75,7 @@ export function buildLayout(claudeDir: string, packNames: readonly string[], see
   if (firstInstall) current.ruleTests ??= {};
   if (firstInstall && !current.complete) current.followFolders ??= true;
   const layout: BuiltLayout = {
-    _comment: 'Where everything lives. folders = the folders; kinds = what goes where (CLAUDE.md shows it, placement-law enforces it); concepts = which rules fire where. Edit here, then run `npx --no-install @thedecipherist/claude-packs update`.',
+    _comment: 'Where everything lives. folders = the folders; kinds = what goes where (CLAUDE.md shows it, placement-law enforces it); concepts = which rules fire where. Edit here, then run `node .claude/tools/kit.mjs update`.',
     ...(config ? { configuration: config.name } : current.configuration ? { configuration: current.configuration } : {}),
     folders: { ...(current.folders ?? {}) },
     concepts: { ...(current.concepts ?? {}) },
@@ -82,6 +85,8 @@ export function buildLayout(claudeDir: string, packNames: readonly string[], see
     if (current[key] !== undefined) layout[key] = current[key];
     else if (!OPTIONAL.includes(key)) layout[key] = key === 'files' || key === 'commands' ? {} : [];
   }
+  // Every key the kit does not build is the project's, kept as it is (KWB-333: update dropped vsynthgt's `pool`, which its CMake reads)
+  for (const [key, value] of Object.entries(current)) if (!(key in layout) && !BUILT.has(key)) layout[key] = value;
   const files = (layout.files ??= {});   // set above (not optional); the guard is for the type
   // A kind's content pattern that is exactly a pattern the pack used to ship ("contentWas") is
   // replaced by the pack's current one; a pattern the project wrote itself is kept.

@@ -1,0 +1,27 @@
+{
+ "kf": "KF-50",
+ "cluster": "test-verdict-pytest",
+ "step": "W7",
+ "fixed": true,
+ "why": "a pytest run parses as no run, so --red never gives RED_CONFIRMED",
+ "files": {
+  "tests/fake_pytest.sh": "echo 'FAILED tests/test_bank.py::test_names - assert 1 == 2'\necho '========= 1 failed, 2 passed in 0.12s ========='\nexit 1\n"
+ },
+ "checks": [
+  {
+   "kind": "call",
+   "module": "test/synth-kit-faults-rigs/build.mts",
+   "export": "verdictOutput",
+   "args": [
+    [
+     "--",
+     "sh",
+     "tests/fake_pytest.sh"
+    ],
+    "{dir}"
+   ],
+   "match": "\"verdict\": \"(?:RED|FAIL)",
+   "noMatch": "RUNNER_BROKEN"
+  }
+ ]
+}

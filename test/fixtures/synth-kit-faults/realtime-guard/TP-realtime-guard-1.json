@@ -1,0 +1,3 @@
+{ "kf": "TP-realtime-guard-1", "cluster": "hand-written-slew", "step": "W7", "fixed": true, "truePositive": true,
+  "why": "a one-pole slew written out by hand is what the smoothing law exists to refuse",
+  "checks": [ { "kind": "call", "module": "packs/audio-core/hooks/lib/smoothing-checks.mts", "export": "findHandSmoothing", "match": "one-pole|slew|target", "args": ["gain = target + (gain - target) * coeff;\ncutoff += k * (goal - cutoff);\n"] } ] }

@@ -1,0 +1,3 @@
+{ "kf": "KF-350", "cluster": "unsaved-clock-reads-file-mtime", "step": "W2", "fixed": true,
+  "why": "unsavedMin takes the oldest mtime of the uncommitted files, so a file a kit update copied in a minute ago with a 1444-min-old mtime reads as work unsaved for 1444 min",
+  "checks": [ { "kind": "call", "module": "test/synth-kit-faults-rigs/time.mts", "export": "unsavedAfterCopy", "args": ["{dir}", 1444], "match": "^(?:0|[0-4](?:\\.\\d+)?)$" } ] }

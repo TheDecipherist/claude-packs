@@ -1,0 +1,4 @@
+{ "kf": "KF-1221", "cluster": "store-run-read-as-object-setup", "step": "W6", "fixed": true,
+  "why": "the setup shape matches any receiver's member sequence, so register writes of different records on a bus read as one object set up again",
+  "git": true, "files": { "src/model/tone_store.cpp": "#include \"bus.h\"\nvoid writeTone (Bus& bus, const Tone& t)\n{\n    bus.setU (0x10, t.wave);\n    bus.setF (0x14, t.level);\n    bus.setU (0x18, t.key);\n    bus.setF (0x1c, t.pan);\n}\n" },
+  "checks": [ { "kind": "hook", "hook": "template-law", "status": 0, "event": { "hook_event_name": "PreToolUse", "tool_name": "Write", "agent_id": "a1", "cwd": "{dir}", "tool_input": { "file_path": "{dir}/src/model/env_store.cpp", "content": "#include \"bus.h\"\nvoid writeEnv (Bus& bus, const Env& e)\n{\n    bus.setU (0x40, e.mode);\n    bus.setF (0x44, e.attack);\n    bus.setU (0x48, e.curve);\n    bus.setF (0x4c, e.release);\n}\n" } } } ] }

@@ -1,0 +1,4 @@
+{ "kf": "KF-1010", "cluster": "fresh-worktree-quiet-from-base-commit", "step": "W2", "fixed": true,
+  "why": "quiet measures HEAD's age, so a worktree made from an old trunk commit is quiet from its agent's first call, and a Read counts as a write",
+  "checks": [ { "kind": "time", "noMatch": "last commit was 147",
+    "steps": [ { "at": 0, "commitMin": { "W12": 147 }, "event": { "hook_event_name": "PostToolUse", "tool_name": "Read", "agent_id": "aC", "tool_input": { "file_path": "{dir}/.claude/worktrees/W12/docs/a.md" } } } ] } ] }

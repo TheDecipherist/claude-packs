@@ -1,0 +1,23 @@
+{
+ "kf": "KF-303",
+ "cluster": "gitkeep-counts-as-a-file",
+ "step": "W7",
+ "fixed": true,
+ "why": "a .gitkeep placeholder makes a rule waiting for its folder's first file read as dead",
+ "files": {
+  ".claude/rules/zz-probe.md": "---\npaths:\n  - \"src/newunit/**/*.cpp\"\n---\n# A probe rule for the new unit\n",
+  "src/newunit/.gitkeep": ""
+ },
+ "checks": [
+  {
+   "kind": "call",
+   "module": "test/synth-kit-faults-rigs/other.mts",
+   "export": "coverageOf",
+   "args": [
+    "{dir}",
+    "zz-probe.md"
+   ],
+   "equals": "waiting"
+  }
+ ]
+}

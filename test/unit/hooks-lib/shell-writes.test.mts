@@ -25,6 +25,17 @@ test('cd moves where a path starts, a child shell\'s cd ends with it, and a vari
   assert.deepEqual(at('D=/tmp/x; echo y > $D/a'), [{ path: '/tmp/x/a', op: 'write' }]);
 });
 
+test('a for loop\'s variable is each of its values, and one of unknown values is a file in the folder, never outside (KWB-331)', () => {
+  assert.deepEqual(at('S=/w/other; for d in a b; do [ -e $d ] || ln -s $S/$d $d; done'), [{ path: '/w/a', op: 'link' }, { path: '/w/b', op: 'link' }]);
+  assert.deepEqual(at('W=/x; for d in a b; do ln -sfn $W/$d out/dev/$d; done'), [{ path: '/w/out/dev/a', op: 'link' }, { path: '/w/out/dev/b', op: 'link' }]);
+  assert.deepEqual(at('for f in *.txt; do echo x > $f; done'), [{ path: '/w/loop-f', op: 'write' }]);
+});
+
+test('a cd after then, do or else moves where a path starts (KWB-332)', () => {
+  assert.deepEqual(at('cd out/release && make; if [ $? -eq 0 ]; then cd ../.. && echo x > build/a.txt; fi'), [{ path: '/w/build/a.txt', op: 'write' }]);
+  assert.deepEqual(at('for x in 1; do cd sub; echo y > b; done'), [{ path: '/w/sub/b', op: 'write' }]);
+});
+
 test('commands that only read write nothing, and a planted empty command is none', () => {
   assert.deepEqual(at('git status && ls -la | grep x'), []);
   assert.deepEqual(at(''), []);

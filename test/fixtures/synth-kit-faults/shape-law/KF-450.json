@@ -1,0 +1,25 @@
+{
+ "kf": "KF-450",
+ "cluster": "array-param-read-as-made-n",
+ "step": "W5",
+ "fixed": true,
+ "why": "madeN's std::array pattern matches a reference parameter, so a function taking an array of rules is a container of instances",
+ "shape": true,
+ "checks": [
+  {
+   "kind": "hook",
+   "hook": "shape-law",
+   "event": {
+    "hook_event_name": "PreToolUse",
+    "tool_name": "Write",
+    "agent_id": "a1",
+    "cwd": "{dir}",
+    "tool_input": {
+     "file_path": "{dir}/src/model/rules.h",
+     "content": "struct CodeRule { int code; int width; };\nvoid fill (const std::array<CodeRule, kRules>& rules);\n"
+    }
+   },
+   "status": 0
+  }
+ ]
+}

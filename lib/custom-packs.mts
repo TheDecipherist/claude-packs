@@ -93,7 +93,7 @@ const README = (name: string, repo: string): string => [
   'Install in a project:',
   '',
   '```',
-  `npx --no-install @thedecipherist/claude-packs add ${name} --from ${repo}`,
+  `node .claude/tools/kit.mjs add ${name} --from ${repo}`,
   '```',
   '',
   'After that, `update` pulls the newest. A pack\'s hooks stay off until the project names them in `"enable"` in `.claude/layout.json`.',
@@ -118,6 +118,6 @@ export function newPack(dir: string, name: string | null | undefined, { repo = n
   log(`  1. Edit packs/${name}/ (pack.json says who made it and its git url${repo ? '' : ': set repository.url'}).`);
   log(`  2. Add a lesson check with \`add-lesson-check\`: it fills exclude, rule and kind and proves the examples.`);
   log(`  3. Push it to your git host.`);
-  log(`  4. In a project: npx --no-install @thedecipherist/claude-packs add ${name} --from ${url}`);
+  log(`  4. In a project: node .claude/tools/kit.mjs add ${name} --from ${url}`);
   return 0;
 }

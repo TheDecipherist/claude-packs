@@ -1,15 +1,15 @@
 # Triage brief: is each vsynthgt kit fault still valid on the 2.0 kit?
 
 One job: for every KF id in your slice (`triage/<slice>.ids`), decide whether the fault still exists in claude-packs 2.0
-(work/2.0.0-audit at 7f04bbc0, checked out here: /Users/tim.clausen/projects/claude-packs/.claude/worktrees/synth-kit-faults),
+(work/2.0.0-audit at 7f04bbc0, checked out here: ~/projects/claude-packs/.claude/worktrees/synth-kit-faults),
 and write one row per id to `triage/<slice>.md`. Nothing else: no fix, no commit, no edit of any other file.
 
 Inputs:
 - `kf-open.md` (this folder): each fault's row as vsynthgt logged it, verbatim.
-- vsynthgt's refusal log, read-only: `/Users/tim.clausen/projects/vsynthgt/.claude/logs/refusals*.jsonl` (id, hook, reason,
-  file, command, kit version, verdict marks), and `node /Users/tim.clausen/projects/claude-packs/.claude/worktrees/synth-kit-faults/bin/claude-packs.mjs logs refusals --verdict wrong`
-  run from /Users/tim.clausen/projects/vsynthgt.
-- The replay: `node scripts/replay-wrong.mts --project /Users/tim.clausen/projects/vsynthgt --hook <hook> [--since <date>]`, run
+- vsynthgt's refusal log, read-only: `~/projects/vsynthgt/.claude/logs/refusals*.jsonl` (id, hook, reason,
+  file, command, kit version, verdict marks), and `node ~/projects/claude-packs/.claude/worktrees/synth-kit-faults/bin/claude-packs.mjs logs refusals --verdict wrong`
+  run from ~/projects/vsynthgt.
+- The replay: `node scripts/replay-wrong.mts --project ~/projects/vsynthgt --hook <hook> [--since <date>]`, run
   from the kit worktree (deps installed). It writes each refused line alone into a scratch project and judges it with the
   2.0 hook: STILL = still refused (the measure), "pass now" = a lead to read, not proof.
 - The kit's own fault log `workflow-bugs.md` (KWB-n) and `CHANGELOG.md`, and `git log origin/work/2.0.0-audit` in the kit:

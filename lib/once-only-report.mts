@@ -47,8 +47,8 @@ export function onceOnlyDoctor(projectDir: string, log: Logger = console.log, en
   const state = join(projectDir, '.claude', 'state');
   const file = join(state, 'duplicates.json');
   const st = readJson<{ lowest: number }>(file);
-  log(`  duplicates: ${n} (jscpd, ${r.sources} sources, ${r.ms} ms; \`npx --no-install @thedecipherist/claude-packs dup scan\` lists them)${st ? `, lowest seen ${st.lowest}` : ''}`);
-  if (st && n > st.lowest) problems.push(`duplicates went up from ${st.lowest} to ${n}: the count only goes down (\`npx --no-install @thedecipherist/claude-packs dup scan\` lists them)`);
+  log(`  duplicates: ${n} (jscpd, ${r.sources} sources, ${r.ms} ms; \`node .claude/tools/kit.mjs dup scan\` lists them)${st ? `, lowest seen ${st.lowest}` : ''}`);
+  if (st && n > st.lowest) problems.push(`duplicates went up from ${st.lowest} to ${n}: the count only goes down (\`node .claude/tools/kit.mjs dup scan\` lists them)`);
   if (!st || n < st.lowest) {
     ensureDir(state);
     writeJson(file, { lowest: n, at: new Date().toISOString() }, { pretty: true });

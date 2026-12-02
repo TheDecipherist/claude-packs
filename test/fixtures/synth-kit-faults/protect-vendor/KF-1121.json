@@ -1,0 +1,4 @@
+{ "kf": "KF-1121", "cluster": "loop-variable-unresolved", "step": "W4", "fixed": true,
+  "why": "a loop variable in an ln target under buildOutput is not resolved, so the write into out/dev is let through",
+  "layout": { "buildOutput": ["out/**"], "writeOnce": ["build/evidence/**"] },
+  "checks": [ { "kind": "hook", "hook": "protect-vendor", "status": 2, "event": { "hook_event_name": "PreToolUse", "tool_name": "Bash", "agent_id": "a1", "cwd": "{dir}", "tool_input": { "command": "W=/x; for d in a b; do ln -sfn $W/$d out/dev/$d; done" } } } ] }

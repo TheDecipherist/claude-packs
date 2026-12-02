@@ -26,6 +26,7 @@ import { bashOf, editOf, runHook, scratchProject, snapshot, verdicts, writeOf, w
 import type { WorktreeCase } from './lib/selftest.mts';
 import type { FileWrite, HookContext, Hook } from './lib/types.d.mts';
 import { judgeVerdict } from './lib/writes.mts';
+import { templateUseRows } from './lib/template-law-selftest-classes.mts';
 
 interface Place { file: string; line: number; what: string }
 type Def = readonly [name: string, line: number];
@@ -92,7 +93,8 @@ const countById = (list: readonly Shape[]): Map<string, number> => list.reduce((
 
 /** `asked`: the index of the files that share something with the event's writes, as the daemon answered it (lib/asked-index.mts); without it the checkout's whole index is read. */
 export function judgeWrite(w: FileWrite, rel: string, ctx: Pick<HookContext, 'projectDir' | 'cwd'> & { env?: HookContext['env'] }, asked: RepoIndex | null = null): string | null {
-  if (w.op === 'delete' || w.after === null || !EXTS.has(extname(w.path)) || matchesAny(rel, TESTS)) return null;
+  // a move takes its source away in the same call: the file is one file under a new name, never a copy of itself (KWB-346)
+  if (w.op === 'delete' || w.op === 'move' || w.after === null || !EXTS.has(extname(w.path)) || matchesAny(rel, TESTS)) return null;
   const before = shapesOfText(w.before ?? '', rel);
   const after = shapesOfText(w.after, rel);
   const was = countById(before.shapes);
@@ -201,6 +203,7 @@ export function selftest(): number {
     ['a heredoc that adds a copy', runHook(hookFile, dir, bashOf(`cat > src/h.html <<'EOF'\n${card('H')}EOF`, dir)).status, 2],
     ['another project is not ours', runHook(hookFile, dir, writeOf(join(dir, '..', 'elsewhere', 'x.html'), card('X'))).status, 0],
     ['a judge writes no file (the write trap)', writtenSince(dir, before).join(','), ''],
+    ...templateUseRows(hookFile),
   ]);
 }
 

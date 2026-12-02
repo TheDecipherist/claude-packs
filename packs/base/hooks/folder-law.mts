@@ -37,7 +37,7 @@ function outsideLayout(file: string, layout: Layout, ctx: HookContext): string |
     .map((f) => `  ${f.path}/  ${f.purpose}`)
     .join('\n');
   return `BLOCKED by folder-law: ${rel} is outside the project layout.\nNew source files go in one of:\n${list}\n` +
-    'If none fits, ask the user; a new folder is added to .claude/layout.json, then `npx --no-install @thedecipherist/claude-packs update`.\n';
+    'If none fits, ask the user; a new folder is added to .claude/layout.json, then `node .claude/tools/kit.mjs update`.\n';
 }
 
 export const hook: Hook = (event, ctx) => judgeVerdict(event, {

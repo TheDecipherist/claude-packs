@@ -1,0 +1,27 @@
+{
+ "kf": "KF-405",
+ "cluster": "check-misreads-a-declaration",
+ "step": "W7",
+ "fixed": true,
+ "why": "a function declared through a function-type alias reads as a mutable global",
+ "kitFiles": {
+  ".claude/checks/cpp-no-mutable-global.json": "packs/cpp/checks/cpp-no-mutable-global.json"
+ },
+ "checks": [
+  {
+   "kind": "hook",
+   "hook": "lesson-checks",
+   "event": {
+    "hook_event_name": "PreToolUse",
+    "tool_name": "Write",
+    "agent_id": "a1",
+    "cwd": "{dir}",
+    "tool_input": {
+     "file_path": "{dir}/src/app/screen/ItemDraw.h",
+     "content": "using ItemDraw = void (Painter&, const Item&);\nItemDraw patchTop;\nItemDraw toneTop;\n"
+    }
+   },
+   "status": 0
+  }
+ ]
+}

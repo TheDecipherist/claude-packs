@@ -16,6 +16,14 @@ function fakeXvfb(): string {
 
 const run = (args: readonly string[], env: Record<string, string>) => spawnSync('node', [TOOL, ...args], { encoding: 'utf8', env });
 
+test('a job count cut to the machine share is said, with the setting that sets the budget, and an uncut one says nothing (KWB-325)', () => {
+  const env = { PATH: process.env.PATH, BUILDQ_CORES: '6' };
+  const cut = plan(['ctest', '-j', '8'], env, 'darwin');
+  assert.match(cut.said ?? '', /8 as \d/);
+  assert.match(cut.said ?? '', /guards\.buildq\.cores/);
+  assert.equal(plan(['ctest', '-j', '1'], env, 'darwin').said, undefined);
+});
+
 test('on Linux with a display, a window goes to a virtual one, and Wayland is not left open beside it', () => {
   // the plan for Linux, asked on whatever system runs the suite: the real tool on a Mac takes macOS's road (KWB-158's sweep)
   const env = { PATH: `${fakeXvfb()}:${process.env.PATH}`, DISPLAY: ':0', WAYLAND_DISPLAY: 'wayland-0' };

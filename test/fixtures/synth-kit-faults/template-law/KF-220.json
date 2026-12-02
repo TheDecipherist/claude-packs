@@ -1,0 +1,8 @@
+{ "kf": "KF-220", "cluster": "constant-runs-read-as-copy", "step": "W6", "fixed": true,
+  "why": "the run shape strips names and literals, so a block of module constants of different values matches another file's constants",
+  "git": true,
+  "files": { "tools/banks.py": "import re\nfrom pathlib import Path\n\nROOT = Path(\"/data\") / \"banks\" / \"user\"\nOUT = Path(\"build\") / \"out\" / \"banks\"\nNAME = re.compile(r\"^[A-Z][a-z]+$\", re.IGNORECASE)\nTAIL = re.compile(r\"\\s+$\", re.MULTILINE)\nSIZES = (16, 32, 64, 128)\nKINDS = (\"tone\", \"patch\", \"perf\")\nLIMIT = 4096 * 4\n" },
+  "checks": [ { "kind": "hook", "hook": "template-law", "status": 0,
+    "event": { "hook_event_name": "PreToolUse", "tool_name": "Write", "agent_id": "a1", "cwd": "{dir}",
+      "tool_input": { "file_path": "{dir}/tools/waves.py",
+        "content": "import re\nfrom pathlib import Path\n\nWAVES = Path(\"/data\") / \"waves\" / \"rom\"\nCACHE = Path(\"build\") / \"cache\" / \"waves\"\nLABEL = re.compile(r\"^w[0-9]{3}$\", re.IGNORECASE)\nSPACE = re.compile(r\"^\\s+\", re.MULTILINE)\nRATES = (22050, 32000, 44100, 48000)\nLOOPS = (\"one\", \"fwd\", \"alt\")\nMOST = 512 * 8\n" } } } ] }

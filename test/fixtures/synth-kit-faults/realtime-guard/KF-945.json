@@ -1,0 +1,18 @@
+{
+ "kf": "KF-945",
+ "cluster": "slew-pattern-matches-linear-map",
+ "step": "W7",
+ "fixed": true,
+ "why": "the slew shape (x = t + (a - b) * k) matches any lerp between two named ends, with no test that the assigned name is in the difference",
+ "checks": [
+  {
+   "kind": "call",
+   "module": "packs/audio-core/hooks/lib/smoothing-checks.mts",
+   "export": "findHandSmoothing",
+   "equals": [],
+   "args": [
+    "const double low = kNarrowLow + (kWideLow - kNarrowLow) * quality;\nconst double pan = row->panFrom + (row->panTo - row->panFrom) * into;\n"
+   ]
+  }
+ ]
+}

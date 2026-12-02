@@ -2,11 +2,11 @@
 // and printed a verdict about it), its --selftest runs nothing of the project's either, and a real run still gives its verdict.
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { put, scratchDir } from '../../../packs/base/hooks/lib/files.mts';
-import { parseCtest } from '../../../packs/base/tools/test-verdict.mts';
+import { parseCtest, parsePytest } from '../../../packs/base/tools/test-verdict.mts';
 
 const TOOL = new URL('../../../packs/base/tools/test-verdict.mjs', import.meta.url).pathname;
 
@@ -52,6 +52,25 @@ test('a green and a red-gate run give their verdicts from the command given afte
   const wrong = run(dir, '--red', 'other', '--', sample);
   assert.equal(wrong.status, 1);
   assert.match(wrong.stdout, /RED_GATE_FAILED/);
+});
+
+test('a pytest run gives its verdict: its summary and its FAILED rows, a red gate confirmed by the test\'s own name (KWB-351)', () => {
+  const { dir } = project();
+  put(join(dir, 'fake_pytest.sh'), "echo 'FAILED tests/test_bank.py::test_names - assert 1 == 2'\necho '=== 1 failed, 2 passed in 0.12s ==='\nexit 1\n");
+  const red = run(dir, '--red', 'test_names', '--', 'sh', 'fake_pytest.sh');
+  assert.match(red.stdout, /RED_CONFIRMED/);
+  assert.equal(parsePytest('=== 3 passed in 0.10s ===')?.total, 3);
+  assert.equal(parsePytest('no summary here'), null);
+});
+
+test('several words after -- run as given, with no shell, so a quoted glob reaches the program as a glob (KWB-326)', () => {
+  const { dir } = project();
+  put(join(dir, '.hidden1'), 'x\n');
+  const r = run(dir, '--', 'printf', '[%s]', '-FA', '.*');
+  const log = readFileSync(join(dir, '.claude/state/last-test.log'), 'utf8');
+  assert.match(log, /\[\.\*\]/);
+  assert.doesNotMatch(log, /\[\.hidden1\]/);
+  assert.equal(r.status, 2);
 });
 
 test('--red with no -R and no command runs only the named tests, never the whole suite (supernova2_monitor WB-165)', () => {

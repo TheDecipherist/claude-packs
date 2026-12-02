@@ -1,0 +1,25 @@
+{
+ "kf": "KF-1183",
+ "cluster": "count-or-value-in-parens-after-concept",
+ "step": "W5",
+ "fixed": true,
+ "why": "the parenthesised-number pattern reads the 1 of a count 1,413 as an instance",
+ "shape": true,
+ "checks": [
+  {
+   "kind": "hook",
+   "hook": "brief-guard",
+   "event": {
+    "hook_event_name": "PreToolUse",
+    "tool_name": "Write",
+    "agent_id": "a1",
+    "cwd": "{dir}",
+    "tool_input": {
+     "file_path": "{dir}/docs/plan.md",
+     "content": "The gate reads every factory tone (1,413) and every zone with an oscillator on.\n"
+    }
+   },
+   "status": 0
+  }
+ ]
+}

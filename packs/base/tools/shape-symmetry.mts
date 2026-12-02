@@ -10,7 +10,7 @@
 //   node .claude/tools/shape-symmetry.mjs gen --cmake <out.cmake> [--dir <root>]   add_test lines, one per many concept
 //   node .claude/tools/shape-symmetry.mjs gen --list [--dir <root>]        "<name>\t<command>" lines, for any other build system
 //   node .claude/tools/shape-symmetry.mjs --selftest
-// The kit's CLI runs the same: `npx --no-install @thedecipherist/claude-packs symmetry run|gen ...`.
+// The kit's CLI runs the same: `node .claude/tools/kit.mjs symmetry run|gen ...`.
 import { spawnSync } from 'node:child_process';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -24,7 +24,9 @@ const TIMEOUT_S = 600;
 /** A concept's `symmetry` block: the commands the project declares (types.d.mts types it as a list; it is this object). */
 export interface SymmetryBlock { members?: string; swap?: string; instances?: string; first?: number }
 /** One concept of design/shape.json, as this gate reads it. */
-export interface SymConcept { shape?: string; count?: number; owns?: readonly string[]; symmetry?: SymmetryBlock }
+/** A concept's row as this tool reads it; `owns` is a list or one string, as manifests write both (KWB-352). */
+export interface SymConcept { shape?: string; count?: number; owns?: readonly string[] | string; symmetry?: SymmetryBlock }
+const ownsText = (owns: SymConcept['owns']): string => (typeof owns === 'string' ? owns : (owns ?? []).join(', '));
 export interface SymManifest { concepts?: Record<string, SymConcept> }
 /** What `gen` is asked for. */
 export interface GenerateOptions { cmake?: string; list?: boolean }
@@ -88,7 +90,7 @@ export function runConcept(root: string, name: string, log: Log = console.log): 
   }
   let ids: number[];
   try { ids = instancesOf(name, concept, sym, root); } catch (e) { log(`${head}: RED: ${messageOf(e)}`); return 1; }
-  log(`${head}: ${ids.length} instances (${ids.join(', ')}); owns: ${(concept.owns ?? []).join(', ') || '(not listed)'}`);
+  log(`${head}: ${ids.length} instances (${ids.join(', ')}); owns: ${ownsText(concept.owns) || '(not listed)'}`);
   let red = 0;
 
   // (a) members
@@ -104,10 +106,16 @@ export function runConcept(root: string, name: string, log: Log = console.log): 
   let diffs = 0;
   const against = ids.length > ALL_PAIRS_UP_TO ? [...sets].slice(0, 1) : [...sets];
   // Identical to the first means identical to each other, so many instances cost one pass, not N squared (0.22.0).
+  // both ways: what one holds that the other lacks, either side (KWB-353: against the first only, a member the first holds and a
+  // later instance lacks never showed, 308 against 309 read GREEN)
+  const firstOnly = ids.length > ALL_PAIRS_UP_TO;   // every pair otherwise comes up both ways by itself
   for (const [i, mine] of sets) for (const [j, theirs] of against) {
     if (i === j) continue;
-    const lacks = [...mine].filter((m) => !theirs.has(m)).sort();
-    if (lacks.length) { diffs += 1; log(`  members DIFFER: instance ${i} has ${lacks.join(', ')} that instance ${j} lacks`); }
+    const ways: [number, number, Set<string>, Set<string>][] = firstOnly ? [[i, j, mine, theirs], [j, i, theirs, mine]] : [[i, j, mine, theirs]];
+    for (const [has, lacker, a, b] of ways) {
+      const lacks = [...a].filter((m) => !b.has(m)).sort();
+      if (lacks.length) { diffs += 1; log(`  members DIFFER: instance ${has} has ${lacks.join(', ')} that instance ${lacker} lacks`); }
+    }
   }
   if (diffs) red += 1;
   else if (sets.size === ids.length) log(`  members: every instance has the same ${sets.values().next().value?.size ?? 0} members`);

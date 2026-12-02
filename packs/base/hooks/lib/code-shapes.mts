@@ -25,6 +25,7 @@ const KEYWORDS: ReadonlySet<string> = new Set(`if else for while do switch case 
   func fn impl pub mut match loop then end elsif unless local nil fi done esac`.split(/\s+/));
 const MIN_STATEMENTS = 4;   // with the language's minTokens, about four lines of code: below this, unrelated code has one shape by chance
 const MIN_ROWS = 6;
+const SETUP_MEMBERS = 3;   // distinct members set on one receiver in a row: below this, a set-up says nothing of a copy
 
 const isName = (t: string | undefined): boolean => t !== undefined && /^[A-Za-z_]/.test(t) && !KEYWORDS.has(t);
 const stripped = (t: string): string => (KEYWORDS.has(t) ? t : /^[A-Za-z_]/.test(t) ? 'i' : /^\d/.test(t) ? 'n' : /^["']/.test(t) && t.length > 1 ? 's' : t);
@@ -79,7 +80,9 @@ export function statementsOf(text: string, lang: Language, { valueBraces = false
     last = at + t.length;
     const dataBrace = lang.braces === false && (t === '{' || t === '}'); // a Python set or dict is one value, not a block (KF-14)
     const before = prev?.t ?? '';
-    const exprOpen = valueBraces && t === '{' && !dataBrace && !BLOCK_BEFORE.test(before) && (depth > 0 || EXPR_BEFORE.test(before));
+    // a type's brace inside an expression is a value too: `x = std::int32_t {a} + b`, the right side of an assignment (KWB-356)
+    const castBrace = isName(before) && tokens.some((tk) => tk.t === '=' || tk.t === 'return');
+    const exprOpen = valueBraces && t === '{' && !dataBrace && !BLOCK_BEFORE.test(before) && (depth > 0 || EXPR_BEFORE.test(before) || castBrace);
     const exprClose = t === '}' && !dataBrace && braces.pop() === true;
     if (t === '{' && !dataBrace) braces.push(exprOpen);
     if (t === '(' || t === '[' || (dataBrace && t === '{') || exprOpen) depth += 1;
@@ -98,7 +101,8 @@ function setupShapes(list: readonly Statement[], lang: Language): CodeShape[] {
   const state: { run: SetupRun | null } = { run: null };
   const flush = (): void => {
     const run = state.run;
-    if (run && new Set(run.members).size >= 2) out.push({ id: `o:${lang.name}:${run.members.join(',')}`, kind: 'setup', line: run.line, end: run.end, what: run.name, nodes: run.members.length });
+    // three members at least: two (prepare and reset, setU and setF) are a part's life cycle or a register's write, set on any part (KWB-345)
+    if (run && new Set(run.members).size >= SETUP_MEMBERS) out.push({ id: `o:${lang.name}:${run.members.join(',')}`, kind: 'setup', line: run.line, end: run.end, what: run.name, nodes: run.members.length });
     state.run = null;
   };
   for (const s of list) {
@@ -124,7 +128,47 @@ function windowAt(list: readonly Statement[], i: number, lang: Language): Statem
   return null;
 }
 
-function runShapes(list: readonly Statement[], lang: Language): CodeShape[] {
+const DECL_MODIFIERS: ReadonlySet<string> = new Set(['inline', 'static', 'export', 'extern']);
+const CONSTANT_NAME = /^(?:k[A-Z0-9]\w*|[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)*)$/;
+/** A named constant's declaration: `constexpr`/`constinit` anything, `const` of a constant's name (kName, NAME), or a module
+ *  constant (`NAME = ...`). A block of them is data named once, never a copy of another file's constants (KWB-343). */
+function isConstantDecl(s: Statement): boolean {
+  const ts = s.tokens.map((t) => t.t);
+  let i = 0;
+  while (DECL_MODIFIERS.has(ts[i] ?? '')) i += 1;
+  if (ts[i] === 'constexpr' || ts[i] === 'constinit') return true;
+  const eq = ts.indexOf('=');
+  if (eq < 1) return false;
+  const name = ts[eq - 1] ?? '';
+  return (ts[i] === 'const' || eq === i + 1) && CONSTANT_NAME.test(name) && name.length > 1;
+}
+
+const texts = (s: Statement | undefined): string[] => s?.tokens.map((t) => t.t) ?? [];
+const isMainGuard = (s: Statement): boolean => { const ts = texts(s); return ts[0] === 'if' && ts[1] === '__name__'; };
+const isDefHeader = (s: Statement): boolean => ['def', 'function'].includes(texts(s)[0] ?? '');
+const returnsOneCall = (s: Statement | undefined): boolean => { const ts = texts(s); return ts[0] === 'return' && isName(ts[1]) && ts[2] === '(' && ts.at(-1) === ')'; };
+
+/** The statements a copy is read from. Left out: a named constant, a script's `__main__` guard with the call under it, and a function
+ *  whose one statement returns a call: each is the template's use, never its body (KWB-343, KWB-344: a script's one-call `main` of
+ *  the shared helper, with its own constants, read as a copy of its twin). */
+function runList(list: readonly Statement[]): Statement[] {
+  const out: Statement[] = [];
+  for (let i = 0; i < list.length; i += 1) {
+    const s = list[i];
+    if (!s || isConstantDecl(s) || isInterfaceDecl(s)) continue;
+    if (isMainGuard(s) || (isDefHeader(s) && returnsOneCall(list[i + 1]) && isDefOrEnd(list, i + 2))) { i += 1; continue; }
+    out.push(s);
+  }
+  return out;
+}
+/** Whether the statement at i starts another definition, a guard, or the text has ended: the function before it had one statement. */
+/** What a base class makes every derived class declare: an `override` member and an `explicit` constructor. Two types of one
+ *  interface share these by its law, never as a copy (KWB-361, vsynthgt KF-950: MicChain against VintageVocoder, both fx::Effect). */
+const isInterfaceDecl = (s: Statement): boolean => { const ts = texts(s); return ts.includes('override') || ts[0] === 'explicit'; };
+const isDefOrEnd = (list: readonly Statement[], i: number): boolean => { const s = list[i]; return !s || isDefHeader(s) || isMainGuard(s); };
+
+function runShapes(all: readonly Statement[], lang: Language): CodeShape[] {
+  const list = runList(all);
   const out: CodeShape[] = [];
   for (let i = 0; i < list.length; i += 1) {
     const w = windowAt(list, i, lang);
@@ -132,6 +176,7 @@ function runShapes(list: readonly Statement[], lang: Language): CodeShape[] {
     const last = w?.at(-1);
     if (!w || !first || !last) break;
     if (new Set(w.map((s) => s.shape)).size * 2 < w.length) continue;   // one statement again and again is rows, not a run
+    if (w.every(isConstantDecl)) continue;   // a block of named constants of their own values (KWB-343)
     out.push({ id: `r:${hashOf(`${lang.name} ${w.map((s) => s.shape).join(' ')}`)}`, kind: 'run', line: first.line, end: last.end, at: i, what: 'this code', nodes: w.length });
   }
   return out;
@@ -164,8 +209,9 @@ export function codeShapes(text: string, ext: string): CodeShape[] {
 }
 
 function windowOf(id: string, text: string, lang: Language): Statement[] {
-  const list = statementsOf(text, lang);
-  const at = runShapes(list, lang).find((s) => s.id === id)?.at;
+  const all = statementsOf(text, lang);
+  const list = runList(all);   // the list runShapes reads, so `at` indexes the same statements
+  const at = runShapes(all, lang).find((s) => s.id === id)?.at;
   return at === undefined ? [] : windowAt(list, at, lang) ?? [];
 }
 

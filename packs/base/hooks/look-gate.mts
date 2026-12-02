@@ -15,6 +15,7 @@
 // missing, failing or stale refuses the landing. `--selftest` proves it; `--key <name>` prints a look's key by hand.
 // A judge on the hook contract (typescript order W4): it writes no file. The one hash here is sha256, kept: every key a report
 // already holds was made with it (hash.mts owns the kit's sha1 ids, which these are not).
+import { existsSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { matchesAny } from './lib/glob.mts';
@@ -138,13 +139,26 @@ export const hook: Hook = (event, ctx) => {
 };
 
 /** The key of a look's code, by hand: `node .claude/hooks/look-gate.mjs --key <name>` (a report's "code" is this). */
+/** The working tree's look files as `git ls-tree -r` prints them (mode, blob, hash, path), tracked or not, deleted ones left out:
+ *  the key `--key` prints before a commit is the key the landing gate reads from the commit (KWB-355: a new look file not yet
+ *  committed left the key as it was). */
+function workingRows(root: string, env: Env, look: Look): string {
+  const files = (git(root, env, 'ls-files', '--cached', '--others', '--exclude-standard') ?? '').split('\n')
+    .filter((f) => f && matchesAny(f, look.code ?? []) && existsSync(join(root, f)));
+  const shas = files.length ? (git(root, env, 'hash-object', '--', ...files) ?? '').split('\n') : [];
+  return files.map((f, i) => `${(statSync(join(root, f)).mode & 0o111) ? '100755' : '100644'} blob ${shas[i] ?? ''}\t${f}`).sort((a, b) => {
+    const [pa = '', pb = ''] = [a.split('\t')[1], b.split('\t')[1]];
+    return pa < pb ? -1 : pa > pb ? 1 : 0;
+  }).join('\n');
+}
+
 export function printKey(args: readonly string[]): number {
   const ctx = contextOf();
   const name = args[args.indexOf('--key') + 1];
   const root = checkoutRoot(ctx.projectDir, join(ctx.cwd, 'x'), ctx.cwd);
   const look = looksOf(root, ctx).find((l) => l.name === name);
   if (!look) { writeVerdict({ code: 1, stdout: '', stderr: `look-gate: no look named "${String(name)}" in layout.json\n` }); return 1; }
-  writeVerdict({ code: 0, stdout: `${codeKey(root, ctx.env, look, 'HEAD')}\n`, stderr: '' });
+  writeVerdict({ code: 0, stdout: `${codeKey(root, ctx.env, look, 'HEAD', workingRows(root, ctx.env, look))}\n`, stderr: '' });
   return 0;
 }
 

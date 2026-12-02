@@ -1,0 +1,25 @@
+{
+ "kf": "KF-423",
+ "cluster": "path-in-law-prose",
+ "step": "W5",
+ "fixed": true,
+ "why": "KWB-117's path blanking was given to brief mode only, so an evidence path in build.md reads as an instance",
+ "shape": true,
+ "checks": [
+  {
+   "kind": "hook",
+   "hook": "shape-law",
+   "event": {
+    "hook_event_name": "PreToolUse",
+    "tool_name": "Write",
+    "agent_id": "a1",
+    "cwd": "{dir}",
+    "tool_input": {
+     "file_path": "{dir}/build.md",
+     "content": "- 2026-11-10 W5.2: the knob gate, its output in build/evidence/L5/eknob-3.txt\n"
+    }
+   },
+   "status": 0
+  }
+ ]
+}

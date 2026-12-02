@@ -1,8 +1,29 @@
 // shell-lex.mts: the one owner of heredoc cutting, quote blanking, command splitting and installedPackages (W2.5).
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { blankQuotes, cutHeredocs, dropHeredocs, installedPackages, lex, splitCommand } from '../../../packs/base/hooks/lib/shell-lex.mts';
+import { blankQuotes, commandsIn, cutHeredocs, dropHeredocs, installedPackages, lex, simpleCommands, splitCommand } from '../../../packs/base/hooks/lib/shell-lex.mts';
 import { bareWords } from '../../../packs/base/hooks/lib/command-prefix.mts';
+import { whatRuns } from '../../../packs/base/hooks/lib/commands.mts';
+
+test('simpleCommands splits where the shell does, never in a quote, and keeps a $( )\'s outer words together (KWB-314, KWB-322)', () => {
+  assert.deepEqual(simpleCommands("cd x && grep -n 'a|b' f; echo ok"), [['cd', 'x'], ['grep', '-n', 'a|b', 'f'], ['echo', 'ok']]);
+  assert.deepEqual(simpleCommands('echo $(cat f) ctest'), [['cat', 'f'], ['echo', 'ctest']]);
+  assert.deepEqual(simpleCommands('cmake --preset dev \\\n  -DA=1 > out.txt 2>&1'), [['cmake', '--preset', 'dev', '-DA=1']]);
+});
+
+test('commandsIn follows every cd in order, whatever joins it (KWB-322)', () => {
+  assert.deepEqual(commandsIn('cd /w/wt; ls; cd out && make', '/p', '/h').map((r) => r.cwd), ['/w/wt', '/w/wt/out']);
+  assert.deepEqual(commandsIn('cd ~/x || exit; pwd', '/p', '/h').map((r) => r.cwd), ['/h/x', '/h/x']);
+});
+
+test('whatRuns finds the program past keywords, launchers, a shell given a script and the kit\'s command tools', () => {
+  assert.deepEqual(whatRuns(['then', 'nice', '-n', '10', 'ctest', '-R', 'x']), { program: ['ctest', '-R', 'x'], through: [] });
+  assert.deepEqual(whatRuns(['caffeinate', '-i', '-w', '83687']).program, []);
+  assert.deepEqual(whatRuns(['node', '.claude/tools/buildq.mjs', 'node', '.claude/tools/quiet-test.mjs', 'ctest', '-N']),
+    { program: ['ctest', '-N'], through: ['node', 'buildq.mjs', 'node', 'quiet-test.mjs'] });
+  assert.deepEqual(whatRuns(['node', '.claude/tools/governed.mjs', '--for', 'install', '--want', '1', '--', 'docling', 'a.pdf']).program, ['docling', 'a.pdf']);
+  assert.deepEqual(whatRuns(['bash', 'tools/build.sh', 'build', 'x']).program, ['tools/build.sh', 'build', 'x']);
+});
 import { gitAdds } from '../../../packs/base/hooks/lib/git-adds.mts';
 import { evaluate, scan } from '../../../packs/base/hooks/lib/program-read.mts';
 import { maskSecrets } from '../../../packs/base/hooks/lib/secret-patterns.mts';

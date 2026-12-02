@@ -1,0 +1,4 @@
+{ "kf": "KF-1021", "cluster": "loop-variable-unresolved", "step": "W4", "fixed": true,
+  "why": "expand maps a loop variable it cannot see to /unresolved-<name>, so an ln into the project's own build folder reads as a write outside the project",
+  "files": { ".claude/worktrees/W14/build/.keep": "", ".claude/worktrees/W9/build/a/.keep": "" },
+  "checks": [ { "kind": "hook", "hook": "stay-inside", "status": 0, "event": { "hook_event_name": "PreToolUse", "tool_name": "Bash", "agent_id": "a1", "cwd": "{dir}", "tool_input": { "command": "cd {dir}/.claude/worktrees/W14/build && S={dir}/.claude/worktrees/W9/build; for d in a b c; do [ -e $d ] || ln -s $S/$d $d; done; ls -la | grep -c -- '->'" } } } ] }

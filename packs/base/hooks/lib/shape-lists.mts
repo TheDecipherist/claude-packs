@@ -38,7 +38,10 @@ export function handLists(lines: readonly string[], c: ShapeConceptData, out: In
   const runOver = (pieces: readonly string[], whole: string | null = null): number | null => {
     for (let i = 0; i + count <= pieces.length; i += 1) {
       for (const first of templatesOf((pieces[i] ?? '').trim())) {
-        if (first.v > 1 || !mentions(whole ?? first.tpl)) continue;
+        // pieces that index an array (`bytes[1], bytes[2]`) are that array's: its name must be the concept's, whatever else the
+        // sentence names (KWB-335: `toneOn (tone, bytes[1], bytes[2])` was read as one piece per tone)
+        const indexed = /\w\s*\[\s*#\s*\]/.test(first.tpl);
+        if (first.v > 1 || !mentions(indexed ? first.tpl : whole ?? first.tpl)) continue;
         let ok = true;
         for (let k = 1; k < count && ok; k += 1) ok = templatesOf((pieces[i + k] ?? '').trim()).some((t) => t.tpl === first.tpl && t.v === first.v + k);
         if (ok) return i;

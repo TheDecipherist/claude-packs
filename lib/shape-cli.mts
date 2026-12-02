@@ -59,7 +59,7 @@ export function scanRepo(dir: string, shape: LoadedShape | null = readShape(dir)
 }
 
 export function shapeCommand(sub: string | undefined, dir: string, log: Logger = console.log, cwd: string = process.cwd(), env: Env = process.env): number {
-  if (sub !== 'scan') throw new Error('use `npx --no-install @thedecipherist/claude-packs shape scan [--dir D]`');
+  if (sub !== 'scan') throw new Error('use `node .claude/tools/kit.mjs shape scan [--dir D]`');
   const findings = scanRepo(dir, readShape(dir), env);
   const byConcept = new Map<string, { n: number; files: Set<string> }>();
   for (const f of findings) {

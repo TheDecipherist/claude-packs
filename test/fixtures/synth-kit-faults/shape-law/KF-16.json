@@ -1,0 +1,25 @@
+{
+ "kf": "KF-16",
+ "cluster": "concept-word-in-identifier",
+ "step": "W5",
+ "fixed": true,
+ "why": "conceptOfExpr takes any part of a name, not its head noun: tone_fx_types is a list of effect types",
+ "shape": true,
+ "checks": [
+  {
+   "kind": "hook",
+   "hook": "shape-law",
+   "event": {
+    "hook_event_name": "PreToolUse",
+    "tool_name": "Write",
+    "agent_id": "a1",
+    "cwd": "{dir}",
+    "tool_input": {
+     "file_path": "{dir}/tools/fx_table.py",
+     "content": "kind = TONE_FX_TYPES[3]\nfirst_entry = tone_map[0]\nnext_routine = tone_routines[1]\n"
+    }
+   },
+   "status": 0
+  }
+ ]
+}

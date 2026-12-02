@@ -1,0 +1,8 @@
+{ "kf": "KF-541", "cluster": "quiet-from-stale-look", "step": "W2", "fixed": true,
+  "why": "the quiet finding is said from the last look's commit time without asking git again, so a commit made since the look still reads as 63 min old",
+  "git": true, "files": { ".claude/worktrees/W6/src/a.cpp": "int a;\n" },
+  "checks": [ { "kind": "time", "noMatch": "last commit was 63",
+    "steps": [
+      { "at": -5400, "commitMin": { "W6": 5 }, "event": { "hook_event_name": "PostToolUse", "tool_name": "Write", "agent_id": "aA", "tool_input": { "file_path": "{dir}/.claude/worktrees/W6/src/a.cpp" } } },
+      { "at": 0, "look": { "commitMinAgo": { "W6": 63 }, "ageS": 600 },
+        "event": { "hook_event_name": "PostToolUse", "tool_name": "Write", "agent_id": "aA", "tool_input": { "file_path": "{dir}/.claude/worktrees/W6/src/b.cpp" } } } ] } ] }

@@ -1,0 +1,29 @@
+{
+ "kf": "KF-1122",
+ "cluster": "readonly-split-inside-quotes",
+ "step": "W2",
+ "fixed": true,
+ "why": "readOnlyCommand splits on a pipe inside a quoted grep pattern, so a look counts as a write",
+ "checks": [
+  {
+   "kind": "time",
+   "noMatch": "last commit was 90",
+   "steps": [
+    {
+     "at": 0,
+     "commitMin": {
+      "W7": 90
+     },
+     "event": {
+      "hook_event_name": "PostToolUse",
+      "tool_name": "Bash",
+      "agent_id": "aB",
+      "tool_input": {
+       "command": "cd {dir}/.claude/worktrees/W7 && grep -n 'toneOn\\|toneOff' src/audio/Player.cpp"
+      }
+     }
+    }
+   ]
+  }
+ ]
+}

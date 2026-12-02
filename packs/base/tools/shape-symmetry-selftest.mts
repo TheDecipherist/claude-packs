@@ -24,6 +24,7 @@ export function selftest(tool: string): number {
       slot: { shape: 'many', count: 4, owns: ['parameters', 'effects'], symmetry: sym },
       lane: { shape: 'many', count: 3, symmetry: { ...sym, first: 1 } },
       band: { shape: 'many', count: 8 },
+      zone: { shape: 'many', count: 10, owns: 'its oscillators, its envelopes', symmetry: sym },   // more than 8: the first against each
       mixer: { shape: 'one' },
     },
   };
@@ -40,6 +41,8 @@ export function selftest(tool: string): number {
   const failing = run('slot', { PLANT_MEMBERS_FAIL: '0' });
   const lane = run('lane');
   const band = run('band');
+  const zone = run('zone');
+  const zoneMissing = run('zone', { PLANT_MISSING: '9' });
   const cmake = join(dir, 'out', 'shape_symmetry.cmake');
   const gen = spawnSync(process.execPath, [tool, 'gen', '--cmake', cmake, '--dir', dir], { encoding: 'utf8' });
   const list = spawnSync(process.execPath, [tool, 'gen', '--list', '--dir', dir], { encoding: 'utf8' }).stdout.trim().split('\n');
@@ -58,12 +61,15 @@ export function selftest(tool: string): number {
     ['planted: a members command that fails is red', failing.code, 1],
     ['N = 3, counted from 1: green with 3 pairs', `${lane.code} ${swaps(lane.out)} ${/swap 1<->2/.test(lane.out)}`, '0 3 true'],
     ['a many concept with no symmetry block is red, and says what to add', `${band.code} ${/no symmetry block/.test(band.out)}`, '1 true'],
+    ['KWB-352: owns written as a string is read, and the clean run is green', `${zone.code} ${/owns: its oscillators, its envelopes/.test(zone.out)}`, '0 true'],
+    ['KWB-353: of more than 8, a member the first holds and the last lacks is red', zoneMissing.code, 1],
+    ['KWB-353: and named, who has it and who lacks it', /instance 0 has delay that instance 9 lacks/.test(zoneMissing.out), true],
     ['a one concept has no symmetry: red', run('mixer').code, 1],
     ['an unknown concept: red', run('nothing').code, 1],
     ['gen --cmake succeeds', gen.status, 0],
-    ['gen --cmake: one add_test per many concept (slot, lane, band)', (text.match(/^add_test\(NAME shape_symmetry\.(slot|lane|band) /gm) ?? []).length, 3],
+    ['gen --cmake: one add_test per many concept (slot, lane, band, zone)', (text.match(/^add_test\(NAME shape_symmetry\.(slot|lane|band|zone) /gm) ?? []).length, 4],
     ['gen --cmake: no test for a one concept', /shape_symmetry\.mixer/.test(text), false],
     ['gen --cmake: the manifest is a configure dependency', /CMAKE_CONFIGURE_DEPENDS .*design\/shape\.json/.test(text), true],
-    ['gen --list: one line per many concept', list.length, 3],
+    ['gen --list: one line per many concept', list.length, 4],
   ]);
 }
