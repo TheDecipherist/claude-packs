@@ -152,11 +152,32 @@ async function loaded(withSampler: boolean): Promise<{ daemon: number; sampled: 
 // runs), so the absolute line is held only where the daemon runs emitted code; the sampler's own cost is held everywhere.
 const EMITTED = EXT === '.mjs';
 
+// One daemon's resident set moves by tens of MB from run to run with the collector's timing (KWB-366: 361 to 392 MB on one machine,
+// so one difference read -17 to +29 MB, and the gate went red at 30.3 and 39 MB while the sampler itself was a steady 10 MB). The
+// cost is read from ROUNDS runs of each, interleaved so a change in the machine's load falls on both, median against median.
+const ROUNDS = 5;
+const median = (xs: readonly number[]): number => [...xs].sort((a, b) => a - b)[Math.floor(xs.length / 2)] ?? 0;
+
+/** The median daemon of ROUNDS runs alone and with the sampler, interleaved, and the sampler's own largest resident set. */
+async function medianLoads(): Promise<{ alone: { daemon: number }; both: { daemon: number; sampled: number; workers: number } }> {
+  const alone: number[] = [];
+  const both: { daemon: number; sampled: number; workers: number }[] = [];
+  for (let r = 0; r < ROUNDS; r++) {
+    alone.push((await loaded(false)).daemon);
+    both.push(await loaded(true));
+  }
+  return {
+    alone: { daemon: median(alone) },
+    both: { daemon: median(both.map((b) => b.daemon)), sampled: Math.max(...both.map((b) => b.sampled)), workers: Math.min(...both.map((b) => b.workers)) },
+  };
+}
+
 test('the sampler adds under 30 MB to the daemon after 1,000 events with 16 workers, and the two together are under 300 MB on emitted code', { skip: !HAVE, timeout: 240_000 }, async (t) => {
-  const alone = await loaded(false);
-  const both = await loaded(true);
+  const { alone, both } = await medianLoads();
   t.diagnostic(`daemon alone ${Math.round(alone.daemon / MB)} MB; with the sampler ${Math.round(both.daemon / MB)} MB + sampler ${(both.sampled / MB).toFixed(1)} MB = ${Math.round((both.daemon + both.sampled) / MB)} MB (${both.workers} workers)`);
   assert.equal(both.workers, POOL);
-  assert.ok(both.sampled > 0 && both.daemon - alone.daemon + both.sampled < SAMPLER_COST_MB * MB, 'the sampler and what it adds to the daemon are small');
+  // a daemon that reads smaller with the sampler pays nothing toward it: its share counts from zero, so the sampler's own set is held whole
+  const cost = both.sampled + Math.max(0, both.daemon - alone.daemon);
+  assert.ok(both.sampled > 0 && cost < SAMPLER_COST_MB * MB, `the sampler and what it adds to the daemon are small: ${(cost / MB).toFixed(1)} MB`);
   assert.ok(!EMITTED || (both.daemon + both.sampled) / MB < LIMIT_MB, `${Math.round((both.daemon + both.sampled) / MB)} MB`);
 });

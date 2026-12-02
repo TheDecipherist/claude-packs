@@ -4,7 +4,7 @@
 // a line whose shape this reader does not follow (a heredoc, a subshell, a command substitution, braces): left alone is the safe miss.
 //   heavyOf(words) -> { kind, want } | 'governed' | null        routeCommand(command, governed) -> the rewritten line, or null
 import { basename } from 'node:path';
-import { bareWords } from './command-prefix.mts';
+import { KEYWORDS, bareWords } from './command-prefix.mts';
 import type { JobKind } from './governor-store.mts';
 
 /** A heavy form: what kind of job it is and how many slots it asks for. */
@@ -189,7 +189,8 @@ export function routeCommand(command: string, tool: string, declared: readonly D
     const words = wordsOf(segment.text);
     const heavy = heavyOf(words.map((w) => w.word), declared);
     if (heavy === null || heavy === 'governed') continue;
-    const first = words.findIndex((w) => !ASSIGNMENT.test(w.word) && !BUILTINS.has(w.word));
+    // past the shell's own words too (`do`, `then`): heavyOf reads past them, so the prefix goes after them (KWB-369)
+    const first = words.findIndex((w) => !ASSIGNMENT.test(w.word) && !BUILTINS.has(w.word) && !KEYWORDS.has(w.word));
     const at = words[first]?.at;
     if (at === undefined) continue;
     inserts.push({ at: segment.start + at, text: governedPrefix(tool, heavy) });

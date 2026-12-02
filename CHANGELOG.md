@@ -33,6 +33,16 @@ The kit is now strict TypeScript, and a project's hooks run in one resident proc
 - The kit's TypeScript build-info lives in each checkout's own `build/` folder. Kept in `node_modules`, which every worktree links to the main checkout's, one file served them all, and a build could skip hook libraries without an error (KWB-270).
 - The hook daemon starts 4 warm workers, not 6, each still loading every hook: it idles at 123 MB instead of 147 MB, with Bash and Write calls as fast as before (KWB-309).
 - For working on the kit: `scripts/replay-wrong.mts` runs a project's wrongly refused writes through the hooks as they are now, so a hook fix is measured on the refusals that asked for it.
+- One synth project had 218 refusals of correct work still standing on the 2.0 line, from 74 causes. Each cause is fixed in the one function its refusals passed through, with a case that was refused on the old kit and passes now, and the true positives beside them are still refused (`test/synth-kit-faults.test.mts`, KWB-314 to KWB-365):
+  - time-guard judges a worktree by where an agent writes in it, never by a path a command only names. An agent's claim ends when it finishes, and a foreground agent is no slow call. New: `guards.time.agentsCommit` for a project whose agents never commit, and `guards.time.ignoreWorktrees` for worktrees its lead should leave alone.
+  - build-guard and compile-cache read a command once, the way the shell does. A listing, an echo or a word inside a path runs nothing, and a continued line, a loop variable and a `cd` after `then` are followed.
+  - stay-inside and protect-vendor take the project's scratch folder from the layout (`scratch`), with `workFolders` and `withdrawals`.
+  - shape-law and brief-guard leave counts, thousands, ids, addresses, byte strings, compound words and anchors alone, and a refusal of a record's own index now names the `values` route.
+  - template-law no longer takes a named constant, a script's `__main__` guard, an interface's overrides or a moved file for a copy.
+  - Lesson checks take `notForKinds`, `marker`, `except` and `layoutExcept`.
+  - firmware-out-of-git refuses escaped firmware bytes written into evidence, which is kept for ever.
+- `node .claude/tools/kit.mjs <command>` runs the project's own kit from any folder, a worktree included, and in the kit's own checkout. Every message the kit prints names it, where `npx` failed in a worktree with no `node_modules` (KWB-359, KWB-367).
+- governor-route put its `governed` prefix before `do` in `for ...; do npm test; done`, which broke the loop. It now goes after the shell's own words (KWB-369).
 
 ### Folded in from 1.9.0
 

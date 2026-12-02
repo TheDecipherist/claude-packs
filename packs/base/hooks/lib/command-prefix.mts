@@ -22,7 +22,7 @@ const WRAPPERS: ReadonlyMap<string, ReadonlySet<string>> = new Map([
 ]);
 const ASSIGNMENT = /^[A-Za-z_]\w*=/;
 // The shell's own words before a command run it: `then cd ../..` is a cd (KWB-332: a redirect after it was read from the folder before)
-const KEYWORDS: ReadonlySet<string> = new Set(['do', 'then', 'else', 'elif', 'if', 'while', 'until', '!', '{', '}']);
+export const KEYWORDS: ReadonlySet<string> = new Set(['do', 'then', 'else', 'elif', 'if', 'while', 'until', '!', '{', '}']);
 
 export function bareWords(words: readonly string[]): string[] {
   let i = 0;

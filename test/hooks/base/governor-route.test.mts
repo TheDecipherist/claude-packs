@@ -62,6 +62,9 @@ test('the heavy part is routed where it starts a list item or a pipe, after its 
   assert.equal(routeCommand('npm test 2>&1 | tail -5', t), `${g('test', 3)}npm test 2>&1 | tail -5`);
   assert.equal(routeCommand('npm ci && npm run build', t), `${g('install', 2)}npm ci && ${g('build', 4)}npm run build`);
   assert.equal(routeCommand('exec make -j4', t), `exec ${g('build', 4)}make -j4`);
+  // KWB-369: a heavy command after the shell's own word (`do`, `then`) is routed after that word, never before it, where it broke the loop
+  assert.equal(routeCommand('for r in 1 2; do npm test; done', t), `for r in 1 2; do ${g('test', 3)}npm test; done`);
+  assert.equal(routeCommand('if true; then make -j4; fi', t), `if true; then ${g('build', 4)}make -j4; fi`);
   assert.equal(routeCommand('node scripts/soak.mts --clients 4 &', t), `${g('other', 4)}node scripts/soak.mts --clients 4 &`);
   assert.equal(routeCommand("cat <<'EOF' > f\nnpm test\nEOF", t), null, 'a heredoc is past reading: left alone');
   assert.equal(routeCommand('(cd x && npm test)', t), null, 'a subshell is past reading: left alone');
