@@ -8,6 +8,7 @@
   "tests": {
     "hooks/lib/asked-index.mts": [],
     "hooks/lib/background-agents.mts": ["test/hooks/base/agents-held.test.mts"],
+    "hooks/lib/check-hits.mts": ["test/hooks/base/lesson-checks.test.mts", "test/synth-kit-faults.test.mts"],
     "hooks/lib/checks-compiled.mts": ["test/unit/hooks-lib/checks-compiled.test.mts"],
     "hooks/lib/dup-match.mts": ["test/unit/hooks-lib/index-cost.test.mts"],
     "hooks/lib/dup-tokens.mts": [],
