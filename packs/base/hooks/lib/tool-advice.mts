@@ -1,5 +1,5 @@
-// The wrapper a refusal tells the user to run a heavy command through: only one the project has. buildq.mjs is synth-creator's
-// tool and governed.mjs is base's, so a hook's advice never names a path without looking (KWB-390).
+// The wrapper a refusal tells the user to run a heavy command through: only one the project has. buildq.mjs comes from one pack
+// and governed.mjs from base, so a hook's advice never names a path without looking (KWB-390).
 //   wrapperAdvice(projectDir, command) -> the advice's text: the command as the project's own wrapper runs it
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
