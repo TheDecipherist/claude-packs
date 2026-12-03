@@ -21,17 +21,16 @@ test('a command\'s usage is its own entry of the help text, and a command with n
   const update = usageOf('update', HELP);
   assert.match(update, /^ {2}update +re-sync installed packs/m);
   assert.doesNotMatch(update, /\bdoctor \[--strict\]/);
-  const init = usageOf('init', HELP);
-  assert.match(init, /--auto/);
-  assert.match(init, /--from <workorder\.md>/);
-  assert.doesNotMatch(init, /re-sync installed packs/);
+  const scan = usageOf('scan', HELP);
+  assert.match(scan, /scan --prompt prints the review brief/);
+  assert.doesNotMatch(scan, /re-sync installed packs/);
   assert.equal(usageOf('no-such-command', HELP), HELP);
 });
 
 test('an unknown flag is named, a known one and a value flag\'s value are not', () => {
   assert.deepEqual(unknownFlags('update', ['--dry-run', '--bogus', '--dir', '--not-a-flag', '-x'], KNOWN), ['--bogus', '-x']);
-  assert.deepEqual(unknownFlags('init', ['--auto'], KNOWN), []);
-  assert.deepEqual(unknownFlags('update', ['--auto'], KNOWN), ['--auto'], '--auto is init\'s alone');
+  assert.deepEqual(unknownFlags('scan', ['--prompt'], KNOWN), []);
+  assert.deepEqual(unknownFlags('update', ['--prompt'], KNOWN), ['--prompt'], '--prompt is scan\'s alone');
   assert.deepEqual(unknownFlags('logs', ['--hook', '--whatever'], KNOWN), [], 'logs reads its own flags');
 });
 
