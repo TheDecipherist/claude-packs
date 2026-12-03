@@ -204,7 +204,8 @@ func (j *job) fallback(why string, start bool) int {
 
 func (j *job) runTypeScript() int {
 	cmd := exec.Command(j.node, filepath.Join(j.project, ".claude", "hooks", "run-hooks.mjs"))
-	cmd.Dir, cmd.Env, cmd.Stdin, cmd.Stdout, cmd.Stderr = j.cwd, j.env, strings.NewReader(string(j.stdin)), j.stdout, j.stderr
+	out, errs := &capture{to: j.stdout}, &capture{to: j.stderr}
+	cmd.Dir, cmd.Env, cmd.Stdin, cmd.Stdout, cmd.Stderr = j.cwd, j.env, strings.NewReader(string(j.stdin)), out, errs
 	// its own process group, so that when Claude ends this client (the entry's timeout) the runner and the hooks it started end with it
 	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
 	signals := make(chan os.Signal, 1)
@@ -226,6 +227,9 @@ func (j *job) runTypeScript() int {
 	if err != nil {
 		var exit *exec.ExitError
 		if errors.As(err, &exit) && exit.ExitCode() > 0 {
+			if isCrash(exit.ExitCode(), out.buf.String()) {
+				j.logCrash(exit.ExitCode(), errs.buf.String()) // the runner died before it could log its own crash (KWB-388)
+			}
 			return exit.ExitCode()
 		}
 		return 1 // killed, or not waited for: a crash, never exit 0

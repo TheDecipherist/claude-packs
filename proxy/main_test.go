@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"encoding/json"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -168,4 +169,58 @@ func TestTheClientsDeathReachesItsChild(t *testing.T) {
 		time.Sleep(25 * time.Millisecond)
 	}
 	t.Errorf("the runner's child %d is still alive after the client was told to end", pid)
+}
+
+func runnerWith(t *testing.T, r *rig, text string) {
+	t.Helper()
+	if err := os.WriteFile(filepath.Join(r.project, ".claude", "hooks", "run-hooks.mjs"), []byte(text), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	r.p.env = append(r.p.env, "CLAUDE_PACKS_DAEMON=off")
+}
+
+// KWB-388: a runner whose static import is missing exits 1 from node before its own code runs; the client logs that as a crash.
+func TestARunnerThatCannotLoadIsLoggedAsACrash(t *testing.T) {
+	needNode(t)
+	r, err := newRig("")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer os.RemoveAll(r.dir)
+	runnerWith(t, r, "import { gone } from './lib/not-installed.mjs';\ngone();\n")
+	if code := r.run(); code != 1 {
+		t.Fatalf("exit %d, want node's 1", code)
+	}
+	b, _ := os.ReadFile(filepath.Join(r.project, ".claude", "logs", "crashes.jsonl"))
+	var row struct {
+		Hook, Reason, Event, Tool, T string
+		Code                         int
+	}
+	if err := json.Unmarshal(b, &row); err != nil {
+		t.Fatalf("crashes.jsonl %q: %v", b, err)
+	}
+	if row.Hook != "run-hooks" || row.Code != 1 || !strings.Contains(row.Reason, "not-installed.mjs") || row.Event != "PreToolUse" || row.Tool != "Bash" || row.T == "" {
+		t.Errorf("crash line %+v", row)
+	}
+}
+
+// A hook's real refusal (exit 2) and a clean pass are no crash, and neither is a nonzero exit that answered on stdout.
+func TestARefusalIsNotLoggedAsACrash(t *testing.T) {
+	needNode(t)
+	for name, text := range map[string]string{
+		"refusal": "process.stderr.write('refused\\n');process.exit(2);\n",
+		"pass":    "process.exit(0);\n",
+		"verdict": "process.stdout.write('{\"systemMessage\":\"x\"}');process.exit(1);\n",
+	} {
+		r, err := newRig("")
+		if err != nil {
+			t.Fatal(err)
+		}
+		runnerWith(t, r, text)
+		r.run()
+		if b, err := os.ReadFile(filepath.Join(r.project, ".claude", "logs", "crashes.jsonl")); err == nil {
+			t.Errorf("%s was logged as a crash: %s", name, b)
+		}
+		os.RemoveAll(r.dir)
+	}
 }
