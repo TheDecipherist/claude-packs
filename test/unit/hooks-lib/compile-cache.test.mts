@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { join } from 'node:path';
-import { foldersBuiltBy, uncached, uncachedBuild } from '../../../packs/base/hooks/lib/compile-cache.mts';
+import { foldersBuiltBy, namesCcache, uncached, uncachedBuild } from '../../../packs/base/hooks/lib/compile-cache.mts';
 import { put, scratchDir } from '../../../packs/base/hooks/lib/files.mts';
 
 test('foldersBuiltBy: cmake --build and ninja -C, a leading cd, quoted text left out', () => {
@@ -37,4 +37,18 @@ test('uncachedBuild: the first uncached folder, null when ccache is missing', ()
   assert.equal(uncachedBuild(`cd ${dir}/elsewhere; cd ..; cmake --build b`, '/p', () => true), join(dir, 'b'));   // each cd, KWB-322
   assert.equal(uncachedBuild('cmake --build b', dir, () => false), null);
   assert.equal(uncachedBuild('ls', dir, () => true), null);
+});
+
+test('KWB-380: uncached reads a build.ninja past 8 MB whole; the launcher past the cap, or across a chunk end, is found', () => {
+  const dir = scratchDir('cc-');
+  put(join(dir, 'CMakeCache.txt'), 'CMAKE_CXX_COMPILER:FILEPATH=/c++\n');
+  const pad = 'build a.o: CXX a.cpp\n'.repeat(400000);                                  // about 8.8 MB
+  put(join(dir, 'build.ninja'), pad);
+  assert.equal(uncached(dir), true);                                                    // big, and no launcher
+  put(join(dir, 'build.ninja'), `${pad}  LAUNCHER = /opt/homebrew/bin/ccache\n`);
+  assert.equal(uncached(dir), false);                                                   // the launcher past the 8 MB cap
+  const edge = join(dir, 'edge.ninja');
+  put(edge, `${'x'.repeat((1 << 20) - 3)}ccache`);                                      // the word spans a chunk's end
+  assert.equal(namesCcache(edge), true);
+  assert.equal(namesCcache(join(dir, 'missing')), false);
 });

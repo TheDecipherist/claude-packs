@@ -55,6 +55,9 @@ const FOLDERS: readonly (readonly [string, string])[] = [
   ['in-build/CMakeCache.txt', C],
   ['in-build/CMakeFiles/rules.ninja', 'rule CXX_COMPILER__x\n  command = $LAUNCHER$CODE_CHECK /usr/bin/c++ -c $in\n'],
   ['in-build/build.ninja', 'build a.o: CXX_COMPILER__x a.cpp\n  LAUNCHER = /opt/homebrew/bin/ccache\n'],
+  // KWB-380: a build.ninja past 8 MB (a JUCE project's is 9 MB) with the launcher only after the first 8 MB
+  ['big/CMakeCache.txt', C],
+  ['big/build.ninja', `${'build a.o: CXX_COMPILER__x a.cpp\n'.repeat(300000)}  LAUNCHER = /opt/homebrew/bin/ccache\n`],
 ];
 
 export function selftest(): number {
@@ -74,6 +77,7 @@ export function selftest(): number {
     ['a cached folder builds', run('node .claude/tools/buildq.mjs cmake --build cached --target X', 'yes'), false],
     ['a launcher set in the CMakeLists builds', run('node .claude/tools/buildq.mjs cmake --build set-in-lists --target X', 'yes'), false],
     ['a launcher only in build.ninja builds', run('node .claude/tools/buildq.mjs cmake --build in-build --target X', 'yes'), false],
+    ['KWB-380: a launcher past 8 MB in build.ninja builds', run('node .claude/tools/buildq.mjs cmake --build big --target X', 'yes'), false],
     ['configuring is not building', run('cmake -B bare -DX=1', 'yes'), false],
     ['a folder not configured yet', run('node .claude/tools/buildq.mjs cmake --build fresh --target X', 'yes'), false],
     ['no C++ in it', run('node .claude/tools/buildq.mjs cmake --build plain-c', 'yes'), false],
