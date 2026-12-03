@@ -60,6 +60,8 @@ export function selftest(hook: string): number {
   git(dir, 'update-ref', 'refs/remotes/origin/main', 'main');
   const due = saidAfter('node .claude/tools/buildq.mjs ninja -C out');
   const quiet = saidAfter('git status');
+  // KWB-386: a build run in another folder built nothing of this branch, though the session's folder is this one
+  const elsewhere = saidAfter('cd /somewhere/else/kit && npm run build');
   // KWB-247: a test run through the queue is no build; the look's code did not change, and the hook's 20 git calls cost a second
   const tested = saidAfter('node .claude/tools/quiet-test.mjs node .claude/tools/buildq.mjs ctest --preset dev -R x');
   // KWB-355: the key of a look file written and not yet committed, and the same key once it is committed
@@ -87,6 +89,7 @@ export function selftest(hook: string): number {
     ['a branch that changed no look code', land('work/engine'), 0],
     ['merging the trunk itself is no landing', land('origin/main'), 0],
     ['after a build, the due look is named', /look-gate: this branch changed the code that draws home/.test(due) ? 1 : 0, 1],
+    ['KWB-386: a build in another folder (a cd out of the project) says nothing of this branch\'s looks', elsewhere === '' ? 1 : 0, 1],
     ['a command that is no build says nothing', quiet === '' ? 1 : 0, 1],
     ['a test run through the build queue is no build, and says nothing (KWB-247)', tested === '' ? 1 : 0, 1],
     ['KWB-355: a new look file not yet committed changes the key', keyWritten !== keyClean && keyWritten !== '', true],

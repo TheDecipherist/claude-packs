@@ -27,7 +27,7 @@ import { contextOf, isMain, runAsHook, writeVerdict } from './lib/hook-log.mts';
 import { censusFault } from './lib/look-census.mts';
 import { parseJson } from './lib/json.mts';
 import { readLayout } from './lib/layout.mts';
-import { checkoutRoot, claudeRoot } from './lib/project.mts';
+import { checkoutRoot, claudeRoot, commandLeavesProject } from './lib/project.mts';
 import type { WorktreeCase } from './lib/selftest.mts';
 import type { Hook, HookContext, HookEvent, Look } from './lib/types.d.mts';
 import { pass, refuse, say } from './lib/verdict.mts';
@@ -133,7 +133,10 @@ function landing(event: HookEvent, ctx: HookContext): ReturnType<Hook> {
 }
 
 function afterBuild(event: HookEvent, ctx: HookContext): ReturnType<Hook> {
-  if (!BUILD.test(event.tool_input?.command ?? '')) return pass;
+  const command = event.tool_input?.command ?? '';
+  if (!BUILD.test(command)) return pass;
+  // a build in another folder (`cd ../other-repo && npm run build`) built nothing of this branch: its looks are not due (KWB-386)
+  if (commandLeavesProject(ctx.projectDir, command, event.cwd ?? ctx.cwd, ctx.env.HOME)) return pass;
   const root = checkoutRoot(ctx.projectDir, join(event.cwd ?? ctx.cwd, 'x'), ctx.cwd);
   const trunk = TRUNKS.map((t) => `origin/${t}`).find((t) => refExistsIn(root, ctx.env, t));
   if (!trunk) return pass;
