@@ -85,3 +85,14 @@ test('maskSecrets masks a token and a password word', () => {
   assert.equal(maskSecrets('x ghp_' + 'a'.repeat(36)), 'x [a GitHub token]');
   assert.equal(maskSecrets('password=hunter22'), 'password=[masked]');
 });
+
+// KWB-392: a double-quoted string holds a $( ) whose own quotes close nothing of the outer one
+const NESTED = `for n in a b; do echo "$n now $(node h.mjs --key $n) report $(python3 -c "import json;print(json.load(open('build/evidence/app/$n.json'))['code'])")"; done`;
+
+test('a double-quoted string keeps its $( ) whole, inner quotes and all (KWB-392)', () => {
+  assert.deepEqual(simpleCommands(NESTED).map((w) => w[0]), ['for', 'node', 'python3', 'do', 'done']);   // the two $( ) run; the path in python's -c text is no word
+  assert.equal(lex('echo "a $(b "c" d) e" f').filter((t) => 'w' in t).length, 3);
+  assert.deepEqual(simpleCommands('echo "x `cat \'a b\'` y" z').map((w) => w[0]), ['cat', 'echo']);
+  assert.deepEqual(simpleCommands('echo "r: $(build/dev/x)"'), [['build/dev/x'], ['echo', 'r: $(build/dev/x)']]);
+  assert.deepEqual(simpleCommands('echo "a)" && ls'), [['echo', 'a)'], ['ls']]);
+});

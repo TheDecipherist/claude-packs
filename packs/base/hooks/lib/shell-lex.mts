@@ -14,7 +14,7 @@
 import { resolve } from 'node:path';
 
 /** A word, or an operator with its file descriptor and heredoc number when it has them. */
-export type Token = { w: string } | { op: string; fd?: string; doc?: number | undefined };
+export type Token = { w: string; subs?: string[] } | { op: string; fd?: string; doc?: number | undefined };
 
 /** The text with each heredoc's body cut out, and the bodies in order. */
 export interface Heredocs {
@@ -48,12 +48,41 @@ export function cutHeredocs(command: string): Heredocs {
   return { text: out.join('\n'), bodies };
 }
 
-// Words and operators, quotes removed from words; a heredoc is its marker word.
+/** The index just past the `)` that closes a `$(` opened before `i`: its own quotes, nested `$( )` and parens close nothing of the
+ *  string around it (KWB-392). The text's length when it never closes. */
+function pastSubstitution(text: string, i: number): number {
+  let depth = 1;
+  let j = i;
+  while (j < text.length && depth > 0) {
+    const c = text[j] ?? '';
+    if (c === '\\') j += 2;
+    else if (c === "'") { const e = text.indexOf("'", j + 1); j = e < 0 ? text.length : e + 1; }
+    else if (c === '"') j = pastDouble(text, j + 1);
+    else { depth += c === '(' ? 1 : c === ')' ? -1 : 0; j += 1; }
+  }
+  return Math.min(j, text.length);
+}
+
+/** The index just past the `"` that closes a double-quoted string opened before `i`, skipping each `$( )` and backtick inside it. */
+function pastDouble(text: string, i: number): number {
+  let j = i;
+  while (j < text.length && text[j] !== '"') {
+    if (text[j] === '\\') j += 2;
+    else if (text[j] === '$' && text[j + 1] === '(') j = pastSubstitution(text, j + 2);
+    else if (text[j] === '\x60') { const e = text.indexOf('\x60', j + 1); j = e < 0 ? text.length : e + 1; }
+    else j += 1;
+  }
+  return Math.min(j + 1, text.length);
+}
+
+// Words and operators, quotes removed from words; a heredoc is its marker word. A word with `$( )` or backticks inside its double
+// quotes lists their command texts in `subs`, for simpleCommands to read as commands of their own.
 export function lex(text: string): Token[] {
   const tokens: Token[] = [];
   let cur: string | null = null;
+  let subs: string[] = [];
   let i = 0;
-  const push = (): void => { if (cur !== null) tokens.push({ w: cur }); cur = null; };
+  const push = (): void => { if (cur !== null) tokens.push(subs.length ? { w: cur, subs } : { w: cur }); cur = null; subs = []; };
   while (i < text.length) {
     const c = text[i] ?? '';
     const next = text[i + 1] ?? '';
@@ -68,7 +97,12 @@ export function lex(text: string): Token[] {
       let s = '';
       while (j < text.length && text[j] !== '"') {
         const after = text[j + 1] ?? '';
-        if (text[j] === '\\' && j + 1 < text.length && '"\\$`'.includes(after)) { s += after; j += 2; } else { s += text[j] ?? ''; j += 1; }
+        if (text[j] === '\\' && j + 1 < text.length && '"\\$`'.includes(after)) { s += after; j += 2; continue; }
+        const tick = text[j] === '\x60';
+        const end = tick ? text.indexOf('\x60', j + 1) + 1 || text.length : text[j] === '$' && after === '(' ? pastSubstitution(text, j + 2) : j;
+        if (end > j) { s += text.slice(j, end); subs.push(text.slice(j + (tick ? 1 : 2), end - 1)); j = end; continue; }
+        s += text[j] ?? '';
+        j += 1;
       }
       cur = (cur ?? '') + s;
       i = j + 1;
@@ -124,7 +158,7 @@ export function simpleCommands(command: string): string[][] {
   for (let k = 0; k < tokens.length; k += 1) {
     const t = tokens[k];
     if (!t) continue;
-    if ('w' in t) { words.push(t.w); continue; }
+    if ('w' in t) { for (const sub of t.subs ?? []) out.push(...simpleCommands(sub)); words.push(t.w); continue; }
     if (REDIRECTS.has(t.op)) { k += 1; continue; }
     if (t.op === '<<' || t.op === '>&') continue;
     const closes = t.op === ')' || (t.op === '`' && ticked);

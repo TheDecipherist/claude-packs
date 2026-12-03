@@ -32,7 +32,12 @@ const OFFENDING: readonly Plant[] = [
   ['ls $(pwd)/x build/notes.txt', false], ['for i in 1 2; do ./build/A_artefacts/Release/AProbe --x; done', true], // a command after do
   ['if true; then make -j8; fi', true], ['while read x; do ninja -C out; done < l', true], ['true || { ctest --test-dir b; }', true],
   // KWB-322: a continued line's -D option is an argument, never a program run from a build folder
-  ['cmake --preset dev -DX=1 \\\n  -DA=/w/build/analog -DB=2', false], ['cmake --build b \\\n  -j8', true],
+  ['cmake --preset dev -DX=1 \\\n  -DA=/w/build/analog -DB=2', false], ['cmake --build b \\\n  -j8', true],  // KWB-392: a path inside another program's quoted argument is text, never a program; a real run is refused in every position
+  ['for n in a b; do echo "$n now $(node h.mjs --key $n) report $(python3 -c "import json;print(json.load(open(\'build/evidence/app/$n.json\'))[\'code\'])")"; done', false],
+  ['python3 -c "open(\'build/x.json\')"', false], ['cat build/x.json', false], ['jq . build/x.json', false],
+  ['echo "$(cat build/x.json) and $(jq -r \'.a\' \"build/y.json\")"', false],
+  ['build/dev/x', true], ['./build/dev/x', true], ['echo $(build/dev/x)', true], ['a && build/dev/x', true], ['timeout 60 build/dev/x', true],
+  ['for i in 1 2; do build/dev/x; done', true], ['echo "r: $(build/dev/x)"', true],
 ];
 const LAUNCHES: readonly Plant[] = [
   ['open build/Synth_artefacts/RelWithDebInfo/Standalone/Synth.app', true], ['open -a Synth', true],
