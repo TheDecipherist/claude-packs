@@ -8,9 +8,13 @@ import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { isMain } from '../hooks/lib/hook-log.mts';
 import { parseJson } from '../hooks/lib/json.mts';
+import { compareVersions } from '../hooks/lib/kit-fresh-look.mts';
+import { KIT, lockVersion, packageVersion } from '../hooks/lib/kit-version.mts';
 
 const NOT_FOUND = 2;
-const KIT_NAME = '@thedecipherist/claude-packs';
+const KIT_NAME = KIT;
+// the commands that bring a project to a newer kit: a kit newer than the lock is what they are for
+const UPGRADES = new Set(['update', 'update-all']);
 
 /** The kit's own checkout (or a worktree of it): its package.json names the kit, and its bin is the kit itself (KWB-367). */
 function ownBin(dir: string): string | null {
@@ -31,11 +35,40 @@ export function kitBin(from: string): string | null {
   }
 }
 
+/** The nearest folder at or above `from` with a kit lock (a worktree has its own copy of the project's). */
+function lockRoot(from: string): string | null {
+  for (let dir = resolve(from); ; dir = dirname(dir)) {
+    if (lockVersion(dir) !== null) return dir;
+    if (dirname(dir) === dir) return null;
+  }
+}
+
+/** Why `bin`, a node_modules claude-packs, is not the kit this project is installed with (the lock's "kit"), or null when it is (KWB-383,
+ *  bandwarp WB-1095: the lock said 2.0.0-dev, node_modules held 1.9.0, and every kit command and the status line ran 1.9.0). A kit newer
+ *  than the lock is allowed to `update`, which is how a project moves to it. */
+export function wrongKit(bin: string, from: string, args: readonly string[]): string | null {
+  if (bin.endsWith('.mjs')) return null;   // the kit's own checkout runs itself
+  const modules = dirname(dirname(bin));
+  const have = packageVersion(dirname(modules));
+  const root = lockRoot(from);
+  const want = root === null ? null : lockVersion(root);
+  if (have === null || want === null || have === want) return null;
+  if (UPGRADES.has(args[0] ?? '') && compareVersions(have, want) >= 0) return null;
+  return `kit: ${modules} holds ${KIT} ${have}, but ${join(root ?? from, '.claude', 'claude-packs.lock.json')} says this project is installed with kit ${want}, so this command did not run. ` +
+    `Relink it: \`npm install --save-dev ${KIT}@${want}\` for a published version, or, for a kit checkout, \`npm install --save-dev file:<path to the checkout, relative to ${root ?? from}>\` ` +
+    '(or update from that checkout, which links it). A newer kit is taken with `node .claude/tools/kit.mjs update`.';
+}
+
 function main(args: readonly string[]): number {
   const bin = kitBin(process.cwd());
   if (!bin) {
     console.error(`kit: no node_modules/.bin/claude-packs at or above ${process.cwd()}. Install the kit in the project's main checkout ` +
       '(npm install --save-dev @thedecipherist/claude-packs), then run this again.');
+    return NOT_FOUND;
+  }
+  const wrong = wrongKit(bin, process.cwd(), args);
+  if (wrong !== null) {
+    console.error(wrong);
     return NOT_FOUND;
   }
   const r = bin.endsWith('.mjs') ? spawnSync(process.execPath, [bin, ...args], { stdio: 'inherit' }) : spawnSync(bin, [...args], { stdio: 'inherit' });

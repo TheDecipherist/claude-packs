@@ -4,7 +4,7 @@ import { chmodSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { put, scratchDir } from '../../../packs/base/hooks/lib/files.mts';
-import { kitBin } from '../../../packs/base/tools/kit.mts';
+import { kitBin, wrongKit } from '../../../packs/base/tools/kit.mts';
 
 test('a worktree under .claude/worktrees finds the main checkout\'s claude-packs, and a folder with none above it finds nothing', () => {
   const dir = scratchDir('kit-');
@@ -30,4 +30,44 @@ test('the kit\'s own checkout finds its own bin/claude-packs.mjs, from the check
   put(join(dir, 'other/package.json'), '{ "name": "a-project" }\n');
   put(join(dir, 'other/bin/claude-packs.mjs'), '// not the kit\n');
   assert.equal(kitBin(join(dir, 'other')), join(dir, 'bin/claude-packs.mjs'), 'a bin of that name in a project that is not the kit is no kit');
+});
+
+// KWB-383 (bandwarp WB-1095): the lock said kit 2.0.0-dev and node_modules held 1.9.0, and every kit command and the status line ran 1.9.0
+function projectWithKit(installed: string, locked: string): { project: string; bin: string } {
+  const project = scratchDir('kit-lock-');
+  const bin = join(project, 'node_modules/.bin/claude-packs');
+  put(bin, '#!/bin/sh\necho kit ran\n');
+  chmodSync(bin, 0o755);
+  put(join(project, 'node_modules/@thedecipherist/claude-packs/package.json'), JSON.stringify({ name: '@thedecipherist/claude-packs', version: installed }));
+  put(join(project, '.claude/claude-packs.lock.json'), JSON.stringify({ kit: locked, packs: ['base'], files: {} }));
+  return { project, bin };
+}
+
+test('a node_modules kit whose version differs from the lock is refused, with how to relink', () => {
+  const { project, bin } = projectWithKit('1.9.0', '2.0.0-dev');
+  const why = wrongKit(bin, project, ['logs', 'crashes']);
+  assert.match(why ?? '', /holds @thedecipherist\/claude-packs 1\.9\.0.*kit 2\.0\.0-dev.*did not run/s);
+  assert.match(why ?? '', /npm install --save-dev @thedecipherist\/claude-packs@2\.0\.0-dev.*file:/s);
+  assert.notEqual(wrongKit(bin, project, ['update']), null, 'an older kit never updates a project');
+  assert.notEqual(wrongKit(bin, project, ['update', '--help']), null);
+});
+
+test('the kit the lock names runs; a newer kit may update the project to itself, and runs nothing else', () => {
+  const same = projectWithKit('2.0.0-dev', '2.0.0-dev');
+  assert.equal(wrongKit(same.bin, same.project, ['logs']), null);
+  const newer = projectWithKit('2.1.0', '2.0.0-dev');
+  assert.equal(wrongKit(newer.bin, newer.project, ['update']), null);
+  assert.notEqual(wrongKit(newer.bin, newer.project, ['doctor']), null);
+});
+
+test('a worktree is judged by its own lock, found above where the command runs', () => {
+  const { project, bin } = projectWithKit('1.9.0', '2.0.0-dev');
+  put(join(project, '.claude/worktrees/w1/.claude/claude-packs.lock.json'), JSON.stringify({ kit: '2.0.0-dev', packs: [], files: {} }));
+  assert.notEqual(wrongKit(bin, join(project, '.claude/worktrees/w1'), ['logs']), null);
+});
+
+test('a project with no lock, and no installed package, is not judged', () => {
+  const dir = scratchDir('kit-nolock-');
+  put(join(dir, 'node_modules/.bin/claude-packs'), '#!/bin/sh\n');
+  assert.equal(wrongKit(join(dir, 'node_modules/.bin/claude-packs'), dir, ['logs']), null);
 });
