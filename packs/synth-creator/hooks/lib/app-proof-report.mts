@@ -24,7 +24,7 @@ export type ProofKind = typeof KINDS[number];
 export interface Proof { name: ProofKind; code: readonly string[]; report: string; sources: readonly string[]; layers: readonly string[] }
 type Obj = Record<string, unknown>;
 
-/** The layout folders whose code each proof covers, when the project names none. */
+/** The layout folders whose code each proof covers, when the project names none; the editor's own folders are added by what they are (the caller passes `uiGlobs(layout)` from lib/layout.mts). */
 const FOLDERS: Readonly<Record<ProofKind, readonly string[]>> = {
   launched: ['audio', 'engines', 'dsp', 'params', 'app', 'model', 'data', 'panel'],
   controls: ['audio', 'engines', 'dsp', 'params'],
@@ -32,6 +32,8 @@ const FOLDERS: Readonly<Record<ProofKind, readonly string[]>> = {
   voices: ['audio', 'engines'],
   layers: ['app', 'model', 'panel'],
 };
+/** The proofs the editor's code reaches: what the app plays on launch, what follows a load, the layers it opens. */
+const EDITOR: ReadonlySet<ProofKind> = new Set(['launched', 'follows', 'layers']);
 /** The load sources follows must cover unless the project names its own (a UI arrow or browser, a program change, a restored state). */
 export const SOURCES: readonly string[] = ['ui', 'program-change', 'state'];
 /** The full-window layers layers must cover unless the project names its own (the house EDIT and SETTINGS buttons). */
@@ -40,14 +42,15 @@ export const LAYERS: readonly string[] = ['edit', 'settings'];
 const isObj = (v: unknown): v is Obj => v !== null && typeof v === 'object' && !Array.isArray(v);
 const strings = (v: unknown): string[] | undefined => (Array.isArray(v) ? v.map(String) : undefined);
 
-/** The proofs a layout owes: `appProof.<name>` false turns one off, an object names its code, report or sources. */
-export function proofsOf(layout: Layout): Proof[] {
+/** The proofs a layout owes (`editor`: the globs of the folders that draw the UI, which launched, follows and layers also cover): `appProof.<name>` false turns one off, an object names its code, report or sources. */
+export function proofsOf(layout: Layout, editor: readonly string[] = []): Proof[] {
   const own = isObj(layout['appProof']) ? layout['appProof'] : {};
   const out: Proof[] = [];
   for (const name of KINDS) {
     if (own[name] === false) continue;
     const set = isObj(own[name]) ? own[name] : {};
-    const folders = FOLDERS[name].map((f) => layout.folders?.[f]?.path).filter((p): p is string => !!p).map((p) => `${p.replace(/\/+$/, '')}/**`);
+    const named = FOLDERS[name].map((f) => layout.folders?.[f]?.path).filter((p): p is string => !!p).map((p) => `${p.replace(/\/+$/, '')}/**`);
+    const folders = EDITOR.has(name) ? [...new Set([...named, ...editor])] : named;
     const code = strings(set['code']) ?? folders;
     if (!code.length) continue;
     out.push({ name, code, report: typeof set['report'] === 'string' ? set['report'] : `build/evidence/app/${name}.json`, sources: strings(set['sources']) ?? SOURCES, layers: strings(set['layers']) ?? LAYERS });

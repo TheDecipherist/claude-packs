@@ -22,7 +22,7 @@ import { gitOut } from './lib/git-run.mts';
 import { matchesAny } from './lib/glob.mts';
 import { contextOf, isMain, runAsHook, writeVerdict } from './lib/hook-log.mts';
 import { parseJson } from './lib/json.mts';
-import { readLayout } from './lib/layout.mts';
+import { readLayout, uiGlobs } from './lib/layout.mts';
 import { checkoutRoot, claudeRoot } from './lib/project.mts';
 import { trunkRef } from './lib/trunk.mts';
 import type { WorktreeCase } from './lib/selftest.mts';
@@ -35,6 +35,8 @@ const FINISH = /\bstep(?:\.\w+)?\s+finish\b/;
 const git = (root: string, env: Env, ...args: string[]): string | null => gitOut(args, { cwd: root, env });
 const lines = (text: string | null): string[] => (text ?? '').split('\n').filter(Boolean);
 const layoutAt = (root: string, ctx: Pick<HookContext, 'projectDir' | 'cwd'>): Layout => readLayout(claudeRoot(ctx.projectDir, join(root, 'x'), ctx.cwd));
+/** The proofs the layout at this checkout owes, the editor's own folders included (KWB-391). */
+const proofsAt = (root: string, ctx: Pick<HookContext, 'projectDir' | 'cwd'>): Proof[] => { const layout = layoutAt(root, ctx); return proofsOf(layout, uiGlobs(layout)); };
 const asLook = (p: Proof) => ({ name: p.name, reference: '', code: p.code });
 
 /** The step lines a text ticks that the text before did not. */
@@ -45,7 +47,7 @@ export const newTicks = (before: string, after: string): string[] => {
 
 /** Each proof the working tree owes and lacks, against the trunk: the tree a tick or a finish stands on. */
 function workingFaults(root: string, ctx: HookContext): string[] {
-  const proofs = proofsOf(layoutAt(root, ctx));
+  const proofs = proofsAt(root, ctx);
   const trunk = proofs.length ? trunkRef(root, ctx.env) : undefined;
   const base = trunk ? git(root, ctx.env, 'merge-base', trunk, 'HEAD')?.trim() : undefined;
   if (!trunk || !base) return [];
@@ -62,7 +64,7 @@ function workingFaults(root: string, ctx: HookContext): string[] {
 function landingFaults(event: HookEvent, ctx: HookContext): string[] {
   return landingsOf(event, ctx).flatMap(({ root, ref }) => {
     const changed = lines(git(root, ctx.env, 'diff', '--name-only', `HEAD...${ref}`));
-    return proofsOf(layoutAt(root, ctx)).filter((p) => changed.some((f) => matchesAny(f, p.code))).flatMap((p) => {
+    return proofsAt(root, ctx).filter((p) => changed.some((f) => matchesAny(f, p.code))).flatMap((p) => {
       const text = git(root, ctx.env, 'show', `${ref}:${p.report}`);
       const no = text === null ? `no report at ${p.report} on ${ref}` : proofFault(p, parseJson(text), codeKey(root, ctx.env, asLook(p), ref), parseJson(git(root, ctx.env, 'show', `HEAD:${p.report}`) ?? 'null'));
       return no ? [`  ${p.name} (${ref}): ${no}`] : [];
@@ -107,7 +109,7 @@ export function printKey(args: readonly string[]): number {
   const ctx = contextOf();
   const name = args[args.indexOf('--key') + 1];
   const root = checkoutRoot(ctx.projectDir, join(ctx.cwd, 'x'), ctx.cwd);
-  const proof = proofsOf(layoutAt(root, ctx)).find((p) => p.name === name);
+  const proof = proofsAt(root, ctx).find((p) => p.name === name);
   if (!proof) { writeVerdict({ code: 1, stdout: '', stderr: `app-proof: no proof named "${String(name)}" (launched, controls, follows, voices, layers; layout.json appProof)\n` }); return 1; }
   writeVerdict({ code: 0, stdout: `${workingKey(root, ctx.env, asLook(proof))}\n`, stderr: '' });
   return 0;

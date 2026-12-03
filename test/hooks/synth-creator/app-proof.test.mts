@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict';
 import { PASSING, proofFault, proofsOf } from '../../../packs/synth-creator/hooks/lib/app-proof-report.mts';
 import type { Proof } from '../../../packs/synth-creator/hooks/lib/app-proof-report.mts';
+import { uiGlobs } from '../../../packs/base/hooks/lib/layout.mts';
 import { bash } from '../../fixtures/installs.mts';
 import { test } from '../../kit-cli.mts';
 import { fixture, holdsTheContract, installedWorktreeCase } from '../hook-rig.mts';
@@ -18,6 +19,7 @@ holdsTheContract({
 const FOLDERS = { audio: { path: 'src/audio' }, engines: { path: 'src/engines' }, dsp: { path: 'src/dsp' }, params: { path: 'src/params' },
   app: { path: 'src/app' }, model: { path: 'src/model' }, data: { path: 'data' }, panel: { path: 'panel' }, docs: { path: 'docs' } };
 const LAYOUT = { folders: FOLDERS, concepts: {} };
+const proofsFor = (layout: typeof LAYOUT): Proof[] => proofsOf(layout, uiGlobs(layout));
 const proof = (name: string): Proof => {
   const p = proofsOf(LAYOUT).find((x) => x.name === name);
   assert.ok(p, `no ${name} proof`);
@@ -36,6 +38,19 @@ test('app-proof: the five proofs default to the folders that make sound and UI; 
   assert.deepEqual(own.map((p) => p.name), ['launched', 'controls', 'follows', 'layers']);
   assert.deepEqual(own.find((p) => p.name === 'follows')?.code, ['src/ui/**']);
   assert.deepEqual(proofsOf({ folders: { docs: { path: 'docs' } }, concepts: {} }), [], 'a project with no app folders has nothing to prove');
+});
+
+test('app-proof (KWB-391): the editor folders are found by what they are, so a change there owes launched, follows and layers', () => {
+  const owes = (layout: object, name: string, file: string): boolean => proofsFor({ concepts: {}, ...layout } as typeof LAYOUT).find((p) => p.name === name)?.code.some((g) => file.startsWith(g.replace('**', ''))) ?? false;
+  const ui = { folders: { ...FOLDERS, ui: { path: 'src/ui' } } };
+  for (const name of ['launched', 'follows', 'layers']) assert.ok(owes(ui, name, 'src/ui/Main.cpp'), `a change in the folder "ui" owes ${name}`);
+  assert.ok(!owes(ui, 'controls', 'src/ui/Main.cpp') && !owes(ui, 'voices', 'src/ui/Main.cpp'), 'the editor changes no control or voice');
+  const marked = { folders: { ...FOLDERS, shell: { path: 'src/shell' } }, concepts: { painter: ['shell'] } };
+  const kinded = { folders: { ...FOLDERS, shell: { path: 'src/shell' } }, concepts: {}, kinds: { editor: { in: 'shell', concepts: ['ui', 'tests'] } } };
+  const looked = { folders: FOLDERS, looks: [{ name: 'home', reference: 'r.png', code: ['src/faces/**'] }] };
+  for (const [what, layout, file] of [['a concept painter', marked, 'src/shell/A.cpp'], ['a kind with a ui concept', kinded, 'src/shell/A.cpp'], ['a look\'s code glob', looked, 'src/faces/A.cpp']] as const)
+    for (const name of ['launched', 'follows', 'layers']) assert.ok(owes(layout, name, file), `${what} owes ${name}`);
+  assert.ok(!owes({ folders: { ...FOLDERS, shell: { path: 'src/shell' } } }, 'follows', 'src/shell/A.cpp'), 'a folder nothing marks as the editor owes nothing');
 });
 
 test('app-proof: a stale key, a failing verdict or no report object refuses every proof', () => {
