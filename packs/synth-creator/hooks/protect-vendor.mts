@@ -19,6 +19,7 @@ import { fileURLToPath } from 'node:url';
 import { matchesAny } from './lib/glob.mts';
 import { isMain, runAsHook } from './lib/hook-log.mts';
 import { foldersOfKind, readLayout, scratchFolder } from './lib/layout.mts';
+import { advisedScratch } from './lib/scratch-advice.mts';
 import { claudeRoot, insideProject, relInCheckout } from './lib/project.mts';
 import { editOf, git, put, runHook, scratchProject, snapshot, verdicts, writtenSince } from './lib/selftest.mts';
 import type { WorktreeCase } from './lib/selftest.mts';
@@ -54,15 +55,15 @@ function judge(root: string, file: string, base: string, op: WriteOp = 'write'):
   // KWB-115: clearing a build folder the layout itself declares as build output is the project's to do; writing into it is not.
   if (op === 'delete' && layout['buildOutput'] !== undefined && matchesAny(rel, stringsOf(layout['buildOutput'])) && !matchesAny(rel, stringsOf(layout.protected))) return null;
   if (matchesAny(rel, [...DEFAULT_GLOBS, ...stringsOf(layout.protected)])) return { rel, layout };
-  if (matchesAny(rel, buildGlobs(layout)) && !writable(rel, layout)) return { rel, layout };
+  if (matchesAny(rel, buildGlobs(layout)) && !writable(rel, layout, root)) return { rel, layout };
   if (matchesAny(rel, stringsOf(layout.writeOnce)) && (op === 'delete' || existsSync(abs)) && !withdrawn(rel, layout, op)) return { rel, layout, once: true };
   return null;
 }
 
 // Under the build output, the project's scratch folder (the one stay-inside names, KWB-329) and the work folders its own tools
 // write into (KWB-328) are writable; the rest of it is the build's.
-const writable = (rel: string, layout: Layout): boolean =>
-  rel.startsWith(`${scratchFolder(layout)}/`) || matchesAny(rel, stringsOf(layout.workFolders));
+const writable = (rel: string, layout: Layout, root: string): boolean =>
+  rel.startsWith(`${advisedScratch(root, layout)}/`) || matchesAny(rel, stringsOf(layout.workFolders));
 
 // A writeOnce file the layout withdraws, with the user's reason, may be removed, and only removed (KWB-330)
 const withdrawn = (rel: string, layout: Layout, op: WriteOp): boolean =>
@@ -87,7 +88,7 @@ function message({ why, tree, layout, once }: Hit): string {
     return `BLOCKED by protect-vendor: ${why} is vendored/generated code and is read-only.\n` +
       'Fix our own code, wrap the library, or ask the user if the library itself must change.\n' +
       'If this folder is not build output, name where the build really goes in .claude/layout.json "buildOutput" (default build/**), and "writeOnce" for evidence kept there.\n' +
-      `Scratch files go in ${scratchFolder(layout)}/; a folder your own tools write into under the build output is named in "workFolders".\n`;
+      `Scratch files go in ${scratchFolder(layout)}/ (or the git-ignored one stay-inside advises); a folder your own tools write into under the build output is named in "workFolders".\n`;
   }
   const tools = copyTools(layout);
   return `BLOCKED by protect-vendor: ${why}, in the copy tree ${tree}. A copy tree (a folder of kind "copy" in .claude/layout.json) is read-only:\n` +
@@ -210,7 +211,13 @@ function scratchAndLoopRows(hookFile: string): VerdictRow[] {
   git(dir, 'init', '-q');
   const w = (file: string): number | null => runHook(hookFile, dir, { tool_name: 'Write', tool_input: { file_path: join(dir, file), content: 'x\n' } }).status;
   const b = (command: string): number | null => runHook(hookFile, dir, { tool_name: 'Bash', tool_input: { command }, cwd: dir }).status;
+  // KWB-381: where git ignores build/ and not out/, stay-inside advises build/scratch, so protect-vendor must let it be written
+  const ignoring = scratchProject({ '.gitignore': 'build/\n' }, { folders: {}, concepts: {} });
+  git(ignoring, 'init', '-q');
+  const adv = (file: string): number | null => runHook(hookFile, ignoring, { tool_name: 'Write', tool_input: { file_path: join(ignoring, file), content: 'x\n' } }).status;
   return [
+    ['KWB-381: the git-ignored scratch folder stay-inside advises under build/ is writable', adv('build/scratch/probe.py'), 0],
+    ['KWB-381: and the rest of build/ beside it is still the build\'s', adv('build/other/probe.py'), 2],
     ['KWB-329: a scratch file in out/scratch, where stay-inside sends it', w('out/scratch/probe.py'), 0],
     ['KWB-328: a tool writing in a work folder under the build output', b('echo done > out/ghidra/blind/p1.txt'), 0],
     ['KWB-328: and beside it, the build output itself', b('echo x > out/dev/CMakeCache.txt'), 2],

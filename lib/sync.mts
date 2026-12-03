@@ -11,6 +11,8 @@ import { writeCompiledChecks } from '../packs/base/hooks/lib/checks-compiled.mts
 import { readText } from '../packs/base/hooks/lib/files.mts';
 import { TABLE_FILE } from '../packs/base/hooks/lib/hook-table.mts';
 import { parseJson, readJson } from '../packs/base/hooks/lib/json.mts';
+import { scratchFolder } from '../packs/base/hooks/lib/layout.mts';
+import { gitIgnores } from '../packs/base/hooks/lib/scratch-advice.mts';
 import type { Configuration, Layout, Lock, Logger } from '../packs/base/hooks/lib/types.d.mts';
 import { backup, ensureGitignore, MAKER_DOCS } from './backup.mts';
 import type { Preamble } from './claude-md.mts';
@@ -156,6 +158,8 @@ export async function sync(projectDir: string, requested: readonly string[] | nu
 
   const seed = existsSync(join(claudeDir, 'layout.json')) ? seedLayout : withFoundFolders(projectDir, seedLayout, config, log);
   const layout = buildLayout(claudeDir, packNames, seed, config);
+  // KWB-381: the scratch folder stay-inside advises is ignored by git, so a file put there is never untracked litter
+  if (!gitIgnores(projectDir, scratchFolder(layout))) ensureGitignore(projectDir, [`${scratchFolder(layout)}/`]);
   if (mkdirs) createFolders(projectDir, layout);
   // New hooks and checks switch on only where the project chose them; the lists are printed first. A configuration's own
   // packs count as had while the project keeps its configuration (before 0.10.0 their files were base's).
