@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { git, put, scratchProject } from './selftest.mts';
 import type { RunOptions } from '../time-guard.mts';
 import { DEFAULTS, readOnlyCommand } from './time-findings.mts';
-import { unsavedMin } from './time-state.mts';
+import { placeOf, unsavedMin } from './time-state.mts';
 import type { GuardState } from './time-state.mts';
 import type { HookEvent, VerdictRow } from './types.d.mts';
 
@@ -68,4 +68,15 @@ export function extraRows(rows: VerdictRow[], dir: string, call: Call): void {
   const now = Date.now() / 1000;
   utimesSync(copied, now - 1444 * MINUTE_S, now - 1444 * MINUTE_S);
   rows.push(['KWB-317: a file copied in just now, keeping a day-old mtime, is unsaved for minutes, not a day', Math.round(unsavedMin(repo, now, process.env) ?? -1) < 5, true]);
+  // KWB-387: an agent stopped with its session keeps no claim; a live agent of the same session still does, and the advice names the trunk
+  const asIn = (session: string, who: string, command: string): HookEvent => ({ ...post(who, { command }), session_id: session });
+  const owned: GuardState = {};
+  call(asIn('S1', 'dead1', `cd ${wt('dead')} && make`), at(owned, T0));
+  told('KWB-387: a live agent of the same session writing in the claimed worktree is still told', call(asIn('S1', 'live2', `cd ${wt('dead')} && make`), at(owned, T0 + 60)), true);
+  told("KWB-387: an agent of a new session writing in a worktree the old session's agent claimed (a minute ago, no finish logged) is not told",
+    call(asIn('S2', 'next2', `cd ${wt('dead')} && make`), at(owned, T0 + 120)), false);
+  const trunkRepo = scratchProject();
+  git(trunkRepo, 'init', '-q', '-b', 'work/2.0.0-release');
+  const advice = call(asIn('S1', 'live3', `cd ${wt('dead')} && make`), at({ owner: { dead: 'dead1' }, session: { dead1: 'S1' }, seen: { dead1: T0 } }, T0 + 60, { place: placeOf(trunkRepo, {}) })).join(' ');
+  rows.push(["KWB-387: the advice starts the agent's worktree from the repo's trunk, the branch its main checkout is on", /worktrees\/<yours> work\/2\.0\.0-release\)/.test(advice), true]);
 }

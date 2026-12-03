@@ -4,6 +4,7 @@
 // ledger, the agent-cap state, or CLAIM_LAPSE_MIN quiet (KWB-315). The clocks are the agent's own: quiet counts from its first
 // call in that worktree, a look older than a minute is asked again before it speaks (KWB-316), and an agent of a project whose
 // agents never commit is told to hand its work over (KWB-319).
+import { gitOut } from './git-run.mts';
 import { minutesSince } from './time-look.mts';
 import type { MachineSnapshot } from './time-look.mts';
 import { LIMITS, readOnlyCommand } from './time-findings.mts';
@@ -50,21 +51,30 @@ export interface StepContext {
   sayOnce: (key: string, msg: string) => string | null;
 }
 
-function claimEnded(prev: string, c: StepContext): boolean {
-  const quiet = c.now - (c.st.seen?.[prev] ?? 0) > CLAIM_LAPSE_MIN * 60;
-  return quiet || !agentRunning(prev, c.place.env) || agentFinished(prev, c.place.projectRoot);
+/** A session's agents end with it: the claimant's last call was made in another session than this call's (both known). */
+function sessionGone(prev: string, session: string | undefined, c: StepContext): boolean {
+  const was = c.st.session?.[prev];
+  return was !== undefined && session !== undefined && was !== session;
 }
 
+function claimEnded(prev: string, session: string | undefined, c: StepContext): boolean {
+  const quiet = c.now - (c.st.seen?.[prev] ?? 0) > CLAIM_LAPSE_MIN * 60;
+  return quiet || sessionGone(prev, session, c) || !agentRunning(prev, c.place.env) || agentFinished(prev, c.place.projectRoot);
+}
+
+/** The repo's trunk, for the advice to start a worktree from: the branch its main checkout is on (work/2.0.0-release, not `main`, in the kit's repo), else `main`. */
+export const trunkOf = (c: Pick<StepContext, 'place'>): string => gitOut(['symbolic-ref', '--short', 'HEAD'], { cwd: c.place.projectRoot, env: c.place.env })?.trim() || 'main';
+
 /** The agent's worktree after this call, claimed if it wrote there; a finding when another live agent works in it. */
-function claim(who: string, work: Work, c: StepContext, said: string[]): string | null {
+function claim(who: string, session: string | undefined, work: Work, c: StepContext, said: string[]): string | null {
   const st = c.st;
   ((st.firstIn ??= {})[`${who} ${work.name}`] ??= c.now);
   const owner = (st.owner ??= {});
   let prev = owner[work.name];
-  if (prev && prev !== who && claimEnded(prev, c)) prev = undefined;
+  if (prev && prev !== who && claimEnded(prev, session, c)) prev = undefined;
   if (work.writes && prev && prev !== who) {
     const s = c.sayOnce(`shared-${work.name}`, `the worktree .claude/worktrees/${work.name} is already used by another agent (${prev}). Each agent works only in its own: ` +
-      'make yours (git worktree add --detach .claude/worktrees/<yours> main) and move your files there');
+      `make yours (git worktree add --detach .claude/worktrees/<yours> ${trunkOf(c)}) and move your files there`);
     if (s) said.push(s);
     return null;
   }
@@ -96,9 +106,11 @@ export function worktreeStep(event: HookEvent, c: StepContext): { said: string[]
   const who = event.agent_id ?? 'main';
   const said: string[] = [];
   if (who === 'main') return { said, ask: null };
+  const session = event.session_id;
   (c.st.seen ??= {})[who] = c.now;   // when each agent last ran anything: a finished agent's claim lapses
   const work = workOf(event);
-  let mine = work ? claim(who, work, c, said) : c.st.wt?.[who] ?? null;
+  let mine = work ? claim(who, session, work, c, said) : c.st.wt?.[who] ?? null;
+  if (session !== undefined) (c.st.session ??= {})[who] = session;
   if (mine && !c.st.wrote?.[who]?.[mine]) mine = null;   // a worktree the agent has only looked at says nothing
   if (!mine) return { said, ask: null };
   const st = c.st;

@@ -29,6 +29,7 @@ export interface GuardState {
   starts?: Record<string, number>;                 // tool call id -> when it started
   looked?: number;                                 // when the machine was last looked at
   seen?: Record<string, number>;                   // agent -> when it last ran anything
+  session?: Record<string, string>;                // agent -> the session its last call was made in (KWB-387)
   owner?: Record<string, string>;                  // worktree name -> the agent that works in it
   wt?: Record<string, string>;                     // agent -> its worktree's path
   wrote?: Record<string, Record<string, boolean>>; // agent -> worktree -> it has written there
