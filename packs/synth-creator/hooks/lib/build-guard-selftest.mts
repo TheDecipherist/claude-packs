@@ -1,5 +1,6 @@
 // build-guard's selftest: each law planted (its refused commands and its quiet twins), then the hook itself through the runner.
 // The hook hands in its own laws (importing it here would be a cycle: it imports this file to run its selftest).
+import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { bashOf, put, runHook, scratchProject, snapshot, verdicts, writtenSince } from './selftest.mts';
 import type { VerdictRow } from './types.d.mts';
@@ -67,6 +68,34 @@ const QUIET: readonly Plant[] = [
 const plantedRows = (name: string, found: (cmd: string) => unknown, plants: readonly Plant[]): VerdictRow[] =>
   plants.map(([cmd, refused]): VerdictRow => [`${name}: ${cmd.replace(/\n/g, ' / ')}`, found(cmd) !== null && found(cmd) !== false ? 1 : 0, refused ? 1 : 0]);
 
+/** The tool file an advice names (`node .claude/tools/<file>`), or '' when it names none. */
+const namedTool = (advice: string): string => advice.match(/node (\.claude\/tools\/[\w.-]+)/)?.[1] ?? '';
+
+/** KWB-390: the advice names the wrapper the project has, and the file it names exists there. */
+function adviceRows(hookFile: string): VerdictRow[] {
+  const ask = (files: Record<string, string>, command: string): { advice: string; dir: string } => {
+    const dir = scratchProject(files);
+    return { advice: runHook(hookFile, dir, bashOf(command, dir)).stderr, dir };
+  };
+  const row = (label: string, files: Record<string, string>, command: string, wants: string, absent: string): VerdictRow[] => {
+    const { advice, dir } = ask(files, command);
+    const tool = namedTool(advice);
+    return [
+      [`advice, ${label}: names ${wants}`, advice.includes(wants) ? 1 : 0, 1],
+      [`advice, ${label}: never names ${absent}`, advice.includes(absent) ? 1 : 0, 0],
+      [`advice, ${label}: the named tool exists in the project`, tool === '' || existsSync(join(dir, tool)) ? 1 : 0, 1],
+    ];
+  };
+  const buildq = { '.claude/tools/buildq.mjs': '//\n', '.claude/tools/governed.mjs': '//\n' };
+  const governed = { '.claude/tools/governed.mjs': '//\n' };
+  return [
+    ...row('a project with buildq', buildq, 'go test ./...', 'node .claude/tools/buildq.mjs go test', 'governed.mjs'),
+    ...row('a project with only governed (a test)', governed, 'go test ./...', 'node .claude/tools/governed.mjs --for test -- go test', 'buildq.mjs'),
+    ...row('a project with only governed (a build)', governed, 'cmake --build build', '--for build -- cmake --build', 'buildq.mjs'),
+    ...row('a project with neither', {}, 'go test ./...', "the project's own", 'buildq.mjs'),
+  ];
+}
+
 export function selftest(hookFile: string, laws: BuildLaws): number {
   const dir = scratchProject();
   put(join(dir, 'build/.keep'), '');
@@ -79,6 +108,7 @@ export function selftest(hookFile: string, laws: BuildLaws): number {
     ...plantedRows('tooWide with quiet-test', (cmd) => laws.tooWide(cmd, dir, () => 4, true), QUIET),
     ['a build outside the queue is refused through the runner', sh('cmake --build build --target X -j8'), 2],
     ['the same through buildq passes', sh('buildq cmake --build build --target X -j8'), 0],
+    ...adviceRows(hookFile),
     ['a judge writes no file (the write trap)', writtenSince(dir, before).join(','), ''],
   ]);
 }

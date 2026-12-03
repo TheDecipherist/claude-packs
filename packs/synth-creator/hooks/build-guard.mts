@@ -23,6 +23,7 @@ import type { BuildLaws } from './lib/build-guard-selftest.mts';
 import { COMMAND_TOOLS, whatRuns } from './lib/commands.mts';
 import { isMain, runAsHook } from './lib/hook-log.mts';
 import { readJson } from './lib/json.mts';
+import { wrapperAdvice } from './lib/tool-advice.mts';
 import { blankQuotes, commandsIn, dropHeredocs } from './lib/shell-lex.mts';
 import type { WorktreeCase } from './lib/selftest.mts';
 import type { Env, Hook, HookEvent } from './lib/types.d.mts';
@@ -165,9 +166,8 @@ export const hook: Hook = (event, ctx) => {
   const what = offending(cmd);
   if (!what) return pass;
   return refuse(`build-guard: \`${what}\` straight from the shell is refused. Nothing may take the whole machine. Run it through the ` +
-    `machine-wide build queue, which runs two at a time and waits for a free slot by itself:\n    node .claude/tools/buildq.mjs ${what} ...        ` +
-    '(--status shows the slots)\nor the project\'s own wrapper if it has one (the build and test commands in ' +
-    '.claude/layout.json). Do not wrap it in a loop.');
+    `machine-wide queue, which waits for a free slot by itself:\n    ${wrapperAdvice(ctx.projectDir, `${what} ...`)}\n` +
+    'or the project\'s own wrapper if it has one (the build and test commands in .claude/layout.json). Do not wrap it in a loop.');
 };
 
 /** A build outside the queue is refused from a worktree; the same through buildq is not. */
