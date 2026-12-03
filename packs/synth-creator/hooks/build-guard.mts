@@ -23,6 +23,7 @@ import type { BuildLaws } from './lib/build-guard-selftest.mts';
 import { COMMAND_TOOLS, whatRuns } from './lib/commands.mts';
 import { isMain, runAsHook } from './lib/hook-log.mts';
 import { readJson } from './lib/json.mts';
+import { ctestListing } from './lib/lists-only.mts';
 import { wrapperAdvice } from './lib/tool-advice.mts';
 import { blankQuotes, commandsIn, dropHeredocs } from './lib/shell-lex.mts';
 import type { WorktreeCase } from './lib/selftest.mts';
@@ -40,17 +41,11 @@ export function heavy(w: readonly string[]): boolean {
   if (/(^|\/)(build[^/]*|[^/]*_artefacts)\//.test(first) || /^[A-Z]\w*(Probe|Proto|Tests?)$/.test(exe)) return true;
   if (exe === 'cmake') return w.includes('--build');
   if (exe === 'ninja' && args.some((x) => ['-t', '--version', '-n'].includes(x) || x.startsWith('-t'))) return false; // a question to the build graph
-  if (exe === 'ctest' && listing(args)) return false;
+  if (exe === 'ctest' && ctestListing(args)) return false;
   if (['ctest', 'ninja', 'xcodebuild', 'msbuild', 'gradle', 'gradlew', 'mvn', 'make', 'gmake'].includes(exe)) return true;
   if (['cargo', 'swift', 'go', 'bazel', 'bazelisk'].includes(exe)) return w.length > 1 && ['build', 'test', 'bench', 'run', 'install'].includes(w[1] ?? '');
   return false;
 }
-
-// ctest's flags that take the next word as their value: `-R '-N'` is a pattern, never the listing flag (W10's try)
-const CTEST_VALUED: ReadonlySet<string> = new Set(['-R', '-E', '-L', '-LE', '-j', '--test-dir', '--preset', '-C', '-I', '--timeout', '-O', '--tests-regex', '--label-regex']);
-/** A ctest that lists tests or answers a question runs none (KWB-322). */
-const listing = (args: readonly string[]): boolean =>
-  args.some((x, i) => !CTEST_VALUED.has(args[i - 1] ?? '') && (['--version', '-N', '--show-only', '--print-labels'].includes(x) || x.startsWith('--show-only')));
 
 // A command that only asks where a program is runs nothing
 const ASKS: ReadonlySet<string> = new Set(['which', 'type', 'whence', 'hash']);
@@ -123,7 +118,7 @@ export function tooWide(cmd: string, cwd: string, countTests: (dir: string, pat:
     const exe = base(run.program[0] ?? '');
     const args = run.program.slice(1);
     if (buildsAll(exe, args, run.cwd)) return 'a build of every target is refused.';
-    const test = exe === 'ctest' && !listing(args) ? args : exe === 'build.sh' && args[0] === 'test' ? args.slice(1) : null;
+    const test = exe === 'ctest' && !ctestListing(args) ? args : exe === 'build.sh' && args[0] === 'test' ? args.slice(1) : null;
     const scope = test ? testScope(test, run.cwd, run.through, quiet && exe === 'ctest', countTests) : null;
     if (scope) return scope;
   }
@@ -135,7 +130,7 @@ const compilesOrTests = (cmd: string): boolean => runsOf(cmd, '.').some(({ progr
   const exe = base(program[0] ?? '');
   const args = program.slice(1);
   if (exe === 'build.sh') return ['build', 'test'].includes(args[0] ?? '');
-  return (exe === 'cmake' && args.includes('--build')) || (exe === 'ctest' && !listing(args)) || ['make', 'ninja', 'xcodebuild'].includes(exe);
+  return (exe === 'cmake' && args.includes('--build')) || (exe === 'ctest' && !ctestListing(args)) || ['make', 'ninja', 'xcodebuild'].includes(exe);
 });
 
 /** Whether the cap hook's state file names this agent a `light` one (never when it cannot be read). */
