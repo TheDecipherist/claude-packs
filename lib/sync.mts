@@ -20,6 +20,7 @@ import { withFoundFolders } from './found-folders.mts';
 import { buildLayout } from './layout.mts';
 import { hashFile, isModified, readLock, writeLock } from './manifest.mts';
 import { PACKS_DIR, normalisePacks, planFiles } from './packs.mts';
+import { linkKit } from './kit-link.mts';
 import { installBinary } from './proxy-install.mts';
 import { applyPaths, renderRule } from './rules.mts';
 import { isSkillFile, renderSkill } from './skill-render.mts';
@@ -187,6 +188,7 @@ export async function sync(projectDir: string, requested: readonly string[] | nu
   writeLock(claudeDir, { kit: KIT_VERSION, packs: listed, installed: [...new Set([...listed, ...config.packs.always])], ...(Object.keys(fetched).length ? { sources: fetched } : {}), updated: new Date().toISOString(), files });
   // the checks read once for the hook, keyed by this lock (W8.3); not in the lock, which holds the key's hash
   if (!writeCompiledChecks(projectDir)) log('  lesson checks: not compiled (a check file is not JSON, or there are none): the hook reads the files');
+  linkKit(projectDir, join(PACKS_DIR, '..'), log);   // from a kit checkout, the project depends on that checkout (KWB-383)
   log(`Packs: ${listed.join(', ')}. ${Object.keys(files).length} files managed, ${stale} rule paths refreshed.`);
   return { packNames: listed, layout, config };
 }

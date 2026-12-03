@@ -54,3 +54,14 @@ export function ensureFreshBuild(root: string, build: (root: string) => number =
   if (missing.length > 0) throw new Error(`${root} is behind its sources: ${missing.join('; ')}. Run \`${REBUILD}\` there; nothing was installed`);
   return true;
 }
+
+/** For a command about to install from this checkout: builds it when it is behind its sources and runs the same command again with the
+ *  new build (what is loaded now is the old one), returning that run's exit code; null when the checkout was fresh and the command
+ *  goes on. The second run does not build again (CLAUDE_PACKS_REBUILT), so a build that leaves a file out is refused, not looped on. */
+export function freshOrRerun(root: string, entry: string, argv: readonly string[], env: Readonly<Record<string, string | undefined>>): number | null {
+  const again = env.CLAUDE_PACKS_REBUILT === '1';
+  if (!ensureFreshBuild(root, again ? () => 0 : runBuild)) return null;
+  if (again) return null;
+  console.log('  the checkout was behind its sources: built it, running the command again with the new build');
+  return spawnSync(process.execPath, [entry, ...argv], { stdio: 'inherit', env: { ...env, CLAUDE_PACKS_REBUILT: '1' } }).status ?? 1;
+}

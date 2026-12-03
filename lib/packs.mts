@@ -107,6 +107,18 @@ export const PRESETS: Readonly<Record<string, readonly string[]>> = {
   'rust-app': ['rust', 'shell', 'docker', 'ci'],
 };
 
+/** `list`: every pack with its version, type and author, then the presets. */
+export function listPacks(): number {
+  for (const name of availablePacks()) {
+    const p = readPack(name);
+    const author = typeof p.author === 'object' ? p.author.name : p.author ?? '';
+    console.log(`${name.padEnd(14)}${p.version.padEnd(8)}${p.type.padEnd(7)}${author}: ${p.description}`);
+  }
+  console.log('\npresets (init <preset> installs the packs that stack needs):');
+  for (const [name, packs] of Object.entries(PRESETS)) console.log(`${name.padEnd(12)} ${packs.join(', ')}`);
+  return 0;
+}
+
 /** Base always first, no duplicates, presets expanded, in the order given; every name must be a pack (readPack throws), and every
  *  pack's `requires` must be in the install (sound-design requires audio-core). */
 export function normalisePacks(names: readonly string[]): string[] {

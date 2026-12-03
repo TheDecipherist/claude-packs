@@ -9,6 +9,7 @@ import type { Layout } from '../packs/base/hooks/lib/types.d.mts';
 import { describeConfigs, layoutConfiguration, readConfig, switchConfig } from './config-cli.mts';
 import type { PackSource } from './custom-packs.mts';
 import { addCustomPack, loadCustomPacks, newPack } from './custom-packs.mts';
+import { preflight } from './cli-guards.mts';
 import { doctor } from './doctor.mts';
 import { fixPlan } from './fix-plan.mts';
 import { globalAdd, globalDoctor, globalRemove } from './global.mts';
@@ -20,7 +21,7 @@ import { logsCommand } from './logs.mts';
 import { readLock } from './manifest.mts';
 import { ensureHouseFiles, newProject } from './new.mts';
 import { dupScan } from './once-only-report.mts';
-import { PRESETS, availablePacks, readPack } from './packs.mts';
+import { listPacks } from './packs.mts';
 import type { CheckSpec } from './pack-template.mts';
 import { addCheck } from './pack-template.mts';
 import { plannerSkills } from './planner.mts';
@@ -213,17 +214,6 @@ const GLOBAL: Record<string, Command> = {
   doctor: (run) => globalDoctor({ home: pathOf(run, '--home') ?? undefined }),
 };
 
-function list(): number {
-  for (const name of availablePacks()) {
-    const p = readPack(name);
-    const author = typeof p.author === 'object' ? p.author.name : p.author ?? '';
-    console.log(`${name.padEnd(14)}${p.version.padEnd(8)}${p.type.padEnd(7)}${author}: ${p.description}`);
-  }
-  console.log('\npresets (init <preset> installs the packs that stack needs):');
-  for (const [name, packs] of Object.entries(PRESETS)) console.log(`${name.padEnd(12)} ${packs.join(', ')}`);
-  return 0;
-}
-
 const COMMANDS: Record<string, Command> = {
   new: newCommand,
   workorder,
@@ -280,14 +270,16 @@ const COMMANDS: Record<string, Command> = {
     return dupScan(run.dir);
   },
   lock: (run) => lockCommand(run.rest[0] ?? '', run.dir, { force: run.force, branch: run.value['--branch'] }),
-  list,
+  list: () => listPacks(),
 };
 
 async function main(): Promise<number> {
   const [command, ...argv] = process.argv.slice(2);
-  const run = command !== undefined && Object.hasOwn(COMMANDS, command) ? COMMANDS[command] : undefined;
-  if (!run) { console.log(HELP); return command ? 2 : 0; }
-  return run(parse(command, argv));
+  if (command === undefined || command === '--help' || command === '-h') { console.log(HELP); return 0; }
+  const run = Object.hasOwn(COMMANDS, command) ? COMMANDS[command] : undefined;
+  if (!run) { console.log(HELP); return 2; }
+  const stopped = preflight(command, argv, { help: HELP, switches: Object.keys(SWITCHES), values: VALUE_FLAGS, entry: process.argv[1] ?? '' });
+  return stopped ?? run(parse(command, argv));
 }
 
 main().then(
