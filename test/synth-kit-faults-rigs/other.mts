@@ -61,7 +61,9 @@ export function documentedCommandFromWorktree(dir: string): string {
   if (!kit) return 'the rule names no kit logs command';
   const command = `${kit} logs refusals --open`;
   const pkg = join(dir, 'node_modules/@thedecipherist/claude-packs');
-  put(join(pkg, 'package.json'), '{ "name": "@thedecipherist/claude-packs", "version": "0.0.0", "bin": { "claude-packs": "bin.mjs" } }\n');
+  // the stand-in is the kit the lock names: the launcher refuses another version (KWB-383)
+  const locked = (JSON.parse(readFileSync(join(dir, '.claude/claude-packs.lock.json'), 'utf8')) as { kit?: string }).kit ?? '0.0.0';
+  put(join(pkg, 'package.json'), `{ "name": "@thedecipherist/claude-packs", "version": "${locked}", "bin": { "claude-packs": "bin.mjs" } }\n`);
   put(join(pkg, 'bin.mjs'), "#!/usr/bin/env node\nconsole.log('kit ran');\n");
   spawnSync('chmod', ['+x', join(pkg, 'bin.mjs')]);
   put(join(dir, 'node_modules/.bin/claude-packs'), "#!/bin/sh\nexec node \"$(dirname \"$0\")/../@thedecipherist/claude-packs/bin.mjs\" \"$@\"\n");

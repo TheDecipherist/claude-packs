@@ -24,7 +24,7 @@ import { linkKit } from './kit-link.mts';
 import { installBinary } from './proxy-install.mts';
 import { applyPaths, renderRule } from './rules.mts';
 import { isSkillFile, renderSkill } from './skill-render.mts';
-import { readSettings, syncSettings } from './settings.mts';
+import { readSettings, syncSettings, unshippedHooks } from './settings.mts';
 import { reportSwitches, switches } from './switches.mts';
 import { TS_CHECK, enforceTypeScript } from './ts-project.mts';
 
@@ -164,6 +164,10 @@ export async function sync(projectDir: string, requested: readonly string[] | nu
   reportSwitches(sw, log);
   const installed: Layout = { ...layout, disable: [...(layout.disable ?? []), ...sw.held, ...(config.leaveOut ?? [])] };
   const { files, untouchable } = copyPackFiles(projectDir, packNames, installed, lock, force, log);
+  const unshipped = unshippedHooks(claudeDir, packNames, installed);
+  if (unshipped.length > 0) {
+    throw new Error(`a pack registers ${unshipped.join(', ')}, but no file of it was installed (the package is behind its sources: in a kit checkout run \`npm run build\`): settings.json was not written, since every tool call would crash on the missing file (KWB-382)`);
+  }
   removeDropped(projectDir, lock, files, log);
   const proxy = installBinary(join(PACKS_DIR, '..'), process.env);
   log(proxy.kind === 'none' ? `  hook proxy: not installed (${proxy.why}); events run through the TypeScript runner` : `  hook proxy: ${proxy.kind === 'same' ? 'binary in place' : 'binary installed'} at ${proxy.file}`);

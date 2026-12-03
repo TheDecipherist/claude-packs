@@ -37,9 +37,10 @@ test('a work order needs a plain name', () => {
   assert.equal(cli(dir, 'workorder', '../out').status, 2);
   assert.ok(!existsSync(join(dir, '..', 'out')));
   // KWB-142: a flag is never a name; `workorder --help` wrote docs/workorders/--help/, and `new --help` would make a project of it
-  assert.equal(cli(dir, 'workorder', '--help').status, 2);
+  // (KWB-384: --help now answers with the usage, exit 0, and still writes nothing)
+  assert.equal(cli(dir, 'workorder', '--help').status, 0);
   assert.ok(!existsSync(join(dir, 'docs', 'workorders', '--help')), 'nothing written for a flag');
-  assert.equal(cli(dir, 'new', '--help').status, 2);
+  assert.equal(cli(dir, 'new', '--help').status, 0);
   assert.ok(!existsSync(join(dir, '--help')), 'no project made of a flag');
 });
 

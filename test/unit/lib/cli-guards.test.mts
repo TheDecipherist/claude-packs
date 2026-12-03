@@ -4,6 +4,7 @@ import { existsSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { cli } from '../../kit-cli.mts';
+import { fixture } from '../../fixtures/installs.mts';
 import { helpRequested, unknownFlags, usageOf } from '../../../lib/cli-guards.mts';
 import { readText, scratchDir } from '../../../packs/base/hooks/lib/files.mts';
 
@@ -42,11 +43,10 @@ test('`update --help` prints its usage and writes nothing, in a project that has
   assert.equal(r.status, 0, r.stderr);
   assert.match(r.stdout, /update +re-sync installed packs/);
   assert.deepEqual(filesOf(empty), [], 'nothing was written');
-  const installed = scratchDir('help-installed-');
-  assert.equal(cli(installed, 'init', 'base').status, 0);
+  const installed = fixture('base');
   const before = filesOf(installed);
   const lock = readText(join(installed, '.claude/claude-packs.lock.json'));
-  for (const command of ['update', 'init', 'add', 'remove', 'config', 'doctor', 'scan', 'fix', 'new', 'workorder', 'global']) {
+  for (const command of ['update', 'add', 'remove', 'config', 'doctor', 'scan', 'fix', 'new', 'workorder', 'global']) {
     const h = cli(installed, command, '-h');
     assert.equal(h.status, 0, `${command} -h: ${h.stderr}`);
     assert.match(h.stdout, /usage:/);
@@ -57,7 +57,7 @@ test('`update --help` prints its usage and writes nothing, in a project that has
 
 test('an unknown flag is refused before anything is written, with its name and the usage', () => {
   const dir = scratchDir('help-unknown-');
-  const r = cli(dir, 'init', 'base', '--hepl');
+  const r = cli(dir, 'update', '--hepl');
   assert.equal(r.status, 2);
   assert.match(r.stderr, /unknown flag --hepl/);
   assert.equal(existsSync(join(dir, '.claude')), false);

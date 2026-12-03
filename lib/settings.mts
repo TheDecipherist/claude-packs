@@ -96,6 +96,21 @@ function syncStatusLine(settings: Settings, packNames: readonly string[], layout
   return anyKit ? 'removed' : null;
 }
 
+/** The hook files the packs register (a project's `disable` left out) that are not in the project's .claude/hooks: a registration for them
+ *  would crash every call (KWB-382). Read after the pack files are copied, before settings.json is written. */
+export function unshippedHooks(claudeDir: string, packNames: readonly string[], layout: Partial<Layout> = {}): string[] {
+  const missing = new Set<string>();
+  for (const name of packNames) {
+    for (const groups of Object.values(readPack(name).hooks ?? {})) {
+      for (const g of groups ?? []) for (const h of g.hooks) {
+        const script = SCRIPT.exec(h.command)?.[1];
+        if (script && !isDisabled(layout, `hooks/${script}`) && !existsSync(join(claudeDir, 'hooks', script))) missing.add(`.claude/hooks/${script}`);
+      }
+    }
+  }
+  return [...missing];
+}
+
 /** Rebuilds the kit's hooks in settings.json from the installed packs and writes it. `previous`: the paths the last install
  *  managed (its lock), so a hook a pack dropped is removed too. */
 export function syncSettings(claudeDir: string, packNames: readonly string[], layout: Partial<Layout> = {}, previous: readonly string[] = []): SyncResult {
@@ -121,7 +136,6 @@ export function syncSettings(claudeDir: string, packNames: readonly string[], la
       .filter((g) => g.hooks.length > 0);
   }
 
-  const unshipped = new Set<string>();   // registered by a pack, and no file of it installed (KWB-382)
   for (const name of packNames) {
     for (const [event, groups] of Object.entries(readPack(name).hooks ?? {})) {
       const mine = (events[event] ??= []);
@@ -131,15 +145,10 @@ export function syncSettings(claudeDir: string, packNames: readonly string[], la
         for (const h of group.hooks) {
           const script = SCRIPT.exec(h.command)?.[1];
           if (script && isDisabled(layout, `hooks/${script}`)) continue;
-          if (script && !existsSync(join(claudeDir, 'hooks', script))) unshipped.add(script);
           if (!target.hooks.some((x) => x.command === h.command)) target.hooks.push(h);
         }
       }
     }
-  }
-  if (unshipped.size > 0) {
-    const files = [...unshipped].map((s) => `.claude/hooks/${s}`).join(', ');
-    throw new Error(`a pack registers ${files}, but no file of it was installed (the package is behind its sources: in a kit checkout run \`npm run build\`): settings.json was not written, since every tool call would crash on the missing file (KWB-382)`);
   }
   for (const groups of Object.values(events)) for (const g of groups) g.hooks = orderHooks(g.hooks, isOurs);
   const table = !isDisabled(layout, `hooks/${RUNNER}`);
