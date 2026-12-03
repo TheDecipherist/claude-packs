@@ -121,6 +121,7 @@ export function syncSettings(claudeDir: string, packNames: readonly string[], la
       .filter((g) => g.hooks.length > 0);
   }
 
+  const unshipped = new Set<string>();   // registered by a pack, and no file of it installed (KWB-382)
   for (const name of packNames) {
     for (const [event, groups] of Object.entries(readPack(name).hooks ?? {})) {
       const mine = (events[event] ??= []);
@@ -130,10 +131,15 @@ export function syncSettings(claudeDir: string, packNames: readonly string[], la
         for (const h of group.hooks) {
           const script = SCRIPT.exec(h.command)?.[1];
           if (script && isDisabled(layout, `hooks/${script}`)) continue;
+          if (script && !existsSync(join(claudeDir, 'hooks', script))) unshipped.add(script);
           if (!target.hooks.some((x) => x.command === h.command)) target.hooks.push(h);
         }
       }
     }
+  }
+  if (unshipped.size > 0) {
+    const files = [...unshipped].map((s) => `.claude/hooks/${s}`).join(', ');
+    throw new Error(`a pack registers ${files}, but no file of it was installed (the package is behind its sources: in a kit checkout run \`npm run build\`): settings.json was not written, since every tool call would crash on the missing file (KWB-382)`);
   }
   for (const groups of Object.values(events)) for (const g of groups) g.hooks = orderHooks(g.hooks, isOurs);
   const table = !isDisabled(layout, `hooks/${RUNNER}`);
