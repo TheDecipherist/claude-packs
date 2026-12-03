@@ -15,6 +15,7 @@ import { tokenProblems } from './git-tokens.mts';
 import { budgetProblems } from './hook-budget.mts';
 import { proxyProblems } from './doctor-proxy.mts';
 import { hookProofProblems, isRegistered, statusProblems } from './hook-proof.mts';
+import { importProblems, kitDriftProblems, unshippedProblems } from './install-files.mts';
 import { timingProblems } from './hook-timing.mts';
 import { hoverGateProblems, pageGateProblems } from './hover-gate.mts';
 import { isModified, readLock } from './manifest.mts';
@@ -178,6 +179,7 @@ export async function doctor(projectDir: string, log: Logger = console.log, { st
 
   for (const name of packs) problems.push(...manifestProblems(readPack(name), name));
   problems.push(...await hookProofProblems(projectDir, settings)); // a guard that fails open fails silently (0.18.0)
+  problems.push(...unshippedProblems(projectDir, settings), ...importProblems(projectDir), ...kitDriftProblems(projectDir)); // files a call needs, and the kit that runs (KWB-385)
   problems.push(...proxyProblems(projectDir, env, log, fresh)); // the proxy's own selftest, and which path an event takes (W8.2)
   const toDo = (found: readonly string[]): void => { if (installing) found.forEach((f) => log(`  note: ${f}`)); else problems.push(...found); };
   toDo(statusProblems(projectDir, env)); // what a hook says a project still lacks: an empty id lock (KF-15), a missing settings layer (1.7.0)
