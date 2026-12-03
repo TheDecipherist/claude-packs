@@ -690,6 +690,7 @@ Run `survey` and give the printed prompt to Claude Code. It writes `docs/project
 
 - This project's hooks judge only this project's files, so an edit in a sibling project is never refused.
 - `layout.siblings` adds sibling folders to `permissions.additionalDirectories`.
+- `layout.trunk` names the project's trunk branch (e.g. `"work/bandwarp"`): look-gate, app-proof, cpu-gate, git-guard and `test:changed` diff against it and treat a merge onto it as a landing. Unset, it is the branch the main checkout is on (read from a linked worktree), then `origin/main` (KWB-389).
 - `update-all ~/projects/*` updates and doctors every project that has the kit, and skips the rest.
 
 ## The global part: exactly three pieces

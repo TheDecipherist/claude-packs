@@ -6,6 +6,7 @@
 import { join } from 'node:path';
 import { gitOut } from './git-run.mts';
 import { toJson } from './json.mts';
+import { trunkRows } from './look-gate-trunk-selftest.mts';
 import { commitFiles, git, put, runHook, scratchProject, verdicts } from './selftest.mts';
 
 const LOOKS = { looks: [{ name: 'home', reference: 'design/reference/home.webp', code: ['src/ui/**'] }] };
@@ -94,5 +95,6 @@ export function selftest(hook: string): number {
     ['a test run through the build queue is no build, and says nothing (KWB-247)', tested === '' ? 1 : 0, 1],
     ['KWB-355: a new look file not yet committed changes the key', keyWritten !== keyClean && keyWritten !== '', true],
     ['KWB-355: and the key written before the commit is the key after it', keyWritten === keyCommitted, true],
+    ...trunkRows(hook),
   ]);
 }

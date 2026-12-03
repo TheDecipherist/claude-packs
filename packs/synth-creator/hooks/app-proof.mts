@@ -15,16 +15,16 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { codeKey, landingsOf, TRUNKS, workingKey } from './look-gate.mts';
+import { codeKey, landingsOf, workingKey } from './look-gate.mts';
 import { proofFault, proofsOf } from './lib/app-proof-report.mts';
 import type { Proof } from './lib/app-proof-report.mts';
-import { refExistsIn } from './lib/git-state.mts';
 import { gitOut } from './lib/git-run.mts';
 import { matchesAny } from './lib/glob.mts';
 import { contextOf, isMain, runAsHook, writeVerdict } from './lib/hook-log.mts';
 import { parseJson } from './lib/json.mts';
 import { readLayout } from './lib/layout.mts';
 import { checkoutRoot, claudeRoot } from './lib/project.mts';
+import { trunkRef } from './lib/trunk.mts';
 import type { WorktreeCase } from './lib/selftest.mts';
 import type { Env, Hook, HookContext, HookEvent, Layout, Verdict } from './lib/types.d.mts';
 import { pass, refuse } from './lib/verdict.mts';
@@ -43,12 +43,10 @@ export const newTicks = (before: string, after: string): string[] => {
   return after.split('\n').filter((l) => TICKED.test(l) && !was.has(l.trim()));
 };
 
-const trunkOf = (root: string, env: Env): string | undefined => [...TRUNKS.map((t) => `origin/${t}`), ...TRUNKS].find((t) => refExistsIn(root, env, t));
-
 /** Each proof the working tree owes and lacks, against the trunk: the tree a tick or a finish stands on. */
 function workingFaults(root: string, ctx: HookContext): string[] {
   const proofs = proofsOf(layoutAt(root, ctx));
-  const trunk = proofs.length ? trunkOf(root, ctx.env) : undefined;
+  const trunk = proofs.length ? trunkRef(root, ctx.env) : undefined;
   const base = trunk ? git(root, ctx.env, 'merge-base', trunk, 'HEAD')?.trim() : undefined;
   if (!trunk || !base) return [];
   const changed = [...lines(git(root, ctx.env, 'diff', '--name-only', base)), ...lines(git(root, ctx.env, 'ls-files', '--others', '--exclude-standard'))];

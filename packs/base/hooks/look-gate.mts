@@ -20,7 +20,8 @@ import { existsSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { matchesAny } from './lib/glob.mts';
-import { checkoutBranch, refExistsIn } from './lib/git-state.mts';
+import { checkoutBranch } from './lib/git-state.mts';
+import { isTrunkBranch, refIsTrunk, trunkRef } from './lib/trunk.mts';
 import { gitOut } from './lib/git-run.mts';
 import { sha256 } from './lib/hash.mts';
 import { contextOf, isMain, runAsHook, writeVerdict } from './lib/hook-log.mts';
@@ -32,7 +33,6 @@ import type { WorktreeCase } from './lib/selftest.mts';
 import type { Hook, HookContext, HookEvent, Look } from './lib/types.d.mts';
 import { pass, refuse, say } from './lib/verdict.mts';
 
-export const TRUNKS: readonly string[] = ['main', 'master'];
 // The build commands themselves: the queue (buildq) runs test runs too, and a test run changes no look (KWB-247)
 const BUILD = /\b(?:cmake\s+--build|ninja|make|npm\s+run\s+build|cargo\s+build|vite\s+build)\b/;
 /** A landing: `git merge <branch>`, its -C folder in group 1 and its branch in group 3 (cpu-gate reads it too). */
@@ -114,7 +114,7 @@ export function landingsOf(event: HookEvent, ctx: HookContext): { root: string; 
   for (const m of (event.tool_input?.command ?? '').matchAll(MERGE)) {
     const root = checkoutRoot(ctx.projectDir, join(m[1] ? join(cwd, m[1]) : cwd, 'x'), ctx.cwd);
     const ref = m[3] ?? '';
-    if (TRUNKS.includes(checkoutBranch(root, ctx.env)) && !TRUNKS.some((t) => ref === t || ref.endsWith(`/${t}`))) out.push({ root, ref });
+    if (isTrunkBranch(root, ctx.env, checkoutBranch(root, ctx.env)) && !refIsTrunk(root, ctx.env, ref)) out.push({ root, ref });
   }
   return out;
 }
@@ -138,7 +138,7 @@ function afterBuild(event: HookEvent, ctx: HookContext): ReturnType<Hook> {
   // a build in another folder (`cd ../other-repo && npm run build`) built nothing of this branch: its looks are not due (KWB-386)
   if (commandLeavesProject(ctx.projectDir, command, event.cwd ?? ctx.cwd, ctx.env.HOME)) return pass;
   const root = checkoutRoot(ctx.projectDir, join(event.cwd ?? ctx.cwd, 'x'), ctx.cwd);
-  const trunk = TRUNKS.map((t) => `origin/${t}`).find((t) => refExistsIn(root, ctx.env, t));
+  const trunk = trunkRef(root, ctx.env); // the project's trunk (layout.json "trunk"), not a fixed origin/main (KWB-389)
   if (!trunk) return pass;
   const changed = touched(root, ctx.env, looksOf(root, ctx), trunk, 'HEAD');
   const tree = changed.length ? git(root, ctx.env, 'ls-tree', '-r', 'HEAD') ?? undefined : undefined;

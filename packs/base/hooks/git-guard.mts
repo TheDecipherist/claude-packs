@@ -222,7 +222,11 @@ function gitGuards(guards: Readonly<Record<string, unknown>> | undefined): GitGu
 const SELF = fileURLToPath(import.meta.url);
 
 /** The project's laws: its own layout (KF-8: an existing project opts in). */
-const cfgOf = (ctx: Pick<HookContext, 'layout'>): HouseCfg => ({ ...DEFAULTS, ...(ctx.layout.enable?.includes('guards/git-house') ? NEW_INSTALL_GIT : {}), ...gitGuards(ctx.layout.guards) });
+const cfgOf = (ctx: Pick<HookContext, 'layout'>): HouseCfg => {
+  const cfg: HouseCfg = { ...DEFAULTS, ...(ctx.layout.enable?.includes('guards/git-house') ? NEW_INSTALL_GIT : {}), ...gitGuards(ctx.layout.guards) };
+  const named = ctx.layout.trunk; // the project's trunk (KWB-389) is a trunk beside the listed ones
+  return named && !cfg.trunks?.includes(named) ? { ...cfg, trunks: [...(cfg.trunks ?? []), named] } : cfg;
+};
 
 export const hook: Hook = (event, ctx) => {
   const command = event.tool_input?.command ?? '';

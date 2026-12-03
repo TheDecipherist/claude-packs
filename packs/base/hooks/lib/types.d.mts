@@ -167,6 +167,8 @@ export interface Layout {
   enable?: readonly string[];
   commands?: Record<string, string>;
   siblings?: readonly string[];
+  /** The branch gates diff against and land on (KWB-389); unset: the branch the main checkout is on, then main (lib/trunk.mts). */
+  trunk?: string;
   maxFileLines?: number;
   sourceFiles?: string;
   looks?: readonly Look[];

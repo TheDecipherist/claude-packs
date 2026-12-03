@@ -20,6 +20,7 @@ import { fileURLToPath } from 'node:url';
 import { coreBudget, projectLayout } from '../packs/base/hooks/lib/core-budget.mts';
 import { gitOut, gitLines, gitRun } from '../packs/base/hooks/lib/git-run.mts';
 import { isMain } from '../packs/base/hooks/lib/hook-log.mts';
+import { trunkRef } from '../packs/base/hooks/lib/trunk.mts';
 import type { Env } from '../packs/base/hooks/lib/types.d.mts';
 import { changedNames } from './changed-functions.mts';
 import { choose, graph } from './test-changed-graph.mts';
@@ -58,7 +59,8 @@ export function versionBumpOnly(root: string, base: string, file: string, env: E
 }
 
 function defaultBase(root: string, env: Env): { ref: string; label: string } {
-  for (const trunk of ['main', 'master']) {
+  const named = trunkRef(root, env); // the project's trunk (KWB-389), else main or master
+  for (const trunk of [...(named ? [named] : []), 'main', 'master']) {
     const mb = gitOut(['merge-base', 'HEAD', trunk], { cwd: root, env });
     if (mb) return { ref: mb, label: `merge-base with ${trunk}` };
   }

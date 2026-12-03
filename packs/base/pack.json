@@ -152,6 +152,8 @@
     "hooks/lib/source-exts.mts": ["test/unit/hooks-lib/source-exts.test.mts"],
     "hooks/lib/stop-verdict.mts": ["test/unit/hooks-lib/stop-verdict.test.mts"],
     "hooks/lib/tool-target.mts": ["test/tools/base/statusline.test.mts", "test/unit/hooks-lib/agent-board.test.mts"],
+    "hooks/lib/look-gate-trunk-selftest.mts": ["test/hooks/base/look-gate.test.mts"],
+    "hooks/lib/trunk.mts": ["test/unit/hooks-lib/trunk.test.mts", "test/hooks/base/look-gate.test.mts"],
     "hooks/lib/trunk-lag-selftest.mts": ["test/hooks/base/git-guard.test.mts", "test/unit/hooks-lib/trunk-lag.test.mts"],
     "hooks/lib/trunk-lag.mts": ["test/unit/hooks-lib/trunk-lag.test.mts"],
     "hooks/lib/turn.mts": ["test/unit/hooks-lib/turn.test.mts"],
