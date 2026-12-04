@@ -27,6 +27,7 @@ import { gitOut } from './lib/git-run.mts';
 import { contextOf, isMain, runAsHook, writeVerdict } from './lib/hook-log.mts';
 import { censusFault } from './lib/look-census.mts';
 import { codeKey, workingKey } from './lib/look-key.mts';
+import { printKey as printWorkingKey } from './lib/print-key.mts';
 import { pagesFault, referencesOf, signFault, stopFault, stopPath } from './lib/look-stop.mts';
 import { blankQuotes } from './lib/shell-lex.mts';
 import { writesOf } from './lib/writes.mts';
@@ -187,15 +188,8 @@ export const hook: Hook = (event, ctx) => {
 
 /** The key of a look's code, by hand: `node .claude/hooks/look-gate.mjs --key <name>` (a report's "code" is this). */
 
-export function printKey(args: readonly string[]): number {
-  const ctx = contextOf();
-  const name = args[args.indexOf('--key') + 1];
-  const root = checkoutRoot(ctx.projectDir, join(ctx.cwd, 'x'), ctx.cwd);
-  const look = looksOf(root, ctx).find((l) => l.name === name);
-  if (!look) { writeVerdict({ code: 1, stdout: '', stderr: `look-gate: no look named "${String(name)}" in layout.json\n` }); return 1; }
-  writeVerdict({ code: 0, stdout: `${workingKey(root, ctx.env, look)}\n`, stderr: '' });
-  return 0;
-}
+export const printKey = (args: readonly string[]): number => printWorkingKey(args, (root, ctx, name) => looksOf(root, ctx).find((l) => l.name === name),
+  (name) => `look-gate: no look named "${name}" in layout.json`);
 
 /** After a build, the worktree is told which of its looks are due; main, which declares none, says nothing (the layout of the
  *  worktree's branch and its commit need git: worktree-cases-commands.mjs keeps that step). A command that is no landing passes. */

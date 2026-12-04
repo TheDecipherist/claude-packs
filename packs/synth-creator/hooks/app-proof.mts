@@ -29,6 +29,7 @@ import type { WorktreeCase } from './lib/selftest.mts';
 import type { Env, Hook, HookContext, HookEvent, Layout, Verdict } from './lib/types.d.mts';
 import { pass, refuse } from './lib/verdict.mts';
 import { judgeVerdict } from './lib/writes.mts';
+import { printKey as printWorkingKey } from './lib/print-key.mts';
 
 const TICKED = /^\s*[-*]\s+\[[xX]\]/;
 const FINISH = /\bstep(?:\.\w+)?\s+finish\b/;
@@ -105,15 +106,10 @@ export const hook: Hook = (event, ctx) => {
 };
 
 /** The key of a proof's code in the working tree, by hand: `node .claude/hooks/app-proof.mjs --key <name>` (a report's "code"). */
-export function printKey(args: readonly string[]): number {
-  const ctx = contextOf();
-  const name = args[args.indexOf('--key') + 1];
-  const root = checkoutRoot(ctx.projectDir, join(ctx.cwd, 'x'), ctx.cwd);
+export const printKey = (args: readonly string[]): number => printWorkingKey(args, (root, ctx, name) => {
   const proof = proofsAt(root, ctx).find((p) => p.name === name);
-  if (!proof) { writeVerdict({ code: 1, stdout: '', stderr: `app-proof: no proof named "${String(name)}" (launched, controls, follows, voices, layers; layout.json appProof)\n` }); return 1; }
-  writeVerdict({ code: 0, stdout: `${workingKey(root, ctx.env, asLook(proof))}\n`, stderr: '' });
-  return 0;
-}
+  return proof ? asLook(proof) : undefined;
+}, (name) => `app-proof: no proof named "${name}" (launched, controls, follows, voices, layers; layout.json appProof)`);
 
 /** With no trunk in either checkout nothing is owed; a command that is no landing or finish passes, and so does an unticked edit. */
 export const worktreeCase: WorktreeCase = {

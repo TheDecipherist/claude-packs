@@ -5,7 +5,9 @@ import { PASSING, proofFault, proofsOf } from '../../../packs/synth-creator/hook
 import type { Proof } from '../../../packs/synth-creator/hooks/lib/app-proof-report.mts';
 import { uiGlobs } from '../../../packs/base/hooks/lib/layout.mts';
 import { bash } from '../../fixtures/installs.mts';
-import { test } from '../../kit-cli.mts';
+import { join, put, spawnSync, test } from '../../kit-cli.mts';
+import type { Spawned } from '../../kit-cli.mts';
+import { git } from '../../../packs/base/hooks/lib/selftest.mts';
 import { fixture, holdsTheContract, installedWorktreeCase } from '../hook-rig.mts';
 import type { Checkouts } from '../hook-rig.mts';
 
@@ -146,4 +148,27 @@ test('app-proof layers (KWB-379): a layer opens at an exact locked 16:9, as wide
   assert.match(fault('layers', { ...LAYERS, plants: { 'shape-not-applied': 'red' } }), /not seen red on "size-not-restored"/);
   assert.equal(fault('layers', { ...LAYERS, layers: {}, none: '[deferred] the edit layer is built at W12E' }), '', 'a synth with no layer yet says so, tagged');
   assert.match(fault('layers', { ...LAYERS, layers: {}, none: 'not built' }), /no layer/);
+});
+
+// KWB-408: printKey is one function shared with look-gate (lib/print-key.mts); app-proof passes how it finds a proof and its own
+// missing line. Run as the hook is run by hand, in an installed project: the key moves when the proof's code does, and only then.
+test('app-proof --key prints a proof\'s working key, which moves with its code alone; an unknown name exits 1 naming the five', () => {
+  const dir = fixture('synth-creator');
+  put(join(dir, 'src/audio/Voice.cpp'), 'v1\n');
+  put(join(dir, 'docs/notes.md'), 'n1\n');
+  git(dir, 'init', '-q', '-b', 'main');
+  git(dir, 'add', '-A');
+  git(dir, 'commit', '-qm', 'base');
+  const ask = (name: string): Spawned =>
+    spawnSync(process.execPath, [join(dir, '.claude/hooks/app-proof.mjs'), '--key', name], { cwd: dir, encoding: 'utf8', env: { ...process.env, CLAUDE_PROJECT_DIR: dir } });
+  const first = ask('controls');
+  assert.equal(first.status, 0, first.stderr);
+  assert.match(first.stdout.trim(), /^[0-9a-f]{16}$/);
+  put(join(dir, 'docs/notes.md'), 'n2\n');
+  assert.equal(ask('controls').stdout, first.stdout, 'docs are no proof\'s code');
+  put(join(dir, 'src/audio/Voice.cpp'), 'v2\n');
+  assert.notEqual(ask('controls').stdout, first.stdout, 'the audio is the controls proof\'s code');
+  const none = ask('nosuch');
+  assert.equal(none.status, 1);
+  assert.match(none.stderr, /app-proof: no proof named "nosuch" \(launched, controls, follows, voices, layers/);
 });

@@ -172,6 +172,7 @@
     "hooks/making-check.mts": ["test/hooks/base/making-check-count.test.mts", "test/hooks/base/making-check.test.mts"],
     "hooks/making.mts": ["test/hooks/base/making-check-count.test.mts", "test/hooks/base/making-check.test.mts", "test/hooks/base/making.test.mts"],
     "hooks/lib/polling.mts": ["test/hooks/base/no-polling.test.mts"],
+    "hooks/lib/print-key.mts": ["test/integration/look-report-merge.test.mts", "test/hooks/synth-creator/app-proof.test.mts"],
     "hooks/lib/scratch-advice.mts": ["test/hooks/base/scratch-advice.test.mts"],
     "hooks/lib/tool-advice.mts": ["test/unit/hooks-lib/tool-advice.test.mts"],
     "hooks/no-find.mts": ["test/hooks/base/no-find.test.mts"],

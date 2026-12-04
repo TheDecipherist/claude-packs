@@ -13,26 +13,28 @@ holdsTheContract({
   worktree: commandCase('suite-once.mjs'),
 });
 
-test('KF-23: suite-once sees the whole suite through the project\'s own wrapper', () => {
+/** A work project whose test command is `test`, with one committed file changed since: suite-once has something to judge. */
+function changedProject(test: string): string {
   const dir = workProject();
-  withLayout(dir, { commands: { test: 'tools/build.sh test' } });
+  withLayout(dir, { commands: { test } });
   put(join(dir, 'a.txt'), 'one\n');
   git(dir, 'add', 'a.txt');
   git(dir, 'commit', '-qm', 'x', '--', 'a.txt');
   put(join(dir, 'a.txt'), 'two\n');
-  const status = (command: string): number | null => bashAt(dir, 'suite-once.mjs', command).status;
+  return dir;
+}
+
+/** suite-once's exit status on `command`, run as Bash in `dir`. */
+const statusIn = (dir: string) => (command: string): number | null => bashAt(dir, 'suite-once.mjs', command).status;
+
+test('KF-23: suite-once sees the whole suite through the project\'s own wrapper', () => {
+  const status = statusIn(changedProject('tools/build.sh test'));
   for (const command of ['tools/build.sh test --full-gate', 'tools/build.sh test', 'bash tools/build.sh test --full-gate', './tools/build.sh test', 'tools/build.sh test --full-gate > /tmp/log 2>&1 &', 'nohup tools/build.sh test --full-gate &']) assert.equal(status(command), 2, command);
   for (const command of ['tools/build.sh test control_input', 'tools/build.sh build', "echo 'tools/build.sh test'"]) assert.equal(status(command), 0, command);
 });
 
 test('KWB-393: a listing runs no test, after the project\'s own command and through the wrappers; a whole run is still refused', () => {
-  const dir = workProject();
-  withLayout(dir, { commands: { test: 'node .claude/tools/buildq.mjs ctest --preset dev' } });
-  put(join(dir, 'a.txt'), 'one\n');
-  git(dir, 'add', 'a.txt');
-  git(dir, 'commit', '-qm', 'x', '--', 'a.txt');
-  put(join(dir, 'a.txt'), 'two\n');
-  const status = (command: string): number | null => bashAt(dir, 'suite-once.mjs', command).status;
+  const status = statusIn(changedProject('node .claude/tools/buildq.mjs ctest --preset dev'));
   const lists = [
     'node .claude/tools/buildq.mjs ctest --preset dev -N',
     'node .claude/tools/buildq.mjs ctest --preset dev --show-only=json-v1',
