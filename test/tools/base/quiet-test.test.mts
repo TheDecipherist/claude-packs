@@ -49,6 +49,20 @@ test('with no display there is nothing to protect, and macOS guards the focus', 
   assert.equal(plan(['gate'], { PATH: process.env.PATH }, 'darwin').guard, true);
 });
 
+// KWB-407: bandwarp's app gates, run from two worktrees at once, opened windows over each other on the Mac's one screen and
+// their gestures were refused ("another window covers the gate's window"); a rig flocks the one lock this names
+test('a Mac run is told the machine\'s one screen lock, in the governor\'s folder, and the file is there to lock; Linux has none', () => {
+  const governor = fresh('quiet-screen-');
+  const env = { PATH: process.env.PATH ?? '', CLAUDE_PACKS_GOVERNOR_DIR: governor };
+  assert.equal(plan(['gate'], env, 'darwin').env?.['QUIET_TEST_SCREEN_LOCK'], join(governor, 'screen.lock'));
+  assert.equal(plan(['gate'], env, 'linux').env?.['QUIET_TEST_SCREEN_LOCK'], undefined, 'xvfb-run -a gives each run its own display');
+  if (process.platform === 'darwin') {
+    const r = run(['sh', '-c', 'test -f "$QUIET_TEST_SCREEN_LOCK" && echo "$QUIET_TEST_SCREEN_LOCK"'], env);
+    assert.equal(r.status, 0, r.stderr);
+    assert.equal(r.stdout.trim(), join(governor, 'screen.lock'));
+  }
+});
+
 test('every run is told to be quiet, on any platform', () => {
   for (const platform of ['linux', 'darwin', 'win32']) {
     const { env } = plan(['gate'], { PATH: process.env.PATH }, platform);
