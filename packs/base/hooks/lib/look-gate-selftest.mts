@@ -79,7 +79,15 @@ export function selftest(hook: string): number {
   commit('the new look file', {});
   const keyCommitted = key();
   git(dir, 'switch', '-q', 'main');
+  // KWB-401: the merge runs where a `cd` or `-C` before it says, not in the event's folder
+  const side = join(dir, '.claude/worktrees/side');
+  git(dir, 'worktree', 'add', '-q', side, '-b', 'work/side', 'main');
+  const landFrom = (cwd: string, command: string): number | null => runHook(hook, dir, { ...event('PreToolUse', command), cwd }).status;
   return verdicts('look-gate', [
+    ['KWB-401: from the trunk\'s checkout, a merge after `cd` into a worktree on a work branch is no landing',
+      landFrom(dir, 'cd .claude/worktrees/side && git merge --ff-only work/ui'), 0],
+    ['KWB-401: from a worktree, a merge after `cd` into the trunk\'s checkout is a landing', landFrom(side, `cd ${dir} && git merge --ff-only work/ui`), 2],
+    ['KWB-401: from a worktree, `git -C <absolute path of the trunk\'s checkout> merge` is a landing', landFrom(side, `git -C ${dir} merge --ff-only work/ui`), 2],
     ['a branch that changed look code and has no report', land('work/ui'), 2],
     ['a failing report', land('work/ui-fail'), 2],
     ['a stale report: its code key is not that of the current code', land('work/ui-stale'), 2],

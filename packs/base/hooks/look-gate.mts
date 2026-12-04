@@ -18,7 +18,7 @@
 // A judge on the hook contract (typescript order W4): it writes no file. The key's hash is lib/look-key.mts's sha256, kept: every key a report
 // already holds was made with it (hash.mts owns the kit's sha1 ids, which these are not).
 import { existsSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { matchesAny } from './lib/glob.mts';
 import { checkoutBranch } from './lib/git-state.mts';
@@ -32,7 +32,7 @@ import { blankQuotes } from './lib/shell-lex.mts';
 import { writesOf } from './lib/writes.mts';
 import { parseJson } from './lib/json.mts';
 import { readLayout } from './lib/layout.mts';
-import { checkoutRoot, claudeRoot, commandLeavesProject } from './lib/project.mts';
+import { checkoutRoot, claudeRoot, commandLeavesProject, folderAt } from './lib/project.mts';
 import type { WorktreeCase } from './lib/selftest.mts';
 import type { Hook, HookContext, HookEvent, Look } from './lib/types.d.mts';
 import { pass, refuse, say } from './lib/verdict.mts';
@@ -109,8 +109,11 @@ function verdictOf(root: string, env: Env, look: DeclaredLook, ref: string, tree
 export function landingsOf(event: HookEvent, ctx: HookContext): { root: string; ref: string }[] {
   const cwd = event.cwd ?? ctx.cwd;
   const out: { root: string; ref: string }[] = [];
-  for (const m of (event.tool_input?.command ?? '').matchAll(MERGE)) {
-    const root = checkoutRoot(ctx.projectDir, join(m[1] ? join(cwd, m[1]) : cwd, 'x'), ctx.cwd);
+  const command = event.tool_input?.command ?? '';
+  for (const m of command.matchAll(MERGE)) {
+    // the folder the merge runs in: a `cd` before it moves it, and `-C` names one from there (KWB-401)
+    const here = folderAt(command, m.index, cwd, ctx.env.HOME);
+    const root = checkoutRoot(ctx.projectDir, join(m[1] ? resolve(here, m[1]) : here, 'x'), ctx.cwd);
     const ref = m[3] ?? '';
     if (isTrunkBranch(root, ctx.env, checkoutBranch(root, ctx.env)) && !refIsTrunk(root, ctx.env, ref)) out.push({ root, ref });
   }
