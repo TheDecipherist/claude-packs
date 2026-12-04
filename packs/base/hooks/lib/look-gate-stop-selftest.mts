@@ -8,7 +8,7 @@ import { commitFiles, git, runHook, scratchProject } from './selftest.mts';
 import type { VerdictRow } from './types.d.mts';
 
 const PICTURES = ['design/home.webp', 'design/settings.webp'];
-const CENSUS = { census: { 'side tab': { kind: 'component', present: true } }, census_plants: {} };
+const CENSUS = { census: { 'side tab': { kind: 'component', present: true, side_by_side: 'build/evidence/looks/home-tab.png' } }, census_plants: {} };
 const REPORT = 'build/evidence/looks/home.json';
 const STOP = 'build/evidence/looks/home.stop.json';
 

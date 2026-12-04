@@ -14,7 +14,8 @@ import { commitFiles, git, put, runHook, scratchProject, verdicts } from './self
 const LOOKS = { looks: [{ name: 'home', reference: 'design/reference/home.webp', code: ['src/ui/**'] }] };
 /** A census of the picture's elements, each present, and its plants seen red (KWB-376). */
 const CENSUS = {
-  census: { 'filter icon': { kind: 'icon', present: true }, 'cutoff display': { kind: 'display', present: true }, 'osc type': { kind: 'type-name', present: true, shows: 'name' } },
+  census: { 'filter icon': { kind: 'icon', present: true }, 'cutoff display': { kind: 'display', present: true }, 'osc type': { kind: 'type-name', present: true, shows: 'name' },
+    'side tab': { kind: 'component', present: true, side_by_side: 'build/evidence/looks/home-tab.png' } },
   census_plants: { 'icon-missing': 'red', 'display-missing': 'red', 'type-as-number': 'red' },
 };
 const withRow = (name: string, row: Record<string, unknown>) => ({ ...CENSUS, census: { ...CENSUS.census, [name]: row } });
