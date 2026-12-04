@@ -5,7 +5,7 @@
 //   cacheDir(env) -> the user's cache folder on this system  newestOnNpm({ now, dir, ask }) -> { version } | { error }
 //   projectVerdict(root, { unattended, npm }) -> null | { say, block }
 //   kitVerdict(root, { git, fetch }) -> null | { say, refuseCommit }
-//   atStart(root, { env, now, ... }) -> null | { say, block }   atCommit(root, command, { env, git }) -> refusal | null
+//   atStart(root, { env, now, ... }) -> null | { say, block }   (a kit linked by file: is judged by its commit, kit-fresh-linked.mts)   atCommit(root, command, { env, git }) -> refusal | null
 import { spawnSync } from 'node:child_process';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
@@ -15,6 +15,7 @@ import { readJson, toJson } from './json.mts';
 import { refsOf } from './kit-fresh-refs.mts';
 import type { RepoRefs } from './kit-fresh-refs.mts';
 import { KIT, runningKit } from './kit-version.mts';
+import { linkedVerdict } from './kit-fresh-linked.mts';
 import type { Env } from './shell-writes.mts';
 
 export { KIT };
@@ -153,7 +154,9 @@ export function atStart(root: string, { env, now, unattended = env['CLAUDE_PACKS
     const v = kitVerdict(root, { git, fetch: true, refs: planted ? null : refsOf(root) });
     return v && { say: v.say, block: false };
   }
-  return projectVerdict(root, { unattended, npm });
+  // KWB-398: a checkout linked by file: moves under one version label; its commit is what says the hooks are behind
+  const linked = linkedVerdict(root, { unattended, git: (dir, ...args) => { const r = kitGit(dir, env)(...args); return r.ok ? r.out : null; } });
+  return linked ?? projectVerdict(root, { unattended, npm });
 }
 
 /** a commit in the kit's own repo while it lacks newer work: the refusal, or null (no fetch: what the session start fetched) */

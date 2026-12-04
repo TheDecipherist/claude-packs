@@ -44,6 +44,7 @@ Then write the gate:
 - Find each census row in the render: a missing element fails the gate, whatever the measures say. Write it to the report as `"census": { "<element>": { "kind", "present": true, "shows": "name" } }`, and the plants `icon-missing`, `display-missing`, `type-as-number` seen red as `"census_plants"`; `look-gate` refuses a pass without them.
 - A measure changed while the gate is red is suspect: say so, and show the thresholds stayed put.
 - Declare the look in `.claude/layout.json` `looks` (its name, the reference, and the code globs that draw it), and have the gate write its verdict to `build/evidence/looks/<name>.json`: `{ "reference", "code": <the output of `node .claude/hooks/look-gate.mjs --key <name>`, a hash of the files that draw the look>, "verdict": "pass" | "fail", "measures": {...} }`, the depth rows among the measures. Commit the report on the branch. `look-gate` refuses to land a branch whose look code changed without a passing report for the code as it stands (its `code` key equal to the current one; a report holds no commit, so two branches that left the page alone write the same bytes and never conflict), and names the look after every build that touched it.
+- Crop each kind of component (tab, knob, button, value box, graph) beside its reference crop; list them in `side_by_sides`, each departure in `waivers`, one `pages` row per picture. The user signs the stop (look-stop); never you.
 
 Never do:
 - Pass a page on a whole-picture score: it is a likeness, read beside the measures.

@@ -105,6 +105,7 @@
     "hooks/lib/look-census.mts": ["test/hooks/base/look-gate.test.mts"],
     "hooks/lib/look-gate-selftest.mts": ["test/hooks/base/look-gate.test.mts"],
     "hooks/lib/look-gate-stop-selftest.mts": ["test/hooks/base/look-gate.test.mts"],
+    "hooks/lib/kit-fresh-linked.mts": ["test/unit/hooks-lib/kit-fresh-linked.test.mts", "test/unit/hooks-lib/kit-fresh-look.test.mts"],
     "hooks/lib/look-stop.mts": ["test/hooks/base/look-gate.test.mts", "test/tools/base/look-stop.test.mts"],
     "hooks/lib/making-check-selftest.mts": ["test/hooks/base/making-check-count.test.mts", "test/hooks/base/making-check.test.mts"],
     "hooks/lib/making-check-turn.mts": ["test/unit/hooks-lib/making-check-turn.test.mts"],

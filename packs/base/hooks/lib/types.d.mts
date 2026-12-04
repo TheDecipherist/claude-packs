@@ -186,6 +186,7 @@ export interface Lock {
   installed?: readonly string[];
   sources?: Record<string, { url: string; commit?: string; ref?: string }>;   // by pack name (lib/sync, custom-packs)
   updated?: string;
+  kitCommit?: string;   // the kit checkout's commit when it installed (KWB-398: a file: link moves under one version label)
   files: Record<string, string>;
 }
 

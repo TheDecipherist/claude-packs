@@ -21,6 +21,7 @@ import { listedPacks, packsFor, resolveConfig } from './configs.mts';
 import { withFoundFolders } from './found-folders.mts';
 import { buildLayout } from './layout.mts';
 import { hashFile, isModified, readLock, writeLock } from './manifest.mts';
+import { gitRun } from '../packs/base/hooks/lib/git-run.mts';
 import { PACKS_DIR, normalisePacks, planFiles } from './packs.mts';
 import { linkKit } from './kit-link.mts';
 import { installBinary } from './proxy-install.mts';
@@ -32,6 +33,13 @@ import { TS_CHECK, enforceTypeScript } from './ts-project.mts';
 
 const NEW_SUFFIX = '.pack-new';
 // the lock says which kit wrote it (AdmiralMCP B-13)
+/** The commit of the kit checkout this install comes from, kept in the lock so a project linked by file: knows when its hooks are
+ *  behind (KWB-398); nothing for a packed install, which is no git checkout. */
+const kitCommitOf = (): { kitCommit?: string } => {
+  const r = gitRun(['rev-parse', 'HEAD'], { cwd: fileURLToPath(new URL('..', import.meta.url)), env: process.env, timeoutMs: 5000 });
+  const commit = r.ok ? r.stdout.trim() : '';
+  return /^[0-9a-f]{40}$/u.test(commit) ? { kitCommit: commit } : {};
+};
 const KIT_VERSION: string = readJson<{ version: string }>(fileURLToPath(new URL('../package.json', import.meta.url)))?.version ?? '';
 
 function placeBeside(src: string, dest: string, why: string, log: Logger): void {
@@ -193,7 +201,7 @@ export async function sync(projectDir: string, requested: readonly string[] | nu
   }
   const fetched = Object.fromEntries(Object.entries({ ...lock.sources, ...sources }).filter(([name]) => listed.includes(name)));
   // packs: what was asked for, which an update reads back; installed: every pack whose files are here, the configuration's own too (KF-4)
-  writeLock(claudeDir, { kit: KIT_VERSION, packs: listed, installed: [...new Set([...listed, ...config.packs.always])], ...(Object.keys(fetched).length ? { sources: fetched } : {}), updated: new Date().toISOString(), files });
+  writeLock(claudeDir, { kit: KIT_VERSION, packs: listed, installed: [...new Set([...listed, ...config.packs.always])], ...(Object.keys(fetched).length ? { sources: fetched } : {}), updated: new Date().toISOString(), ...kitCommitOf(), files });
   // the checks read once for the hook, keyed by this lock (W8.3); not in the lock, which holds the key's hash
   if (!writeCompiledChecks(projectDir)) log('  lesson checks: not compiled (a check file is not JSON, or there are none): the hook reads the files');
   linkKit(projectDir, join(PACKS_DIR, '..'), log);   // from a kit checkout, the project depends on that checkout (KWB-383)

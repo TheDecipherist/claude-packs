@@ -27,8 +27,10 @@ Always do:
 - Keep repeated components identical: one component, one size (cards, tabs, knobs). A component never shrinks to fit; the container scrolls.
 - Keep text readable: at least 4.5 : 1 contrast for small text, measured, on every fill it can sit on.
 - Make live what the reference shows live: a meter, a scope or a screen of the engine's state reads it as it moves. A drawn stand-in that never moves is a fault, not a detail.
-- Keep one look report per page at `build/evidence/looks/<name>.json`, its look declared in `.claude/layout.json` `looks`. `look-gate` refuses to land a page's code without a passing report for its last change.
-- End every drawn page with the user's picture stop on the side by side. A page is not done before that.
+- Keep one look report per page at `build/evidence/looks/<name>.json`, its look declared in `.claude/layout.json` `looks`. A look whose code draws several pages names every picture in `references`, and its report holds one `pages` row per picture. `look-gate` refuses to land a page's code without a passing report for its last change (KWB-396).
+- Hold each kind of component the picture draws (a tab, a knob, a button, a value box, a graph) as a census row of kind `component` with its crop pair, the reference's crop beside the render's at one size, listed in `side_by_sides` (KWB-395).
+- List every place the render departs from the picture in the report's `waivers`, each with why. A departure is never hidden in the gate's own exception data (KWB-397).
+- End every drawn page with the user's picture stop on the side by sides: show them, and the user signs with `! node .claude/tools/look-stop.mjs <look>`. `look-gate` refuses the landing without that stop for the code as it stands (KWB-394).
 
 Never do:
 - Open a reference picture, a mock-up or anything under a `reference/` folder before the `analyse-reference-look` skill is loaded.
@@ -38,6 +40,8 @@ Never do:
 - Pass a page on its measures alone: colour, depth, type size and positions all passed 80 of 80 on a page missing most of its icons, displays and type names (KWB-376).
 - Pass a page on a whole-picture score, or report a side by side as passing from positions alone: it is a likeness, read beside the measures.
 - Call a page done from a side by side seen by eye.
+- Sign, write or fake a look's stop: only the user runs look-stop, and `look-gate` refuses a tool call that tries.
+- Change how a page looks against its picture (a tab's name or shape, a control the picture lacks, a colour) on a source's say-so without the user's yes: draw the picture and list the source's case as a waiver.
 </constraints>
 
 ## Check
