@@ -15,7 +15,8 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { codeKey, landingsOf, workingKey } from './look-gate.mts';
+import { landingsOf } from './lib/landings.mts';
+import { codeKey, workingKey } from './lib/look-key.mts';
 import { proofFault, proofsOf } from './lib/app-proof-report.mts';
 import type { Proof } from './lib/app-proof-report.mts';
 import { gitOut } from './lib/git-run.mts';

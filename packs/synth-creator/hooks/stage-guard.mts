@@ -5,7 +5,7 @@
 // parts of the command, in a tree it is told is clean): one law, one copy. What git-guard does not hold stays here: the wider
 // sweeps (`add -u`, `add *`, `add :/`, `commit --all`) and the secret and key files.
 import { fileURLToPath } from 'node:url';
-import { house } from './git-guard.mts';
+import { house } from './lib/house.mts';
 import { isMain, runAsHook } from './lib/hook-log.mts';
 import { bashOf, runHook, scratchProject, snapshot, verdicts, writtenSince } from './lib/selftest.mts';
 import type { WorktreeCase } from './lib/selftest.mts';

@@ -14,7 +14,8 @@
 // A judge on the hook contract: it writes no file.
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { codeKey, landingsOf } from './look-gate.mts';
+import { landingsOf } from './lib/landings.mts';
+import { codeKey } from './lib/look-key.mts';
 import { matchesAny } from './lib/glob.mts';
 import { gitOut } from './lib/git-run.mts';
 import { contextOf, isMain, runAsHook, writeVerdict } from './lib/hook-log.mts';

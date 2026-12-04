@@ -2,7 +2,7 @@
 // The hook's contract (its selftest, its worktree case, the emitted verdict equal to the source's), then the refusals that sat in
 // the old root test files.
 import { join } from 'node:path';
-import { house } from '../../../packs/base/hooks/git-guard.mts';
+import { house } from '../../../packs/base/hooks/lib/house.mts';
 import type { HouseEnv } from '../../../packs/base/hooks/lib/git-guard-selftest.mts';
 import { readJson, writeJson } from '../../../packs/base/hooks/lib/json.mts';
 import { bash, git, withLayout } from '../../fixtures/installs.mts';

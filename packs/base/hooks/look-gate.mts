@@ -18,13 +18,13 @@
 // A judge on the hook contract (typescript order W4): it writes no file. The key's hash is lib/look-key.mts's sha256, kept: every key a report
 // already holds was made with it (hash.mts owns the kit's sha1 ids, which these are not).
 import { existsSync } from 'node:fs';
-import { join, resolve } from 'node:path';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { matchesAny } from './lib/glob.mts';
-import { checkoutBranch } from './lib/git-state.mts';
-import { isTrunkBranch, refIsTrunk, trunkRef } from './lib/trunk.mts';
+import { trunkRef } from './lib/trunk.mts';
 import { gitOut } from './lib/git-run.mts';
 import { contextOf, isMain, runAsHook, writeVerdict } from './lib/hook-log.mts';
+import { landingsOf } from './lib/landings.mts';
 import { censusFault } from './lib/look-census.mts';
 import { codeKey, workingKey } from './lib/look-key.mts';
 import { printKey as printWorkingKey } from './lib/print-key.mts';
@@ -33,15 +33,13 @@ import { blankQuotes } from './lib/shell-lex.mts';
 import { writesOf } from './lib/writes.mts';
 import { parseJson } from './lib/json.mts';
 import { readLayout } from './lib/layout.mts';
-import { checkoutRoot, claudeRoot, commandLeavesProject, folderAt } from './lib/project.mts';
+import { checkoutRoot, claudeRoot, commandLeavesProject } from './lib/project.mts';
 import type { WorktreeCase } from './lib/selftest.mts';
 import type { Hook, HookContext, HookEvent, Look } from './lib/types.d.mts';
 import { pass, refuse, say } from './lib/verdict.mts';
 
 // The build commands themselves: the queue (buildq) runs test runs too, and a test run changes no look (KWB-247)
 const BUILD = /\b(?:cmake\s+--build|ninja|make|npm\s+run\s+build|cargo\s+build|vite\s+build)\b/;
-/** A landing: `git merge <branch>`, its -C folder in group 1 and its branch in group 3 (cpu-gate reads it too). */
-export const MERGE = /(?:^|[;&|\n]\s*)git\s+(?:-C\s+(\S+)\s+)?merge\s+((?:-\S+\s+)*)([\w./-]+)\s*(?=$|[;&|\n])/g;
 
 /** A look with its report path settled. */
 export type DeclaredLook = Look & { report: string };
@@ -103,22 +101,6 @@ function verdictOf(root: string, env: Env, look: DeclaredLook, ref: string, tree
     return `${look.report} judged ${String(report.commit ?? 'no commit').slice(0, 8)}, before the look's code last changed in ${String(last).slice(0, 8)}`;
   }
   return null;
-}
-
-/** Each landing a command makes: a merge into a trunk, of a ref that is not a trunk, with the checkout it lands in. The one reader
- *  of a landing for every gate that judges one (look-gate, cpu-gate). */
-export function landingsOf(event: HookEvent, ctx: HookContext): { root: string; ref: string }[] {
-  const cwd = event.cwd ?? ctx.cwd;
-  const out: { root: string; ref: string }[] = [];
-  const command = event.tool_input?.command ?? '';
-  for (const m of command.matchAll(MERGE)) {
-    // the folder the merge runs in: a `cd` before it moves it, and `-C` names one from there (KWB-401)
-    const here = folderAt(command, m.index, cwd, ctx.env.HOME);
-    const root = checkoutRoot(ctx.projectDir, join(m[1] ? resolve(here, m[1]) : here, 'x'), ctx.cwd);
-    const ref = m[3] ?? '';
-    if (isTrunkBranch(root, ctx.env, checkoutBranch(root, ctx.env)) && !refIsTrunk(root, ctx.env, ref)) out.push({ root, ref });
-  }
-  return out;
 }
 
 // Why a proved look still may not land, or null: every picture it is drawn from on this machine and covered by a passing page
