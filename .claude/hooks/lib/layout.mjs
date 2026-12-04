@@ -35,6 +35,26 @@ export function conceptGlobs(layout, concept) {
 export function foldersOfKind(layout, kind) {
     return Object.values(layout.folders ?? {}).filter((f) => f.kind === kind).map((f) => f.path.replace(/\/+$/, ''));
 }
+/** The concepts and kinds that say a folder draws the editor: the one list every hook that picks the UI's folders reads (KWB-391). */
+const UI_NAMES = ['ui', 'painter', 'editor'];
+/** The globs of the folders that draw the UI, found by what they are: the folder `ui`, the folders the concepts ui, painter and editor
+ *  name, a kind whose concepts say so and the folder it is `in`, and the code globs of the layout's `looks`. Empty when it names none. */
+export function uiGlobs(layout) {
+    const out = [];
+    const add = (globs) => { for (const g of globs)
+        if (!out.includes(g))
+            out.push(g); };
+    const folder = (key) => (layout.folders?.[key] ? [`${layout.folders[key].path.replace(/\/+$/, '')}/**`] : []);
+    add(folder('ui'));
+    for (const c of UI_NAMES)
+        add(conceptGlobs(layout, c) ?? []);
+    for (const kind of Object.values(layout.kinds ?? {}))
+        if (kind.in && (kind.concepts ?? []).some((c) => UI_NAMES.includes(c)))
+            add(folder(kind.in));
+    for (const look of layout.looks ?? [])
+        add(look.code ?? []);
+    return out;
+}
 // Concepts from packs that aren't installed (e.g. "world" in a project without the stellix pack)
 // are skipped; a rule must still resolve to at least one glob.
 export function globsForConcepts(layout, concepts) {

@@ -121,6 +121,16 @@
     "role": "judge"
   },
   {
+    "hook": "look-gate",
+    "events": [
+      "PreToolUse"
+    ],
+    "matcher": "Write|Edit|MultiEdit|NotebookEdit|Bash",
+    "timeout": 20,
+    "order": 160,
+    "role": "judge"
+  },
+  {
     "hook": "brief-guard-count",
     "events": [
       "PreToolUse"
@@ -281,13 +291,13 @@
     "role": "judge"
   },
   {
-    "hook": "look-gate",
+    "hook": "ledger-ids",
     "events": [
       "PreToolUse"
     ],
     "matcher": "Bash",
-    "timeout": 20,
-    "order": 80,
+    "timeout": 15,
+    "order": 75,
     "role": "judge"
   },
   {

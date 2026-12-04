@@ -5,7 +5,7 @@
 //   cacheDir(env) -> the user's cache folder on this system  newestOnNpm({ now, dir, ask }) -> { version } | { error }
 //   projectVerdict(root, { unattended, npm }) -> null | { say, block }
 //   kitVerdict(root, { git, fetch }) -> null | { say, refuseCommit }
-//   atStart(root, { env, now, ... }) -> null | { say, block }   atCommit(root, command, { env, git }) -> refusal | null
+//   atStart(root, { env, now, ... }) -> null | { say, block }   (a kit linked by file: is judged by its commit, kit-fresh-linked.mts)   atCommit(root, command, { env, git }) -> refusal | null
 import { spawnSync } from 'node:child_process';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
@@ -14,6 +14,7 @@ import { gitRun } from './git-run.mjs';
 import { readJson, toJson } from './json.mjs';
 import { refsOf } from './kit-fresh-refs.mjs';
 import { KIT, runningKit } from './kit-version.mjs';
+import { linkedVerdict } from './kit-fresh-linked.mjs';
 export { KIT };
 const DAY_MS = 24 * 60 * 60 * 1000;
 const RETRY_MS = 60 * 60 * 1000; // an unanswered ask is tried again after an hour, never on every session
@@ -134,7 +135,9 @@ export function atStart(root, { env, now, unattended = env['CLAUDE_PACKS_UNATTEN
         const v = kitVerdict(root, { git, fetch: true, refs: planted ? null : refsOf(root) });
         return v && { say: v.say, block: false };
     }
-    return projectVerdict(root, { unattended, npm });
+    // KWB-398: a checkout linked by file: moves under one version label; its commit is what says the hooks are behind
+    const linked = linkedVerdict(root, { unattended, git: (dir, ...args) => { const r = kitGit(dir, env)(...args); return r.ok ? r.out : null; } });
+    return linked ?? projectVerdict(root, { unattended, npm });
 }
 /** a commit in the kit's own repo while it lacks newer work: the refusal, or null (no fetch: what the session start fetched) */
 export function atCommit(root, command, { env, git: plantedGit }) {

@@ -18,8 +18,8 @@ import { existsSync, readFileSync, rmSync } from 'node:fs';
 import { delimiter, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { matchesAny } from './glob.mjs';
-import { isJunk, scratchDir, walk } from './files.mjs';
-import { parseJson } from './json.mjs';
+import { isJunk, put, scratchDir, walk } from './files.mjs';
+import { parseJson, toJson } from './json.mjs';
 import { real as realFolder } from './project.mjs';
 import { extPattern } from './source-exts.mjs';
 export const LIMITS = { tokens: 50, lines: 6, gap: 2 };
@@ -129,8 +129,12 @@ export function scan(root, { env, extra = [], ignore: alsoIgnore = [], layout = 
     const out = scratchDir('once-only-');
     const abs = realPath(root);
     const ignore = [...excludeGlobs(layout, shape).map((g) => `${abs}/${g}`), ...extra.map((x) => realPath(x.as)), ...alsoIgnore.map(realPath), ...(paths ? twinsAmong(paths) : emittedTwins(abs))];
+    // KWB-408: the ignore list goes in a config file, never on the command line: every emitted twin is a path of its own, and the
+    // kit's repo held 13,465 (1.4 MB, past macOS's 1 MB ARG_MAX: spawnSync E2BIG, doctor red). The config is the run's own.
+    const config = join(out, '.jscpd.json');
+    put(config, toJson({ ignore }));
     const args = ['-a', '-s', '-k', String(LIMITS.tokens), '-l', String(LIMITS.lines), '--max-gap-lines', String(LIMITS.gap), '--exit-code', '0',
-        '-f', FORMATS, '-r', 'json', '-o', out, '--cross-formats', CROSS, '-i', ignore.join(','), '--ignore-pattern', IMPORT_LINES, ...(paths ?? [abs]), ...extra.map((x) => x.path)];
+        '-f', FORMATS, '-r', 'json', '-o', out, '--cross-formats', CROSS, '-c', config, '--ignore-pattern', IMPORT_LINES, ...(paths ?? [abs]), ...extra.map((x) => x.path)];
     const t0 = Date.now();
     const r = spawnSync(bin, args, { encoding: 'utf8', timeout: timeoutMs, cwd: abs, env: { ...env } });
     const ms = Date.now() - t0;

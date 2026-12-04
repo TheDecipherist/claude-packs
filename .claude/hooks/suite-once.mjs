@@ -10,6 +10,7 @@
 import { resolve } from 'node:path';
 import { dirtyFiles } from './lib/git-state.mjs';
 import { isMain, runAsHook } from './lib/hook-log.mjs';
+import { listsOnly } from './lib/lists-only.mjs';
 import { blankQuotes, dropHeredocs } from './lib/shell-lex.mjs';
 import { readLayout } from './lib/layout.mjs';
 import { checkoutRoot, claudeRoot } from './lib/project.mjs';
@@ -50,6 +51,8 @@ export function refusal(command, cwd, asked, where) {
             continue;
         }
         const words = clean(part);
+        if (listsOnly(words))
+            continue; // a listing runs no test (KWB-393)
         const { commands = {} } = readLayout(claudeRoot(where.projectDir, resolve(here, 'x'), cwd)); // claudeRoot takes a file: a worktree's own layout, not main's
         if (!WHOLE.test(words) && !WRAPPER.test(bare(words)) && !ownSuite(words, commands['test']))
             continue;
@@ -129,6 +132,11 @@ export function selftest() {
         ['ctest of one pattern', sh("ctest -R 'svf'"), 0],
         ['ctest -N lists the tests and runs none (KWB-90)', sh('ctest --test-dir build -N'), 0],
         ['ctest --show-only and --print-labels run none (KWB-90)', sh('ctest --test-dir build --show-only=json-v1 && ctest --print-labels'), 0],
+        ['ctest --preset dev -N lists and runs none (KWB-393)', sh('ctest --preset dev -N'), 0],
+        ['through the build and quiet wrappers (KWB-393)', sh('node .claude/tools/buildq.mjs ctest --preset dev --show-only=json-v1 && node .claude/tools/quiet-test.mjs ctest --preset dev -N'), 0],
+        ['pytest --collect-only, jest --listTests, go test -list, cargo test -- --list (KWB-393)', sh('pytest --collect-only && npx jest --listTests && go test -list . && cargo test -- --list'), 0],
+        ['a ctest run with -j and -E only is still the whole suite (KWB-393)', sh('ctest --preset dev -j8 -E slow'), 2],
+        ['a ctest run with -R whose pattern is -N is no listing (KWB-393)', sh("ctest -R '-N'"), 0],
         ['words about the suite', sh("echo 'npm test'"), 0],
         ['a heredoc body', sh("cat <<'EOF'\nnpm test\nEOF"), 0],
         ['another project', sh('cd /tmp && npm test'), 0],

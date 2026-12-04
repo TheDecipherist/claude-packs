@@ -219,7 +219,11 @@ function gitGuards(guards) {
 }
 const SELF = fileURLToPath(import.meta.url);
 /** The project's laws: its own layout (KF-8: an existing project opts in). */
-const cfgOf = (ctx) => ({ ...DEFAULTS, ...(ctx.layout.enable?.includes('guards/git-house') ? NEW_INSTALL_GIT : {}), ...gitGuards(ctx.layout.guards) });
+const cfgOf = (ctx) => {
+    const cfg = { ...DEFAULTS, ...(ctx.layout.enable?.includes('guards/git-house') ? NEW_INSTALL_GIT : {}), ...gitGuards(ctx.layout.guards) };
+    const named = ctx.layout.trunk; // the project's trunk (KWB-389) is a trunk beside the listed ones
+    return named && !cfg.trunks?.includes(named) ? { ...cfg, trunks: [...(cfg.trunks ?? []), named] } : cfg;
+};
 export const hook = (event, ctx) => {
     const command = event.tool_input?.command ?? '';
     const cfg = cfgOf(ctx);

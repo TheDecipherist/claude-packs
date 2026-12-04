@@ -16,9 +16,10 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { contextOf, isMain, runAsHook } from './lib/hook-log.mjs';
 import { toJson } from './lib/json.mjs';
-import { readLayout, scratchFolder } from './lib/layout.mjs';
+import { readLayout } from './lib/layout.mjs';
 import { insideProject } from './lib/project.mjs';
 import { git, runHook, scratchProject, verdicts } from './lib/selftest.mjs';
+import { advisedScratch, gitIgnores } from './lib/scratch-advice.mjs';
 import { shellWrites } from './lib/shell-writes.mjs';
 import { lastPrompt } from './lib/turn.mjs';
 import { pass, refuse } from './lib/verdict.mjs';
@@ -114,7 +115,7 @@ export const hook = (event, ctx) => {
         return pass;
     return refuse(`REFUSED by stay-inside: this call writes outside the project, to ${out.slice(0, 3).join(', ')}${out.length > 3 ? ` and ${out.length - 3} more` : ''}, `
         + 'which is no other project. Every law of the kit judges only what is inside the project, so the call did not run. '
-        + `${insteadOf(out, ctx.env, scratchFolder(ctx.layout))} Do not write it by another route (another command, a script, a link): that is the same escape.`);
+        + `${insteadOf(out, ctx.env, advisedScratch(ctx.projectDir, ctx.layout))} Do not write it by another route (another command, a script, a link): that is the same escape.`);
 };
 const TEMP = /^\/(?:private\/)?(?:tmp|var\/folders)\//;
 /** What to do instead, by where the write was going. The refusal teaches and the session goes on: halting it taught nothing and
@@ -128,7 +129,7 @@ export function insteadOf(paths, env, scratch = 'out/scratch') {
     const tmp = env.TMPDIR ? resolve(env.TMPDIR) : null;
     if (paths.some((p) => TEMP.test(p) || (tmp !== null && p.startsWith(`${tmp}/`)))) {
         // the layout's one scratch folder, which protect-vendor lets be written (KWB-329)
-        return `Scratch files go inside the project, in its ignored scratch folder: use ${scratch}/ (the layout's "scratch") and run the same command there.`;
+        return `Scratch files go inside the project, in a scratch folder this repository's git ignores: use ${scratch}/ and run the same command there.`;
     }
     return 'A file outside every project is the user\'s to write: give them the command to run as `! <command>`, and go on with the rest of the work.';
 }
@@ -149,6 +150,13 @@ export function selftest() {
     const allowed = { guards: { stayInside: { pluginCopies: ['Unit.component', 'Unit.vst3'] } } };
     const yes = scratchProject({ '.claude/layout.json': JSON.stringify({ folders: {}, concepts: {}, ...allowed }) });
     const ownScratch = scratchProject({ '.claude/layout.json': toJson({ folders: {}, concepts: {}, scratch: 'build/scratch' }) });
+    const repoIgnoring = (ignore) => {
+        const r = scratchProject({ '.gitignore': ignore, 'src/a.cpp': 'a\n' });
+        git(r, 'init', '-q');
+        return r;
+    };
+    const ignoresOut = repoIgnoring('out/\n');
+    const ignoresBuild = repoIgnoring('build/\n');
     const stopsIn = (root, ev) => {
         const v = hook({ hook_event_name: 'PreToolUse', cwd: root, ...ev }, contextOf({ projectDir: root, cwd: root, env: { CLAUDE_PROJECT_DIR: root, HOME: home } }));
         return !(v instanceof Promise) && v.code === 2 && !v.stdout.includes('"continue":false');
@@ -203,6 +211,9 @@ export function selftest() {
         ['the runner gets a refusal on exit 2, and the session goes on', runner.status === 2 && runner.stderr.includes('REFUSED by stay-inside')
                 && !runner.stdout.includes('"continue":false'), true],
         ['a scratch write is told to use out/scratch/', adviceIn(dir, write('/tmp/stay-inside-probe.py')).includes('out/scratch/'), true],
+        ['KWB-381: a repo that ignores out/ is told out/scratch/', adviceIn(ignoresOut, write('/tmp/stay-inside-probe.py')).includes('use out/scratch/'), true],
+        ['KWB-381: a repo that ignores only build/ is told build/scratch/, a folder it ignores', adviceIn(ignoresBuild, write('/tmp/stay-inside-probe.py')).includes('use build/scratch/'), true],
+        ['KWB-381: every advised folder is ignored by git', [ignoresOut, ignoresBuild].every((r) => gitIgnores(r, advisedScratch(r, {}))), true],
         ["KWB-329: and a project's own scratch folder where its layout names one", adviceIn(ownScratch, write('/tmp/stay-inside-probe.py')).includes('build/scratch/'), true],
         ["KWB-331: a loop's links inside the project pass", stopsIn(dir, bash(`cd ${dir}/wt14/build && S=${dir}/wt9/build; for d in a b; do [ -e $d ] || ln -s $S/$d $d; done`)), false],
         ["KWB-331: a loop's write outside the project still stops it", stopsIn(dir, bash('for d in a b; do echo x > /opt/stay-inside-probe/$d; done')), true],

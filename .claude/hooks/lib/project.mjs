@@ -23,16 +23,26 @@ export function insideProject(root, path, base) {
     const rel = relative(resolve(root), resolve(base, path));
     return rel === '' || (!rel.startsWith('..') && !isAbsolute(rel));
 }
+/** A `cd` or `pushd` in a shell command: the folder is group 2. */
+const CD = /(?:^|[;&|]\s*|\s)(?:cd|pushd)\s+(['"]?)([^\s;&|'"]+)\1/g;
 // True when a shell command moves to another folder outside this project (cd, pushd, git -C,
 // make -C), so its relative paths are not ours to judge. `home` is the caller's HOME, for a `~` path.
 export function commandLeavesProject(root, command, base, home) {
-    for (const m of command.matchAll(/(?:^|[;&|]\s*|\s)(?:cd|pushd)\s+(['"]?)([^\s;&|'"]+)\1/g))
+    for (const m of command.matchAll(CD))
         if (!insideProject(root, (m[2] ?? '').replace(/^~(?=\/)/, home ?? '~'), base))
             return true;
     for (const m of command.matchAll(/\b(?:git|make|ninja|cmake)\s+(?:--build\s+)?-C\s+(['"]?)([^\s;&|'"]+)\1/g))
         if (!insideProject(root, m[2], base))
             return true;
     return false;
+}
+/** The folder a shell command is in at character `at`: `base`, moved by each `cd` or `pushd` before it (a `~` path is the
+ *  caller's `home`). A merge after `cd <worktree> &&` runs in the worktree, not in the event's folder (KWB-401). */
+export function folderAt(command, at, base, home) {
+    let folder = base;
+    for (const m of command.slice(0, at).matchAll(CD))
+        folder = resolve(folder, (m[2] ?? '').replace(/^~(?=\/)/, home ?? '~'));
+    return folder;
 }
 // The checkout a file belongs to: the project itself, or a git worktree of it. Agents work in
 // worktrees under .claude/worktrees/, and CLAUDE_PROJECT_DIR still points at the main checkout there,

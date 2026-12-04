@@ -7,6 +7,10 @@
 import { execFileSync, spawn, spawnSync } from 'node:child_process';
 import { isMain } from '../hooks/lib/hook-log.mjs';
 import { budgetEnv, capJobs, coreBudget, projectLayout, shareOf } from '../hooks/lib/core-budget.mjs';
+import { closeSync, mkdirSync, openSync } from 'node:fs';
+import { homedir } from 'node:os';
+import { dirname, join } from 'node:path';
+import { governorDir } from '../hooks/lib/governor-store.mjs';
 const REFUSED = 2;
 const SLOTS = Number(process.env.BUILDQ_SLOTS ?? 2); // the build queue's slots: a test run takes one slot's share
 const CHECK_EVERY_MS = 300;
@@ -14,6 +18,13 @@ const CHECK_EVERY_MS = 300;
 export const QUIET_ENV = { CI: '1', HEADLESS: '1', QUIET_TEST: '1', BROWSER: 'none', ELECTRON_ENABLE_LOGGING: '0' };
 const has = (tool, env) => spawnSync('sh', ['-c', `command -v ${tool}`], { env, stdio: 'ignore' }).status === 0;
 const low = (command, env) => (has('nice', env) ? ['nice', '-n', '10', ...command] : [...command]);
+/** The machine's one screen lock: a file in the load governor's folder, shared by every project and worktree (KWB-407). */
+export const screenLock = (env) => join(governorDir(env, env.HOME || homedir()), 'screen.lock');
+/** Makes the lock file a rig opens to flock, so a rig never has to create it. */
+function makeLockFile(file) {
+    mkdirSync(dirname(file), { recursive: true });
+    closeSync(openSync(file, 'a'));
+}
 const WRAPPERS = {
     linux(command, env) {
         if (!env.DISPLAY && !env.WAYLAND_DISPLAY)
@@ -24,7 +35,9 @@ const WRAPPERS = {
         return { command: low(['xvfb-run', '-a', ...command], env), env: rest };
     },
     darwin(command, env) {
-        return { command: low(command, env), env, guard: true };
+        // KWB-407: the Mac has one screen for every run on the machine, so two gates' windows cover each other; a rig holds an
+        // exclusive flock on this file while its window is open (the test-quietly skill), and a second rig waits for it
+        return { command: low(command, env), env: { ...env, QUIET_TEST_SCREEN_LOCK: screenLock(env) }, guard: true };
     },
 };
 /** How to run a command here: the wrapped command and its environment, or why it may not run. KWB-111: the run takes a
@@ -86,6 +99,8 @@ export function main(command, env = process.env, platform = process.platform) {
     }
     if (run.said)
         console.error(run.said);
+    if (run.env.QUIET_TEST_SCREEN_LOCK)
+        makeLockFile(run.env.QUIET_TEST_SCREEN_LOCK);
     const [program = '', ...rest] = run.command;
     const child = spawn(program, rest, { env: run.env, stdio: 'inherit' });
     const guard = run.guard && child.pid !== undefined ? guardFocus(child.pid) : undefined;

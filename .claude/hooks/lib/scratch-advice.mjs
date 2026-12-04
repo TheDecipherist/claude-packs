@@ -1,0 +1,28 @@
+// The scratch folder a refusal advises (KWB-381): one that git ignores in this repository, so a file put there by the advice is
+// never untracked litter. The layout's scratch folder when git ignores it, else the first folder the layout names for build
+// output that git ignores, else the scratch folder itself (the install adds it to .gitignore).
+import { spawnSync } from 'node:child_process';
+import { scratchFolder } from './layout.mjs';
+/** True when git ignores a file inside `folder` (a folder not yet made counts: the pattern decides). */
+export function gitIgnores(root, folder) {
+    const r = spawnSync('git', ['check-ignore', '-q', '--', `${folder}/x`], { cwd: root, stdio: 'ignore' });
+    return r.status === 0;
+}
+/** A build-output glob's folder: "build/**" is build, "out/*.o" is out; a glob with no folder names none. */
+const folderOfGlob = (glob) => {
+    const head = glob.replace(/^\.\//, '').split('/').filter((s) => s !== '' && !/[*?[{]/.test(s) && s !== '**');
+    const first = glob.replace(/^\.\//, '').split('/')[0] ?? '';
+    return head.length && head[0] === first ? head[0] ?? null : null;
+};
+export function advisedScratch(root, layout) {
+    const scratch = scratchFolder(layout);
+    if (gitIgnores(root, scratch))
+        return scratch;
+    const out = Array.isArray(layout.buildOutput) ? layout.buildOutput : ['build/**'];
+    for (const glob of out) {
+        const folder = typeof glob === 'string' ? folderOfGlob(glob) : null;
+        if (folder !== null && gitIgnores(root, `${folder}/scratch`))
+            return `${folder}/scratch`;
+    }
+    return scratch;
+}

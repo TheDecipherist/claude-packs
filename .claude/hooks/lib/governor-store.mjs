@@ -63,7 +63,7 @@ function storedState(dir) {
 const onlyLive = (s, alive) => ({ jobs: s.jobs.filter((j) => alive(j.pid)), waiting: s.waiting.filter((w) => alive(w.pid)) });
 /** The live state, read without the lock and without writing: what the status line and `ask` read. */
 export const liveState = (dir, alive) => onlyLive(storedState(dir), alive);
-function holderOf(lock) {
+export function holderOf(lock) {
     try {
         return Number(readFileSync(join(lock, 'pid'), 'utf8')) || null;
     }
@@ -71,8 +71,8 @@ function holderOf(lock) {
         return null;
     }
 }
-/** A lock whose holder is gone, or that has no holder long after it was made. */
-function staleLock(lock, alive, now) {
+/** A lock whose holder is gone, or that has no holder long after it was made (also buildq's build-folder lock, build-folder.mts). */
+export function staleLock(lock, alive, now) {
     const holder = holderOf(lock);
     if (holder !== null)
         return !alive(holder);
