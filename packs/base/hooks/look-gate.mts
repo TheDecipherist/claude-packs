@@ -15,18 +15,18 @@
 // its report on that branch with verdict "pass" and a "code" equal to the key of the code on that branch;
 // missing, failing or stale refuses the landing. The landing also needs every picture the look is drawn from (`references`, one passing
 // page row each) and the user's own stop on that code (lib/look-stop.mts, KWB-394 to 397); no tool call may write a stop. `--selftest` proves it; `--key <name>` prints a look's key by hand.
-// A judge on the hook contract (typescript order W4): it writes no file. The one hash here is sha256, kept: every key a report
+// A judge on the hook contract (typescript order W4): it writes no file. The key's hash is lib/look-key.mts's sha256, kept: every key a report
 // already holds was made with it (hash.mts owns the kit's sha1 ids, which these are not).
-import { existsSync, statSync } from 'node:fs';
+import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { matchesAny } from './lib/glob.mts';
 import { checkoutBranch } from './lib/git-state.mts';
 import { isTrunkBranch, refIsTrunk, trunkRef } from './lib/trunk.mts';
 import { gitOut } from './lib/git-run.mts';
-import { sha256 } from './lib/hash.mts';
 import { contextOf, isMain, runAsHook, writeVerdict } from './lib/hook-log.mts';
 import { censusFault } from './lib/look-census.mts';
+import { codeKey, workingKey } from './lib/look-key.mts';
 import { pagesFault, referencesOf, signFault, stopFault, stopPath } from './lib/look-stop.mts';
 import { blankQuotes } from './lib/shell-lex.mts';
 import { writesOf } from './lib/writes.mts';
@@ -79,12 +79,6 @@ const touched = (root: string, env: Env, looks: readonly DeclaredLook[], from: s
   return looks.filter((l) => changed.some((path) => matchesAny(path, l.code ?? [])));
 };
 
-/** The key of a look's drawing code at `ref`: a hash of each file's mode, blob and path, so it moves only when that code does.
- *  `tree` is the ref's `ls-tree -r` when the caller has it (one read serves every look: KWB-247). */
-export function codeKey(root: string, env: Env, look: Look, ref: string, tree?: string): string {
-  const rows = (tree ?? git(root, env, 'ls-tree', '-r', ref) ?? '').split('\n').filter((r) => matchesAny(r.slice(r.indexOf('\t') + 1), look.code ?? []));
-  return sha256(rows.join('\n'), 16);
-}
 
 // Why a look may not land on `ref`, or null: its report must be on the branch, pass, and judge the code's last change.
 // `tree` is the ref's `ls-tree -r`, read once for every look (KWB-250: three git children a look after every build).
@@ -175,6 +169,10 @@ function signing(event: HookEvent, ctx: HookContext): ReturnType<Hook> {
   return no ? refuse(`BLOCKED by look-gate: this call ${no}.`) : pass;
 }
 
+// the look's key functions live in lib/look-key.mts (KWB-394: look-stop reads them, and an install may hold this hook back); cpu-gate
+// and app-proof import them from here
+export { codeKey, workingKey };
+
 export const hook: Hook = (event, ctx) => {
   if (event.hook_event_name !== 'PostToolUse') {
     const signed = signing(event, ctx);
@@ -185,22 +183,6 @@ export const hook: Hook = (event, ctx) => {
 };
 
 /** The key of a look's code, by hand: `node .claude/hooks/look-gate.mjs --key <name>` (a report's "code" is this). */
-/** The working tree's look files as `git ls-tree -r` prints them (mode, blob, hash, path), tracked or not, deleted ones left out:
- *  the key `--key` prints before a commit is the key the landing gate reads from the commit (KWB-355: a new look file not yet
- *  committed left the key as it was). */
-function workingRows(root: string, env: Env, look: Look): string {
-  const files = (git(root, env, 'ls-files', '--cached', '--others', '--exclude-standard') ?? '').split('\n')
-    .filter((f) => f && matchesAny(f, look.code ?? []) && existsSync(join(root, f)));
-  const shas = files.length ? (git(root, env, 'hash-object', '--', ...files) ?? '').split('\n') : [];
-  return files.map((f, i) => `${(statSync(join(root, f)).mode & 0o111) ? '100755' : '100644'} blob ${shas[i] ?? ''}\t${f}`).sort((a, b) => {
-    const [pa = '', pb = ''] = [a.split('\t')[1], b.split('\t')[1]];
-    return pa < pb ? -1 : pa > pb ? 1 : 0;
-  }).join('\n');
-}
-
-/** The key of a look's code as the working tree holds it, committed or not: what `--key` prints, and what app-proof compares a
- *  report with before a tick. */
-export const workingKey = (root: string, env: Env, look: Look): string => codeKey(root, env, look, 'HEAD', workingRows(root, env, look));
 
 export function printKey(args: readonly string[]): number {
   const ctx = contextOf();

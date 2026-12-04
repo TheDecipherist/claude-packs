@@ -578,6 +578,7 @@ Each is `npx @thedecipherist/claude-packs <command>`, or `npx --no-install @thed
 | `dispatch-once` | Write, Bash | Refuses a `switch` on a kind already switched on in another file. In Rust, a second lookup table on an enum, outside the enum |
 | `template-law` | Write, Bash | Refuses a copy, a near copy or a function made again |
 | `code-shape` | Write, Bash | Refuses wide lines, packed lines, long functions, long parameter lists |
+| `look-gate` | Write, Bash, After Bash | Names the reference looks a branch's code changed after a build, and refuses to land the branch without a passing look report for each |
 | `agent-model` | Agent | Opt-in. Refuses an agent spawn that names no model, and Opus with no listed `OPUS BECAUSE:` reason; a fork and an agent type with its own model pass |
 | `agent-ledger` | Agent, After Agent, Agent, Every call | Logs every agent's model, brief, run time and tokens in `.claude/logs/agents.jsonl`; refuses nothing |
 | `governor-route` | Agent, Bash, Every call | Puts a heavy command (a build, a test run, a fuzzer, an install, the soak) through `governed`, which waits for the load governor's grant and runs it with the cores it was granted; holds a governor slot for each agent started |
@@ -589,7 +590,6 @@ Each is `npx @thedecipherist/claude-packs <command>`, or `npx --no-install @thed
 | `rules-reach-the-shell` | Bash | Gives a rule scoped by `paths:` to a session that reads or writes its files through the shell, once per session, and logs it, since Claude Code's own path matching for Bash is not dependable; refuses nothing |
 | `no-zsh-only` | Bash | Refuses a zsh-only parameter expansion (`${(f)...}`, `${=VAR}`), which Claude Code's safety check cannot parse and stops for the user's approval on, stalling an unattended run; names the portable form |
 | `repo-litter` | Bash | Refuses `git add` of a big file, a working screenshot in the root, or a debug dump |
-| `look-gate` | Bash, After Bash | Names the reference looks a branch's code changed after a build, and refuses to land the branch without a passing look report for each |
 | `skill-first` | Read, Bash | Refuses a read of a schematic, a service manual, a data sheet or a design reference until its skill is loaded, where that skill is installed |
 | `agents-held` | Stop | Refuses the end of a turn in a session with nobody there (`claude -p`, a work order's runner) while an agent it started in the background has not returned: the session's end would stop it mid-work |
 | `making-check` | Stop | Sends a turn back when what it wrote is not what it said |

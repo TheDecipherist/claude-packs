@@ -1,3 +1,6 @@
+---
+# loads: at launch.
+---
 # An unattended run takes the recommended choice and records it
 
 Where a brief says the user is away, nobody is there to ask. The rule to stop and report, and the rule to ask before a new folder, are for when someone is there.

@@ -7,7 +7,7 @@
 // or judged other code, is refused with why. Exit 0 signed, 1 refused, 2 used wrongly.
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { workingKey } from '../hooks/look-gate.mts';
+import { workingKey } from '../hooks/lib/look-key.mts';
 import { contextOf, isMain } from '../hooks/lib/hook-log.mts';
 import { readLayout } from '../hooks/lib/layout.mts';
 import { referencesOf, stopPath, waiversOf } from '../hooks/lib/look-stop.mts';

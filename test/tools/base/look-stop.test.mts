@@ -3,7 +3,7 @@
 import { readFileSync } from 'node:fs';
 import { sign } from '../../../packs/base/tools/look-stop.mts';
 import { git, put, scratchProject } from '../../../packs/base/hooks/lib/selftest.mts';
-import { workingKey } from '../../../packs/base/hooks/look-gate.mts';
+import { workingKey } from '../../../packs/base/hooks/lib/look-key.mts';
 import { assert, join, test } from '../../kit-cli.mts';
 
 const LOOK = { name: 'home', reference: 'design/home.webp', code: ['src/ui/**'] };
