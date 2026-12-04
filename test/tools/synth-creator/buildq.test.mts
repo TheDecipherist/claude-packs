@@ -4,7 +4,7 @@
 // granted to one build), so no test waits on the machine's real
 // jobs or load. First test for the command (W5).
 import { spawn } from 'node:child_process';
-import { mkdirSync } from 'node:fs';
+import { mkdirSync, writeFileSync } from 'node:fs';
 import { assert, fresh, join, readFileSync, spawnSync, test } from '../../kit-cli.mts';
 import { plantGovernorJob } from '../../governor-plant.mts';
 import { fixture } from '../../fixtures/installs.mts';
@@ -67,6 +67,29 @@ test('two builds whose budgets fill the slots run one after the other, never tog
   assert.deepEqual(codes, [0, 0]);
   const lines = readFileSync(log, 'utf8').trim().split('\n');
   assert.match(lines[1] ?? '', /end$/, `the first ends before the second starts: ${lines.join(', ')}`);
+});
+
+// KWB-406: bandwarp W9 started a second `cmake --build --preset dev` in one checkout while the first ran; with a slot free for
+// each, both ran and the link failed on an object file the other overwrote. Each job here takes one of the two slots, so only the
+// folder can keep them apart: one folder, one after the other; two folders, side by side.
+test('two builds of one build folder run one after the other; builds of two folders run together', async () => {
+  const governor = fresh('buildq-folder-');
+  const log = join(governor, 'log');
+  for (const folder of ['one', 'two']) {
+    mkdirSync(join(governor, folder));
+    writeFileSync(join(governor, folder, 'Makefile'), `all:\n\t@echo "$(N) start" >> ${log}; sleep 1; echo "$(N) end" >> ${log}\n`);
+  }
+  const job = (folder: string, name: string): Promise<number | null> => new Promise((done) => {
+    const child = spawn('node', [TOOL, 'make', '-s', '-C', join(governor, folder), `N=${name}`],
+      { env: { ...envOf(governor), BUILDQ_CORES: '1' }, stdio: 'ignore' });
+    child.on('exit', (code) => { done(code); });
+  });
+  const ends = (): string[] => readFileSync(log, 'utf8').trim().split('\n').map((l) => l.split(' ')[1] ?? '');
+  assert.deepEqual(await Promise.all([job('one', 'a'), job('one', 'b')]), [0, 0]);
+  assert.deepEqual(ends(), ['start', 'end', 'start', 'end'], 'one folder: the second waits for the first');
+  writeFileSync(log, '');
+  assert.deepEqual(await Promise.all([job('one', 'c'), job('two', 'd')]), [0, 0]);
+  assert.deepEqual(ends(), ['start', 'start', 'end', 'end'], 'two folders: side by side');
 });
 
 test('no command says how to use it and exits 2', () => {

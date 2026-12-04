@@ -8,11 +8,14 @@
 // BUILDQ_DIR and BUILDQ_SLOTS, the old slot folders, are retired. A job waits in the governor's queue while it says wait.
 // KWB-111: every job takes its share of one core budget (BUILDQ_CORES, layout guards.buildq.cores, or a third of the
 // machine): its -j or --jobs is cut to it and CMake, CTest and make are told it; it runs at a low priority (BUILDQ_PRIORITY=normal: not).
+// KWB-406: one build of a build folder at a time (build-folder.mts): a second job on the same folder waits for the first.
 // Typed (typescript order W4): the environment, the folder, the pid and the platform are passed to `main`, never read by it.
 import { spawnSync } from 'node:child_process';
 import { capJobs, coreBudget, gentle, projectLayout } from '../hooks/lib/core-budget.mts';
 import type { Env } from '../hooks/lib/core-budget.mts';
 import { budgetOf, free, grantWhenFree, inFlight, machineHost } from '../hooks/lib/governor.mts';
+import { buildFolderOf, holdFolder } from '../hooks/lib/build-folder.mts';
+import { governorDir } from '../hooks/lib/governor-store.mts';
 import type { GovernorHost } from '../hooks/lib/governor.mts';
 import { BUILD_END, BUILD_START, isMain, logHook } from '../hooks/lib/hook-log.mts';
 
@@ -32,6 +35,19 @@ export function run(asked: readonly string[], { env, cwd, pid, platform }: Where
   // may ask for, and KWB-150 holds: a build alone takes all of it, a build beside others takes what is free (at least 1 core)
   // W8.8 0b: the build runs at its agent's priority (CLAUDE_PACKS_PRIORITY, set from the brief), the governor's default without one
   const priority = env['CLAUDE_PACKS_PRIORITY'] ? Number(env['CLAUDE_PACKS_PRIORITY']) : undefined;
+  // KWB-406: one build of a build folder at a time, held before the cores are asked for, so a job waiting on the folder holds none
+  const folder = buildFolderOf(asked, cwd);
+  const release = folder ? holdFolder(governorDir(host.env, host.home), folder, pid, host.alive, (line) => console.error(line)) : () => {};
+  try {
+    return runGranted(asked, { env, cwd, pid, platform }, host, project, priority);
+  } finally {
+    release();
+  }
+}
+
+/** The job on its grant, the grant given back after. */
+function runGranted(asked: readonly string[], { env, pid, platform }: Where, host: GovernorHost, project: string,
+  priority: number | undefined): number {
   const grant = grantWhenFree(host, { kind: 'build', upTo: coreBudget(env, projectLayout(project)), priority, pid, project, command: asked.join(' ') });
   const started = Date.now();
   // the build's window in the project's hooks.log, so doctor never judges a hook by the time a build took from it

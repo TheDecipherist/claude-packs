@@ -97,12 +97,12 @@ const onlyLive = (s: GovernorState, alive: (pid: number) => boolean): GovernorSt
 /** The live state, read without the lock and without writing: what the status line and `ask` read. */
 export const liveState = (dir: string, alive: (pid: number) => boolean): GovernorState => onlyLive(storedState(dir), alive);
 
-function holderOf(lock: string): number | null {
+export function holderOf(lock: string): number | null {
   try { return Number(readFileSync(join(lock, 'pid'), 'utf8')) || null; } catch { return null; }
 }
 
-/** A lock whose holder is gone, or that has no holder long after it was made. */
-function staleLock(lock: string, alive: (pid: number) => boolean, now: number): boolean {
+/** A lock whose holder is gone, or that has no holder long after it was made (also buildq's build-folder lock, build-folder.mts). */
+export function staleLock(lock: string, alive: (pid: number) => boolean, now: number): boolean {
   const holder = holderOf(lock);
   if (holder !== null) return !alive(holder);
   try { return now - statSync(lock).mtimeMs > LOCK_STALE_MS; } catch { return false; }

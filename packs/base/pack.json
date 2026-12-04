@@ -72,6 +72,7 @@
     "hooks/lib/compile-cache.mts": ["test/unit/hooks-lib/compile-cache.test.mts"],
     "hooks/lib/content.mts": ["test/unit/hooks-lib/content.test.mts"],
     "hooks/lib/core-budget.mts": ["test/unit/hooks-lib/core-budget.test.mts"],
+    "hooks/lib/build-folder.mts": ["test/unit/hooks-lib/build-folder.test.mts"],
     "hooks/lib/cpp-scan.mts": ["test/unit/hooks-lib/cpp-scan.test.mts"],
     "hooks/lib/crash-policy.mts": ["test/unit/hooks-lib/crash-policy.test.mts"],
     "hooks/lib/daemon-find.mts": ["test/unit/lib/daemon-cli.test.mts", "test/tools/base/statusline-daemon.test.mts"],
