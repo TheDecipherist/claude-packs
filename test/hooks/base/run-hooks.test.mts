@@ -73,6 +73,10 @@ test('KF-40: a write whose text no hook could read is refused, naming the file (
   const r = runner(dir, bashEvent(dir, HELPER_EDIT), '.claude/hooks/lesson-checks.mjs');
   assert.equal(r.status, 2);
   assert.match(r.stderr, /BLOCKED by unread-writes: this command writes tests\/panel_drawn\.cpp/);
+  // KWB-410: the runner's own refusal is logged as every hook's is, so it can be marked right or wrong (bandwarp held 0 such rows)
+  const refused = logLines(dir, 'refusals.jsonl').filter((row) => row['hook'] === 'unread-writes');
+  assert.equal(refused.length, 1, 'one unread-writes row in refusals.jsonl');
+  assert.match(String(refused[0]?.['reason']), /BLOCKED by unread-writes/);
 });
 
 test('KF-40: a command that writes what the hooks can read adds nothing', () => {

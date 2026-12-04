@@ -9,6 +9,7 @@ import { extname, relative } from 'node:path';
 import { gitRun } from './git-run.mts';
 import { languageOf } from './languages.mts';
 import { insideProject } from './project.mts';
+import type { HookRun } from './event-log.mts';
 import type { Env } from './shell-writes.mts';
 import type { HookEvent, WriteOp } from './types.d.mts';
 import { writesOf } from './writes.mts';
@@ -43,3 +44,7 @@ export function unreadRefusal(ev: HookEvent, root: string, env: Env): string {
     + 'read what it writes. Write it with the Edit or Write tool, where every law judges it. A probe or an output belongs in a '
     + 'folder git ignores (scratch/, build/).\n';
 }
+
+/** The refusal as a judged row of its own, for the runner and the daemon to log beside the hooks' (KWB-410: added after every hook
+ *  had passed, it never reached refusals.jsonl, so no refusal of it could be marked right or wrong). */
+export const unreadRow = (reason: string): HookRun & { reason: string; out: string } => ({ hook: 'unread-writes', ms: 0, code: 2, reason, out: '' });

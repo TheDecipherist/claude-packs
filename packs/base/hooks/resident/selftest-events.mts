@@ -124,6 +124,13 @@ export async function eventCases(cases: VerdictRow[]): Promise<void> {
     cases.push(['a worker asks the main thread\'s index for the files holding its statements', first.stderr.trim(), 'FILES src/one.ts']);
     cases.push(['a write, then a second text served by another worker: the index holds the first', second.stderr.trim(), 'FILES src/one.ts,src/two.ts']);
 
+    // KWB-410: the daemon's own refusal of a write no law could read is logged as the hooks' are, so it can be marked right or wrong
+    const inline = `python3 - <<'E'\nfrom pathlib import Path\nPath('src/drawn.cpp').write_text(str(6 * 7))\nE`;   // computed: no law can read it
+    const unread = await ask(rig, eventText(rig, 'Bash', { command: inline }));
+    cases.push(['an inline program\'s unread write is refused by the daemon', unread.code === 2 && unread.stderr.includes('BLOCKED by unread-writes'), true]);
+    await waitFor(() => logs('refusals.jsonl').some((r) => r.hook === 'unread-writes'), 4000);
+    cases.push(['and the refusal is in refusals.jsonl as unread-writes (KWB-410)', logs('refusals.jsonl').some((r) => r.hook === 'unread-writes'), true]);
+
     const state = readState(filesOf(rig).pid);
     cases.push(['the pid file says which daemon, how many events and how many workers', up.kind === 'ready' && state?.pid === up.pid && (state?.events ?? 0) > 30 && state?.workers === 4, true]);
     cases.push(['the daemon\'s log says how it started', /started pid \d+, 4 workers \(at most 4\)/.test(readFileSync(filesOf(rig).log, 'utf8')), true]);
