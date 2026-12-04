@@ -11,7 +11,9 @@ import { fileURLToPath } from 'node:url';
 // real: on macOS /var is a link to /private/var, and git names a checkout by its real path (KWB-158)
 const dir = realpathSync(mkdtempSync(join(tmpdir(), 'claude-packs-test-')));
 process.env.TMPDIR = dir;
-process.on('exit', () => rmSync(dir, { recursive: true, force: true }));
+// a daemon a test started can still be writing its last file here as the process ends: rm retries ENOTEMPTY and EBUSY,
+// so a test file whose every test passed is no longer failed by its folder's removal (KWB-405)
+process.on('exit', () => rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 }));
 
 // One memory of proved hooks for the whole run (the runner's preload makes it, its test processes inherit it), so a hook is proved once
 // per run, never carried over from an earlier run (lib/selftest-cache.mts, KWB-41).

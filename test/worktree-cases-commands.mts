@@ -18,6 +18,7 @@ import { worktreeCase as NO_FIND } from '../packs/base/hooks/no-find.mts';
 import { worktreeCase as NO_POLLING } from '../packs/base/hooks/no-polling.mts';
 import { worktreeCase as RULES_REACH_THE_SHELL } from '../packs/base/hooks/rules-reach-the-shell.mts';
 import { worktreeCase as NO_ZSH_ONLY } from '../packs/base/hooks/no-zsh-only.mts';
+import { worktreeCase as LEDGER_IDS } from '../packs/base/hooks/ledger-ids.mts';
 import { worktreeCase as REPO_LITTER } from '../packs/base/hooks/repo-litter.mts';
 import { worktreeCase as SUITE_ONCE } from '../packs/base/hooks/suite-once.mts';
 import { worktreeCase as TEMPLATE_LAW } from '../packs/base/hooks/template-law.mts';
@@ -81,6 +82,7 @@ export const COMMAND_CASES: Record<string, CheckoutCase> = {
   'no-polling.mjs': caseFrom('no-polling.mjs', NO_POLLING),
   'rules-reach-the-shell.mjs': caseFrom('rules-reach-the-shell.mjs', RULES_REACH_THE_SHELL),
   'no-zsh-only.mjs': caseFrom('no-zsh-only.mjs', NO_ZSH_ONLY),
+  'ledger-ids.mjs': caseFrom('ledger-ids.mjs', LEDGER_IDS),
   'governor-route.mjs': caseFrom('governor-route.mjs', GOVERNOR_ROUTE),
   'untrusted-boundary.mjs': caseFrom('untrusted-boundary.mjs', UNTRUSTED_BOUNDARY),
   'template-law.mjs': caseFrom('template-law.mjs', TEMPLATE_LAW),

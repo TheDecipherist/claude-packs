@@ -172,6 +172,7 @@
     "hooks/lib/polling.mts": ["test/hooks/base/no-polling.test.mts"],
     "hooks/no-find.mts": ["test/hooks/base/no-find.test.mts"],
     "hooks/no-zsh-only.mts": ["test/hooks/base/no-zsh-only.test.mts"],
+    "hooks/ledger-ids.mts": ["test/hooks/base/ledger-ids.test.mts"],
     "hooks/no-polling.mts": ["test/hooks/base/no-polling.test.mts"],
     "hooks/once-only-index.mts": ["test/hooks/base/once-only-index.test.mts"],
     "hooks/once-only.mts": ["test/hooks/base/once-only-index.test.mts", "test/hooks/base/once-only.test.mts"],
@@ -538,6 +539,13 @@
           },
           {
             "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/ledger-ids.mjs\"",
+            "role": "judge",
+            "order": 75,
+            "timeout": 15
+          },
+          {
+            "type": "command",
             "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/governor-route.mjs\"",
             "role": "judge",
             "order": 90,
@@ -761,7 +769,8 @@
     "hooks/no-polling.mjs",
     "hooks/rules-reach-the-shell.mjs",
     "hooks/stay-inside.mjs",
-    "hooks/no-zsh-only.mjs"
+    "hooks/no-zsh-only.mjs",
+    "hooks/ledger-ids.mjs"
   ],
   "optIn": ["hooks/agent-model.mjs", "hooks/refusals-judged.mjs", "hooks/run-keeps-going.mjs"]
 }

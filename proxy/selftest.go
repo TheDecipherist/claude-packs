@@ -6,6 +6,7 @@ package main
 
 import (
 	"bytes"
+	"encoding/binary"
 	"fmt"
 	"io"
 	"net"
@@ -102,9 +103,22 @@ func serve(socket string, handle func(net.Conn)) (*fake, error) {
 	return f, nil
 }
 
+// readRequest reads a whole request (the header's record, then stdin's), as the daemon does. A fake that read only the
+// first length and closed left the client's one write of the rest to meet a closed socket: on macOS 27.2.1 that write
+// failed with a broken pipe and the reply was never read (claude-packs KWB-404).
+func readRequest(c net.Conn) {
+	for range 2 {
+		var size [4]byte
+		if _, err := io.ReadFull(c, size[:]); err != nil {
+			return
+		}
+		io.CopyN(io.Discard, c, int64(binary.BigEndian.Uint32(size[:])))
+	}
+}
+
 func answers(code int, out, errText string) func(net.Conn) {
 	return func(c net.Conn) {
-		io.CopyN(io.Discard, c, 4)
+		readRequest(c)
 		c.Write(record([]byte(fmt.Sprintf(`{"code":%d,"stdout":%q,"stderr":%q}`, code, out, errText))))
 	}
 }
