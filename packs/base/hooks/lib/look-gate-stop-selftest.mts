@@ -66,6 +66,10 @@ export function stopRows(hook: string): VerdictRow[] {
     ['KWB-394: a Write of a stop file is refused', call('Write', { file_path: stopFile, content: stop('x') }), 2],
     ['KWB-394: a shell redirect into a stop file is refused', call('Bash', { command: `echo '{}' > ${STOP}` }), 2],
     ['KWB-394: running the signing tool from a tool call is refused', call('Bash', { command: 'node .claude/tools/look-stop.mjs home' }), 2],
+    ['KWB-408: running it after a cd is refused', call('Bash', { command: 'cd sub && node --no-warnings .claude/tools/look-stop.mjs home' }), 2],
+    ['KWB-408: running it as the command itself is refused', call('Bash', { command: './.claude/tools/look-stop.mjs home' }), 2],
+    ['KWB-408: a grep of its library runs nothing and passes', call('Bash', { command: 'grep -n "pagesFault" -A28 .claude/hooks/lib/look-stop.mjs' }), 0],
+    ['KWB-408: a cat of the tool runs nothing and passes', call('Bash', { command: 'cat .claude/tools/look-stop.mjs | head' }), 0],
     ['KWB-394: a commit message that names the tool signs nothing and passes', call('Bash', { command: 'git commit -m "the user ran look-stop.mjs" -- x' }), 0],
     ['KWB-394: a Write of any other file passes', call('Write', { file_path: join(one.dir, 'src/ui/Card.cpp'), content: 'v9\n' }), 0],
   ];

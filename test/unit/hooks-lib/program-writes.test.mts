@@ -66,3 +66,13 @@ test('a literal with no letter is no file a program writes; a named path still i
   assert.deepEqual(programWrites({ lang: 'python', code: code('3/4') }, at, none).map((w) => w.path), []);
   assert.deepEqual(programWrites({ lang: 'python', code: code('/tmp/out.csv') }, at, none).map((w) => w.path), ['/tmp/out.csv'], 'still guessed');
 });
+
+// KWB-409 (2026-12-04, vsynthgt KF-1574): a literal a text is only searched for ('x.h' not in s) was named a write; folder-law refused
+// a header that already existed in src/app/editor/, read as a new file at the project's root. A named path used as a path still is.
+test('a literal only searched for names no file; a named path still does', () => {
+  const sub = "def sub(p, old, new):\n    s=open(p).read(); open(p,'w').write(s.replace(old,new,1))\n";
+  const writes = (body: string): string[] => programWrites({ lang: 'python', code: sub + body }, at, none).map((w) => w.path);
+  assert.deepEqual(writes("s=open('src/a.cpp').read()\nif 'b.h' not in s:\n    sub('src/a.cpp','x','y')"), []);
+  assert.deepEqual(writes("s=open('src/a.cpp').read()\nif s.endswith('b.h'):\n    sub('src/a.cpp','x','y')"), []);
+  assert.deepEqual(writes("s=open('src/a.cpp').read()\nif 'b.h' in s:\n    sub('src/c.h','x','y')"), ['/proj/src/c.h'], 'still guessed');
+});

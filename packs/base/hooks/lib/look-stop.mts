@@ -13,8 +13,9 @@ import type { Look } from './types.d.mts';
 /** Where a look's stop is kept: beside its report. */
 export const stopPath = (report: string): string => `${report.replace(/\.json$/u, '')}.stop.json`;
 
-/** The tool the user runs to sign a stop, as a command names it. */
-export const STOP_TOOL = /look-stop\.mjs\b/u;
+/** A run of the tool the user signs a stop with: the script node (bun, deno) is given, or a command's own first word. A command
+    that only names it (a grep, a cat or a diff of the tool or its library) runs nothing and signs nothing (KWB-408). */
+export const STOP_TOOL = /(?:(?:^|[;&|(]|\$\()\s*|\b(?:node|bun|deno(?:\s+run)?)(?:\s+-\S+)*\s+)\S*look-stop\.mjs\b/u;
 
 const isObject = (v: unknown): v is Record<string, unknown> => v !== null && typeof v === 'object' && !Array.isArray(v);
 const strings = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : []);

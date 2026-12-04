@@ -18,7 +18,7 @@ import { basename, join } from 'node:path';
 import { closeOf, evaluate, scan, splitArgs, statements } from './program-read.mts';
 import type { EvalContext, Lang, Value } from './program-read.mts';
 import { isDir } from './files.mts';
-import { addNamedWrites } from './program-named.mts';
+import { addNamedWrites, searchedLiterals } from './program-named.mts';
 import type { WriteOp } from './types.d.mts';
 
 /** An inline program: the interpreter's language and its source text. */
@@ -243,6 +243,6 @@ export function programWrites(
     }
   }
   for (const rec of handles.values()) rec.site.content = rec.ok && rec.uses <= 1 ? rec.parts.join('') : null;
-  if (unresolved) addNamedWrites(out, lits, at, reads);
+  if (unresolved) addNamedWrites(out, lits, at, reads, searchedLiterals(code));
   return out;
 }
