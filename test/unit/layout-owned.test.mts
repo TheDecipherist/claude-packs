@@ -4,7 +4,7 @@ import { readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { OWNED, buildLayout } from '../../lib/layout.mts';
+import { buildLayout } from '../../lib/layout.mts';
 import { scratchDir } from '../../packs/base/hooks/lib/files.mts';
 
 test('an update keeps buildOutput, and adds none where the project set none', () => {
@@ -51,6 +51,14 @@ test('every layout key the kit reads survives an update', () => {
   }
   read.delete('');
   const built = ['folders', 'concepts', 'kinds', 'complete', '_comment', 'configuration', 'json', 'mjs', 'mts'];   // written by the builder (json/mjs/mts: file names; configuration: 0.10.0)
-  const lost = [...read].filter((k) => !OWNED.includes(k) && !built.includes(k));
+  // KWB-402: judged by the update itself, not by the OWNED list: since KWB-333 update keeps every key it does not build, so `trunk`
+  // (KWB-389) survived while this test, reading OWNED, called it dropped. A layout holding every key the kit reads goes through
+  // buildLayout, and each key must come out with the project's value.
+  const dir = scratchDir('layout-owned-');
+  const mine = Object.fromEntries([...read].filter((k) => !built.includes(k)).map((k) => [k, `project's own ${k}`]));
+  writeFileSync(join(dir, 'layout.json'), JSON.stringify({ folders: {}, concepts: {}, ...mine }));
+  const updated = buildLayout(dir, []) as unknown as Record<string, unknown>;
+  const lost = Object.keys(mine).filter((k) => updated[k] !== mine[k]);
+  assert.ok(Object.keys(mine).length > 20, `the walk found ${Object.keys(mine).length} keys the kit reads: too few to have read the kit`);
   assert.deepEqual(lost, [], `layout keys read by the kit but dropped by update: ${lost.join(', ')}`);
 });
