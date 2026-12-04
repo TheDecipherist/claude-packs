@@ -1,4 +1,4 @@
-// look-gate (PreToolUse and PostToolUse, Bash): a page drawn from a reference picture lands only with a passing look report for
+// look-gate (PreToolUse on every write and Bash, PostToolUse on Bash): a page drawn from a reference picture lands only with a passing look report for
 // the code that draws it (1.3.2: three pages of a plugin's editor landed far plainer than their mock-ups, judged by eye, and
 // nothing stopped them). A project declares its looks in layout.json:
 //   "looks": [{ "name": "home", "reference": "design/reference/home.webp", "code": ["src/app/home/**"],
@@ -13,7 +13,8 @@
 // After a build command, a branch whose look code changed since the trunk is told which looks are due (no refusal: a render
 // takes longer than a hook may). At a landing (`git merge <branch>` on a trunk), each look whose code the branch changed needs
 // its report on that branch with verdict "pass" and a "code" equal to the key of the code on that branch;
-// missing, failing or stale refuses the landing. `--selftest` proves it; `--key <name>` prints a look's key by hand.
+// missing, failing or stale refuses the landing. The landing also needs every picture the look is drawn from (`references`, one passing
+// page row each) and the user's own stop on that code (lib/look-stop.mts, KWB-394 to 397); no tool call may write a stop. `--selftest` proves it; `--key <name>` prints a look's key by hand.
 // A judge on the hook contract (typescript order W4): it writes no file. The one hash here is sha256, kept: every key a report
 // already holds was made with it (hash.mts owns the kit's sha1 ids, which these are not).
 import { existsSync, statSync } from 'node:fs';
@@ -26,6 +27,9 @@ import { gitOut } from './lib/git-run.mts';
 import { sha256 } from './lib/hash.mts';
 import { contextOf, isMain, runAsHook, writeVerdict } from './lib/hook-log.mts';
 import { censusFault } from './lib/look-census.mts';
+import { pagesFault, referencesOf, signFault, stopFault, stopPath } from './lib/look-stop.mts';
+import { blankQuotes } from './lib/shell-lex.mts';
+import { writesOf } from './lib/writes.mts';
 import { parseJson } from './lib/json.mts';
 import { readLayout } from './lib/layout.mts';
 import { checkoutRoot, claudeRoot, commandLeavesProject } from './lib/project.mts';
@@ -41,7 +45,7 @@ export const MERGE = /(?:^|[;&|\n]\s*)git\s+(?:-C\s+(\S+)\s+)?merge\s+((?:-\S+\s
 /** A look with its report path settled. */
 export type DeclaredLook = Look & { report: string };
 /** What a look report holds that the gate reads. */
-interface Report { verdict?: unknown; code?: unknown; commit?: unknown; held_out?: unknown; census?: unknown; census_plants?: unknown }
+interface Report { verdict?: unknown; code?: unknown; commit?: unknown; held_out?: unknown; census?: unknown; census_plants?: unknown; pages?: unknown; waivers?: unknown }
 
 /** How many rows a passing report may hold out, unless the look's own `heldOutMax` says otherwise (KWB-217: a run held out 14). */
 export const HELD_OUT_MAX = 2;
@@ -119,17 +123,31 @@ export function landingsOf(event: HookEvent, ctx: HookContext): { root: string; 
   return out;
 }
 
+// Why a proved look still may not land, or null: every picture it is drawn from on this machine and covered by a passing page
+// row (KWB-396), and the user's own stop on the code as the branch has it, over every departure the report admits (KWB-394, 397)
+function signedOff(root: string, env: Env, look: DeclaredLook, ref: string): string | null {
+  const references = referencesOf(look);
+  const absent = references.filter((r) => !existsSync(join(root, r)));
+  if (absent.length) return `its reference picture${absent.length > 1 ? 's are' : ' is'} not on this machine at ${absent.map((r) => `"${r}"`).join(', ')}: declare each page's picture by its path ("references")`;
+  const report = parseJson<Report>(git(root, env, 'show', `${ref}:${look.report}`) ?? '');
+  const pages = pagesFault(report, references);
+  if (pages) return `${look.report}: ${pages}`;
+  return stopFault(git(root, env, 'show', `${ref}:${stopPath(look.report)}`), codeKey(root, env, look, ref), report);
+}
+
 function landing(event: HookEvent, ctx: HookContext): ReturnType<Hook> {
   const why: string[] = [];
   for (const { root, ref } of landingsOf(event, ctx)) {
     for (const look of touched(root, ctx.env, looksOf(root, ctx), 'HEAD', ref)) {
-      const no = verdictOf(root, ctx.env, look, ref);
+      const no = verdictOf(root, ctx.env, look, ref) ?? signedOff(root, ctx.env, look, ref);
       if (no) why.push(`  ${look.name} (${look.reference}): ${no}`);
     }
   }
   if (!why.length) return pass;
   return refuse(`BLOCKED by look-gate: this branch changed the code that draws a reference look, and the look is not proved:\n${why.join('\n')}\n` +
-    'Run the look gate (the analyse-reference-look skill: render, measure against the reference, plant a fault) and commit its passing report on the branch, then land.');
+    'Run the look gate (the analyse-reference-look skill: render, measure against the reference, plant a fault) and commit its passing report on the branch; ' +
+    'then show the user each page beside its picture and wait for their stop (`! node .claude/tools/look-stop.mjs <look>`), commit it, then land. ' +
+    'A run with nobody there leaves the branch pushed and says it waits for the stop.');
 }
 
 function afterBuild(event: HookEvent, ctx: HookContext): ReturnType<Hook> {
@@ -149,7 +167,19 @@ function afterBuild(event: HookEvent, ctx: HookContext): ReturnType<Hook> {
     `look-gate: this branch changed the code that draws ${names}. Compare the render with each reference now, with the analyse-reference-look skill's gate, and commit its passing report: look-gate refuses the landing without it.` } });
 }
 
+// A stop is the user's alone (KWB-394): no tool call writes one or runs the tool that signs one
+function signing(event: HookEvent, ctx: HookContext): ReturnType<Hook> {
+  const paths = writesOf(event, event.cwd ?? ctx.cwd, ctx.env).map((w) => w.path);
+  const command = event.tool_name === 'Bash' ? blankQuotes(event.tool_input?.command ?? '') : '';
+  const no = signFault(paths, command);
+  return no ? refuse(`BLOCKED by look-gate: this call ${no}.`) : pass;
+}
+
 export const hook: Hook = (event, ctx) => {
+  if (event.hook_event_name !== 'PostToolUse') {
+    const signed = signing(event, ctx);
+    if (signed !== pass) return signed;
+  }
   if (event.tool_name !== 'Bash') return pass;
   return event.hook_event_name === 'PostToolUse' ? afterBuild(event, ctx) : landing(event, ctx);
 };

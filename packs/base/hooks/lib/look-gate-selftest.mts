@@ -2,10 +2,12 @@
 // landing is refused with no report, a failing one and a stale one (the code changed after it), and passes with a fresh passing
 // one; a branch that changed no look code lands; a merge of the trunk itself is no landing; after a build the due look is named.
 // KWB-376: a passing report lands only with its detail census, every element of the picture present (an icon or a display
-// missing, a type shown as a number, no census at all, or a census whose plants were never seen red refuses).
+// missing, a type shown as a number, no census at all, or a census whose plants were never seen red refuses). Each passing branch
+// carries the user's stop (KWB-394); the stop's own rows are look-gate-stop-selftest.mts.
 import { join } from 'node:path';
 import { gitOut } from './git-run.mts';
 import { toJson } from './json.mts';
+import { stopRows } from './look-gate-stop-selftest.mts';
 import { trunkRows } from './look-gate-trunk-selftest.mts';
 import { commitFiles, git, put, runHook, scratchProject, verdicts } from './selftest.mts';
 
@@ -23,6 +25,9 @@ export function selftest(hook: string): number {
   const head = (): string => (gitOut(['rev-parse', 'HEAD'], { cwd: dir, env: process.env }) ?? '').trim();
   const key = (): string => runHook(hook, dir, null, ['--key', 'home']).stdout.trim();
   const report = (verdict: string, census: object = CENSUS): string => toJson({ reference: 'design/reference/home.webp', code: key(), verdict, ...census });
+  // KWB-394: a landing that changed the look needs the user's stop for its code, beside the report
+  const stop = (): string => toJson({ look: 'home', code: key(), by: 'user', at: '2026-12-04T00:00:00Z', references: ['design/reference/home.webp'], waivers: [], said: '' });
+  const STOP = 'build/evidence/looks/home.stop.json';
   const legacy = (verdict: string): string => toJson({ reference: 'design/reference/home.webp', commit: head(), verdict, ...CENSUS });
   const event = (name: string, command: string) => ({ hook_event_name: name, tool_name: 'Bash', tool_input: { command }, cwd: dir });
   const land = (branch: string): number | null => runHook(hook, dir, event('PreToolUse', `git merge --ff-only ${branch}`)).status;
@@ -36,7 +41,7 @@ export function selftest(hook: string): number {
   git(dir, 'switch', '-q', '-c', 'work/ui-fail');
   commit('failing report', { 'build/evidence/looks/home.json': report('fail') });
   git(dir, 'switch', '-q', '-c', 'work/ui-pass', 'work/ui');
-  commit('passing report', { 'build/evidence/looks/home.json': report('pass') });
+  commit('passing report', { 'build/evidence/looks/home.json': report('pass'), [STOP]: stop() });
   const row = (limit: boolean) => ({ reference: -0.062, ...(limit ? { limit: 0.026 } : { best_fit: 0.03 }), reason: 'a shadow only darkens' });
   const holding = (rows: Record<string, unknown>): string => toJson({ reference: 'design/reference/home.webp', code: key(), verdict: 'pass', held_out: rows, ...CENSUS });
   const census = (branch: string, msg: string, body: object): void => {
@@ -49,13 +54,13 @@ export function selftest(hook: string): number {
   census('work/ui-type-number', 'a type shown as a number', withRow('osc type', { kind: 'type-name', present: true, shows: 'number' }));
   census('work/ui-plant-unseen', 'the census plants never seen red', { census: CENSUS.census, census_plants: { 'icon-missing': 'red' } });
   git(dir, 'switch', '-q', '-c', 'work/ui-held-one', 'work/ui');
-  commit('one row held out, its limit shown', { 'build/evidence/looks/home.json': holding({ 'card bottom shadow': row(true) }) });
+  commit('one row held out, its limit shown', { 'build/evidence/looks/home.json': holding({ 'card bottom shadow': row(true) }), [STOP]: stop() });
   git(dir, 'switch', '-q', '-c', 'work/ui-held-fit', 'work/ui');
   commit('one row held out on a fit, no limit', { 'build/evidence/looks/home.json': holding({ 'card bottom shadow': row(false) }) });
   git(dir, 'switch', '-q', '-c', 'work/ui-held-many', 'work/ui');
   commit('three rows held out', { 'build/evidence/looks/home.json': holding({ a: row(true), b: row(true), c: row(true) }) });
   git(dir, 'switch', '-q', '-c', 'work/ui-legacy', 'work/ui');
-  commit('a report in the old form, with a commit', { 'build/evidence/looks/home.json': legacy('pass') });
+  commit('a report in the old form, with a commit', { 'build/evidence/looks/home.json': legacy('pass'), [STOP]: stop() });
   git(dir, 'switch', '-q', '-c', 'work/ui-stale', 'work/ui-pass');
   commit('ui changed again after the report', { 'src/ui/Card.cpp': 'v3\n' });
   git(dir, 'update-ref', 'refs/remotes/origin/main', 'main');
@@ -96,5 +101,6 @@ export function selftest(hook: string): number {
     ['KWB-355: a new look file not yet committed changes the key', keyWritten !== keyClean && keyWritten !== '', true],
     ['KWB-355: and the key written before the commit is the key after it', keyWritten === keyCommitted, true],
     ...trunkRows(hook),
+    ...stopRows(hook),
   ]);
 }

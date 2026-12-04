@@ -104,6 +104,8 @@
     "hooks/lib/litter.mts": ["test/unit/hooks-lib/litter.test.mts"],
     "hooks/lib/look-census.mts": ["test/hooks/base/look-gate.test.mts"],
     "hooks/lib/look-gate-selftest.mts": ["test/hooks/base/look-gate.test.mts"],
+    "hooks/lib/look-gate-stop-selftest.mts": ["test/hooks/base/look-gate.test.mts"],
+    "hooks/lib/look-stop.mts": ["test/hooks/base/look-gate.test.mts", "test/tools/base/look-stop.test.mts"],
     "hooks/lib/making-check-selftest.mts": ["test/hooks/base/making-check-count.test.mts", "test/hooks/base/making-check.test.mts"],
     "hooks/lib/making-check-turn.mts": ["test/unit/hooks-lib/making-check-turn.test.mts"],
     "hooks/lib/making-concepts.mts": ["test/unit/hooks-lib/making-concepts.test.mts"],
@@ -210,6 +212,7 @@
     "tools/governed.mts": ["test/tools/base/governed.test.mts"],
     "tools/kit.mts": ["test/tools/base/kit.test.mts"],
     "tools/load.mts": ["test/integration/load-ask.test.mts"],
+    "tools/look-stop.mts": ["test/tools/base/look-stop.test.mts"],
     "tools/quiet-test.mts": ["test/tools/base/quiet-test.test.mts"],
     "tools/shape-symmetry-selftest.mts": ["test/tools/base/shape-symmetry.test.mts"],
     "tools/shape-symmetry.mts": ["test/tools/base/shape-symmetry.test.mts"],
@@ -422,6 +425,13 @@
             "role": "judge",
             "order": 220,
             "timeout": 15
+          },
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/look-gate.mjs\"",
+            "role": "judge",
+            "order": 160,
+            "timeout": 20
           }
         ]
       },
@@ -523,13 +533,6 @@
             "role": "judge",
             "order": 70,
             "timeout": 10
-          },
-          {
-            "type": "command",
-            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/look-gate.mjs\"",
-            "role": "judge",
-            "order": 80,
-            "timeout": 20
           },
           {
             "type": "command",
