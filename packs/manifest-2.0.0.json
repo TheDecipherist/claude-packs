@@ -1352,7 +1352,7 @@
         ".claude/rules/open-items-tagged.md": "b5535a7ad55f3972177a4a2a12ecb2559d798239111ef1492ec728be87beee48",
         ".claude/rules/outbound-calls-have-a-limit.md": "dc61177022d5138777669aa6b6ce52c627445c02aefaefcaf94601deb3355052",
         ".claude/rules/page-holds-its-frame.md": "fc99fcd338771caf57c940510d05594f54858193024550f6259a617ca4fb920f",
-        ".claude/rules/page-matches-reference-look.md": "681c444f55cd95f7a775143d9464f579e6a9540f256dffd1a4d149c662a1259d",
+        ".claude/rules/page-matches-reference-look.md": "40611d3df146dbe14d89ef150b4654ca4773b54f0dac788db317195566404e01",
         ".claude/rules/page-proved-rendered.md": "c4ad48ee92baf690389d275fda6007a4f46045044c08f1a07805af1c453e5795",
         ".claude/rules/parallel-independent-awaits.md": "e800d3e56afe9c7c934db13e8b925580585f2b7afdd9bbbede6d095279deb9f1",
         ".claude/rules/pictures-do-a-job.md": "25699a1755561779d6fcb2331dbb62def506d791d451848786c8b9c432a6f2df",
