@@ -33,6 +33,7 @@ const report = (code: string, extra: object = {}): string => toJson({ reference:
 const stop = (code: string, extra: object = {}): string => toJson({ look: 'home', code, by: 'user', at: '2026-12-04T00:00:00Z', waivers: [], said: '', ...extra });
 const pages = (...passing: string[]) => ({ pages: passing.map((reference) => ({ reference, verdict: 'pass' })) });
 const WAIVED = { waivers: [{ what: 'COSM tabs named by the firmware', why: 'the picture names TVF, Cutoff, Resonance' }] };
+const WAIVED_MAP = { waivers: { rack: 'the order says 27 units; the table offers 26' } };   // KWB-416: a map of what to why
 
 export function stopRows(hook: string): VerdictRow[] {
   const one = project(hook, [PICTURES[0] ?? ''], [PICTURES[0] ?? '']);
@@ -42,6 +43,8 @@ export function stopRows(hook: string): VerdictRow[] {
   one.branch('work/stopped', (k) => ({ [REPORT]: report(k), [STOP]: stop(k) }));
   one.branch('work/waiver-unseen', (k) => ({ [REPORT]: report(k, WAIVED), [STOP]: stop(k) }));
   one.branch('work/waiver-seen', (k) => ({ [REPORT]: report(k, WAIVED), [STOP]: stop(k, { waivers: ['COSM tabs named by the firmware'] }) }));
+  one.branch('work/waiver-map-unseen', (k) => ({ [REPORT]: report(k, WAIVED_MAP), [STOP]: stop(k) }));
+  one.branch('work/waiver-map-seen', (k) => ({ [REPORT]: report(k, WAIVED_MAP), [STOP]: stop(k, { waivers: ['rack'] }) }));
   one.done();
   const many = project(hook, PICTURES, PICTURES);
   many.branch('work/one-page', (k) => ({ [REPORT]: report(k, pages(PICTURES[0] ?? '')), [STOP]: stop(k) }));
@@ -60,12 +63,18 @@ export function stopRows(hook: string): VerdictRow[] {
     ['KWB-394: the user\'s stop for this code lands', one.land('work/stopped'), 0],
     ['KWB-397: a departure from the picture the stop never accepted does not land', one.land('work/waiver-unseen'), 2],
     ['KWB-397: a departure the user accepted in the stop lands', one.land('work/waiver-seen'), 0],
+    ['KWB-416: a departure kept as a map of what to why, never accepted, does not land', one.land('work/waiver-map-unseen'), 2],
+    ['KWB-416: and the same map, accepted in the stop, lands', one.land('work/waiver-map-seen'), 0],
     ['KWB-396: two pictures, one passing page row, does not land', many.land('work/one-page'), 2],
     ['KWB-396: two pictures, a passing page row each, lands', many.land('work/every-page'), 0],
     ['KWB-396: a picture the look names that is not on this machine does not land', absent.land('work/picture-absent'), 2],
     ['KWB-394: a Write of a stop file is refused', call('Write', { file_path: stopFile, content: stop('x') }), 2],
     ['KWB-394: a shell redirect into a stop file is refused', call('Bash', { command: `echo '{}' > ${STOP}` }), 2],
     ['KWB-394: running the signing tool from a tool call is refused', call('Bash', { command: 'node .claude/tools/look-stop.mjs home' }), 2],
+    ['KWB-394: running the signing tool directly is refused', call('Bash', { command: './.claude/tools/look-stop.mjs home' }), 2],
+    ['KWB-415: reading the signing tool\'s source with head signs nothing and passes', call('Bash', { command: 'head -30 .claude/tools/look-stop.mjs' }), 0],
+    ['KWB-415: grep in it, piped on, passes', call('Bash', { command: 'grep -n waivers .claude/tools/look-stop.mjs | head -5' }), 0],
+    ['KWB-415: a read, then the tool run in the same call, is refused', call('Bash', { command: 'cat .claude/tools/look-stop.mjs; node .claude/tools/look-stop.mjs home' }), 2],
     ['KWB-394: a commit message that names the tool signs nothing and passes', call('Bash', { command: 'git commit -m "the user ran look-stop.mjs" -- x' }), 0],
     ['KWB-394: a Write of any other file passes', call('Write', { file_path: join(one.dir, 'src/ui/Card.cpp'), content: 'v9\n' }), 0],
   ];
