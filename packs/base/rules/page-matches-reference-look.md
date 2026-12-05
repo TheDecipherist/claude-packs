@@ -20,7 +20,8 @@ Always do:
 - Take a census of the reference: every element it shows (icon, badge, display, drawn diagram, caption, inset section, type name) is a row of the gate, found in the render or the gate fails. A typed control shows its type's name, never its number. Plant an icon missing, a display missing and a type shown as a number, and show each fail; `look-gate` refuses a passing report without its `census` and `census_plants`.
 - Check geometry exactly, on its own, from the drawn page: rows, columns, spacing, sizes and shared centres. A whole-picture score is a likeness, and never a pass.
 - Where the reference is a rack unit, gate each front's aspect against the unit's true shape from the 19-inch table in `analyse-reference-look`'s `grade-the-reference.md`; plant a wrong aspect and show it fail.
-- Gate that no two control boxes or legends overlap, re-run after every spec edit; plant an overlap and show it fail.
+- Gate that no two control boxes, legends or text labels overlap (a graph's axis labels, a scale's stations and a caption are labels too), re-run after every spec edit; plant an overlap and show it fail.
+- Gate that every drawn word is whole: its width at its font fits the box it is drawn in, with no clipping and no ellipsis, the header's name and every label included; plant a box too narrow for its word and show it fail. A census finds a word that is cut short, so it passes "BANDWAR" for BANDWARP (KWB-414).
 - Gate that every section the reference titles has its title and a ground that draws; plant a missing title and a missing ground and show each fail.
 - Treat a render that is offset as a capture bug before a layout bug: check the capture (crop, scale, origin) first.
 - Change a replica's paths only when they are remeasured from the reference; taste goes in the project's own paths, never in a replica's.
