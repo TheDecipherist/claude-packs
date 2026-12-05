@@ -553,6 +553,7 @@ Each is `npx @thedecipherist/claude-packs <command>`, or `npx --no-install @thed
 | `symmetry gen --cmake <out.cmake> \| --list` | The generated gate shape_symmetry: one test per many concept in design/shape.json (add_test lines a CMakeLists includes at configure time, or plain lines) |
 | `symmetry run <concept>` | That gate for one concept: every instance the same members, every pair swaps the same |
 | `dup scan` | Every duplicated block (jscpd, the once-only hook's detector), listed by file |
+| `worktree add <name> --branch <b> --from <ref> \| worktree link <name>` | A worktree at .claude/worktrees/`<name>` on a new branch, with each look's git-ignored reference picture linked to the main checkout's copy (link: the same for a worktree already made) |
 | `lock status\|take [--branch <b>]\|release [--force]` | The claude-packs repo's kit lock, a lease, in each checkout: who holds it, since when, last seen, live or stale (30 min without renewal); take takes it for this session (a stale one is taken over and logged); release takes away your own lock or a stale one, never a live lease without --force |
 | `global add\|remove\|doctor` | The global part, exactly three pieces: latest-versions (skill and version-pin-guard), gnu-shell, shell-traps, in ~/.claude (never overwrites; --home `<dir>` to target another home) |
 <!-- generated:commands:end -->

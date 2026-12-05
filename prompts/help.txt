@@ -74,6 +74,9 @@ usage: npx --no-install @thedecipherist/claude-packs <command> [options]
                      design/shape.json (add_test lines a CMakeLists includes at configure time, or plain lines)
   symmetry run <concept>   that gate for one concept: every instance the same members, every pair swaps the same
   dup scan           every duplicated block (jscpd, the once-only hook's detector), listed by file
+  worktree add <name> --branch <b> --from <ref> | worktree link <name>
+                     a worktree at .claude/worktrees/<name> on a new branch, with each look's git-ignored reference
+                     picture linked to the main checkout's copy (link: the same for a worktree already made)
   lock status|take [--branch <b>]|release [--force]
                      the claude-packs repo's kit lock, a lease, in each checkout: who holds it, since when, last seen,
                      live or stale (30 min without renewal); take takes it for this session (a stale one is taken over

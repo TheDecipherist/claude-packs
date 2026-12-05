@@ -15,6 +15,7 @@ import { fixPlan } from './fix-plan.mts';
 import { globalAdd, globalDoctor, globalRemove } from './global.mts';
 import { blockPacks, installFrom, readInstallBlock } from './install-block.mts';
 import { lockCommand } from './kit-lock.mts';
+import { worktreeCommand } from './kit-worktree.mts';
 import { daemonCommand } from './daemon-cli.mts';
 import { topCommand } from './top-cli.mts';
 import { logsCommand } from './logs.mts';
@@ -269,6 +270,7 @@ const COMMANDS: Record<string, Command> = {
     if (run.rest[0] !== 'scan') throw new Error('use `dup scan [--dir <project>]`');
     return dupScan(run.dir);
   },
+  worktree: (run) => worktreeCommand(run.dir, run.rest, run.value, console.log),
   lock: (run) => lockCommand(run.rest[0] ?? '', run.dir, { force: run.force, branch: run.value['--branch'] }),
   list: () => listPacks(),
 };

@@ -1,0 +1,81 @@
+// worktree: a project's worktree made where the kit's laws reach it, with the inputs git leaves out (KWB-412). A look's reference
+// pictures are often git-ignored (the user's own pictures, too big or not theirs to commit), so `git worktree add` made a checkout with
+// none: every look gate in it failed on "not on this machine", and an agent copied the pictures across by hand from another worktree.
+//   worktree add <name> --branch <b> --from <ref>   .claude/worktrees/<name> on a new branch, then `worktree link`
+//   worktree link <name>                            each look's git-ignored reference picture linked to the main checkout's copy
+// A link points at the main checkout's file, so a picture the user replaces there is the one every worktree reads, and nothing is
+// copied that could go stale. A tracked picture comes with the checkout and is left alone.
+import { existsSync, lstatSync, mkdirSync, symlinkSync } from 'node:fs';
+import { dirname, join, resolve } from 'node:path';
+import { gitRun } from '../packs/base/hooks/lib/git-run.mts';
+import { readLayout } from '../packs/base/hooks/lib/layout.mts';
+import { referencesOf } from '../packs/base/hooks/lib/look-stop.mts';
+import { commonGitDir } from '../packs/base/hooks/lib/project.mts';
+import type { Logger } from '../packs/base/hooks/lib/types.d.mts';
+
+export const WORKTREES = join('.claude', 'worktrees');
+
+/** The main checkout of the repo `dir` is in: the folder its shared git dir belongs to. */
+export function mainCheckout(dir: string): string {
+  const common = commonGitDir(dir);
+  if (common === null) throw new Error(`${dir} is not in a git repo`);
+  return dirname(resolve(dir, common));
+}
+
+const ignored = (main: string, path: string): boolean =>
+  gitRun(['check-ignore', '-q', '--', path], { cwd: main, env: process.env }).status === 0;
+
+/** Each reference picture of the layout's looks that git ignores and the main checkout has: the paths a worktree lacks. */
+export function ignoredReferences(main: string): string[] {
+  const all = (readLayout(main).looks ?? []).flatMap(referencesOf);
+  return [...new Set(all)].filter((p) => existsSync(join(main, p)) && ignored(main, p)).sort();
+}
+
+const present = (path: string): boolean => { try { lstatSync(path); return true; } catch { return false; } };
+
+/** Links each git-ignored reference into the worktree `tree`; a path already there (a link or a file) is left. Returns what it linked. */
+export function linkReferences(main: string, tree: string): string[] {
+  const made: string[] = [];
+  for (const path of ignoredReferences(main)) {
+    const at = join(tree, path);
+    if (present(at)) continue;
+    mkdirSync(dirname(at), { recursive: true });
+    symlinkSync(join(main, path), at);
+    made.push(path);
+  }
+  return made;
+}
+
+/** Makes .claude/worktrees/<name> on a new branch from `from` in the main checkout of `dir`, and links its references. */
+export function addWorktree(dir: string, name: string, branch: string, from: string): { tree: string; linked: string[] } {
+  if (!/^[\w.-]+$/.test(name)) throw new Error(`a worktree's name is letters, digits, dots and dashes: "${name}"`);
+  const main = mainCheckout(dir);
+  const tree = join(main, WORKTREES, name);
+  const made = gitRun(['worktree', 'add', tree, '-b', branch, from], { cwd: main, env: process.env, timeoutMs: 120_000 });
+  if (made.status !== 0) throw new Error(`git worktree add failed: ${made.stderr.trim()}`);
+  return { tree, linked: linkReferences(main, tree) };
+}
+
+/** `worktree add|link`: what it made, one line each. */
+export function worktreeCommand(dir: string, rest: readonly string[], value: Readonly<Record<string, string | undefined>>, log: Logger): number {
+  const [verb, name] = rest;
+  if (name === undefined || (verb !== 'add' && verb !== 'link')) {
+    throw new Error('use `worktree add <name> --branch <b> --from <ref>` or `worktree link <name>`');
+  }
+  let tree: string;
+  let linked: string[];
+  if (verb === 'add') {
+    const branch = value['--branch'];
+    const from = value['--from'];
+    if (!branch || !from) throw new Error('worktree add needs --branch <new branch> and --from <ref> (the fetched trunk, origin/<trunk>)');
+    ({ tree, linked } = addWorktree(dir, name, branch, from));
+  } else {
+    const main = mainCheckout(dir);
+    tree = join(main, WORKTREES, name);
+    if (!existsSync(tree)) throw new Error(`no worktree at ${tree}`);
+    linked = linkReferences(main, tree);
+  }
+  log(`${tree}: ${linked.length} git-ignored reference picture(s) linked to the main checkout`);
+  for (const path of linked) log(`  ${path}`);
+  return 0;
+}
