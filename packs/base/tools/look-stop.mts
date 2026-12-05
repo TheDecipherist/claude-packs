@@ -1,5 +1,6 @@
 // The user's picture stop on a look (KWB-394), signed by the user and nobody else:
-//   ! node .claude/tools/look-stop.mjs <look> [--note "what I saw"]
+//   ! node .claude/tools/look-stop.mjs <look>... [--note "what I saw"]
+//   ! node .claude/tools/look-stop.mjs --due [--note "..."]   every look whose passing report has no stop for its code (KWB-417)
 // The `!` prefix runs it as the user, outside every hook; look-gate refuses it from a tool call. It prints what is being signed
 // (the report's verdict, each picture with its page row, each side by side to open, each departure from the pictures the report
 // admits) and writes `<report>.stop.json` beside the report for the code as the working tree holds it. The session commits that
@@ -9,6 +10,7 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { workingKey } from '../hooks/lib/look-key.mts';
 import { contextOf, isMain } from '../hooks/lib/hook-log.mts';
+import { readJson } from '../hooks/lib/json.mts';
 import { readLayout } from '../hooks/lib/layout.mts';
 import { referencesOf, stopPath, waiversOf } from '../hooks/lib/look-stop.mts';
 import { checkoutRoot } from '../hooks/lib/project.mts';
@@ -44,13 +46,38 @@ export function sign(root: string, name: string, note: string, say: (line: strin
   return 0;
 }
 
+/** The looks `--due` signs (KWB-417): each whose report passes for the code as it stands and holds no stop for that code. A branch
+ *  that changed the shared drawing code (src/ui/**) changed every look's key: bandwarp's drawn stack needed 28 stops, one command each. */
+export function dueLooks(root: string): string[] {
+  return (readLayout(root).looks ?? []).filter((look) => {
+    const reportPath = look.report ?? `build/evidence/looks/${look.name}.json`;
+    const report = readJson(join(root, reportPath));
+    if (!isObject(report) || report.verdict !== 'pass') return false;
+    const key = workingKey(root, process.env, look);
+    if (report.code !== key) return false;
+    const stop = readJson(join(root, stopPath(reportPath)));
+    return !(isObject(stop) && stop.code === key);
+  }).map((look) => look.name);
+}
+
+/** Signs each of `names` in turn, every look's lines shown; the worst exit wins. */
+export function signAll(root: string, names: readonly string[], note: string, say: (line: string) => void, now: Date): number {
+  const codes = names.map((name) => sign(root, name, note, say, now));
+  say(`look-stop: ${codes.filter((c) => c === 0).length} of ${names.length} signed`);
+  return Math.max(0, ...codes);
+}
+
+const USAGE = 'usage: node .claude/tools/look-stop.mjs <look>... | --due [--note "..."]\n';
+
 if (isMain(import.meta.url)) {
   const args = process.argv.slice(2);
   const at = args.indexOf('--note');
   const note = at >= 0 ? args[at + 1] ?? '' : '';
-  const name = args.find((a, i) => !a.startsWith('--') && (at < 0 || i !== at + 1));
   const ctx = contextOf();
   const root = checkoutRoot(ctx.projectDir, join(ctx.cwd, 'x'), ctx.cwd);
-  process.exitCode = name ? sign(root, name, note, (l) => process.stdout.write(`${l}\n`), new Date()) : 2;
-  if (!name) process.stdout.write('usage: node .claude/tools/look-stop.mjs <look> [--note "..."]\n');
+  const named = args.filter((a, i) => !a.startsWith('--') && (at < 0 || i !== at + 1));
+  const names = args.includes('--due') ? dueLooks(root) : named;
+  if (args.includes('--due') && !names.length) process.stdout.write('look-stop: no look is due (each passing report has its stop)\n');
+  process.exitCode = names.length ? signAll(root, names, note, (l) => process.stdout.write(`${l}\n`), new Date()) : args.includes('--due') ? 0 : 2;
+  if (!names.length && !args.includes('--due')) process.stdout.write(USAGE);
 }
