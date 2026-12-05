@@ -31,7 +31,7 @@ Always do:
 - Keep one look report per page at `build/evidence/looks/<name>.json`, its look declared in `.claude/layout.json` `looks`. A look whose code draws several pages names every picture in `references`, and its report holds one `pages` row per picture. `look-gate` refuses to land a page's code without a passing report for its last change (KWB-396).
 - Hold each kind of component the picture draws (a tab, a knob, a button, a value box, a graph) as a census row of kind `component` with its crop pair, the reference's crop beside the render's at one size, listed in `side_by_sides` (KWB-395).
 - List every place the render departs from the picture in the report's `waivers`, each with why. A departure is never hidden in the gate's own exception data (KWB-397).
-- End every drawn page with the user's picture stop on the side by sides: show them, and the user signs with `! node .claude/tools/look-stop.mjs <look>`. `look-gate` refuses the landing without that stop for the code as it stands (KWB-394).
+- End every drawn page with the user's picture stop on the side by sides: show them, and the user signs with `! node .claude/tools/look-stop.mjs <look>` (several looks at once, or `--due` for every passing look with no stop for its code, KWB-417). `look-gate` refuses the landing without that stop for the code as it stands (KWB-394).
 
 Never do:
 - Open a reference picture, a mock-up or anything under a `reference/` folder before the `analyse-reference-look` skill is loaded.

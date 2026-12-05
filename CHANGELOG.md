@@ -4,6 +4,7 @@
 
 The kit is now strict TypeScript, and a project's hooks run in one resident process behind a small Go proxy instead of a fresh node process per hook. A Bash call that waited on seven node starts now waits on one proxy call, and the hooks of an event run side by side. The status line is served live by that process, and a Go sampler watches CPU, memory and stray processes. JavaScript projects get TypeScript and the language server on `init`. Releasing the kit is one command. 1.9.0 was never published on its own and is folded in below (d-1).
 
+- `look-stop` signs several looks at once, and `--due` every passing look with no stop for its code (KWB-417).
 - look-gate refuses a run of look-stop, never a read of its source (KWB-415); a report's waivers kept as a map of what to why are read, so the user's stop must accept each (KWB-416).
 - A page look gates every drawn word whole (no clipping, no ellipsis) and no two text labels overlapping, axis labels included, each with a plant: a passing look drew "BANDWAR" (KWB-414).
 - `worktree add|link` links every git-ignored file in a folder holding a look's reference picture, not only the references themselves: a gate reads the pictures beside them too (KWB-413).
