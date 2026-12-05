@@ -4,6 +4,7 @@
 
 The kit is now strict TypeScript, and a project's hooks run in one resident process behind a small Go proxy instead of a fresh node process per hook. A Bash call that waited on seven node starts now waits on one proxy call, and the hooks of an event run side by side. The status line is served live by that process, and a Go sampler watches CPU, memory and stray processes. JavaScript projects get TypeScript and the language server on `init`. Releasing the kit is one command. 1.9.0 was never published on its own and is folded in below (d-1).
 
+- `worktree add|link` links every git-ignored file in a folder holding a look's reference picture, not only the references themselves: a gate reads the pictures beside them too (KWB-413).
 - `claude-packs worktree add <name> --branch <b> --from <ref>` makes a worktree under .claude/worktrees with each look's git-ignored reference picture linked to the main checkout's copy, and `worktree link <name>` fills one already made (KWB-412): a plain `git worktree add` left the pictures behind, so the look gates could not run there.
 - A hook imports only `lib/`, never another hook: git-guard's house laws are `lib/house.mts` (stage-guard calls them there) and the landing reader is `lib/landings.mts` (look-gate, cpu-gate, app-proof), so holding one hook back no longer crashes another (KWB-411). A test refuses a hook that imports a sibling hook.
 - A refusal of a write no law could read (`unread-writes`) is logged in refusals.jsonl like any hook's, by the runner and the daemon, so `logs mark` can judge it (KWB-410).

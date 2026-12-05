@@ -2,7 +2,9 @@
 // pictures are often git-ignored (the user's own pictures, too big or not theirs to commit), so `git worktree add` made a checkout with
 // none: every look gate in it failed on "not on this machine", and an agent copied the pictures across by hand from another worktree.
 //   worktree add <name> --branch <b> --from <ref>   .claude/worktrees/<name> on a new branch, then `worktree link`
-//   worktree link <name>                            each look's git-ignored reference picture linked to the main checkout's copy
+//   worktree link <name>                            each git-ignored file in a folder holding a look's reference picture, linked
+//                                                   to the main checkout's copy (a gate reads pictures beside its references too:
+//                                                   bandwarp's page looks read the panel pictures for their depth, KWB-413)
 // A link points at the main checkout's file, so a picture the user replaces there is the one every worktree reads, and nothing is
 // copied that could go stale. A tracked picture comes with the checkout and is left alone.
 import { existsSync, lstatSync, mkdirSync, symlinkSync } from 'node:fs';
@@ -22,13 +24,12 @@ export function mainCheckout(dir: string): string {
   return dirname(resolve(dir, common));
 }
 
-const ignored = (main: string, path: string): boolean =>
-  gitRun(['check-ignore', '-q', '--', path], { cwd: main, env: process.env }).status === 0;
-
-/** Each reference picture of the layout's looks that git ignores and the main checkout has: the paths a worktree lacks. */
+/** Each git-ignored file the main checkout has in a folder holding a look's reference picture (the pictures a worktree lacks). */
 export function ignoredReferences(main: string): string[] {
-  const all = (readLayout(main).looks ?? []).flatMap(referencesOf);
-  return [...new Set(all)].filter((p) => existsSync(join(main, p)) && ignored(main, p)).sort();
+  const folders = [...new Set((readLayout(main).looks ?? []).flatMap(referencesOf).map((p) => dirname(p)))].sort();
+  if (!folders.length) return [];
+  const listed = gitRun(['ls-files', '--others', '--ignored', '--exclude-standard', '-z', '--', ...folders], { cwd: main, env: process.env });
+  return [...new Set(listed.stdout.split('\0').filter(Boolean))].filter((p) => existsSync(join(main, p))).sort();
 }
 
 const present = (path: string): boolean => { try { lstatSync(path); return true; } catch { return false; } };
