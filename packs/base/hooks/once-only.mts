@@ -23,6 +23,7 @@ import { matchesAny } from './lib/glob.mts';
 import { contextOf, isMain, runAsHook } from './lib/hook-log.mts';
 import { FN, selftest as rows } from './lib/once-only-selftest.mts';
 import { checkoutRoot, insideProject } from './lib/project.mts';
+import { oneOffLines } from './lib/repo-index.mts';
 import type { WorktreeCase } from './lib/selftest.mts';
 import { readShape } from './lib/shape.mts';
 import type { FileWrite, Hook, HookContext, HookEvent, Layout } from './lib/types.d.mts';
@@ -72,7 +73,15 @@ export async function copiesIn(event: HookEvent, ctx: HookContext): Promise<stri
     if (r.error) return null; // once-only could not judge (doctor shows a missing detector)
     const base = realPath(root);
     const show = (s: { file: string; start: number; end: number }): string => `${relative(base, s.file)}:${s.start}-${s.end}`;
-    for (const c of r.clones) found.push(`${show(c.at)} repeats ${show(c.other)} (${c.lines} lines, ${c.tokens} tokens)`);
+    // a clone whose written lines all lie in the write's own `one-off:` block is a declared exception, as template-law reads it (KWB-419)
+    const marked = new Map(mine.map((j) => [realPath(j.w.path), oneOffLines(j.w.after ?? '')]));
+    const declared = (s: { file: string; start: number; end: number }): boolean => {
+      const lines = marked.get(realPath(s.file));
+      if (!lines) return false;
+      for (let n = s.start; n <= s.end; n += 1) if (!lines.has(n)) return false;
+      return true;
+    };
+    for (const c of r.clones) if (!declared(c.at)) found.push(`${show(c.at)} repeats ${show(c.other)} (${c.lines} lines, ${c.tokens} tokens)`);
   }
   if (!found.length) return null;
   const listed = [...new Set(found)];

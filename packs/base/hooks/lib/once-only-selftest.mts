@@ -69,6 +69,9 @@ export function selftest(hookFile: string, env: Readonly<Record<string, string |
   return verdicts('once-only', [
     ['a copy of a function with one line changed, in a new file (Write)', w('src/core/Filter2.cpp', `#include "Filter2.h"\n\n${FN('Filter2', '1.5f')}`), 2],
     ['a copy with its middle line changed (the two halves are one near-miss clone)', w('src/core/Mid.cpp', FN('Mid').replace('const float a2 = g * a1;', 'const float a2 = 0.5f * g * a1;')), 2],
+    // KWB-419: a block marked `one-off: <reason>` is a declared exception, as template-law reads it; the mark reaches only its own block
+    ['a near-copy marked one-off on the line above it (a declared exception)', w('src/core/Marked.cpp', `// one-off: an interface every subclass declares alike\n${FN('Marked', '1.6f')}`), 0],
+    ['a near-copy a blank line below a one-off mark (the mark covers only its own block)', w('src/core/Unmarked.cpp', `// one-off: not this\n\n${FN('Unmarked', '1.6f')}`), 2],
     ['a copy put into a header (.h and .cpp are one language)', w('src/core/Inline.h', `#pragma once\n\n${FN('Inline', '1.7f')}`), 2],
     ['the same code calling the function instead', w('src/core/Mixer.cpp', '#include "Filter.h"\n\nfloat Mixer::render (float x) noexcept { return filter.process (x) * gain; }\n'), 0],
     ['a near-copy added to the same file (Edit)', edit('src/core/Filter.cpp', '#include "Filter.h"\n', `#include "Filter.h"\n\n${FN('Shelf', '1.0f')}`), 2],
