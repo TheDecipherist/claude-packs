@@ -51,8 +51,7 @@ export function selftest(hookFile: string, env: Readonly<Record<string, string |
   const IMPORTS = ['glob', 'layout', 'project', 'writes', 'hook-log', 'selftest', 'json', 'files'].map((m) => `import { ${m.replace('-', '')}A, ${m.replace('-', '')}B } from './lib/${m}.mjs';\n`).join('');
   const dir = scratchProject({
     'tools/reader.mjs': `${IMPORTS}export function one(x) {\n  return x + 1;\n}\n`,
-    'src/core/Filter.cpp': `#include "Filter.h"\n\n${FN('Filter')}`,
-    'tools/meter.py': `import math\n\n${PY('meter')}`,
+    'src/core/Filter.cpp': `#include "Filter.h"\n\n${FN('Filter')}`,    'tools/meter.py': `import math\n\n${PY('meter')}`,
     'tools/table.mjs': `// table\n${JS('table')}`,
     'design/shape.json': JSON.stringify({ concepts: {}, exclude: ['src/gen/**'] }),
   });

@@ -56,6 +56,12 @@ function judged(event: HookEvent, ctx: HookContext): { list: Judged[]; gone: str
   return { list, gone };
 }
 
+/** A written text with its `one-off:` blocks blanked (lib/repo-index.mts oneOffLines), every other line where it was. */
+function withoutOneOffs(text: string): string {
+  const marked = oneOffLines(text);
+  return text.split('\n').map((l, i) => (marked.has(i + 1) ? '' : l)).join('\n');
+}
+
 /** What the write repeats: the refusal's text, or null when it repeats nothing the repo has. */
 export async function copiesIn(event: HookEvent, ctx: HookContext): Promise<string | null> {
   const { list, gone } = judged(event, ctx);
@@ -67,21 +73,15 @@ export async function copiesIn(event: HookEvent, ctx: HookContext): Promise<stri
     const mine = list.filter((j) => j.root === root);
     const first = mine[0];
     if (!first) continue;
-    const writes: DupWrite[] = mine.map((j) => ({ path: j.w.path, after: j.w.after ?? '', range: j.range }));
+    // a write's `one-off:` block is a declared exception, left out before the compare as template-law leaves it out (KWB-419): its lines
+    // are blanked, so the rest keep their numbers
+    const writes: DupWrite[] = mine.map((j) => ({ path: j.w.path, after: withoutOneOffs(j.w.after ?? ''), range: j.range }));
     const options = { env: ctx.env, layout: first.layout, shape: first.shape, ignore: gone, persist: false };
     const r = ctx.candidates && root === resolve(ctx.projectDir) ? await judgeCopyWritesAsked(root, writes, ctx.candidates, options) : judgeCopyWrites(root, writes, options);
     if (r.error) return null; // once-only could not judge (doctor shows a missing detector)
     const base = realPath(root);
     const show = (s: { file: string; start: number; end: number }): string => `${relative(base, s.file)}:${s.start}-${s.end}`;
-    // a clone whose written lines all lie in the write's own `one-off:` block is a declared exception, as template-law reads it (KWB-419)
-    const marked = new Map(mine.map((j) => [realPath(j.w.path), oneOffLines(j.w.after ?? '')]));
-    const declared = (s: { file: string; start: number; end: number }): boolean => {
-      const lines = marked.get(realPath(s.file));
-      if (!lines) return false;
-      for (let n = s.start; n <= s.end; n += 1) if (!lines.has(n)) return false;
-      return true;
-    };
-    for (const c of r.clones) if (!declared(c.at)) found.push(`${show(c.at)} repeats ${show(c.other)} (${c.lines} lines, ${c.tokens} tokens)`);
+    for (const c of r.clones) found.push(`${show(c.at)} repeats ${show(c.other)} (${c.lines} lines, ${c.tokens} tokens)`);
   }
   if (!found.length) return null;
   const listed = [...new Set(found)];
