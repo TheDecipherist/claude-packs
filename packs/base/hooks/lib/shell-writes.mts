@@ -7,7 +7,8 @@
 //     op: write (>, >|, &>, tee), append (>>, &>>, tee -a), copy (cp, install, rsync), move (mv; its source
 //         is a delete), link (ln), edit (sed -i, perl -i, ruby -i), truncate, touch, delete (rm, unlink, shred, mv's source)
 //     and an inline program's own writes (python -c / python - <<EOF, node -e, perl -e, ruby -e: program-writes.mjs,
-//         KWB-8); a script file run by an interpreter (python3 tools/x.py) is the project's own tool, not a write.
+//         KWB-8); a script file run by an interpreter (python3 tools/x.py) is the project's own tool, not a write, unless the
+//         caller asks with `scripts` (the write-once evidence law does, KWB-431: script-writes.mjs).
 //     content: the text written (an echo or printf, a heredoc or here-string, a cat of known files, what a pipe
 //         carries into tee, the source of a cp or mv), or null when it cannot be known.
 //   afterText(write) -> { before, after }   after is null when it cannot be known; sed -i is run for real on a
@@ -15,11 +16,12 @@
 //   `node shell-writes.mjs --json` reads { command, cwd } on stdin and prints the writes with before and after
 //   (the python hooks use this, so there is one reader of the shell). `--selftest`: each route and program form.
 // Text inside quotes, and a heredoc's body, is never read as a command.
-import { basename, join, resolve } from 'node:path';
+import { basename, dirname, join, resolve } from 'node:path';
 import { bareWords } from './command-prefix.mts';
 import { isDir, readText } from './files.mts';
 import { asRecord, parseJson } from './json.mts';
 import { programOf, programWrites } from './program-writes.mts';
+import { scriptOf } from './script-writes.mts';
 import { isMain } from './project.mts';
 import { cutHeredocs, lex } from './shell-lex.mts';
 import { loopBindings, loopHead } from './shell-loops.mts';
@@ -66,6 +68,9 @@ export interface TextChange {
 
 type Adder = (path: string, op: WriteOp, content: string | null, extra?: Partial<ShellWrite>) => void;
 
+// A shell script's own `$0` and `$(dirname "$0")` are where it lives, so its `cd "$(dirname "$0")/../.."` lands where it does (KWB-431).
+const own = ({ code, file }: { code: string; file: string }): string => code.replace(/\$\(\s*dirname\s+"?\$0"?\s*\)/g, dirname(file)).replace(/"?\$\{?0\}?"?/g, `"${file}"`);
+
 const NOT_FILES: ReadonlySet<string> = new Set(['/dev/null', '/dev/stdout', '/dev/stderr', '/dev/tty']);
 const REDIRECTS: readonly string[] = ['>', '>>', '>|', '&>', '&>>'];
 
@@ -106,7 +111,7 @@ function copies(exe: string, args: readonly string[], plain: readonly string[], 
 }
 
 // One simple command: its words, redirections and stdin, and what it writes.
-function judge(cmd: Simple, cwd: string, stdin: string | null, writes: ShellWrite[], bodies: readonly string[], env: Env): { stdout: string | null; cd: string | null } {
+function judge(cmd: Simple, cwd: string, stdin: string | null, writes: ShellWrite[], bodies: readonly string[], env: Env, scripts: boolean, depth: number): { stdout: string | null; cd: string | null } {
   const words = bareWords(cmd.words);
   const at = (p: string): string => resolve(cwd, expand(p, env));
   let input = stdin;
@@ -146,6 +151,10 @@ function judge(cmd: Simple, cwd: string, stdin: string | null, writes: ShellWrit
   if ((exe === 'perl' || exe === 'ruby') && args.some((a) => /^-\w*i/.test(a))) for (const f of inPlaceFiles(args)) add(at(f), 'edit', null);
   const program = programOf(exe, args, input);
   if (program) for (const w of programWrites(program, at, readText, env.HOME ?? '')) add(w.path, w.op, w.content, w.from ? { from: w.from } : {});
+  // a script file the command runs, read as a program is, only for the guard that asks (KWB-431)
+  const script = scripts && !program ? scriptOf(words[0] ?? '', args, at, readText) : null;
+  if (script?.kind === 'sh') for (const w of shellWrites(own(script), cwd, env, true, depth + 1)) add(w.path, w.op, w.content, w.from ? { from: w.from } : {});
+  else if (script) for (const w of programWrites({ lang: script.kind, code: script.code, argv: script.argv }, at, readText, env.HOME ?? '')) add(w.path, w.op, w.content, w.from ? { from: w.from } : {});
   if (exe === 'dd') for (const a of args) if (a.startsWith('of=')) add(at(a.slice(3)), 'write', null);
   if (exe === 'truncate') {
     const k = args.findIndex((a) => a === '-s' || a.startsWith('--size'));
@@ -159,8 +168,9 @@ function judge(cmd: Simple, cwd: string, stdin: string | null, writes: ShellWrit
   return { stdout, cd: exe === 'cd' && first ? at(first) : null };
 }
 
-/** Every file the command writes, in the order it writes them; `cwd` is where it starts, `env` what its variables mean. */
-export function shellWrites(command: string, cwd: string, env: Env): ShellWrite[] {
+/** Every file the command writes, in the order it writes them; `cwd` is where it starts, `env` what its variables mean.
+ *  `scripts`: also read the script files it runs (python3 tools/x.py, sh run.sh, up to three deep) for what they write (KWB-431). */
+export function shellWrites(command: string, cwd: string, env: Env, scripts = false, depth = 0): ShellWrite[] {
   const { text, bodies } = cutHeredocs(command);
   const writes: ShellWrite[] = [];
   let here = cwd;
@@ -191,7 +201,7 @@ export function shellWrites(command: string, cwd: string, env: Env): ShellWrite[
       const s = subIn(bound);
       const one: Simple = { words: raw.words.map(s), redirs: raw.redirs.map((r) => (r.target === undefined ? r : { ...r, target: s(r.target) })) };
       if (!one.words.length && !one.redirs.length) continue;
-      const r = judge(one, here, pipeIn, writes, bodies, env);
+      const r = judge(one, here, pipeIn, writes, bodies, env, scripts && depth < 3, depth);
       if (r.cd) here = r.cd;
       out = r.stdout;
     }

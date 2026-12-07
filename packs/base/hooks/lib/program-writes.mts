@@ -25,6 +25,8 @@ import type { WriteOp } from './types.d.mts';
 export interface Program {
   lang: Lang;
   code: string;
+  /** The program's arguments as it sees them (sys.argv, process.argv, ARGV), where the command gives them (KWB-431). */
+  argv?: string[];
 }
 
 /** One file a program writes; `content` is the new text where the program says it, else null. */
@@ -51,12 +53,16 @@ const TAKES_VALUE: Readonly<Record<Lang, RegExp>> = {
   ruby: /^-[Ir]$/,
 };
 
-function langOf(exe: string): Lang | null {
+export function langOf(exe: string): Lang | null {
   if (/^python(\d+(\.\d+)*)?$|^pypy3?$/.test(exe)) return 'python';
   if (/^(node|nodejs|bun)$/.test(exe)) return 'node';
   if (exe === 'perl') return 'perl';
   return exe === 'ruby' ? 'ruby' : null;
 }
+
+// The arguments a program sees, as its language numbers them: python's sys.argv starts with the script (or - / -c), node's with node
+// and the script, perl's ARGV and ruby's ARGV with the first argument (KWB-431).
+export const argvOf = (lang: Lang, script: string, rest: readonly string[]): string[] => (lang === 'python' ? [script, ...rest] : lang === 'node' ? ['node', script, ...rest] : [...rest]);
 
 export function programOf(exe: string, args: readonly string[], stdin: string | null | undefined): Program | null {
   const lang = langOf(exe);
@@ -64,19 +70,20 @@ export function programOf(exe: string, args: readonly string[], stdin: string | 
   const inline = INLINE[lang];
   const takesValue = TAKES_VALUE[lang];
   const code: string[] = [];
+  let flag = '-';
   for (let k = 0; k < args.length; k += 1) {
     const a = args[k] ?? '';
     const next = args[k + 1];
-    if (inline.test(a)) { if (next !== undefined) code.push(next); k += 1; if (lang === 'python') break; continue; }
+    if (inline.test(a)) { if (next !== undefined) code.push(next); flag = a; k += 1; if (lang === 'python') return { lang, code: code.join('\n'), argv: argvOf(lang, flag, args.slice(k + 1)) }; continue; }
     if (lang === 'node' && /^--(eval|print)=/.test(a)) { code.push(a.slice(a.indexOf('=') + 1)); continue; }
     if (lang === 'python' && /^-[A-Za-z]*m$/.test(a)) return null;
     if (takesValue.test(a)) { k += 1; continue; }
     if (a.startsWith('-') && a !== '-') continue;
-    if (code.length) break;
-    return a === '-' && stdin !== null && stdin !== undefined ? { lang, code: stdin } : null;
+    if (code.length) return { lang, code: code.join('\n'), argv: argvOf(lang, flag, args.slice(k)) };
+    return a === '-' && stdin !== null && stdin !== undefined ? { lang, code: stdin, argv: argvOf(lang, '-', args.slice(k + 1)) } : null;
   }
-  if (code.length) return { lang, code: code.join('\n') };
-  return stdin !== null && stdin !== undefined ? { lang, code: stdin } : null;
+  if (code.length) return { lang, code: code.join('\n'), argv: argvOf(lang, flag, []) };
+  return stdin !== null && stdin !== undefined ? { lang, code: stdin, argv: argvOf(lang, '-', []) } : null;
 }
 
 // The receiver of a method call: the postfix expression that ends just before text[dot].
@@ -121,7 +128,7 @@ const ASSIGN = /^(?:(?:const|let|var|my|our)\s+)?([$@%]?[A-Za-z_][\w.]*)\s*(\+?)
 const kw = (args: readonly string[], name: string): string | undefined => args.find((a) => new RegExp(`^${name}\\s*=`).test(a))?.replace(/^\w+\s*=\s*/, '');
 
 export function programWrites(
-  { lang, code: src }: Program,
+  { lang, code: src, argv }: Program,
   at: (path: string) => string,
   readText: (path: string) => string | null,
   home?: string,
@@ -133,7 +140,7 @@ export function programWrites(
   for (const s of stmts) { const m = s.match(ASSIGN); const name = m?.[1]; if (name !== undefined) count.set(name, (count.get(name) ?? 0) + 1); }
   const env = new Map<string, Value | null>();
   const reads = new Set<string>();
-  const ctx: EvalContext = { env, lits, lang, at, readText, reads, home };
+  const ctx: EvalContext = { env, lits, lang, at, readText, reads, home, argv };
   const val = (e: string | null | undefined): Value | null => (e === undefined || e === null ? null : evaluate(e, ctx));
   const pathOf = (e: string | null | undefined): string | null => { const v = val(e); return v && (v.t === 'str' || v.t === 'path') && v.v ? at(v.v) : null; };
   const textOf = (e: string | undefined): string | null => { const v = val(e); return !branchy && v && v.t === 'str' ? v.v : null; };

@@ -33,6 +33,7 @@ export const FILES: readonly (readonly [from: string, to: string])[] = [
   ['../packs/base/hooks/lib/json.mjs', 'hooks/claude-packs/lib/json.mjs'],   // shell-writes reads its JSON through it (W3 layer 2)
   ['../packs/base/hooks/lib/shell-sed.mjs', 'hooks/claude-packs/lib/shell-sed.mjs'],   // shell-writes' sed -i, perl -i and ruby -i readers, split out (W3 layer 2)
   ['../packs/base/hooks/lib/shell-loops.mjs', 'hooks/claude-packs/lib/shell-loops.mjs'],   // shell-writes' reader of a for loop's variable (KWB-331)
+  ['../packs/base/hooks/lib/script-writes.mjs', 'hooks/claude-packs/lib/script-writes.mjs'],   // shell-writes' reader of a script file (KWB-431)
   // what the three global hooks share (global/hooks/lib/global-hook.mts): version-pin-guard reads it beside itself, the other two from hooks/lib
   ['hooks/lib/global-hook.mjs', 'hooks/claude-packs/lib/global-hook.mjs'],
   ['hooks/lib/global-hook.mjs', 'hooks/lib/global-hook.mjs'],

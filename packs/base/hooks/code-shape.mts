@@ -14,7 +14,9 @@ import { matchesAny } from './lib/glob.mts';
 import { isMain, runAsHook } from './lib/hook-log.mts';
 import { languageOf } from './lib/languages.mts';
 import type { Language } from './lib/languages.mts';
+import { scratchFolder } from './lib/layout.mts';
 import { oneOffLines } from './lib/repo-index.mts';
+import { advisedScratch } from './lib/scratch-advice.mts';
 import { bashOf, editOf, runHook, scratchProject, snapshot, verdicts, writeOf, writtenSince } from './lib/selftest.mts';
 import type { WorktreeCase } from './lib/selftest.mts';
 import type { FileWrite, Hook } from './lib/types.d.mts';
@@ -65,11 +67,13 @@ function functionFault(before: readonly FunctionShape[], after: readonly Functio
 /** The guard's own limits and exclusions in a layout's `guards.codeShape`. */
 interface CodeShapeGuard extends Partial<Limits> { exclude?: readonly string[] }
 
-function shapeFault(w: FileWrite, rel: string, guard: CodeShapeGuard, content: boolean): string | null {
+function shapeFault(w: FileWrite, rel: string, guard: CodeShapeGuard, content: boolean, scratch: readonly string[]): string | null {
   const ext = extname(w.path);
   const lang = languageOf(ext);
   if (!lang || w.op === 'delete' || w.after === null || matchesAny(rel, TESTS) || GENERATED.test(w.after.slice(0, 400))) return null;
   if (matchesAny(rel, guard.exclude ?? []) || content) return null;
+  // KWB-432: the scratch folder holds throwaway scripts and data (an edit script, a table of rows, a run script): never project source
+  if (scratch.some((folder) => rel.startsWith(`${folder}/`))) return null;
   const limits: Limits = { ...LIMITS, ...guard };
   const before = w.before ?? '';
   const off = oneOffLines(w.after);
@@ -83,7 +87,8 @@ export const hook: Hook = (event, ctx) => judgeVerdict(event, {
   write: (w, rel) => {
     const layout = layoutOfWrite(ctx, w.path);
     const guard = (layout.guards?.['codeShape'] ?? {}) as CodeShapeGuard;
-    return shapeFault(w, rel, guard, isContent(rel, layout));
+    const scratch = languageOf(extname(w.path)) ? [scratchFolder(layout), advisedScratch(ctx.projectDir, layout)] : [];
+    return shapeFault(w, rel, guard, isContent(rel, layout), scratch);
   },
 }, ctx);
 
@@ -112,6 +117,7 @@ export function selftest(): number {
   const lambdas = 'void f()\n{\n    judge ("a", b, [&] { return g (1); }),\n    judge ("c", d, [&] { return g (2); }),\n}\n';
   const grow = (from: string, to: string, file = 'src/old.cpp'): number | null => runHook(hookFile, dir, editOf(`${dir}/${file}`, from, to)).status;
   const heredoc = "cat > src/h.cpp <<'EOF'\nvoid f() { a(); b(); c(); }\nEOF";
+  const scratchHeredoc = (file: string): string => `cat > ${file} <<'EOF'\nrows = [${'"a", '.repeat(40)}"b"]\nEOF`;
   const manyParams = 'void f(int a, int b, int c, int d, int e, int f, int g) {\n  run(a);\n}\n';
   return verdicts('code-shape', [
     ['a function over the limit', w('src/a.cpp', long), 2],
@@ -141,6 +147,11 @@ export function selftest(): number {
     ['a tutorial sample in a content folder', w('articles/guide/y.cpp', long), 0],
     ['a blog route is code', w('src/app/blog/page.cpp', long), 2],
     ['a heredoc that adds a packed line', runHook(hookFile, dir, bashOf(heredoc, dir)).status, 2],
+    // KWB-432: a throwaway script or data table in the scratch folder is no project source; the same in tools/ or src/ is
+    ['a heredoc script with a wide line in the scratch folder (KWB-432)', runHook(hookFile, dir, bashOf(scratchHeredoc('out/scratch/rows.py'), dir)).status, 0],
+    ['a heredoc script in the scratch folder, by Write (KWB-432)', w('out/scratch/edit.py', wide), 0],
+    ['the same heredoc script in tools/ is a project tool', runHook(hookFile, dir, bashOf(scratchHeredoc('tools/rows.py'), dir)).status, 2],
+    ['a wide line in a folder only named scratch (KWB-432)', w('src/scratch/rows.cpp', wide), 2],
     ['a judge writes no file (the write trap)', writtenSince(dir, before).join(','), ''],
   ]);
 }

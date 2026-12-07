@@ -33,6 +33,8 @@ export interface EvalContext {
   readText: (path: string) => string | null;
   reads?: Set<string>;
   home?: string | undefined;
+  /** The program's arguments as it sees them (sys.argv, process.argv, ARGV), where the caller knows them (KWB-431). */
+  argv?: readonly string[] | undefined;
 }
 
 const PAIRS: Readonly<Record<string, string>> = { '(': ')', '[': ']', '{': '}' };
@@ -160,6 +162,7 @@ const joinPaths = (parts: (string | null)[]): string | null => {
 // crashed sixteen hooks).
 const pathOf = (v: string | null): Value | null => (v === null ? null : { t: 'path', v });
 const PATH_FNS = /^(?:(?:pathlib\.)?(?:Pure)?(?:Posix)?Path|os\.path\.join|path\.join|path\.resolve|join|resolve|File\.join|os\.path\.expanduser|os\.path\.abspath|path\.normalize)$/;
+const ARGV = /^(?:sys\.argv|process\.argv|\$?ARGV)$/;
 const READS = /^(?:(?:fs|fsp|fs\.promises)\.)?readFileSync$|^File\.read$|^IO\.read$/;
 
 export function evaluate(expr: string, ctx: EvalContext): Value | null {
@@ -205,7 +208,11 @@ export function evaluate(expr: string, ctx: EvalContext): Value | null {
       recv = null;
       continue;
     }
-    cur = null; callee = null; method = null;
+    // an argument by number (sys.argv[1], process.argv[2], $ARGV[0]) is the command's own word (KWB-431)
+    const n = callee !== null && ARGV.test(callee) ? /^\s*(\d+)\s*$/.exec(s.index) : null;
+    const word = n ? ctx.argv?.[Number(n[1])] : undefined;
+    cur = word === undefined ? null : { t: 'str', v: word };
+    callee = null; method = null;
   }
   return method ? null : cur;
 }

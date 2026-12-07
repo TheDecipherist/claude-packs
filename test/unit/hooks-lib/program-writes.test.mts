@@ -1,6 +1,7 @@
 // program-writes.mts: the files an inline program writes, by any route (KWB-8); languages.mts and content.mts rows.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { scriptOf } from '../../../packs/base/hooks/lib/script-writes.mts';
 import { programOf, programWrites } from '../../../packs/base/hooks/lib/program-writes.mts';
 import { ALL_CODE, languageNamed, languageOf } from '../../../packs/base/hooks/lib/languages.mts';
 import { isContent } from '../../../packs/base/hooks/lib/content.mts';
@@ -9,8 +10,8 @@ const at = (p: string): string => (p.startsWith('/') ? p : `/proj/${p}`);
 const none = (): string | null => null;
 
 test('programOf: inline programs only; a script file or -m is null', () => {
-  assert.deepEqual(programOf('python3', ['-c', 'x=1'], null), { lang: 'python', code: 'x=1' });
-  assert.deepEqual(programOf('node', ['-'], 'y'), { lang: 'node', code: 'y' });
+  assert.deepEqual(programOf('python3', ['-c', 'x=1'], null), { lang: 'python', code: 'x=1', argv: ['-c'] });
+  assert.deepEqual(programOf('node', ['-'], 'y'), { lang: 'node', code: 'y', argv: ['node', '-'] });
   assert.equal(programOf('python3', ['tools/x.py'], null), null);
   assert.equal(programOf('python3', ['-m', 'mod'], null), null);
   assert.equal(programOf('ls', [], null), null);
@@ -22,7 +23,7 @@ test('programWrites: a literal write, a read is none, Path.home() comes from the
   assert.deepEqual(programWrites({ lang: 'python', code: "open('a.txt').read()" }, at, none), []);
   const h = programWrites({ lang: 'python', code: "Path.home().joinpath('x') if 0 else None\nopen(Path.home() / 'n.txt', 'w').write('z')" }, at, none, '/h');
   assert.equal(h[0]?.path, '/h/n.txt');
-  const unknown = programWrites({ lang: 'python', code: "open(Path.home() / 'n.txt', 'w').write('z')" }, at, none)[0];
+  const unknown = programWrites({ lang: 'python', code: "open(Path.home() / 'sub/n.txt', 'w').write('z')" }, at, none)[0];
   assert.equal(unknown?.named, true);
 });
 
@@ -65,4 +66,32 @@ test('a literal with no letter is no file a program writes; a named path still i
   assert.deepEqual(programWrites({ lang: 'python', code: code('/15') }, at, none).map((w) => w.path), []);
   assert.deepEqual(programWrites({ lang: 'python', code: code('3/4') }, at, none).map((w) => w.path), []);
   assert.deepEqual(programWrites({ lang: 'python', code: code('/tmp/out.csv') }, at, none).map((w) => w.path), ['/tmp/out.csv'], 'still guessed');
+});
+
+// KWB-431 (2026-12-07): an agent's script opened the evidence file for writing; a redirect onto it was refused. The path the command
+// hands the program is read as the program reads it (sys.argv, process.argv, $ARGV), so the write is known, not guessed.
+test('KWB-431: the words a command gives a program are its argv, and a path taken from one is a write of that path', () => {
+  const given = programOf('python3', ['-', 'build/evidence/a/r.json'], "import sys\nopen(sys.argv[1], 'w').write('x')");
+  assert.deepEqual(given?.argv, ['-', 'build/evidence/a/r.json']);
+  assert.deepEqual(programWrites(given ?? { lang: 'python', code: '' }, at, none).map((w) => [w.path, w.named]), [['/proj/build/evidence/a/r.json', undefined]]);
+  const node = programWrites({ lang: 'node', code: "fs.writeFileSync(process.argv[2], 'x')", argv: ['node', 'x.mjs', 'out.txt'] }, at, none);
+  assert.deepEqual(node.map((w) => w.path), ['/proj/out.txt']);
+  const perl = programWrites({ lang: 'perl', code: "open(my $f, '>', $ARGV[0]); print $f 'x';", argv: ['o.txt'] }, at, none);
+  assert.deepEqual(perl.map((w) => w.path), ['/proj/o.txt']);
+  // planted: with no argv the same program's path is unknown, which is what let the write pass
+  assert.deepEqual(programWrites({ lang: 'python', code: "import sys\nopen(sys.argv[1], 'w').write('x')" }, at, none), []);
+});
+
+test('KWB-431: a script file is read with its words as argv; an inline program, a module and a plain command are not scripts', () => {
+  const files: Record<string, string> = { '/proj/tools/x.py': "import sys\nopen(sys.argv[1], 'w').write('x')\n", '/proj/run.sh': '#!/bin/sh\necho x > a.txt\n', '/proj/bin/tool': '#!/usr/bin/env python3\nprint(1)\n' };
+  const read = (p: string): string | null => files[p] ?? null;
+  const py = scriptOf('python3', ['tools/x.py', 'o.json'], at, read);
+  assert.deepEqual([py?.kind, py?.argv], ['python', ['tools/x.py', 'o.json']]);
+  assert.deepEqual(programWrites({ lang: 'python', code: py?.code ?? '', argv: py?.argv ?? [] }, at, none).map((w) => w.path), ['/proj/o.json']);
+  assert.equal(scriptOf('sh', ['run.sh'], at, read)?.kind, 'sh');
+  assert.equal(scriptOf('bin/tool', [], at, read)?.kind, 'python', 'by its shebang');
+  assert.equal(scriptOf('python3', ['-c', 'x=1'], at, read), null);
+  assert.equal(scriptOf('python3', ['-m', 'mod'], at, read), null);
+  assert.equal(scriptOf('python3', ['missing.py'], at, read), null);
+  assert.equal(scriptOf('ls', ['-la'], at, read), null);
 });

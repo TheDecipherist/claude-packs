@@ -25,6 +25,7 @@ import { editOf, git, put, runHook, scratchProject, snapshot, verdicts, writtenS
 import type { WorktreeCase } from './lib/selftest.mts';
 import type { Env, Hook, HookEvent, Layout, VerdictRow, WriteOp } from './lib/types.d.mts';
 import { pass, refuse } from './lib/verdict.mts';
+import { shellWrites } from './lib/shell-writes.mts';
 import { writesOf } from './lib/writes.mts';
 
 const DEFAULT_GLOBS: readonly string[] = ['JUCE/**', '**/JUCE/modules/**', 'JuceLibraryCode/**', 'libs/**', 'third_party/**', 'external/**', '_deps/**'];
@@ -75,6 +76,15 @@ export function hitOf(event: HookEvent, root: string, env: Env): Hit | null {
   for (const w of writesOf(event, event.cwd ?? root, env)) {
     const hit = judge(root, w.path, root, w.op);
     if (hit) return { ...hit, why: event.tool_name === 'Bash' ? `the command writes ${hit.rel}` : hit.rel };
+  }
+  // KWB-431: evidence is written once to a script's own open(p, 'w') as to a redirect, so a script file the command runs (python3 tools/x.py
+  // <evidence file>, sh run.sh) is read for what it writes. Only the write-once law reads scripts: every other law keeps a script file as
+  // the project's own reviewed tool.
+  if (event.tool_name === 'Bash') {
+    for (const w of shellWrites(event.tool_input?.command ?? '', event.cwd ?? root, env, true)) {
+      const hit = judge(root, w.path, root, w.op);
+      if (hit?.once) return { ...hit, why: `the command, or a script it runs, writes ${hit.rel}` };
+    }
   }
   return null;
 }
@@ -172,9 +182,19 @@ function repoRows(hookFile: string): VerdictRow[] {
   return [...rows, ['a judge writes no file (the write trap)', writtenSince(dir, before).join(','), '']];
 }
 
+// KWB-431: script files that write, or only read, the evidence file build/evidence/s1/run.txt
+const scriptFiles: Readonly<Record<string, string>> = {
+  'tools/rewrite.py': "import sys, json\nout = sys.argv[1]\nr = json.load(open('build/evidence/s1/run.txt'))\njson.dump(r, open(out, 'w'))\n",
+  'tools/rewrite.mjs': "import fs from 'node:fs';\nfs.writeFileSync(process.argv[2], 'x');\n",
+  'tools/reread.py': "import json\nr = json.load(open('build/evidence/s1/run.txt'))\nopen('out/scratch/copy.json', 'w').write(str(r))\n",
+  'tools/fixed.py': "open('build/evidence/s1/run.txt', 'w').write('x')\n",
+  'out/scratch/run.sh': '#!/bin/sh\ncd "$(dirname "$0")/../.."\nEV=build/evidence/s1\necho x > $EV/run.txt\n',
+  'out/scratch/fresh.sh': '#!/bin/sh\ncd "$(dirname "$0")/../.."\necho x > build/evidence/s2/new.txt\n',
+};
+
 // A layout that names its build output as out/ may write build/ (a report, pictures); out/ and build/_deps stay read-only.
 function buildOutputRows(hookFile: string): VerdictRow[] {
-  const dir = scratchProject({ 'src/a.cpp': '//\n', 'build/evidence/s1/run.txt': 'measured\n' },
+  const dir = scratchProject({ 'src/a.cpp': '//\n', 'build/evidence/s1/run.txt': 'measured\n', ...scriptFiles },
     { folders: {}, concepts: {}, buildOutput: ['out/**'], writeOnce: ['build/evidence/**'] });
   git(dir, 'init', '-q');
   const e = (file: string): number | null => runHook(hookFile, dir, editOf(join(dir, file))).status;
@@ -193,6 +213,15 @@ function buildOutputRows(hookFile: string): VerdictRow[] {
     ['an existing evidence file appended', b('echo x >> build/evidence/s1/run.txt'), 2],
     ['an evidence file deleted', b('rm build/evidence/s1/run.txt'), 2],
     ['an evidence file moved away', b('mv build/evidence/s1/run.txt /tmp/'), 2],
+    // KWB-431: a script's own writes are judged as a redirect's are
+    ['a python script run with the evidence file as its output (KWB-431)', b('python3 tools/rewrite.py build/evidence/s1/run.txt'), 2],
+    ['the same script given a new evidence file', b('python3 tools/rewrite.py build/evidence/s2/new.txt'), 0],
+    ['a node script run with the evidence file as its output (KWB-431)', b('node tools/rewrite.mjs build/evidence/s1/run.txt'), 2],
+    ['a python script that names the evidence file itself (KWB-431)', b('python3 tools/fixed.py'), 2],
+    ['an inline program given the evidence file as its argument (KWB-431)', b("python3 - build/evidence/s1/run.txt <<'E'\nimport sys\nopen(sys.argv[1], 'w').write('x')\nE"), 2],
+    ['a script that only reads the evidence file', b('python3 tools/reread.py'), 0],
+    ['a shell script that redirects onto the evidence file (KWB-431)', b('sh out/scratch/run.sh'), 2],
+    ['a shell script that writes new evidence', b('sh out/scratch/fresh.sh'), 0],
     // KWB-115: a declared build output is the project's to clear; writing into it stays refused
     ['rm -rf of a declared build folder (KWB-115)', b('rm -rf out/dev'), 0],
     ['rm -rf of its fetched sources (KWB-115)', b('rm -rf out/dev/_deps'), 0],
