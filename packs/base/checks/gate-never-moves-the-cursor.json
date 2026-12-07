@@ -1,0 +1,38 @@
+{
+  "id": "gate-never-moves-the-cursor",
+  "why": "A gate that warps the system cursor or posts an OS input event takes the user's mouse while they work. Deliver gestures as component events to the window's peer instead; bring the toolkit's own pointer to a part with a move event at the peer.",
+  "rule": ".claude/rules/gates-never-move-the-cursor.md",
+  "code": true,
+  "kind": "correctness",
+  "globs": [
+    "**/tests/**/*.cpp",
+    "**/tests/**/*.h",
+    "**/tests/**/*.hpp",
+    "**/tests/**/*.mm",
+    "**/test/**/*.cpp",
+    "**/test/**/*.h",
+    "**/tests/**/*.py",
+    "**/tests/**/*.mts",
+    "**/tests/**/*.mjs"
+  ],
+  "exclude": [
+    "**/third_party/**",
+    "**/build/**",
+    "**/_deps/**",
+    "**/JUCE/**",
+    "**/node_modules/**"
+  ],
+  "pattern": "\\b(?:setMousePosition|setScreenPosition|CGWarpMouseCursorPosition|CGEventPost|CGDisplayMoveCursor|SetCursorPos|SendInput|mouse_event|XTestFakeMotionEvent|XTestFakeButtonEvent|XWarpPointer)\\s*\\(|\\b(?:osascript|cliclick|xdotool)\\b",
+  "bad": "juce::Desktop::setMousePosition (target);",
+  "good": "editor.getPeer()->handleMouseEvent (juce::MouseInputSource::InputSourceType::mouse, at, {}, juce::MouseInputSource::defaultPressure, juce::MouseInputSource::defaultOrientation, juce::Time::currentTimeMillis());",
+  "examples": [
+    {
+      "bad": "CGWarpMouseCursorPosition (CGPointMake (x, y));",
+      "good": "peer->handleMouseEvent (source, at, mods, pressure, orientation, when);"
+    },
+    {
+      "bad": "std::system (\"cliclick c:100,100\");",
+      "good": "clickAt (editor, { 100.0f, 100.0f });"
+    }
+  ]
+}
