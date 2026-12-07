@@ -243,6 +243,6 @@ export function programWrites(
     }
   }
   for (const rec of handles.values()) rec.site.content = rec.ok && rec.uses <= 1 ? rec.parts.join('') : null;
-  if (unresolved) addNamedWrites(out, lits, at, reads);
+  if (unresolved) addNamedWrites(out, lits, at, reads, readText);
   return out;
 }

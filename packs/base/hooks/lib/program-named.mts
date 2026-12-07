@@ -1,5 +1,5 @@
 // program-named: when a program writes a path the reader cannot work out, every path-like literal it names (less the ones it only
-// reads) is a write of unknown content, so the path-based hooks still judge it (program-writes.mts).
+// reads) is a write of unknown content, so the path-based hooks still judge it (program-writes.mts). A bare word that is no file there is no path (KWB-430).
 import type { ProgramWrite } from './program-writes.mts';
 
 const PATH_LIKE = /^[~\w.@+\-/]+$/;
@@ -14,11 +14,15 @@ export function addNamedWrites(
   lits: ReadonlyArray<string | null>,
   at: (path: string) => string,
   reads: ReadonlySet<string>,
+  readText: (path: string) => string | null = () => null,
 ): void {
   const named = new Set(out.map((w) => w.path));
   for (const l of lits) {
     if (l === null || l.length > MAX_LITERAL || !PATH_LIKE.test(l) || NOT_A_PATH.test(l) || !(l.includes('/') || HAS_EXTENSION.test(l))) continue;
     const p = at(l);
+    // a bare word (no folder in it) is a path only where the file is there: elsewhere it is text that merely contains a filename, say a
+    // replace() pattern, and it names no new file (KWB-430)
+    if (!l.includes('/') && readText(p) === null) continue;
     if (!named.has(p) && !reads.has(p)) { named.add(p); out.push({ path: p, op: 'write', content: null, named: true }); }
   }
 }

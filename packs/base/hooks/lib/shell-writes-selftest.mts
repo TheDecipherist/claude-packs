@@ -31,6 +31,8 @@ const CASES: readonly Case[] = [
   ['python: shutil.copy into a folder', 'python3 -c "import shutil; shutil.copy(\'a.txt\', \'d\')"', [['d/a.txt', 'copy', 'alpha\nPLACE\nomega\n']]],
   ['python: shutil.move', 'python3 -c "import shutil; shutil.move(\'a.txt\', \'b.txt\')"', [['b.txt', 'move', undefined], ['a.txt', 'delete', null]]],
   ['python: a path it cannot work out names every path', H('python3', "for n in ['src/a.cpp', 'src/b.cpp']:\n    open(n, 'w').write('x')"), [['src/a.cpp', 'write', null], ['src/b.cpp', 'write', null]]],
+  ['python: a bare word holding a filename, in a replace(), is no path (KWB-430)', H('python3', "def both(f):\n    s = open(f).read().replace('Words.cpp)', 'Words.cpp')\n    open(f, 'w').write(s)\nboth('src/a.cpp')"), [['src/a.cpp', 'write', null]]],
+  ['python: a bare word that is a file there is still named', H('python3', "def both(f):\n    open(f, 'w').write('x')\nboth('src/a.cpp')\nboth('a.txt')"), [['src/a.cpp', 'write', null], ['a.txt', 'write', null]]],
   ['python: cat heredoc piped in', "cat <<'EOF' | python3\nopen('z.txt', 'w').write('z')\nEOF", [['z.txt', 'write', 'z']]],
   // node
   ['node -e: fs.writeFileSync', 'node -e "require(\'fs\').writeFileSync(\'n.js\', \'let a = 1;\\n\')"', [['n.js', 'write', 'let a = 1;\n']]],

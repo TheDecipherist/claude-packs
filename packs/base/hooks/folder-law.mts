@@ -65,7 +65,12 @@ export function selftest(): number {
   const ts = scratchProject({}, { folders: { api: { path: 'api/src', purpose: 'the API' } }, concepts: {}, sourceFiles: '\\.(ts|tsx)$' });
   const plain = scratchProject({}, { folders: { src: { path: 'src', purpose: 'the code' } }, concepts: {}, sourceFiles: '\\.py$' });
   const [before, tsBefore, plainBefore] = [snapshot(dir), snapshot(ts), snapshot(plain)];   // the projects as the judge finds them
+  // the refused command (KWB-430), reduced: an edit script whose write path is a parameter, so every path it names is judged; one of them is
+  // a bare word inside a replace() pattern, which names no file
+  const script = (target: string): string => `python3 - <<'EOF'\ndef both(f):\n    s = open(f).read().replace("Old.cpp)", "Old.cpp")\n    open(f, 'w').write(s)\nboth("${target}")\nEOF`;
   return verdicts('folder-law', [
+    ['an edit script naming an existing file and a bare word that holds a filename (KWB-430)', sh(script('stray/Old.cpp')), 0],
+    ['and the same script aimed at a new file outside the layout (plant)', sh(script('stray/New.cpp')), 2],
     ['TypeScript is not source where the layout does not say so', w('stray/x.ts'), 0],
     ['a layout whose sourceFiles name TypeScript: a new .ts outside its folders (KWB-37)', runHook(hookFile, ts, writeOf(join(ts, 'stray/x.ts'))).status, 2],
     ['and inside them', runHook(hookFile, ts, writeOf(join(ts, 'api/src/x.ts'))).status, 0],
