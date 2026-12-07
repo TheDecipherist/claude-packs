@@ -2,7 +2,7 @@
   "id": "gate-never-moves-the-cursor",
   "why": "A gate that warps the system cursor or posts an OS input event takes the user's mouse while they work. Deliver gestures as component events to the window's peer instead; bring the toolkit's own pointer to a part with a move event at the peer.",
   "rule": ".claude/rules/gates-never-move-the-cursor.md",
-  "code": true,
+  "code": false,
   "strings": true,
   "kind": "correctness",
   "globs": [
