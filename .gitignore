@@ -26,3 +26,5 @@ test/pack-content-rig.mjs
 # the proxy's binaries, built by scripts/build-proxy.mts and shipped in the package, never committed (d-13)
 packs/base/hooks/bin/*/
 out/scratch/
+# scratch of runs and probes: never kept, never linted (KWB-429)
+out/

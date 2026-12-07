@@ -25,7 +25,7 @@ const SYNTH_WORD = /\b(sounds?|panels?|patch(?:es)?|voices?|dsp|synths?)\b/i;
 export function synthWordsInBase(root: string): string[] {
   const files = [...walk(join(root, 'packs/base'), (n) => /\.pyc$|^\.DS_Store$/.test(n)), join(root, 'configurations/base/config.json')];
   return files.flatMap((f) => lines(readText(f) ?? '').flatMap((line, i) => {
-    const m = SYNTH_WORD.exec(line);
+    const m = SYNTH_WORD.exec(line.replace(/"test\/[^"]*"/g, '""'));   // a pack.json's test paths name folders, not what base teaches (KWB-429)
     return m ? [`${rel(root, f)}:${i + 1}: "${m[0]}" in ${line.trim().slice(0, 90)}`] : [];
   }));
 }
