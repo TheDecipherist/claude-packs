@@ -7,14 +7,14 @@ import { PASSING } from './app-proof-report.mts';
 import { toJson } from './json.mts';
 import { commitFiles, git, put, runHook, scratchProject, snapshot, verdicts, writeOf, writtenSince } from './selftest.mts';
 
-const FOLDERS = { audio: { path: 'src/audio' }, app: { path: 'src/app' }, docs: { path: 'docs' } };
+const FOLDERS = { audio: { path: 'src/audio' }, app: { path: 'src/app' }, ui: { path: 'src/ui' }, docs: { path: 'docs' } };
 const STEPS = (mark: string): string => `## Steps\n- [${mark}] W3 the voices sound\n`;
 const LAYERS = PASSING['layers'] ?? {};
 const REPORT = (name: string): string => `build/evidence/app/${name}.json`;
 
 export function selftest(hook: string): number {
   const layout = { folders: FOLDERS, commands: { step: 'python3 tools/step.py' } };
-  const dir = scratchProject({ 'src/audio/Voice.cpp': 'v1\n', 'src/app/Editor.cpp': 'e1\n', 'docs/notes.md': 'n1\n', 'build.md': STEPS(' '),
+  const dir = scratchProject({ 'src/audio/Voice.cpp': 'v1\n', 'src/app/Editor.cpp': 'e1\n', 'src/ui/Panel.cpp': 'p1\n', 'docs/notes.md': 'n1\n', 'build.md': STEPS(' '),
     '.gitignore': '.claude/*\n!.claude/layout.json\n' }, layout);   // the runner's logs stay out of the branches
   const key = (name: string): string => runHook(hook, dir, null, ['--key', name]).stdout.trim();
   const prove = (name: string, change: Record<string, unknown> = {}): void => put(join(dir, REPORT(name)), toJson({ ...PASSING[name], code: key(name), ...change }));
@@ -47,6 +47,7 @@ export function selftest(hook: string): number {
   for (const name of ['launched', 'controls', 'voices']) prove(name);
   commitFiles(dir, 'the proofs for the code as it stands', {});
   const ui = runUi(dir, prove, tick);
+  const acts = runActs(dir, prove, tick);
   git(dir, 'switch', '-q', 'main');
   const [landedProved, landedBare] = [land('work/voices'), land('work/ui-unproved')];
   put(join(dir, '.claude/layout.json'), toJson({ ...layout, appProof: { voices: false } }));
@@ -72,6 +73,10 @@ export function selftest(hook: string): number {
     ['KWB-379: a layer that opens in the panel\'s own window, which is not 16:9', ui.inPanel, 2],
     ['KWB-379: a layer that leaves the window resized after it closes', ui.resized, 2],
     ['a UI branch with its proofs', ui.proved, 0],
+    ['KWB-424: a panel change with every proof but acts', acts.none, 2],
+    ['KWB-424: an acts report whose tab plant was never seen red', acts.unplanted, 2],
+    ['KWB-424: an acts report that pressed 5 of 12 tabs with no reason', acts.partial, 2],
+    ['KWB-424: a panel change with its acts proof', acts.proved, 0],
     ['a landing whose branch carries fresh proofs', landedProved, 0],
     ['KWB-377: a landing whose branch changed UI code and carries no proof', landedBare, 2],
     ['a proof the layout turns off is not owed', off, 0],
@@ -101,4 +106,22 @@ function runUi(dir: string, prove: Prove, tick: () => number | null): { stale: n
   git(dir, 'add', '-A');
   git(dir, 'commit', '-qm', 'the ui proofs');
   return { stale, none, shaped, inPanel, resized, proved };
+}
+
+/** F on its own branch (KWB-424): the panel's code changed; every proof but acts, then acts with a plant unseen, a partial press, and a passing report. */
+function runActs(dir: string, prove: Prove, tick: () => number | null): { none: number | null; unplanted: number | null; partial: number | null; proved: number | null } {
+  git(dir, 'switch', '-q', '-c', 'work/acts', 'main');
+  commitFiles(dir, 'the panel change', { 'src/ui/Panel.cpp': 'p2\n' });
+  for (const name of ['launched', 'follows', 'layers']) prove(name);
+  const none = tick();
+  const tabs = (PASSING['acts']?.['elements'] as Record<string, object>)['tab'] ?? {};
+  prove('acts', { plants: {} });
+  const unplanted = tick();
+  prove('acts', { elements: { ...(PASSING['acts']?.['elements'] as object), tab: { ...tabs, acted: 5 } } });
+  const partial = tick();
+  prove('acts');
+  const proved = tick();
+  git(dir, 'add', '-A');
+  git(dir, 'commit', '-qm', 'the acts proofs');
+  return { none, unplanted, partial, proved };
 }

@@ -14,14 +14,18 @@
 //   voices   (D): every patch plays its voice mode (mono, legato, poly) by the law the firmware or the spec gives.
 //   layers   (E): a full-window layer (EDIT, SETTINGS) takes the window at an exact 16:9, aspect locked, as wide as the panel's
 //                 window unless the display holds less, and closing it gives the panel's size and limits back (KWB-379).
+//   acts     (F): every clickable element of the launched app (tab, choice control with its list open, pad, button, layer open and close) is
+//                 pressed through the window's peer and its resolved state change read; acted N of M is a floor that only rises (KWB-424).
+//   launched also takes the unit's headline feature from the layout (`appProof.launched.feature`) and hears it in the app with its own transport (KWB-426);
+//   layers also needs each layer's way back by its own control, pressed through the peer (KWB-427).
 // Every report: { "code": "<node .claude/hooks/app-proof.mjs --key <name>>", "verdict": "pass" | "fail", "plants": { ... } }.
 import { layers as layersFault } from './app-proof-layers.mts';
 import type { Layout } from './types.d.mts';
 
-export const KINDS = ['launched', 'controls', 'follows', 'voices', 'layers'] as const;
+export const KINDS = ['launched', 'controls', 'follows', 'voices', 'layers', 'acts'] as const;
 export type ProofKind = typeof KINDS[number];
 /** A proof the project owes, its defaults settled. */
-export interface Proof { name: ProofKind; code: readonly string[]; report: string; sources: readonly string[]; layers: readonly string[] }
+export interface Proof { name: ProofKind; code: readonly string[]; report: string; sources: readonly string[]; layers: readonly string[]; feature?: string; kinds: readonly string[] }
 type Obj = Record<string, unknown>;
 
 /** The layout folders whose code each proof covers, when the project names none; the editor's own folders are added by what they are (the caller passes `uiGlobs(layout)` from lib/layout.mts). */
@@ -31,13 +35,16 @@ const FOLDERS: Readonly<Record<ProofKind, readonly string[]>> = {
   follows: ['app', 'model', 'params', 'panel'],
   voices: ['audio', 'engines'],
   layers: ['app', 'model', 'panel'],
+  acts: [],
 };
 /** The proofs the editor's code reaches: what the app plays on launch, what follows a load, the layers it opens. */
-const EDITOR: ReadonlySet<ProofKind> = new Set(['launched', 'follows', 'layers']);
+const EDITOR: ReadonlySet<ProofKind> = new Set(['launched', 'follows', 'layers', 'acts']);
 /** The load sources follows must cover unless the project names its own (a UI arrow or browser, a program change, a restored state). */
 export const SOURCES: readonly string[] = ['ui', 'program-change', 'state'];
 /** The full-window layers layers must cover unless the project names its own (the house EDIT and SETTINGS buttons). */
 export const LAYERS: readonly string[] = ['edit', 'settings'];
+/** The clickable kinds acts must press unless the project names its own (`appProof.acts.kinds`). */
+export const ACT_KINDS: readonly string[] = ['tab', 'choice', 'pad', 'button', 'layer'];
 
 const isObj = (v: unknown): v is Obj => v !== null && typeof v === 'object' && !Array.isArray(v);
 const strings = (v: unknown): string[] | undefined => (Array.isArray(v) ? v.map(String) : undefined);
@@ -53,7 +60,8 @@ export function proofsOf(layout: Layout, editor: readonly string[] = []): Proof[
     const folders = EDITOR.has(name) ? [...new Set([...named, ...editor])] : named;
     const code = strings(set['code']) ?? folders;
     if (!code.length) continue;
-    out.push({ name, code, report: typeof set['report'] === 'string' ? set['report'] : `build/evidence/app/${name}.json`, sources: strings(set['sources']) ?? SOURCES, layers: strings(set['layers']) ?? LAYERS });
+    out.push({ name, code, report: typeof set['report'] === 'string' ? set['report'] : `build/evidence/app/${name}.json`, sources: strings(set['sources']) ?? SOURCES, layers: strings(set['layers']) ?? LAYERS,
+      kinds: strings(set['kinds']) ?? ACT_KINDS, ...(typeof set['feature'] === 'string' && set['feature'] ? { feature: set['feature'] } : {}) });
   }
   return out;
 }
@@ -65,6 +73,12 @@ export const PASSING: Readonly<Record<string, Readonly<Record<string, unknown>>>
     key: { level_dbfs: -18, target: 'window', focus: 'none' }, midi: { level_dbfs: -16 },
     plist: { needs: ['NSMicrophoneUsageDescription', 'NSBluetoothAlwaysUsageDescription'], missing: [] },
     plants: { 'no-content': 'red', 'listener-on-editor': 'red', 'plist-key-missing': 'red' },
+  },
+  acts: {
+    verdict: 'pass', through: 'peer', measure: 'resolved', acted: 40, total: 41, floor: 40,
+    elements: { tab: { acted: 12, total: 12 }, choice: { acted: 9, total: 9, opened: 9 }, pad: { acted: 16, total: 16 }, button: { acted: 2, total: 3 }, layer: { acted: 1, total: 1 } },
+    unacted: { 'rack button': '[gap] opens a host dialog' },
+    plants: { 'tab-unhooked': 'red' },
   },
   controls: {
     verdict: 'pass', measure: 'audio', through: 'input', patch: 'factory 001', moved: 110, total: 111, floor: 110,
@@ -85,9 +99,9 @@ export const PASSING: Readonly<Record<string, Readonly<Record<string, unknown>>>
     verdict: 'pass',
     layers: Object.fromEntries(['edit', 'settings'].map((n) => [n, {
       before: { w: 1280, h: 400, min: { w: 640, h: 200 }, max: { w: 2560, h: 800 } }, display: { w: 2560, h: 1400 },
-      open: { w: 1280, h: 720, aspect_locked: true }, after: { w: 1280, h: 400, min: { w: 640, h: 200 }, max: { w: 2560, h: 800 } },
+      open: { w: 1280, h: 720, aspect_locked: true }, return: { control: 'SOUND tab', through: 'peer' }, after: { w: 1280, h: 400, min: { w: 640, h: 200 }, max: { w: 2560, h: 800 } },
     }])),
-    plants: { 'shape-not-applied': 'red', 'size-not-restored': 'red' },
+    plants: { 'shape-not-applied': 'red', 'size-not-restored': 'red', 'no-way-back': 'red' },
   },
 };
 
@@ -103,7 +117,15 @@ const num = (v: unknown): v is number => typeof v === 'number' && Number.isFinit
 const first = (...faults: (string | null | false)[]): string | null => faults.find((f): f is string => typeof f === 'string') ?? null;
 
 /** A: the launched app (KWB-372). */
-function launched(r: Obj): string | null {
+function featureFault(r: Obj, name: string | undefined): string | false {
+  if (!name) return false;
+  const f = isObj(r['feature']) ? r['feature'] : {};
+  if (f['name'] !== name) return `the unit's headline feature "${name}" (layout appProof.launched.feature) was not measured in the launched app ("feature": { "name": "${name}", ... })`;
+  if (f['transport'] !== 'own') return `the feature "${name}" ran on a transport the harness drove ("feature.transport": "own"): the app the user opens starts its own clock, and the feature must be heard on it`;
+  if (!num(f['delta_db']) || !num(f['floor_db']) || f['delta_db'] < f['floor_db']) return `the feature "${name}" changed the launched app's audio by ${String(f['delta_db'])} dB against a floor of ${String(f['floor_db'])} dB: it must be audible, on against off`;
+  return typeof (isObj(r['plants']) ? r['plants'] : {})['feature-off'] === 'string' && (r['plants'] as Obj)['feature-off'] === 'red' ? false : `its gate was not seen red on "feature-off" ("plants"): a feature gate never seen to fail proves nothing`;
+}
+function launched(r: Obj, proof: Proof): string | null {
   const floor = r['floor_dbfs'];
   const key = isObj(r['key']) ? r['key'] : {};
   const midi = isObj(r['midi']) ? r['midi'] : {};
@@ -123,6 +145,7 @@ function launched(r: Obj): string | null {
     plist === null && 'it did not read the built bundle\'s Info.plist ("plist": { "needs": [...], "missing": [] })',
     plist !== null && (strings(plist['missing']) ?? ['(not read)']).length > 0 && `the built bundle\'s Info.plist lacks ${(strings(plist['missing']) ?? ['(not read)']).join(', ')}: macOS kills the app the first time it touches that service`,
     plantFault(r, ['no-content', 'listener-on-editor', 'plist-key-missing']),
+    featureFault(r, proof.feature),
   );
 }
 
@@ -187,11 +210,34 @@ function voices(r: Obj): string | null {
 
 /** E: a full-window layer takes the window at 16:9 and gives the panel's size back (KWB-379). */
 function layers(r: Obj, proof: Proof): string | null {
-  return first(layersFault(r, proof.layers), isObj(r['layers']) && Object.keys(r['layers']).length > 0 && plantFault(r, ['shape-not-applied', 'size-not-restored']));
+  return first(layersFault(r, proof.layers), isObj(r['layers']) && Object.keys(r['layers']).length > 0 && plantFault(r, ['shape-not-applied', 'size-not-restored', 'no-way-back']));
+}
+
+/** F: every clickable element of the launched app is pressed through the window's peer and its resolved state read (KWB-424, KWB-425). */
+function acts(r: Obj, proof: Proof, previous: Obj): string | null {
+  const rows = isObj(r['elements']) ? r['elements'] : {};
+  const absent = proof.kinds.filter((k) => !isObj(rows[k]));
+  const [acted, total, floor] = [r['acted'], r['total'], r['floor']];
+  const reasons = isObj(r['unacted']) ? Object.values(r['unacted']).filter((v) => typeof v === 'string' && TAGGED.test(v)).length : 0;
+  const sum = (key: string): number => Object.values(rows).reduce<number>((n, v) => n + (isObj(v) && num(v[key]) ? v[key] : 0), 0);
+  const unlisted = proof.kinds.filter((k) => isObj(rows[k]) && num(rows[k]['acted']) && num(rows[k]['total']) && rows[k]['acted'] < rows[k]['total']);
+  const choice = isObj(rows['choice']) ? rows['choice'] : null;
+  return first(
+    r['through'] !== 'peer' && 'it did not press each element through the window\'s peer at its own place ("through": "peer"): a call into the component proves the harness, not the click the user makes',
+    r['measure'] !== 'resolved' && 'it did not read the resolved state change after each press ("measure": "resolved"): a tab is selected, a list open, a pad on, a layer shown, read from the app',
+    absent.length > 0 && `it pressed no ${listed(absent)} ("elements": { "<kind>": { "acted", "total" } }; the kinds are ${listed(proof.kinds)})`,
+    (!num(acted) || !num(total) || !num(floor)) && 'it holds no "acted", "total" and "floor"',
+    num(acted) && num(total) && (acted !== sum('acted') || total !== sum('total')) && `its "acted" ${String(acted)} of ${String(total)} is not the sum of its elements (${sum('acted')} of ${sum('total')})`,
+    num(acted) && num(floor) && acted < floor && `it acted ${acted}, below its floor of ${floor}`,
+    num(floor) && num(previous['floor']) && floor < previous['floor'] && `its floor fell from ${previous['floor']} to ${floor}: the floor only rises`,
+    num(acted) && num(total) && total - acted - reasons > 0 && `it acted ${acted} of ${total}, with ${total - acted - reasons} without a tagged reason ("unacted": { "<element>": "[gap] why" }) among ${listed(unlisted)}`,
+    choice !== null && proof.kinds.includes('choice') && (!num(choice['opened']) || choice['opened'] < Number(choice['acted'] ?? 0)) && 'a choice control was acted without its list read open ("elements.choice.opened"): a list menu is a component of the editor\'s window, the peer reaches it, and it shows every choice; never make a control step because a gate cannot reach its list',
+    plantFault(r, ['tab-unhooked']),
+  );
 }
 
 type Judge = (report: Obj, proof: Proof, previous: Obj) => string | null;
-const JUDGES: Readonly<Record<ProofKind, Judge>> = { launched, controls, follows, voices, layers };
+const JUDGES: Readonly<Record<ProofKind, Judge>> = { launched, controls, follows, voices, layers, acts };
 
 /** Why a proof's report does not let the step be ticked or land, or null. `previous` is the trunk's report, for a floor. */
 export function proofFault(proof: Proof, report: unknown, key: string, previous?: unknown): string | null {

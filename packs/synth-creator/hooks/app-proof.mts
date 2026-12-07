@@ -110,7 +110,7 @@ export const hook: Hook = (event, ctx) => {
 export const printKey = (args: readonly string[]): number => printWorkingKey(args, (root, ctx, name) => {
   const proof = proofsAt(root, ctx).find((p) => p.name === name);
   return proof ? asLook(proof) : undefined;
-}, (name) => `app-proof: no proof named "${name}" (launched, controls, follows, voices, layers; layout.json appProof)`);
+}, (name) => `app-proof: no proof named "${name}" (launched, controls, follows, voices, layers, acts; layout.json appProof)`);
 
 /** With no trunk in either checkout nothing is owed; a command that is no landing or finish passes, and so does an unticked edit. */
 export const worktreeCase: WorktreeCase = {

@@ -7,6 +7,7 @@
 import { join } from 'node:path';
 import { gitOut } from './git-run.mts';
 import { toJson } from './json.mts';
+import { STATES } from './look-states.mts';
 import { stopRows } from './look-gate-stop-selftest.mts';
 import { trunkRows } from './look-gate-trunk-selftest.mts';
 import { commitFiles, git, put, runHook, scratchProject, verdicts } from './selftest.mts';
@@ -17,6 +18,7 @@ const CENSUS = {
   census: { 'filter icon': { kind: 'icon', present: true }, 'cutoff display': { kind: 'display', present: true }, 'osc type': { kind: 'type-name', present: true, shows: 'name' },
     'side tab': { kind: 'component', present: true, side_by_side: 'build/evidence/looks/home-tab.png' } },
   census_plants: { 'icon-missing': 'red', 'display-missing': 'red', 'type-as-number': 'red' },
+  ...STATES,
 };
 const withRow = (name: string, row: Record<string, unknown>) => ({ ...CENSUS, census: { ...CENSUS.census, [name]: row } });
 
@@ -53,7 +55,14 @@ export function selftest(hook: string): number {
   census('work/ui-icon-gone', 'an icon missing', withRow('filter icon', { kind: 'icon', present: false }));
   census('work/ui-display-gone', 'a display missing', withRow('cutoff display', { kind: 'display', present: false }));
   census('work/ui-type-number', 'a type shown as a number', withRow('osc type', { kind: 'type-name', present: true, shows: 'number' }));
-  census('work/ui-plant-unseen', 'the census plants never seen red', { census: CENSUS.census, census_plants: { 'icon-missing': 'red' } });
+  census('work/ui-plant-unseen', 'the census plants never seen red', { ...STATES, census: CENSUS.census, census_plants: { 'icon-missing': 'red' } });
+  const { census: rows, census_plants: plants } = CENSUS;
+  const staged = { 'fresh-open': STATES.states['fresh-open'], 'factory-presets': STATES.states['factory-presets'] };
+  census('work/ui-staged-only', 'KWB-423: only a staged state measured', { census: rows, census_plants: plants });
+  census('work/ui-no-fresh-open', 'KWB-423: the fresh-open state not measured', { census: rows, census_plants: plants, ...STATES, states: { 'factory-presets': staged['factory-presets'], staged: staged['fresh-open'] } });
+  census('work/ui-preset-units', 'KWB-423: a factory preset whose units are raw', { census: rows, census_plants: plants, ...STATES, states: { ...staged, 'factory-presets': { ...staged['factory-presets'], units: 'fail' } } });
+  census('work/ui-presets-partial', 'KWB-423: 3 of 12 factory presets measured', { census: rows, census_plants: plants, ...STATES, states: { ...staged, 'factory-presets': { ...staged['factory-presets'], checked: 3 } } });
+  census('work/ui-states-plant-unseen', 'KWB-423: the staged-only plant never seen red', { census: rows, census_plants: plants, states: STATES.states, states_plants: {} });
   git(dir, 'switch', '-q', '-c', 'work/ui-held-one', 'work/ui');
   commit('one row held out, its limit shown', { 'build/evidence/looks/home.json': holding({ 'card bottom shadow': row(true) }), [STOP]: stop() });
   git(dir, 'switch', '-q', '-c', 'work/ui-held-fit', 'work/ui');
@@ -101,6 +110,11 @@ export function selftest(hook: string): number {
     ['KWB-376: a display the picture shows is missing', land('work/ui-display-gone'), 2],
     ['KWB-376: a typed control shows its type as a number', land('work/ui-type-number'), 2],
     ['KWB-376: a census whose plants were not each seen red', land('work/ui-plant-unseen'), 2],
+    ['KWB-423: a report with only a staged state', land('work/ui-staged-only'), 2],
+    ['KWB-423: the app\'s fresh-open state not measured', land('work/ui-no-fresh-open'), 2],
+    ['KWB-423: a factory preset\'s state fails the units row', land('work/ui-preset-units'), 2],
+    ['KWB-423: 3 of 12 factory presets measured', land('work/ui-presets-partial'), 2],
+    ['KWB-423: the staged-state-only plant never seen red', land('work/ui-states-plant-unseen'), 2],
     ['a branch that changed no look code', land('work/engine'), 0],
     ['merging the trunk itself is no landing', land('origin/main'), 0],
     ['after a build, the due look is named', /look-gate: this branch changed the code that draws home/.test(due) ? 1 : 0, 1],

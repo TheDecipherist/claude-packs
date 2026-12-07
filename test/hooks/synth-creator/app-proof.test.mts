@@ -30,12 +30,13 @@ const proof = (name: string): Proof => {
 const fault = (name: string, report: Record<string, unknown>, previous?: unknown): string => proofFault(proof(name), { code: 'k', verdict: 'pass', ...report }, 'k', previous) ?? '';
 const without = (o: Record<string, unknown>, key: string): Record<string, unknown> => Object.fromEntries(Object.entries(o).filter(([k]) => k !== key));
 
-test('app-proof: the five proofs default to the folders that make sound and UI; a project names its own or turns one off', () => {
+test('app-proof: the proofs default to the folders that make sound and UI; a project names its own or turns one off', () => {
   assert.deepEqual(proofsOf(LAYOUT).map((p) => p.name), ['launched', 'controls', 'follows', 'voices', 'layers']);
   assert.ok(proof('launched').code.includes('src/audio/**') && proof('launched').code.includes('src/app/**') && proof('launched').code.includes('data/**'));
   assert.ok(!proof('launched').code.includes('docs/**'), 'docs make no sound');
   assert.deepEqual(proof('controls').code, ['src/audio/**', 'src/engines/**', 'src/dsp/**', 'src/params/**']);
   assert.equal(proof('follows').report, 'build/evidence/app/follows.json');
+  assert.deepEqual(proofsFor(LAYOUT).map((p) => p.name), ['launched', 'controls', 'follows', 'voices', 'layers', 'acts'].filter((n) => n !== 'acts' || uiGlobs(LAYOUT).length > 0));
   const own = proofsOf({ ...LAYOUT, appProof: { voices: false, follows: { code: ['src/ui/**'], sources: ['ui', 'program-change'] } } });
   assert.deepEqual(own.map((p) => p.name), ['launched', 'controls', 'follows', 'layers']);
   assert.deepEqual(own.find((p) => p.name === 'follows')?.code, ['src/ui/**']);
@@ -45,7 +46,7 @@ test('app-proof: the five proofs default to the folders that make sound and UI; 
 test('app-proof (KWB-391): the editor folders are found by what they are, so a change there owes launched, follows and layers', () => {
   const owes = (layout: object, name: string, file: string): boolean => proofsFor({ concepts: {}, ...layout } as typeof LAYOUT).find((p) => p.name === name)?.code.some((g) => file.startsWith(g.replace('**', ''))) ?? false;
   const ui = { folders: { ...FOLDERS, ui: { path: 'src/ui' } } };
-  for (const name of ['launched', 'follows', 'layers']) assert.ok(owes(ui, name, 'src/ui/Main.cpp'), `a change in the folder "ui" owes ${name}`);
+  for (const name of ['launched', 'follows', 'layers', 'acts']) assert.ok(owes(ui, name, 'src/ui/Main.cpp'), `a change in the folder "ui" owes ${name}`);
   assert.ok(!owes(ui, 'controls', 'src/ui/Main.cpp') && !owes(ui, 'voices', 'src/ui/Main.cpp'), 'the editor changes no control or voice');
   const marked = { folders: { ...FOLDERS, shell: { path: 'src/shell' } }, concepts: { painter: ['shell'] } };
   const kinded = { folders: { ...FOLDERS, shell: { path: 'src/shell' } }, concepts: {}, kinds: { editor: { in: 'shell', concepts: ['ui', 'tests'] } } };
@@ -142,12 +143,53 @@ test('app-proof layers (KWB-379): a layer opens at an exact locked 16:9, as wide
   assert.match(fault('layers', layer('edit', { after: { ...PANEL, w: 1200, h: 675 } })), /edit: closed at 1200 x 675, not the panel's 1280 x 400/);
   assert.match(fault('layers', layer('edit', { after: { ...PANEL, min: { w: 1280, h: 720 } } })), /edit: .*resize limits/);
   assert.match(fault('layers', layer('edit', { before: { w: 1280 } })), /edit: .*"before"/);
+  assert.match(fault('layers', layer('settings', { return: undefined })), /settings: it has no way back by its own control/);
+  assert.match(fault('layers', layer('settings', { return: { control: 'SOUND tab', through: 'call' } })), /settings: it has no way back.*never by a call/);
+  assert.match(fault('layers', { ...LAYERS, plants: { 'shape-not-applied': 'red', 'size-not-restored': 'red' } }), /not seen red on "no-way-back"/);
   assert.match(fault('layers', { ...LAYERS, layers: {} }), /no layer/);
   assert.match(fault('layers', without(LAYERS, 'layers')), /no layer/);
   assert.match(fault('layers', { ...LAYERS, layers: { edit: (LAYERS['layers'] as Row)['edit'] } }), /no "settings" layer/);
-  assert.match(fault('layers', { ...LAYERS, plants: { 'shape-not-applied': 'red' } }), /not seen red on "size-not-restored"/);
+  assert.match(fault('layers', { ...LAYERS, plants: { 'shape-not-applied': 'red' } }), /not seen red on "size-not-restored", "no-way-back"/);
   assert.equal(fault('layers', { ...LAYERS, layers: {}, none: '[deferred] the edit layer is built at W12E' }), '', 'a synth with no layer yet says so, tagged');
   assert.match(fault('layers', { ...LAYERS, layers: {}, none: 'not built' }), /no layer/);
+});
+
+// F: every clickable element of the launched app pressed through the peer; acted N of M, a floor that only rises (KWB-424, KWB-425)
+const ACTS = { ...PASSING['acts'] };
+const actsProof = (): Proof => { const p = proofsFor({ ...LAYOUT, folders: { ...FOLDERS, ui: { path: 'src/ui' } } } as typeof LAYOUT).find((x) => x.name === 'acts'); assert.ok(p, 'no acts proof'); return p; };
+const actsFault = (report: Record<string, unknown>, previous?: unknown): string => proofFault(actsProof(), { code: 'k', verdict: 'pass', ...report }, 'k', previous) ?? '';
+const elements = ACTS['elements'] as Row;
+test('app-proof acts (KWB-424, KWB-425): every tab, list, pad, button and layer pressed through the peer; a rising floor; tagged reasons; a list read open', () => {
+  assert.equal(actsFault(ACTS), '');
+  assert.match(actsFault({ ...ACTS, through: 'call' }), /through the window's peer/);
+  assert.match(actsFault({ ...ACTS, measure: 'calls' }), /resolved state/);
+  assert.match(actsFault({ ...ACTS, elements: without(elements, 'pad') }), /pressed no "pad"/);
+  assert.match(actsFault({ ...ACTS, elements: { ...elements, tab: { acted: 5, total: 12 } } }), /not the sum of its elements/);
+  assert.match(actsFault({ ...ACTS, elements: { ...elements, tab: { acted: 5, total: 12 } }, acted: 33, total: 41, floor: 33 }), /acted 33 of 41, with 7 without a tagged reason.*"tab"/);
+  assert.match(actsFault({ ...ACTS, acted: 40, floor: 41 }), /below its floor of 41/);
+  assert.match(actsFault(ACTS, { floor: 41 }), /floor fell from 41 to 40/);
+  assert.equal(actsFault(ACTS, { floor: 30 }), '', 'a floor that rose');
+  assert.match(actsFault({ ...ACTS, unacted: { 'rack button': 'later' } }), /without a tagged reason/);
+  assert.match(actsFault({ ...ACTS, elements: { ...elements, choice: { acted: 9, total: 9 } } }), /list read open.*never make a control step/);
+  assert.match(actsFault({ ...ACTS, plants: {} }), /not seen red on "tab-unhooked"/);
+  assert.equal(proofsFor({ ...LAYOUT, folders: { ...FOLDERS, ui: { path: 'src/ui' } }, appProof: { acts: false } } as typeof LAYOUT).some((p) => p.name === 'acts'), false, 'a layout turns it off');
+});
+
+// KWB-426: the headline feature, named by the layout, audible in the launched app on the app's own transport
+test('app-proof launched feature (KWB-426): the layout\'s headline feature must be heard in the launched app, on its own transport, with its plant red', () => {
+  const layout = { ...LAYOUT, appProof: { launched: { feature: 'chop' } } };
+  const p = proofsFor(layout).find((x) => x.name === 'launched');
+  assert.ok(p);
+  assert.equal(p.feature, 'chop');
+  const feature = { name: 'chop', transport: 'own', delta_db: 9, floor_db: 3 };
+  const judge = (report: Record<string, unknown>): string => proofFault(p, { code: 'k', verdict: 'pass', ...LAUNCHED, ...report }, 'k') ?? '';
+  assert.match(judge({}), /headline feature "chop".*not measured/);
+  assert.match(judge({ feature: { ...feature, name: 'stutter' } }), /headline feature "chop"/);
+  assert.match(judge({ feature: { ...feature, transport: 'harness' } }), /transport the harness drove/);
+  assert.match(judge({ feature: { ...feature, delta_db: 0.2 } }), /changed the launched app's audio by 0.2 dB against a floor of 3/);
+  assert.match(judge({ feature }), /not seen red on "feature-off"/);
+  assert.equal(judge({ feature, plants: { ...(LAUNCHED['plants'] as object), 'feature-off': 'red' } }), '');
+  assert.equal(proofFault(proof('launched'), { code: 'k', verdict: 'pass', ...LAUNCHED }, 'k'), null, 'a layout that names no feature owes none');
 });
 
 // KWB-408: printKey is one function shared with look-gate (lib/print-key.mts); app-proof passes how it finds a proof and its own

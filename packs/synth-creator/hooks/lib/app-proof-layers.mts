@@ -3,6 +3,8 @@
 // locked while the layer shows, as wide as the panel's window was unless the display holds less, clamped to the layer's own
 // limits; closing it gives back the panel's window size and resize limits. A report names each layer:
 //   "layers": { "edit": { "before": {w,h,min,max}, "display": {w,h}, "limits": {min:{w}, max:{w}}, "open": {w,h,aspect_locked}, "after": {w,h,min,max} } }
+// Each layer also names the way back (KWB-427): "return": { "control": "SOUND tab", "through": "peer" }, the control the layer was closed by,
+// pressed through the window's peer; a layer the harness closed by a call, or one with no control to close it, is the user's trap.
 // A project with no layer yet gives "none": "[deferred] why" and an empty "layers".
 type Obj = Record<string, unknown>;
 const isObj = (v: unknown): v is Obj => v !== null && typeof v === 'object' && !Array.isArray(v);
@@ -26,6 +28,8 @@ function layerFault(name: string, r: Obj): string | null {
   if (!sized(before) || !sized(display) || !sized(open) || !sized(after)) return `${name}: it needs "before", "display", "open" and "after", each { w, h } (the panel's window, the display, the layer's window, the panel's window after closing)`;
   const due = dueWidth(before.w, display, r['limits']);
   const same = (a: unknown, b: unknown): boolean => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
+  const back = isObj(r['return']) ? r['return'] : {};
+  if (typeof back['control'] !== 'string' || !back['control'] || back['through'] !== 'peer') return `${name}: it has no way back by its own control: close it by pressing a control of the layer through the window's peer ("return": { "control": "<its name>", "through": "peer" }), never by a call`;
   const [o, a, b] = [open as Obj, after as Obj, before as Obj];
   if (Math.abs(open.h - (open.w * 9) / 16) > 1) return `${name}: opened at ${open.w} x ${open.h}, not an exact 16:9 (one pixel allowed): a layer drawn in the panel's own window has the wrong shape`;
   if (o['aspect_locked'] !== true) return `${name}: its aspect was not locked to 16:9 while the layer showed ("open.aspect_locked": true)`;

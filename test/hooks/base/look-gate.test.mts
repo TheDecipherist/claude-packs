@@ -1,5 +1,6 @@
 // look-gate: a look the branch changed must be proved before it lands. The hook's contract, then its refusals.
 import assert from 'node:assert/strict';
+import { statesFault, STATES } from '../../../packs/base/hooks/lib/look-states.mts';
 import { censusFault } from '../../../packs/base/hooks/lib/look-census.mts';
 import { bash } from '../../fixtures/installs.mts';
 import { commandCase } from '../command-case.mts';
@@ -35,4 +36,19 @@ test('look-gate census (KWB-395): no component row, or a component with no crop 
   assert.match(censusFault({ caption }, {}) ?? '', /no component rows/);
   assert.match(censusFault({ caption, tab: { kind: 'component', present: true } }, {}) ?? '', /no crop pair \("side_by_side"\): "tab"/);
   assert.equal(censusFault({ caption, tab: { kind: 'component', present: true, side_by_side: 'out/tab.png' } }, {}), null);
+});
+
+// KWB-423: the app's own states. A pass on a staged state alone is none; the fresh-open and every factory preset's state each pass the four rows.
+test('look-gate states (KWB-423): a staged state alone, a missing fresh-open, a failing or partial preset set, or an unseen plant refuse', () => {
+  const { states, states_plants: plants } = STATES;
+  assert.equal(statesFault(states, plants), null);
+  assert.match(statesFault(undefined, plants) ?? '', /no "states"/);
+  assert.match(statesFault({ staged: states['fresh-open'] }, plants) ?? '', /not "fresh-open", "factory-presets"/);
+  assert.match(statesFault({ 'factory-presets': states['factory-presets'] }, plants) ?? '', /not "fresh-open"/);
+  assert.match(statesFault({ ...states, 'fresh-open': { ...states['fresh-open'], units: 'fail' } }, plants) ?? '', /"fresh-open" does not pass "units"/);
+  assert.match(statesFault({ ...states, 'factory-presets': { ...states['factory-presets'], overlap: 'fail' } }, plants) ?? '', /"factory-presets" does not pass "overlap"/);
+  assert.match(statesFault({ ...states, 'factory-presets': { ...states['factory-presets'], checked: 3 } }, plants) ?? '', /checked 3 of 12/);
+  assert.match(statesFault({ ...states, 'factory-presets': { ...states['factory-presets'], checked: 0, total: 0 } }, plants) ?? '', /checked 0 of 0/);
+  assert.match(statesFault(states, {}) ?? '', /not seen red on "staged-state-only"/);
+  assert.equal(statesFault({ ...states, staged: { census: 'pass' } }, plants), null, 'a staged state may be added');
 });
