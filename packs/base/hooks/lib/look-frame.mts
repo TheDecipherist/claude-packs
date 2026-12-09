@@ -1,5 +1,5 @@
 // The frame rows of a look report (KWB-433): a page passes on how much work it does, not only on how it looks.
-// An edit layer passed its look while a patch change took 1 to 2 s and a knob drag lagged: every write re-dimmed every control
+// An edit layer passed its look while a load took 1 to 2 s and a knob drag lagged: every write re-dimmed every control
 // of nine pages, and each typed control re-laid out its page on a load. Nothing drawn was wrong, so no look row could see it.
 // A report carries, measured on the real page by the project's frame bench (editor-frame-bench, or the project's equal):
 //   "frame": { "idle": { "repaints": 0 },

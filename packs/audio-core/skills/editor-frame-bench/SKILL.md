@@ -1,6 +1,6 @@
 ---
 name: editor-frame-bench
-description: Use when a plugin's editor or a page of it feels slow or sluggish, when a patch change or a control lags, when a change touches how the editor draws, what its timers do or what a write or a load updates, or before calling a drawn page finished.
+description: Use when an editor feels slow, a load or a control lags, a change touches drawing, timers or what a write or a load updates, or before calling a drawn page finished.
 ---
 
 # Measure an editor's frame time (one job: paint and tick cost in numbers, against a budget)
