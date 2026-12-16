@@ -3,6 +3,8 @@
 // kit it goes through that install's own build queue (a share of the cores, a low priority) and ccache, as its rules ask. Each side has its
 // own cache, so nothing the machine compiled before counts. The project is only ever read.
 //   node scripts/compare-builds.mts --project <a CMake project> --label "synth A" --target <its plugin> --file <a .cpp> --header <a .h>
+// Before each side's turn it waits for the machine to calm down (--calm, a load; --settle, the most seconds), since 2.0 gives a build
+// the cores the machine has free and the side before it just used them all.
 //     [--define NAME=VALUE ...] [--release 1.8.2] [--rounds 3] [--out docs/performance/builds-a.json]
 import { spawnSync } from 'node:child_process';
 import { mkdirSync, rmSync } from 'node:fs';
@@ -10,6 +12,7 @@ import { cpus, loadavg } from 'node:os';
 import { join, resolve } from 'node:path';
 import { performance } from 'node:perf_hooks';
 import { put, readText, scratchDir } from '../packs/base/hooks/lib/files.mts';
+import { napSync } from '../packs/base/hooks/lib/governor-store.mts';
 import { toJson } from '../packs/base/hooks/lib/json.mts';
 import { CLI, git, sh } from './replay-lib.mts';
 
@@ -83,6 +86,12 @@ function round(s: Side, k: number): void {
   git(s.dir, 'worktree', 'remove', '--force', wt);
 }
 
+/** Waits until the 1-minute load is under --calm, at most --settle seconds. */
+function settle(): void {
+  const until = Date.now() + Number(arg('settle', '300')) * 1000;
+  while ((loadavg()[0] ?? 0) > Number(arg('calm', '3')) && Date.now() < until) napSync(2000);
+}
+
 const median = (v: readonly number[]): number => [...v].sort((a, b) => a - b)[Math.floor(v.length / 2)] ?? Number.NaN;
 const tenth = (n: number): number => Math.round(n * 10) / 10;
 
@@ -96,7 +105,7 @@ function main(): void {
   const sides = [side('none', null, root), side('old', join(root, 'release/node_modules/@thedecipherist/claude-packs/bin/claude-packs.mjs'), root), side('now', CLI, root)];
   const loads: number[] = [];
   for (let k = 0; k < rounds; k += 1) {
-    for (const s of [...sides.slice(k % 3), ...sides.slice(0, k % 3)]) { loads.push(loadavg()[0] ?? 0); round(s, k); }
+    for (const s of [...sides.slice(k % 3), ...sides.slice(0, k % 3)]) { settle(); loads.push(loadavg()[0] ?? 0); round(s, k); }
   }
   const rows = STEPS.map((step) => ({ step, ...Object.fromEntries(sides.map((s) => [s.name, tenth(median(s.s.get(step) ?? []))])) }));
   console.table(rows);

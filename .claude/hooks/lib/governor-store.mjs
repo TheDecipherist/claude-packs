@@ -50,17 +50,24 @@ function waiterOf(v) {
     const e = entryOf(v, ['want', 'since']);
     return e && { id: e.id, pid: e.pid, kind: e.kind, priority: e.priority, project: e.project, want: e.want, since: e.since };
 }
+function endedOf(v) {
+    if (!isRecord(v))
+        return null;
+    const slots = num(v['slots']), start = num(v['start']), end = num(v['end']);
+    return slots === null || start === null || end === null ? null : { slots, start, end };
+}
 /** The state as the file holds it, every entry checked; a missing or broken file is an empty state. */
 function storedState(dir) {
     const raw = readJson(join(dir, STATE));
     if (!isRecord(raw))
-        return { jobs: [], waiting: [] };
+        return { jobs: [], waiting: [], ended: [] };
     const jobs = Array.isArray(raw['jobs']) ? raw['jobs'].map(jobOf).filter((j) => j !== null) : [];
     const waiting = Array.isArray(raw['waiting']) ? raw['waiting'].map(waiterOf).filter((w) => w !== null) : [];
-    return { jobs, waiting };
+    const ended = Array.isArray(raw['ended']) ? raw['ended'].map(endedOf).filter((e) => e !== null) : [];
+    return { jobs, waiting, ended };
 }
 /** Only the entries whose pid is alive (the stale rule). */
-const onlyLive = (s, alive) => ({ jobs: s.jobs.filter((j) => alive(j.pid)), waiting: s.waiting.filter((w) => alive(w.pid)) });
+const onlyLive = (s, alive) => ({ jobs: s.jobs.filter((j) => alive(j.pid)), waiting: s.waiting.filter((w) => alive(w.pid)), ended: s.ended });
 /** The live state, read without the lock and without writing: what the status line and `ask` read. */
 export const liveState = (dir, alive) => onlyLive(storedState(dir), alive);
 export function holderOf(lock) {
@@ -110,7 +117,7 @@ export function changeState(dir, alive, fn) {
     try {
         const state = onlyLive(storedState(dir), alive);
         const answer = fn(state);
-        writeJson(join(dir, STATE), { v: 1, jobs: state.jobs, waiting: state.waiting }, { pretty: true });
+        writeJson(join(dir, STATE), { v: 1, jobs: state.jobs, waiting: state.waiting, ended: state.ended }, { pretty: true });
         return answer;
     }
     finally {

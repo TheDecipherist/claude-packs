@@ -125,6 +125,21 @@ test('a burst of asks inside the load average\'s minute: the slots granted secon
   assert.equal(ask(host, { kind: 'install', want: 1 }).go, true, 'a minute on, the planted load is the whole truth again');
 });
 
+test('a build that just ended does not count against the next one: its load is still in the average, and is taken off as it fades (KWB-437)', () => {
+  const host = planted(0);
+  let load = 1;
+  host.load = () => load;
+  const build = (pid: number): { id: string; slots: number } => granted(take(host, { kind: 'build', upTo: 6, pid }));
+  const first = build(601);
+  assert.equal(first.slots, 5);
+  host.at(10 * LOAD_LAG_MS);
+  free(host, first.id);
+  load = 12;   // the five cores of the build that ended and seven of someone else's
+  assert.equal(ask(host, { kind: 'build' }).grant, 4, 'the ceiling 13 less the seven leaves six, and a build asks for four');
+  host.at(20 * LOAD_LAG_MS);
+  assert.equal(ask(host, { kind: 'build' }).grant, 1, 'ten minutes on, a load of 12 is somebody else\'s, whole');
+});
+
 test('a granted job\'s math libraries are held to its slots: OpenMP, MKL, OpenBLAS, Accelerate, numexpr and Rayon', () => {
   const r = take(planted(0), { kind: 'install', want: 1, pid: 501 });
   assert.ok(r.ok);

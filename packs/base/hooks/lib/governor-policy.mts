@@ -6,7 +6,7 @@
 //   answerOn(host, state, request, ticket) -> Answer     agedPriority(p, since, now)     priorityCap(p, slots)
 //   pauseOrder(jobs) / resumeOrder(jobs) -> the order the watchdog pauses and resumes in
 import { DEFAULT_WANT, budgetOf, type Budget, type GovernorHost } from './governor-budget.mts';
-import { DEFAULT_PRIORITY, type GovernorState, type Job, type JobKind, type Waiter } from './governor-store.mts';
+import { DEFAULT_PRIORITY, type Ended, type GovernorState, type Job, type JobKind, type Waiter } from './governor-store.mts';
 import { settingsFor, type JobSettings } from './governor-settings.mts';
 
 /** A waiting job's priority rises this much for every AGING_EVERY_MS it waits. */
@@ -93,6 +93,14 @@ export const LOAD_LAG_MS = 60_000;
 export const unseenLoad = (jobs: readonly Job[], now: number): number =>
   jobs.filter((j) => j.pausedAt === null && now - j.start < LOAD_LAG_MS).reduce((sum, j) => sum + j.slots, 0);
 
+/** How long an ended job is remembered: five minutes on, under 1 % of it is left in the average. */
+export const FADED_MS = 5 * LOAD_LAG_MS;
+
+/** What the 1-minute average still holds of the jobs that ended: each rose toward its slots while it ran and fades since, both by the
+ *  average's own minute. Taken off the load, so a build is not refused cores for the build before it (KWB-437). */
+export const endedLoad = (ended: readonly Ended[], now: number): number =>
+  ended.reduce((sum, e) => sum + e.slots * (1 - Math.exp((e.start - e.end) / LOAD_LAG_MS)) * Math.exp(Math.min(0, e.end - now) / LOAD_LAG_MS), 0);
+
 const round1 = (n: number): string => (Math.round(n * 10) / 10).toFixed(1);
 const plural = (n: number, word: string): string => `${n} ${word}${n === 1 ? '' : 's'}`;
 
@@ -100,8 +108,8 @@ const plural = (n: number, word: string): string => `${n} ${word}${n === 1 ? '' 
 export function answerOn(host: GovernorHost, state: GovernorState, request: Request, ticket: string | null): Answer {
   const kind = request.kind ?? 'other';
   const budget = budgetOf(host, request.project);
-  const load = host.load();
   const now = host.now();
+  const load = Math.max(0, host.load() - endedLoad(state.ended, now));
   const used = state.jobs.reduce((sum, j) => sum + j.slots, 0);
   const free = Math.max(0, Math.min(budget.slots - used, Math.floor(budget.ceiling - load - unseenLoad(state.jobs, now))));
   const me = queuePlace(state.waiting, request, ticket, now);

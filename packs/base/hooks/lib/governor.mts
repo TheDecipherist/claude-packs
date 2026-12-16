@@ -14,7 +14,7 @@
 //   grantWithin(host, request, giveUpMs, onWait) -> the grant, or null when it did not come in time (an agent's start)
 import { randomBytes } from 'node:crypto';
 import { DEFAULT_WANT, type GovernorHost } from './governor-budget.mts';
-import { STARVE_MS, answerOn, priorityOf, type Answer, type Request } from './governor-policy.mts';
+import { FADED_MS, STARVE_MS, answerOn, priorityOf, type Answer, type Request } from './governor-policy.mts';
 import { changeState, governorDir, liveState, napSync } from './governor-store.mts';
 import type { GovernorState, JobKind } from './governor-store.mts';
 import { settingsFor } from './governor-settings.mts';
@@ -68,6 +68,9 @@ export function take(host: GovernorHost, request: TakeRequest): TakeResult {
 export function free(host: GovernorHost, id: string): boolean {
   return changeState(dirOf(host), host.alive, (state) => {
     const before = state.jobs.length + state.waiting.length;
+    const now = host.now();
+    const done = state.jobs.filter((j) => j.id === id && j.pausedAt === null).map(({ slots, start }) => ({ slots, start, end: now }));
+    state.ended = [...state.ended.filter((e) => now - e.end < FADED_MS), ...done];
     state.jobs = state.jobs.filter((j) => j.id !== id);
     state.waiting = state.waiting.filter((w) => w.id !== id);
     return state.jobs.length + state.waiting.length < before;

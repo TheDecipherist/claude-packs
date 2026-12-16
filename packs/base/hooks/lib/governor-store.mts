@@ -36,7 +36,10 @@ export interface Job extends Entry {
 /** A job waiting for slots: first in, first served. */
 export interface Waiter extends Entry { want: number; since: number }
 
-export interface GovernorState { jobs: Job[]; waiting: Waiter[] }
+/** A job that ended: what it held and when, kept while the load average still holds it (KWB-437). */
+export interface Ended { slots: number; start: number; end: number }
+
+export interface GovernorState { jobs: Job[]; waiting: Waiter[]; ended: Ended[] }
 
 /** How long a change waits for the lock before it breaks a lock whose holder never let go. */
 const LOCK_WAIT_MS = 2000;
@@ -81,18 +84,25 @@ function waiterOf(v: unknown): Waiter | null {
   return e && { id: e.id, pid: e.pid, kind: e.kind, priority: e.priority, project: e.project, want: e.want, since: e.since };
 }
 
+function endedOf(v: unknown): Ended | null {
+  if (!isRecord(v)) return null;
+  const slots = num(v['slots']), start = num(v['start']), end = num(v['end']);
+  return slots === null || start === null || end === null ? null : { slots, start, end };
+}
+
 /** The state as the file holds it, every entry checked; a missing or broken file is an empty state. */
 function storedState(dir: string): GovernorState {
   const raw = readJson<unknown>(join(dir, STATE));
-  if (!isRecord(raw)) return { jobs: [], waiting: [] };
+  if (!isRecord(raw)) return { jobs: [], waiting: [], ended: [] };
   const jobs = Array.isArray(raw['jobs']) ? raw['jobs'].map(jobOf).filter((j): j is Job => j !== null) : [];
   const waiting = Array.isArray(raw['waiting']) ? raw['waiting'].map(waiterOf).filter((w): w is Waiter => w !== null) : [];
-  return { jobs, waiting };
+  const ended = Array.isArray(raw['ended']) ? raw['ended'].map(endedOf).filter((e): e is Ended => e !== null) : [];
+  return { jobs, waiting, ended };
 }
 
 /** Only the entries whose pid is alive (the stale rule). */
 const onlyLive = (s: GovernorState, alive: (pid: number) => boolean): GovernorState =>
-  ({ jobs: s.jobs.filter((j) => alive(j.pid)), waiting: s.waiting.filter((w) => alive(w.pid)) });
+  ({ jobs: s.jobs.filter((j) => alive(j.pid)), waiting: s.waiting.filter((w) => alive(w.pid)), ended: s.ended });
 
 /** The live state, read without the lock and without writing: what the status line and `ask` read. */
 export const liveState = (dir: string, alive: (pid: number) => boolean): GovernorState => onlyLive(storedState(dir), alive);
@@ -132,7 +142,7 @@ export function changeState<T>(dir: string, alive: (pid: number) => boolean, fn:
   try {
     const state = onlyLive(storedState(dir), alive);
     const answer = fn(state);
-    writeJson(join(dir, STATE), { v: 1, jobs: state.jobs, waiting: state.waiting }, { pretty: true });
+    writeJson(join(dir, STATE), { v: 1, jobs: state.jobs, waiting: state.waiting, ended: state.ended }, { pretty: true });
     return answer;
   } finally {
     rmSync(lock, { recursive: true, force: true });

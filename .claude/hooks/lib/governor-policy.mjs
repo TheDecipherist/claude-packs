@@ -50,14 +50,19 @@ export const LOAD_LAG_MS = 60_000;
 /** The slots of the running jobs started inside the load average's minute: load the average has not seen yet, so a burst of asks
  *  cannot all read the same idle load (KWB: eight docling runs granted at once took an 18-core machine to 17.9). */
 export const unseenLoad = (jobs, now) => jobs.filter((j) => j.pausedAt === null && now - j.start < LOAD_LAG_MS).reduce((sum, j) => sum + j.slots, 0);
+/** How long an ended job is remembered: five minutes on, under 1 % of it is left in the average. */
+export const FADED_MS = 5 * LOAD_LAG_MS;
+/** What the 1-minute average still holds of the jobs that ended: each rose toward its slots while it ran and fades since, both by the
+ *  average's own minute. Taken off the load, so a build is not refused cores for the build before it (KWB-437). */
+export const endedLoad = (ended, now) => ended.reduce((sum, e) => sum + e.slots * (1 - Math.exp((e.start - e.end) / LOAD_LAG_MS)) * Math.exp(Math.min(0, e.end - now) / LOAD_LAG_MS), 0);
 const round1 = (n) => (Math.round(n * 10) / 10).toFixed(1);
 const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 /** The answer for `request` on `state` (read under the lock by take, without it by ask). `ticket`: the caller's place in the queue. */
 export function answerOn(host, state, request, ticket) {
     const kind = request.kind ?? 'other';
     const budget = budgetOf(host, request.project);
-    const load = host.load();
     const now = host.now();
+    const load = Math.max(0, host.load() - endedLoad(state.ended, now));
     const used = state.jobs.reduce((sum, j) => sum + j.slots, 0);
     const free = Math.max(0, Math.min(budget.slots - used, Math.floor(budget.ceiling - load - unseenLoad(state.jobs, now))));
     const me = queuePlace(state.waiting, request, ticket, now);
