@@ -246,6 +246,10 @@ names the form to use (a check over the hook table, red on a planted message wit
    cache and output tokens, the cost and the turns, from the transcripts' usage, into `docs/performance/token-savings.json` by a script.
    The README's table is generated from that file (`scripts/counts.mts`), says where shaping cost more, and is red when they differ.
 
+0b. The arms: shaping off, a do-nothing hook, shaping on, and LeanCTX as its own install sets it up. At least 5 runs of each task per arm,
+   in mixed order, with an interval on the cost. "Cheaper" is written only when the interval leaves out zero (`token-savers.md`). This
+   replaces the two runs in item 1. The cost of these runs is put to the user, with a number from W1, before the first one starts.
+
 1. Re-run each W1 task, scripted or by the same brief, twice on 2.0 as it stands and twice with this order's shaping and turn
    fixes on, from the same commit: the same tests pass, the same files change, the turns (by W2b's kinds), the tokens (from
    usage), the `raw` re-runs and the wall time recorded.
