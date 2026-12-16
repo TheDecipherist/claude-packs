@@ -1,5 +1,9 @@
 # Work order: output-shaping
 
+**Dropped by the user, 2026-12-16: do not run this order.** No token saver measured independently on Claude Code saved money reliably, and
+several cost more (`token-savers.md`). The output shaper (W3, W4) and its proof (W5) are not to be built. Whether the turn study and its
+fixes (W2b, W4b) live on as an order of their own is the user's to say; until then nothing here is started.
+
 Written 2026-11-12, for claude-packs 2.1.0, from the user's instructions of the same day: "most compressors are hooks that
 intercept certain commands and does the command for claude and returns a smaller output to claude. We could do something
 similar in the kit. But not looking to super compress output. and also have a "killswitch/bypass" that can activate if claude
