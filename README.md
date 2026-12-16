@@ -36,7 +36,18 @@ It works on a project in any language, on macOS, on Linux, and on Windows inside
 | update, nothing changed | 9.35 s | 1.69 s | 5.5x |
 <!-- generated:performance:end -->
 
-Claude waits through these on every call, so they add up over a session. This is a Node project. A synth project runs many more hooks and gains more: a Write went from 678 ms to 92 ms there. How it was measured, and what did not get better, is in [docs/whats-new-in-2.0.md](docs/whats-new-in-2.0.md).
+Claude waits through these on every call, so they add up over a session. This is a Node project. A synth project runs many more hooks and gains more: a Write went from 678 ms to 92 ms there. These are four jobs that come up all the time when building a synth, each timed from the prompt to the end of the turn:
+
+<!-- generated:synth-jobs:start -->
+| Building a synth, hook time for the whole job (median) | 1.8.2 | 2.0 | Faster by |
+|---|---|---|---|
+| Write a DSP module: a filter, its header and its test, built and tested (6 calls) | 3.27 s | 0.63 s | 5.2x |
+| Build a panel page: a page in C++ with its dials and curve, three edits to the layout, built (6 calls) | 3.57 s | 0.63 s | 5.7x |
+| Tune a sound: one constant in a filter, built (3 calls) | 1.88 s | 0.38 s | 4.9x |
+| Find and fix a bug: a search, a fix, a changed test, built and tested (6 calls) | 3.14 s | 0.61 s | 5.1x |
+<!-- generated:synth-jobs:end -->
+
+That is the time Claude waits for the hooks. The compiler and Claude's own thinking take as long as they did before. How it was measured, and what did not get better, is in [docs/whats-new-in-2.0.md](docs/whats-new-in-2.0.md).
 
 ### How the Go proxy works
 

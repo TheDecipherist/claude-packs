@@ -113,8 +113,8 @@ function numbersOf(line: string): string[] {
   return [...bare.matchAll(/\d[\d,]*(?:\.\d+)?/g)].map((m) => m[0].replace(/,$/, '').replace(/,/g, '')).filter((n) => !SKIP.has(n));
 }
 
-/** The release comparison's files as rows a public page can cite: P-node, P-synth, each number as the page shows it (whole ms, seconds to one place). */
-for (const [id, file] of [['P-node', '1.8.2-node'], ['P-synth', '1.8.2-synth-creator']] as const) {
+/** The release comparison's files as rows a public page can cite: P-node, P-synth, P-jobs, each number as the page shows it (whole ms, seconds to one place). */
+for (const [id, file] of [['P-node', '1.8.2-node'], ['P-synth', '1.8.2-synth-creator'], ['P-jobs', '1.8.2-synth-jobs']] as const) {
   const facts = readJson<{ rounds: number; load: { low: number; high: number }; rows: { n: number; oldP50: number; nowP50: number; oldP95: number; nowP95: number }[] }>(join(KIT, `docs/performance/${file}.json`));
   if (facts === null) throw new Error(`docs/performance/${file}.json is missing`);
   const shown = facts.rows.flatMap((r) => [r.n, ...[r.oldP50, r.nowP50, r.oldP95, r.nowP95].flatMap((ms) => [Math.round(ms), (ms / 1000).toFixed(1)])]);

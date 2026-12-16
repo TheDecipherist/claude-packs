@@ -32,6 +32,17 @@ A synth project, where many more hooks run, 30 rounds: <!-- row: P-synth -->
 | `doctor` <!-- row: P-synth --> | 9.3 s | 1.6 s | 9.5 s | 2.1 s |
 | `update` <!-- row: P-synth --> | 8.5 s | 2.0 s | 10.4 s | 2.4 s |
 
+Whole jobs in the same synth project, 30 rounds each, from the prompt to the end of the turn: <!-- row: P-jobs -->
+
+| Hook time for the job | 1.8.2, median | 2.0, median | 1.8.2, slow end | 2.0, slow end |
+|---|---|---|---|---|
+| Write a DSP module <!-- row: P-jobs --> | 3.3 s | 0.6 s | 4.9 s | 1.0 s |
+| Build a panel page <!-- row: P-jobs --> | 3.6 s | 0.6 s | 5.1 s | 1.1 s |
+| Tune a sound <!-- row: P-jobs --> | 1.9 s | 0.4 s | 2.7 s | 0.5 s |
+| Find and fix a bug <!-- row: P-jobs --> | 3.1 s | 0.6 s | 4.5 s | 1.0 s |
+
+The jobs are in `scripts/synth-jobs.mts`, with the C++ they write: a ladder filter with its test, a filter page, a tuned constant and a bug fix. The hooks of every call run as Claude Code would run them, the files are written in between, and the compiler itself is left out because it takes the same time on both. A step either version refuses stops the run, so both sides did the same work. The load was 6.8 to 13.5. <!-- row: P-jobs -->
+
 It was a working Mac with other jobs on it, at a load of 9.1 to 10.5 in the first run and 9.1 to 14.8 in the second, so an idle machine is faster on both sides. The project is made up: a few hundred small source files, seven worktrees and a remote that answers after a tenth of a second. `doctor` and `update` ran 8 times each with nothing changed. In the synth project `doctor` ended with a failure in both versions, so its row compares two runs that failed. In the synth project 2.0 refused one of the six shell commands in the rotation, which 1.8.2 let through; that time is in the table too. <!-- row: P-node, P-synth -->
 
 ## While it was being built

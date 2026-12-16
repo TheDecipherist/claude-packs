@@ -10,8 +10,8 @@ export type JobCall = { tool: 'Read'; file: string } | { tool: 'Bash'; command: 
   | { tool: 'Write'; file: string; text: string } | { tool: 'Edit'; file: string; from: string; to: string };
 export interface Job { name: string; prompt: string; calls: readonly JobCall[] }
 
-const BUILD: JobCall = { tool: 'Bash', command: 'cmake --build build -j4' };
-const test = (name: string): JobCall => ({ tool: 'Bash', command: `ctest --test-dir build -R ${name} --output-on-failure` });
+const BUILD: JobCall = { tool: 'Bash', command: 'node .claude/tools/buildq.mjs cmake --build build -j4' };
+const test = (name: string): JobCall => ({ tool: 'Bash', command: `node .claude/tools/quiet-test.mjs ctest --test-dir build -R ${name} --output-on-failure` });
 
 const HEADER = `#pragma once
 
@@ -42,10 +42,10 @@ const SOURCE = `#include "LadderFilter.h"
 
 #include <algorithm>
 #include <cmath>
+#include <numbers>
 
 namespace dsp {
 namespace {
-constexpr float kPi = 3.14159265f;
 constexpr float kLowestHertz = 20.0f;
 constexpr float kNyquistShare = 0.45f;
 constexpr float kMostFeedback = 3.95f;
@@ -60,7 +60,7 @@ void LadderFilter::prepare(double sampleRate) noexcept
 void LadderFilter::setCutoff(float hertz) noexcept
 {
     const float held = std::clamp(hertz, kLowestHertz, sampleRate_ * kNyquistShare);
-    const float warped = std::tan(kPi * held / sampleRate_);
+    const float warped = std::tan(std::numbers::pi_v<float> * held / sampleRate_);
     gain_ = warped / (1.0f + warped);
 }
 
@@ -73,7 +73,7 @@ float LadderFilter::process(float input) noexcept
 {
     float signal = std::tanh(input - feedback_ * stage_.back());
     for (float& held : stage_) {
-        held += gain_ * (signal - held);
+        held += gain_ * (signal - held); // smooth-ok: a stage of the filter, not a control
         signal = held;
     }
     return signal;
@@ -144,7 +144,7 @@ void FilterPage::parameterChanged(ParamId id, float value)
 } // namespace ui
 `;
 
-const [H, CPP, TEST, VIEW] = ['src/dsp/LadderFilter.h', 'src/dsp/LadderFilter.cpp', 'tests/test_ladder_filter.cpp', 'src/ui/FilterPage.cpp'];
+const [H, CPP, TEST, VIEW] = ['src/dsp/LadderFilter.h', 'src/dsp/LadderFilter.cpp', 'tests/test_ladder_filter.cpp', 'src/app/FilterPage.cpp'];
 const read = (file: string): JobCall => ({ tool: 'Read', file });
 const write = (file: string, text: string): JobCall => ({ tool: 'Write', file, text });
 const edit = (file: string, from: string, to: string): JobCall => ({ tool: 'Edit', file, from, to });

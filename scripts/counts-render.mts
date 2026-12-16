@@ -7,7 +7,7 @@ import { configsAt } from '../lib/configs.mts';
 import { PRESETS } from '../lib/packs.mts';
 import { newSince } from './counts-new.mts';
 import { rulesWithoutChecks, totals } from './counts-facts.mts';
-import { GRAPH_FILES, graphBlock, measuresOf, svgOf, type Measure } from './counts-graph.mts';
+import { GRAPH_FILES, graphBlock, jobsTable, measuresOf, svgOf, type Measure } from './counts-graph.mts';
 import { baseHooksTable, commandsTable, configurationsTable, describedHooks, packsTable, presetsTable } from './counts-tables.mts';
 
 /** The files a generation writes into, by their place in the kit. */
@@ -36,7 +36,7 @@ export function readmeOf(root: string, text: string, version: string, errors: st
   if (added.missing.length > 0) errors.push(`README.md: new since the last release and without a line to show: ${added.missing.join(', ')}`);
   if (hooks.missing.length > 0) errors.push(`README.md: the base hooks without a description in the table: ${hooks.missing.join(', ')}`);
   const bodies: [string, string][] = [['packs', packsTable(root)], ['configurations', configurationsTable(configsAt(root))], ['presets', presetsTable(PRESETS)],
-    ['commands', commandsTable(help)], ['base-hooks', hooks.table], ['performance', graphBlock(measures)], ['new-since', added.block]];
+    ['commands', commandsTable(help)], ['base-hooks', hooks.table], ['performance', graphBlock(measures)], ['synth-jobs', jobsTable(root)], ['new-since', added.block]];
   let made = text;
   for (const [name, body] of bodies) {
     const next = between(made, name, body);

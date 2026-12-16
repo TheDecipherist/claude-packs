@@ -78,6 +78,25 @@ export function measureTable(measures: readonly Measure[]): string {
   return [...head, ...measures.map((m) => `| ${m.label} | ${shown(m.before, m.unit)} | ${shown(m.after, m.unit)} | ${factorOf(m)} |`)].join('\n');
 }
 
+export const JOBS_FILE = 'docs/performance/1.8.2-synth-jobs.json';
+/** What each job of scripts/synth-jobs.mts is made of, as the table tells it: the job's name, then its tool calls. */
+const JOBS: Readonly<Record<string, string>> = {
+  'Write a DSP module': 'a filter, its header and its test, built and tested (6 calls)',
+  'Build a panel page': 'a page in C++ with its dials and curve, three edits to the layout, built (6 calls)',
+  'Tune a sound': 'one constant in a filter, built (3 calls)',
+  'Find and fix a bug': 'a search, a fix, a changed test, built and tested (6 calls)',
+};
+
+/** The jobs a synth is made of, timed whole: the hooks at the prompt, around every call and at the end of the turn, added up. */
+export function jobsTable(root: string): string {
+  const rows = readJson<Compared>(join(root, JOBS_FILE))?.rows ?? [];
+  const lines = rows.map((r) => {
+    const m: Measure = { id: r.event, label: r.event, unit: 's', before: Math.round(r.oldP50 / 10) / 100, after: Math.round(r.nowP50 / 10) / 100, evidence: JOBS_FILE };
+    return `| ${m.label}: ${JOBS[r.event] ?? ''} | ${m.before.toFixed(2)} s | ${m.after.toFixed(2)} s | ${factorOf(m)} |`;
+  });
+  return ['| Building a synth, hook time for the whole job (median) | 1.8.2 | 2.0 | Faster by |', '|---|---|---|---|', ...lines].join('\n');
+}
+
 /** The README block: the picture element with both themes, and the table under it. */
 export function graphBlock(measures: readonly Measure[]): string {
   return [

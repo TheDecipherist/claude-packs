@@ -12,7 +12,7 @@ import { performance } from 'node:perf_hooks';
 import { put, scratchDir } from '../packs/base/hooks/lib/files.mts';
 import { readJson, toJson } from '../packs/base/hooks/lib/json.mts';
 import { SYNTH_JOBS, doCall, inputOf, setStage, type Job } from './synth-jobs.mts';
-import { CLI, KIT, makeScratch, payloadOf, settingsCommandOf, sh, type Fixture } from './replay-lib.mts';
+import { CLI, KIT, git, makeScratch, payloadOf, settingsCommandOf, sh, type Fixture } from './replay-lib.mts';
 
 const arg = (name: string, fallback: string): string => { const i = process.argv.indexOf(`--${name}`); return i < 0 ? fallback : process.argv[i + 1] ?? fallback; };
 const WARM = 3;
@@ -98,6 +98,7 @@ function main(): void {
   if (got.status !== 0) throw new Error(got.out);
   const old = side('old', join(root, 'release/node_modules/@thedecipherist/claude-packs/bin/claude-packs.mjs'), root, config);
   const now = side('now', CLI, root, config);
+  if (jobs) for (const s of [old, now]) git(s.dir, 'push', '-q', 'origin', '--all');   // a job ends with its work pushed, so no end of turn is refused
   const loads: number[] = [];
   for (let k = 0; k < rounds + WARM; k += 1) {
     loads.push(loadavg()[0] ?? 0);
@@ -109,6 +110,8 @@ function main(): void {
   if (!jobs) for (const name of COMMANDS) for (let k = 0; k <= turns; k += 1) for (const s of k % 2 ? [old, now] : [now, old]) command(s, name, k > 0);
   sh(`node ${CLI} daemon stop --dir ${now.dir}`, now.dir, now.env);
   const names: readonly string[] = jobs ? SYNTH_JOBS.map((j) => j.name) : [...EVENTS.map((e) => e.name), ...COMMANDS];
+  const refused = [old, now].flatMap((s) => [...s.exits.keys()].filter((e) => !e.endsWith('exit 0')).map((e) => `${s.name}: ${e}`));
+  if (jobs && refused.length > 0) throw new Error(`a job's step was refused, so its time is not the job's: ${refused.join('; ')}`);
   const rows = names.map((name) => {
     const [a, b] = [old.ms.get(name) ?? [], now.ms.get(name) ?? []];
     return { event: name, n: b.length, oldP50: round(quantile(a, 0.5)), nowP50: round(quantile(b, 0.5)), oldP95: round(quantile(a, 0.95)), nowP95: round(quantile(b, 0.95)), timesP50: round(quantile(a, 0.5) / quantile(b, 0.5)) };
