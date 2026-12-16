@@ -263,8 +263,6 @@
   "concepts": {
     "drawn-ui": [
       "**/ui/**",
-      "**/panel/**",
-      "**/panels/**",
       "**/editor/**",
       "**/screen/**",
       "**/screens/**",
@@ -273,10 +271,6 @@
       "**/views/**",
       "**/components/**",
       "**/widgets/**",
-      "**/*Panel*.cpp",
-      "**/*Panel*.h",
-      "**/*Panel*.hpp",
-      "**/*Panel*.mm",
       "**/*Editor*.cpp",
       "**/*Editor*.h",
       "**/*Editor*.hpp",

@@ -8,7 +8,16 @@
   "tests": {
     "hooks/compile-cache.mts": ["test/hooks/cpp/compile-cache.test.mts"]
   },
-  "concepts": {},
+  "concepts": {
+    "native-ui": [
+      "**/panel/**",
+      "**/panels/**",
+      "**/*Panel*.cpp",
+      "**/*Panel*.h",
+      "**/*Panel*.hpp",
+      "**/*Panel*.mm"
+    ]
+  },
   "folders": {},
   "skillsIn": null,
   "author": "claude-packs",

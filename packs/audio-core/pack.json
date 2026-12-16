@@ -75,6 +75,14 @@
     }
   },
   "concepts": {
+    "native-ui": [
+      "**/panel/**",
+      "**/panels/**",
+      "**/*Panel*.cpp",
+      "**/*Panel*.h",
+      "**/*Panel*.hpp",
+      "**/*Panel*.mm"
+    ],
     "audio": [
       "audio",
       "app"

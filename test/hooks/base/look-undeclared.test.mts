@@ -9,14 +9,22 @@ import { bashOf, commitFiles, git, runHook, scratchProject } from '../../../pack
 import type { Layout } from '../../../packs/base/hooks/lib/types.d.mts';
 
 const KIT = fileURLToPath(new URL('../../..', import.meta.url));
-const DRAWN = readJson<{ concepts: Record<string, string[]> }>(`${KIT}/packs/base/pack.json`)?.concepts['drawn-ui'] ?? [];
-const layout = (more: Partial<Layout> = {}): Layout => ({ folders: {}, concepts: { 'drawn-ui': DRAWN }, kinds: {}, ...more });
+const conceptOf = (pack: string, name: string): string[] =>
+  readJson<{ concepts: Record<string, string[]> }>(`${KIT}/packs/${pack}/pack.json`)?.concepts[name] ?? [];
+const CONCEPTS = { 'drawn-ui': conceptOf('base', 'drawn-ui'), 'native-ui': conceptOf('cpp', 'native-ui') };
+const DRAWN = Object.values(CONCEPTS).flat();
+const layout = (more: Partial<Layout> = {}): Layout => ({ folders: {}, concepts: CONCEPTS, kinds: {}, ...more });
 
 test('the concept reaches panel code wherever a plugin keeps it, and no engine or tool code', () => {
   const drawn = ['src/app/panel/Dial.cpp', 'src/app/screen/Pages.h', 'src/app/editor/Tabs.cpp', 'src/ui/settings/Row.cpp',
     'Source/units/one/ui/Front.cpp', 'lib/painter/src/card/Card.cpp', 'lib/app/src/PluginEditor.h', 'Source/MainPanel.mm', 'web/page.tsx', 'site.css'];
   for (const f of drawn) assert.ok(matchesAny(f, DRAWN), f);
   for (const f of ['src/dsp/Filter.cpp', 'src/main.rs', 'tools/build.py', 'server/routes.ts', 'README.md']) assert.equal(matchesAny(f, DRAWN), false, f);
+});
+
+test('a project with the audio pack and no C++ pack has the same panel globs', () => {
+  assert.ok(CONCEPTS['native-ui'].length > 0);
+  assert.deepEqual(conceptOf('audio-core', 'native-ui'), CONCEPTS['native-ui']);
 });
 
 test('native drawing code no look covers is named; covered code, tests and a web page of a project with no looks are not', () => {
@@ -28,7 +36,7 @@ test('native drawing code no look covers is named; covered code, tests and a web
 });
 
 test('a landing of undeclared panel code is told, not refused', () => {
-  const dir = scratchProject({ 'src/ui/Card.cpp': 'v1\n', 'src/dsp/Filter.cpp': 'f1\n' }, { concepts: { 'drawn-ui': DRAWN } });
+  const dir = scratchProject({ 'src/ui/Card.cpp': 'v1\n', 'src/dsp/Filter.cpp': 'f1\n' }, { concepts: CONCEPTS });
   git(dir, 'init', '-q', '-b', 'main');
   commitFiles(dir, 'base', {});
   git(dir, 'switch', '-q', '-c', 'work/ui');
