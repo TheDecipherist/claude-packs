@@ -12,6 +12,9 @@ Started 2026-11-04 (the kit had no build.md before 0.11.0; earlier steps are in 
 ## In progress
 
 - 2.0.0 release-docs (work/2.0.0-release-docs, from work/2.0.0-release 8bf86379), started 2026-12-16 CET: the last faults closed, the language servers a project needs installed or named (the `lsp` command and the lsp-ready hook), then the README, the changelog and the docs rewritten for 2.0.
+  making: the base concept drawn-ui (pack.json) scoping page-matches-reference-look and depth-is-designed,
+  packs/base/hooks/lib/look-undeclared.mts (drawing code a landing changes that no look covers); concepts: none;
+  reuse: uiGlobs and conceptGlobs (packs/base/hooks/lib/layout.mts), matchesAny (glob.mts), landingsOf (landings.mts).
   making: packs/base/hooks/lib/lsp.mts (one row per language: its plugin, its binary, how to get it), packs/base/hooks/lsp-ready.mts, lib/lsp-cli.mts; concepts: none (design/shape.json declares none); reuse: gitLines (packs/base/hooks/lib/git-run.mts), readJson (json.mts), put and scratchDir (files.mts), runHook and verdicts (selftest.mts), filesOf (lib/project-files.mts), kitCommand (lib/kit-command.mts), EXTS_OF (source-exts.mts).
 
 - 2.0.0 synth-kit-faults (work/2.0.0-synth-kit-faults, from work/2.0.0-audit 7f04bbc0), started 2026-12-01 CET: the synth-kit-faults work order (docs/workorders/synth-kit-faults/workorder.md), W0 onward: vsynthgt's 74 standing kit-fault causes fixed with selftests, true positives kept red.

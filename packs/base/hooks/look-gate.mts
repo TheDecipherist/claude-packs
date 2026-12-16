@@ -17,6 +17,7 @@
 // its report on that branch with verdict "pass" and a "code" equal to the key of the code on that branch;
 // missing, failing or stale refuses the landing. The landing also needs every picture the look is drawn from (`references`, one passing
 // page row each) and the user's own stop on that code (lib/look-stop.mts, KWB-394 to 397); no tool call may write a stop. `--selftest` proves it; `--key <name>` prints a look's key by hand.
+// A landing that changes native drawing code no look covers is told so, and goes through (lib/look-undeclared.mts).
 // A judge on the hook contract (typescript order W4): it writes no file. The key's hash is lib/look-key.mts's sha256, kept: every key a report
 // already holds was made with it (hash.mts owns the kit's sha1 ids, which these are not).
 import { existsSync } from 'node:fs';
@@ -30,6 +31,7 @@ import { landingsOf } from './lib/landings.mts';
 import { censusFault } from './lib/look-census.mts';
 import { frameFault } from './lib/look-frame.mts';
 import { statesFault } from './lib/look-states.mts';
+import { undeclaredDrawing, undeclaredNotice } from './lib/look-undeclared.mts';
 import { codeKey, workingKey } from './lib/look-key.mts';
 import { printKey as printWorkingKey } from './lib/print-key.mts';
 import { pagesFault, referencesOf, signFault, stopFault, stopPath } from './lib/look-stop.mts';
@@ -77,8 +79,10 @@ const looksOf = (root: string, ctx: Pick<HookContext, 'projectDir' | 'cwd'>): De
 
 // The looks whose code changed between two commits: one diff of every changed path, matched against each look's globs
 // (KWB-247: a diff a look cost a git call each, ten looks ten calls after every build)
+const changedIn = (root: string, env: Env, from: string, to: string): string[] =>
+  (git(root, env, 'diff', '--name-only', `${from}...${to}`) ?? '').split('\n').filter(Boolean);
 const touched = (root: string, env: Env, looks: readonly DeclaredLook[], from: string, to: string): DeclaredLook[] => {
-  const changed = (git(root, env, 'diff', '--name-only', `${from}...${to}`) ?? '').split('\n').filter(Boolean);
+  const changed = changedIn(root, env, from, to);
   return looks.filter((l) => changed.some((path) => matchesAny(path, l.code ?? [])));
 };
 
@@ -125,13 +129,18 @@ function signedOff(root: string, env: Env, look: DeclaredLook, ref: string): str
 
 function landing(event: HookEvent, ctx: HookContext): ReturnType<Hook> {
   const why: string[] = [];
+  const undeclared: string[] = [];
   for (const { root, ref } of landingsOf(event, ctx)) {
+    const layout = readLayout(claudeRoot(ctx.projectDir, join(root, 'x'), ctx.cwd));
+    undeclared.push(...undeclaredDrawing(layout, changedIn(root, ctx.env, 'HEAD', ref)));
     for (const look of touched(root, ctx.env, looksOf(root, ctx), 'HEAD', ref)) {
       const no = verdictOf(root, ctx.env, look, ref) ?? signedOff(root, ctx.env, look, ref);
       if (no) why.push(`  ${look.name} (${look.reference}): ${no}`);
     }
   }
-  if (!why.length) return pass;
+  const notice = undeclaredNotice(undeclared);
+  if (!why.length && !notice) return pass;
+  if (!why.length) return say({ systemMessage: notice, hookSpecificOutput: { hookEventName: 'PreToolUse', additionalContext: notice } });
   return refuse(`BLOCKED by look-gate: this branch changed the code that draws a reference look, and the look is not proved:\n${why.join('\n')}\n` +
     'Run the look gate (the analyse-reference-look skill: render, measure against the reference, plant a fault) and commit its passing report on the branch; ' +
     'then show the user each page beside its picture and wait for their stop (`! node .claude/tools/look-stop.mjs <look>`), commit it, then land. ' +

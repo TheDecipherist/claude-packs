@@ -1,5 +1,8 @@
 ---
 # hook: skill-first.mjs
+# concepts: drawn-ui, ui, painter, editor, panel-spec
+paths:
+  - "**/ui/**"
 ---
 
 # Depth is designed once: one light, a few levels as tokens, shadows and borders from the ground

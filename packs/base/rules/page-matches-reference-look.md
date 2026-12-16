@@ -1,5 +1,8 @@
 ---
 # hook: skill-first.mjs
+# concepts: drawn-ui, ui, painter, editor, panel-spec
+paths:
+  - "**/ui/**"
 ---
 
 # A page drawn from a reference picture matches its look, measured, not only its layout

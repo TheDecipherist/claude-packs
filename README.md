@@ -12,7 +12,7 @@ AI coding agents make the same small mistakes again and again, and every fix cos
 
 You install once. From then on Claude Code reads the rules and meets the hooks in every session, with nothing to run or remember. The files live in the repo, so the whole team gets them.
 
-It works on a project in any language. The machine needs Node 22, because the hooks run on it, and the project itself can be Rust, Python, Go, C++ or anything else.
+It works on a project in any language, on macOS, Linux and Windows through WSL. The machine needs Node 22, because the hooks run on it, and the project itself can be Rust, Python, Go, C++ or anything else.
 
 ## What's new in 2.0
 
@@ -54,7 +54,7 @@ Claude Code --event--> hook-proxy (Go) --socket--> the project's hook process (N
 
 A guard has to fail the right way, so the proxy never lets a call through because something broke on its side. If the process isn't running, hangs or cuts its answer short, the proxy runs the same hooks in a fresh Node process and starts the resident one for next time. The one case it can't cover is a machine where Node itself won't start, and then it says so.
 
-There is nothing to set up. `init` and `update` put the right binary in your cache, one copy shared by all your projects. It is built for macOS and Linux, on Intel and ARM. Any other system runs the hooks straight from Node, with the same verdicts. `daemon status` shows the process with its age and memory, and `daemon stop` ends it.
+There is nothing to set up. `init` and `update` put the right binary in your cache, one copy shared by all your projects. It is built for macOS and Linux, on Intel and ARM; any other Unix runs the hooks straight from Node, with the same verdicts. **On Windows, use the kit inside WSL**, which is Linux to it. Windows on its own isn't supported, because the hooks start through `sh`, and I haven't tested the proxy under WSL yet. `daemon status` shows the process with its age and memory, and `daemon stop` ends it.
 
 ### Also new
 
@@ -619,7 +619,7 @@ writes `dist/<skill>.zip` for each of the five skills, each its `SKILL.md` and i
 
 **Which Claude apps does it work in?** Claude Code, in the terminal and the IDE extensions. Hooks and rules don't work in Claude Desktop or a normal Claude chat: neither reads a project's `.claude/` folder.
 
-**What does it cost in tokens?** A Rust install loads about 8,400 tokens when a session starts (an estimate, at four characters a token): the `CLAUDE.md` block, 15 rules with no `paths:` and 34 skill descriptions. The `making` hook adds about 107 tokens to each prompt, and `doctor` prints that figure for your project. Rules with `paths:` and full skills load only when they are needed. The other hooks run outside the model, so they cost nothing unless they refuse.
+**What does it cost in tokens?** A Rust install loads about 5,300 tokens when a session starts (an estimate, at four characters a token): the `CLAUDE.md` block, 13 rules with no `paths:` and 34 skill descriptions. The `making` hook adds about 107 tokens to each prompt, and `doctor` prints that figure for your project. Rules with `paths:` and full skills load only when they are needed. The other hooks run outside the model, so they cost nothing unless they refuse.
 
 **Global or per project?** Per project. Claude Code also reads `~/.claude` for every project and `CLAUDE.md` from parent folders, and the project's own files are the most specific. The kit writes to `~/.claude` only if you run `global add`, which installs [three shell pieces](#the-global-part-exactly-three-pieces).
 
@@ -928,7 +928,7 @@ Each is `npx @thedecipherist/claude-packs <command>`, or `npx --no-install @thed
 | `dispatch-once` | Write, Bash | Refuses a `switch` on a kind already switched on in another file. In Rust, a second lookup table on an enum, outside the enum |
 | `template-law` | Write, Bash | Refuses a copy, a near copy or a function made again |
 | `code-shape` | Write, Bash | Refuses wide lines, packed lines, long functions, long parameter lists |
-| `look-gate` | Write, Bash, After Bash | Names the reference looks a branch's code changed after a build, and refuses to land the branch without a passing look report for each |
+| `look-gate` | Write, Bash, After Bash | Names the reference looks a branch's code changed after a build, and refuses to land the branch without a passing look report for each; names changed C++ panel code no look covers |
 | `agent-model` | Agent | Opt-in. Refuses an agent spawn that names no model, and Opus with no listed `OPUS BECAUSE:` reason; a fork and an agent type with its own model pass |
 | `agent-ledger` | Agent, After Agent, Agent, Every call | Logs every agent's model, brief, run time and tokens in `.claude/logs/agents.jsonl`; refuses nothing |
 | `governor-route` | Agent, Bash, Every call | Puts a heavy command (a build, a test run, a fuzzer, an install, the soak) through `governed`, which waits for the load governor's grant and runs it with the cores it was granted; holds a governor slot for each agent started |
