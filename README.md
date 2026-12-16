@@ -49,6 +49,36 @@ Claude waits through these on every call, so they add up over a session. This is
 
 That is the time Claude waits for the hooks, and nothing else: compiling and Claude's own thinking come on top. How it was measured, and what did not get better, is in [docs/whats-new-in-2.0.md](docs/whats-new-in-2.0.md).
 
+### Where the time goes when Claude builds a synth
+
+Three of my own synths, built with the 2.0 kit while it was in development, counted from their session records and git history. Collider is an effects unit, so its engines are in the Effects row. V-Synth GT's first days were on another machine and are not in here.
+
+<!-- generated:synth-work:start -->
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/work-dark.svg">
+  <img src="docs/work-light.svg" alt="Hours of agent work for three synths, by kind of work; the table below holds the same numbers" width="760">
+</picture>
+
+<details><summary>The same numbers as a table</summary>
+
+| Hours of agent work | V-Synth GT | Supernova 2 Monitor | Collider |
+|---|---|---|---|
+| Sound engines and oscillators | 23 | 14 | 0 |
+| Filters and amp | 9 | 6 | 0 |
+| Envelopes, LFOs and modulation | 23 | 7 | 0 |
+| Effects | 16 | 27 | 12 |
+| Voices, MIDI and routing | 17 | 24 | 1 |
+| Parameters and presets | 16 | 7 | 3 |
+| Panel and screens | 33 | 28 | 6 |
+| Tests | 12 | 25 | 3 |
+| Fixing logged bugs | 35 | 23 | under 1 |
+| Planning, notes and the rest | 18 | 40 | 13 |
+
+</details>
+<!-- generated:synth-work:end -->
+
+It shows where the hours went. None of the three was also built without the kit, so it says nothing about how much the kit saved. A stretch of work goes to what its commit was about, read from the commit's title or else its files; pauses and waiting for other agents are left out. In a checked sample of 45 stretches about 85% sat in the right row, so read the numbers as approximate.
+
 ### How the Go proxy works
 
 ```

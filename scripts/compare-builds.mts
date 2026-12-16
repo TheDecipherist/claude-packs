@@ -73,10 +73,10 @@ function round(s: Side, k: number): void {
   git(s.dir, 'worktree', 'add', '-q', wt, '-b', `work/w${k}`);
   timed(s, 'worktree', () => { configure(s, wt); build(s, wt); });
   const before = readText(join(wt, HEADER)) ?? '';
-  const edit = (file: string): void => put(join(wt, file), `${readText(join(wt, file)) ?? ''}\ninline constexpr int kBenchRound = ${k + 1};\n`);
-  edit(FILE);
+  const edit = (file: string, name: string): void => put(join(wt, file), `${readText(join(wt, file)) ?? ''}\ninline constexpr int ${name} = ${k + 1};\n`);
+  edit(FILE, 'kBenchFile');
   timed(s, 'one file', () => build(s, wt));
-  edit(HEADER);
+  edit(HEADER, 'kBenchHeader');
   timed(s, 'shared header', () => build(s, wt));
   put(join(wt, HEADER), before);
   timed(s, 'header back', () => build(s, wt));

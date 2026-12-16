@@ -97,14 +97,18 @@ export function jobsTable(root: string): string {
   return ['| Building a synth, hook time for the whole job (median) | 1.8.2 | 2.0 | Faster by |', '|---|---|---|---|', ...lines].join('\n');
 }
 
-/** The README block: the picture element with both themes, and the table under it. */
-export function graphBlock(measures: readonly Measure[]): string {
+/** A graph in both themes, as GitHub shows the reader's own. */
+export function pictureOf(files: { light: string; dark: string }, alt: string): string {
   return [
     '<picture>',
-    `  <source media="(prefers-color-scheme: dark)" srcset="${GRAPH_FILES.dark}">`,
-    `  <img src="${GRAPH_FILES.light}" alt="Bar pairs, 1.8.2 against 2.0: how long the hooks take at the end of a turn, at a prompt and around each tool call, and how long doctor and update take" width="${W}">`,
+    `  <source media="(prefers-color-scheme: dark)" srcset="${files.dark}">`,
+    `  <img src="${files.light}" alt="${alt}" width="${W}">`,
     '</picture>',
-    '',
-    measureTable(measures),
   ].join('\n');
+}
+
+/** The README block: the picture element with both themes, and the table under it. */
+export function graphBlock(measures: readonly Measure[]): string {
+  const alt = 'Bar pairs, 1.8.2 against 2.0: how long the hooks take at the end of a turn, at a prompt and around each tool call, and how long doctor and update take';
+  return [pictureOf(GRAPH_FILES, alt), '', measureTable(measures)].join('\n');
 }

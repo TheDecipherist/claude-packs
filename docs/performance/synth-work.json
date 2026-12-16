@@ -1,0 +1,67 @@
+{
+  "synths": [
+    {
+      "label": "V-Synth GT",
+      "from": "2026-11-29",
+      "to": "2026-12-16",
+      "daysWorked": 13,
+      "transcripts": 145,
+      "commitCalls": 1493,
+      "matched": 1317,
+      "hours": {
+        "Filters and amp": 9.4,
+        "Envelopes, LFOs and modulation": 23.2,
+        "Effects": 16,
+        "Sound engines and oscillators": 22.9,
+        "Voices, MIDI and routing": 17.3,
+        "Panel and screens": 32.7,
+        "Parameters and presets": 16.2,
+        "Fixing logged bugs": 34.8,
+        "Tests": 12.2,
+        "Planning, notes and the rest": 17.5
+      }
+    },
+    {
+      "label": "Supernova 2 Monitor",
+      "from": "2026-11-14",
+      "to": "2026-12-07",
+      "daysWorked": 19,
+      "transcripts": 368,
+      "commitCalls": 2730,
+      "matched": 2189,
+      "hours": {
+        "Filters and amp": 5.6,
+        "Envelopes, LFOs and modulation": 6.9,
+        "Effects": 26.5,
+        "Sound engines and oscillators": 14.4,
+        "Voices, MIDI and routing": 24.1,
+        "Panel and screens": 28.3,
+        "Parameters and presets": 7.4,
+        "Fixing logged bugs": 22.5,
+        "Tests": 25.3,
+        "Planning, notes and the rest": 39.7
+      }
+    },
+    {
+      "label": "Collider",
+      "from": "2026-11-24",
+      "to": "2026-12-03",
+      "daysWorked": 9,
+      "transcripts": 49,
+      "commitCalls": 368,
+      "matched": 278,
+      "hours": {
+        "Filters and amp": 0,
+        "Envelopes, LFOs and modulation": 0,
+        "Effects": 12.3,
+        "Sound engines and oscillators": 0,
+        "Voices, MIDI and routing": 1.3,
+        "Panel and screens": 5.5,
+        "Parameters and presets": 3.1,
+        "Fixing logged bugs": 0.5,
+        "Tests": 3,
+        "Planning, notes and the rest": 12.7
+      }
+    }
+  ]
+}

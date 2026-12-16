@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 366" width="760" height="366" role="img" aria-label="Hours of agent work for 3 synths, by kind of work">
+  <style>text{font-family:system-ui,-apple-system,"Segoe UI",sans-serif}</style>
+  <rect width="760" height="366" fill="#fcfcfb"/>
+  <text x="24" y="26" font-size="16" font-weight="600" fill="#0b0b0b">Where the time goes when Claude builds a synth</text>
+  <text x="24" y="44" font-size="12" fill="#52514e">Hours of agent work, about; agents working side by side each count</text>
+  <text x="246" y="66" font-size="13" font-weight="600" fill="#0b0b0b">V-Synth GT</text>
+  <text x="414" y="66" font-size="13" font-weight="600" fill="#0b0b0b">Supernova 2 Monitor</text>
+  <text x="582" y="66" font-size="13" font-weight="600" fill="#0b0b0b">Collider</text>
+  <line x1="246" y1="78" x2="246" y2="352" stroke="#d9d8d3" stroke-width="1"/>
+  <line x1="414" y1="78" x2="414" y2="352" stroke="#d9d8d3" stroke-width="1"/>
+  <line x1="582" y1="78" x2="582" y2="352" stroke="#d9d8d3" stroke-width="1"/>
+  <text x="24" y="94" font-size="13" fill="#0b0b0b">Sound engines and oscillators</text>
+  <rect x="246" y="82" width="73" height="14" rx="3" fill="#2a78d6"/><text x="325" y="94" font-size="12" fill="#52514e">23</text>
+  <rect x="414" y="82" width="46" height="14" rx="3" fill="#2a78d6"/><text x="466" y="94" font-size="12" fill="#52514e">14</text>
+  <text x="588" y="94" font-size="12" fill="#52514e">0</text>
+  <text x="24" y="120" font-size="13" fill="#0b0b0b">Filters and amp</text>
+  <rect x="246" y="108" width="30" height="14" rx="3" fill="#2a78d6"/><text x="282" y="120" font-size="12" fill="#52514e">9</text>
+  <rect x="414" y="108" width="18" height="14" rx="3" fill="#2a78d6"/><text x="438" y="120" font-size="12" fill="#52514e">6</text>
+  <text x="588" y="120" font-size="12" fill="#52514e">0</text>
+  <text x="24" y="146" font-size="13" fill="#0b0b0b">Envelopes, LFOs and modulation</text>
+  <rect x="246" y="134" width="74" height="14" rx="3" fill="#2a78d6"/><text x="326" y="146" font-size="12" fill="#52514e">23</text>
+  <rect x="414" y="134" width="22" height="14" rx="3" fill="#2a78d6"/><text x="442" y="146" font-size="12" fill="#52514e">7</text>
+  <text x="588" y="146" font-size="12" fill="#52514e">0</text>
+  <text x="24" y="172" font-size="13" fill="#0b0b0b">Effects</text>
+  <rect x="246" y="160" width="51" height="14" rx="3" fill="#2a78d6"/><text x="303" y="172" font-size="12" fill="#52514e">16</text>
+  <rect x="414" y="160" width="84" height="14" rx="3" fill="#2a78d6"/><text x="504" y="172" font-size="12" fill="#52514e">27</text>
+  <rect x="582" y="160" width="39" height="14" rx="3" fill="#2a78d6"/><text x="627" y="172" font-size="12" fill="#52514e">12</text>
+  <text x="24" y="198" font-size="13" fill="#0b0b0b">Voices, MIDI and routing</text>
+  <rect x="246" y="186" width="55" height="14" rx="3" fill="#2a78d6"/><text x="307" y="198" font-size="12" fill="#52514e">17</text>
+  <rect x="414" y="186" width="76" height="14" rx="3" fill="#2a78d6"/><text x="496" y="198" font-size="12" fill="#52514e">24</text>
+  <rect x="582" y="186" width="4" height="14" rx="3" fill="#2a78d6"/><text x="592" y="198" font-size="12" fill="#52514e">1</text>
+  <text x="24" y="224" font-size="13" fill="#0b0b0b">Parameters and presets</text>
+  <rect x="246" y="212" width="51" height="14" rx="3" fill="#2a78d6"/><text x="303" y="224" font-size="12" fill="#52514e">16</text>
+  <rect x="414" y="212" width="23" height="14" rx="3" fill="#2a78d6"/><text x="443" y="224" font-size="12" fill="#52514e">7</text>
+  <rect x="582" y="212" width="10" height="14" rx="3" fill="#2a78d6"/><text x="598" y="224" font-size="12" fill="#52514e">3</text>
+  <text x="24" y="250" font-size="13" fill="#0b0b0b">Panel and screens</text>
+  <rect x="246" y="238" width="104" height="14" rx="3" fill="#2a78d6"/><text x="356" y="250" font-size="12" fill="#52514e">33</text>
+  <rect x="414" y="238" width="90" height="14" rx="3" fill="#2a78d6"/><text x="510" y="250" font-size="12" fill="#52514e">28</text>
+  <rect x="582" y="238" width="17" height="14" rx="3" fill="#2a78d6"/><text x="605" y="250" font-size="12" fill="#52514e">6</text>
+  <text x="24" y="276" font-size="13" fill="#0b0b0b">Tests</text>
+  <rect x="246" y="264" width="39" height="14" rx="3" fill="#2a78d6"/><text x="291" y="276" font-size="12" fill="#52514e">12</text>
+  <rect x="414" y="264" width="80" height="14" rx="3" fill="#2a78d6"/><text x="500" y="276" font-size="12" fill="#52514e">25</text>
+  <rect x="582" y="264" width="10" height="14" rx="3" fill="#2a78d6"/><text x="598" y="276" font-size="12" fill="#52514e">3</text>
+  <text x="24" y="302" font-size="13" fill="#0b0b0b">Fixing logged bugs</text>
+  <rect x="246" y="290" width="110" height="14" rx="3" fill="#2a78d6"/><text x="362" y="302" font-size="12" fill="#52514e">35</text>
+  <rect x="414" y="290" width="71" height="14" rx="3" fill="#2a78d6"/><text x="491" y="302" font-size="12" fill="#52514e">23</text>
+  <rect x="582" y="290" width="2" height="14" rx="3" fill="#2a78d6"/><text x="590" y="302" font-size="12" fill="#52514e">under 1</text>
+  <text x="24" y="328" font-size="13" fill="#0b0b0b">Planning, notes and the rest</text>
+  <rect x="246" y="316" width="56" height="14" rx="3" fill="#2a78d6"/><text x="308" y="328" font-size="12" fill="#52514e">18</text>
+  <rect x="414" y="316" width="126" height="14" rx="3" fill="#2a78d6"/><text x="546" y="328" font-size="12" fill="#52514e">40</text>
+  <rect x="582" y="316" width="40" height="14" rx="3" fill="#2a78d6"/><text x="628" y="328" font-size="12" fill="#52514e">13</text>
+</svg>
