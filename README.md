@@ -100,7 +100,7 @@ There is nothing to set up. `init` and `update` put the right binary in your cac
 ### Also new
 
 - **Language servers.** With one, Claude asks where a function is defined or who calls it and gets the answer, where it used to search text and open files. Claude Code doesn't tell you when one is missing, and a plugin named in the repo's settings isn't installed on a teammate's machine. Now every session start names the languages that have no working server, `init` installs the plugins, and `lsp install` adds the programs they need. It knows TypeScript, C and C++, Python, Go, Rust, Java, Kotlin, C#, Swift, Ruby, PHP and Lua.
-- **A load governor.** Ten agents that each start a build can freeze a machine. Tests, builds, fuzzers and installs now wait for a share of the cores, and the last 20 % is never handed out.
+- **A load governor.** Ten agents that each start a build can freeze a machine. Tests, builds, fuzzers and installs now wait for a share of the cores, and 20 % is kept free for you while you're at the machine. With nobody there (no key or mouse for 15 minutes, on macOS), a big build that goes through the kit's build queue may take all of them.
 - **Usage counts.** `logs skills` and `logs rules` list what gets used most and what never does, as `logs` does for hooks.
 - **A live status line,** and `top`, a full-screen monitor of every project and agent on the machine.
 - **TypeScript all the way down.** The kit itself is strict TypeScript now. `init` gives a JavaScript project TypeScript and a strict `tsconfig.json`, and refuses new `.js` files there.
@@ -414,16 +414,21 @@ Write the plan first, then the design, then hand both to Claude Code.
 
 ## See it work
 
-A new Rust crate, and one command:
+A new Rust crate, and one command (the install prints more; this is the line that counts):
 
 ```
 $ npx @thedecipherist/claude-packs init --auto
-Packs: base, rust. 362 files managed, 32 rule paths refreshed.
+Packs: base, rust. 367 files managed, 34 rule paths refreshed.
 
 $ git status --short
 ?? .claude/
+?? .gitignore
 ?? CLAUDE.md
+?? bugs.md
+?? build.md
 ?? clippy.toml
+?? docs/
+?? workflow-bugs.md
 ```
 
 Then Claude tries to write this into `src/parser.rs`:
@@ -651,7 +656,7 @@ The `run-a-workorder` skill holds the run's half: the check before the first ses
 npx @thedecipherist/claude-packs planner-skills --zip dist/
 ```
 
-writes `dist/<skill>.zip` for each of the five skills, each its `SKILL.md` and its reference files and nothing else. In claude.ai, upload each zip as a skill (Settings, then the skills section; the place varies by plan, so follow the app). Start a chat and type "I want to build a synth". If `workorder-writer` does not start the interview, its description did not match; open an issue with the sentence you typed. `claude-ai-skill` writes the interview's zip alone.
+writes `dist/<skill>.zip` for each of the five skills, each its `SKILL.md` and its reference files and nothing else. In claude.ai, upload each zip as a skill (Settings, then the skills section; the place varies by plan, so follow the app). Start a chat and type "I want to build a synth". If `workorder-writer` does not start the interview, its description did not match; open an issue with the sentence you typed.
 
 `planner-skills` with no flag prints them, and the project-layout skill per configuration; `--out <dir>` writes those. The planner's skills live in the kit's `planner/` folder, and the two pack skills come from their packs as they are, so a law changed in its pack is the planner's at the next bundle.
 
@@ -661,7 +666,7 @@ writes `dist/<skill>.zip` for each of the five skills, each its `SKILL.md` and i
 
 **Which Claude apps does it work in?** Claude Code, in the terminal and the IDE extensions. Hooks and rules don't work in Claude Desktop or a normal Claude chat: neither reads a project's `.claude/` folder.
 
-**What does it cost in tokens?** A Rust install loads about 5,300 tokens when a session starts (an estimate, at four characters a token): the `CLAUDE.md` block, 13 rules with no `paths:` and 34 skill descriptions. The `making` hook adds about 107 tokens to each prompt, and `doctor` prints that figure for your project. Rules with `paths:` and full skills load only when they are needed. The other hooks run outside the model, so they cost nothing unless they refuse.
+**What does it cost in tokens?** A Rust install loads about 5,400 tokens when a session starts (an estimate, at four characters a token): the `CLAUDE.md` block, 13 rules with no `paths:` and 34 skill descriptions. The `making` hook adds about 107 tokens to each prompt, and `doctor` prints that figure for your project. Rules with `paths:` and full skills load only when they are needed. The other hooks run outside the model, so they cost nothing unless they refuse.
 
 **Global or per project?** Per project. Claude Code also reads `~/.claude` for every project and `CLAUDE.md` from parent folders, and the project's own files are the most specific. The kit writes to `~/.claude` only if you run `global add`, which installs [three shell pieces](#the-global-part-exactly-three-pieces).
 
@@ -873,7 +878,7 @@ Each is `npx @thedecipherist/claude-packs <command>`, or `npx --no-install @thed
 | Command | What it does |
 |---|---|
 | `suggest` | Which configuration and packs this project needs, read from its own files, with the evidence |
-| `init [pack...]` | Install packs or presets (e.g. init node-api; list shows them); base is always included and create the layout folders |
+| `init [pack...]` | Install packs or presets (e.g. init node-api; list shows them); base always comes too; it also makes the layout's folders |
 | `new <name>` | A new project in `<dir>`/`<name>`: the house files (CLAUDE.md, build.md, bugs.md, workflow-bugs.md, docs/versions.md), a git repo on a work/ branch, the kit installed |
 | `add <pack...>` | Add packs to an existing install |
 | `remove <pack...>` | Remove packs (files you edited are kept) |
@@ -936,7 +941,7 @@ Each is `npx @thedecipherist/claude-packs <command>`, or `npx --no-install @thed
 
 | Command | What it does |
 |---|---|
-| `load ask\|take\|free\|jobs [--for test\|build\|fuzz\|agent\|install] [--want N] [--priority P] [--json]` | The machine's load governor, asked before every heavy job: how many cores it may use now and the settings to start it with at that priority (0 to 1: the most of the budget it may hold), or wait and why; take reserves (a grant id), free returns it; the last 20 % of the cores is never granted |
+| `load ask\|take\|free\|jobs [--for test\|build\|fuzz\|agent\|install] [--want N] [--priority P] [--json]` | The machine's load governor, asked before every heavy job: how many cores it may use now and the settings to start it with at that priority (0 to 1: the most of the budget it may hold), or wait and why; take reserves (a grant id), free returns it; 20 % of the cores is kept free (a whole build through buildq may take them with nobody at the machine) |
 | `daemon status\|stop` | The project's resident hook runner, from its pid file: pid, age, kit hash, events served, memory; stop ends it |
 | `worktree add <name> --branch <b> --from <ref> \| worktree link <name>` | A worktree at .claude/worktrees/`<name>` on a new branch, with each look's git-ignored reference picture linked to the main checkout's copy (link: the same for a worktree already made) |
 | `global add\|remove\|doctor` | The global part, exactly three pieces: latest-versions (skill and version-pin-guard), gnu-shell, shell-traps, in ~/.claude (never overwrites; --home `<dir>` to target another home) |
@@ -972,7 +977,7 @@ Each is `npx @thedecipherist/claude-packs <command>`, or `npx --no-install @thed
 | `code-shape` | Write, Bash | Refuses wide lines, packed lines, long functions, long parameter lists |
 | `look-gate` | Write, Bash, After Bash | Names the reference looks a branch's code changed after a build, and refuses to land the branch without a passing look report for each; names changed C++ panel code no look covers |
 | `agent-model` | Agent | Opt-in. Refuses an agent spawn that names no model, and Opus with no listed `OPUS BECAUSE:` reason; a fork and an agent type with its own model pass |
-| `agent-ledger` | Agent, After Agent, Agent, Every call | Logs every agent's model, brief, run time and tokens in `.claude/logs/agents.jsonl`; refuses nothing |
+| `agent-ledger` | Agent, After Agent, Every call | Logs every agent's model, brief, run time and tokens in `.claude/logs/agents.jsonl`; refuses nothing |
 | `governor-route` | Agent, Bash, Every call | Puts a heavy command (a build, a test run, a fuzzer, an install, the soak) through `governed`, which waits for the load governor's grant and runs it with the cores it was granted; holds a governor slot for each agent started |
 | `git-guard` | Bash, Stop | Refuses a token in git config, and the git laws: stage by name, no rebase or force, branches from the fetched trunk. A new install has them; an older project adds `"enable": ["guards/git-house"]` |
 | `kit-fresh` | Bash, Session start | Says when the project runs a kit older than npm's, with the update command, and holds a run with nobody there until it is updated; in the kit's own repo, names newer work and refuses a commit until it is merged; offline, says what it could not check |
@@ -992,15 +997,15 @@ Each is `npx @thedecipherist/claude-packs <command>`, or `npx --no-install @thed
 | `making` | Prompt | Asks what is being made and what it reuses |
 | `reuse-hint` | Prompt | Shows functions the repo already has when the prompt names them |
 | `skill-log` | Prompt, After Skill | Writes one line per skill used to `.claude/logs/skills.jsonl`, for `logs skills`; refuses nothing |
-| `once-only-index` | After Write, Write, Write, Write, Bash | Adds the written code to the copy index, only for a write that went through |
+| `once-only-index` | After Write, After Bash | Adds the written code to the copy index, only for a write that went through |
 | `rule-log` | Every call | Writes one line per rule file loaded into the context to `.claude/logs/rules.jsonl`, for `logs rules`; refuses nothing |
 | `lsp-ready` | Session start | Says which of the project's languages have no working language server on this machine, and the one command that installs what is missing; it refuses nothing |
 | `wsl-home` | Session start | Under WSL, says when the project is on a Windows drive (`/mnt/c`), where everything runs far slower, with the command that moves it to the WSL home; silent everywhere else |
 <!-- generated:base-hooks:end -->
 
-Packs add their own: `realtime-guard`, `param-id-lock` and `settings-layer` (`audio-core`; every plugin has a settings layer with the standard settings, and its standalone no JUCE Options button), `stack-guard` (`full-stack`), `schemas-only` (`zod`), `firmware-out-of-git` (`reverse-engineering`), `db-wipe-guard` (`postgres`), `browser-guard` (`gpu-painter`), `no-shipped-images` (`stellix`), and the `synth-creator` set: `build-guard`, `time-guard`, `spec-lock`, `frozen-files`, `protect-vendor`, `stage-guard`, `chart-first`, and the opt-in `build-sweep`, `idle-wake` and `user-asks`.
+Packs add their own: `realtime-guard`, `param-id-lock`, `cpu-gate`, `release-lock` and `settings-layer` (`audio-core`; every plugin has a settings layer with the standard settings, and its standalone no JUCE Options button), `compile-cache` (`cpp`), `stack-guard` (`full-stack`), `schemas-only` (`zod`), `firmware-out-of-git` and the opt-in `catalog-entry-exists` (`reverse-engineering`), `db-wipe-guard` (`postgres`), `browser-guard` (`gpu-painter`), `no-shipped-images` (`stellix`), and the `synth-creator` set: `build-guard`, `time-guard`, `spec-lock`, `frozen-files`, `protect-vendor`, `stage-guard`, `chart-first`, `app-proof`, and the opt-in `build-sweep`, `idle-wake`, `user-asks` and `fault-logged`.
 
-Every hook is timed to `.claude/hooks.log`, and `doctor` holds each event and each hook to a budget (a Bash call's hooks 100 ms at the median, any one hook 10 ms). Nothing is ever cleared: a log past 1 MB moves to `.claude/logs/` under a dated name (`"guards": { "logs": { "maxKb": 1024 } }`). A hook that crashes refuses that one call and says so, `doctor` is red for it, and the `hook-proof` pack holds hooks to exit 2. All the hooks of an event run in the resident runner, or in one Node process through `run-hooks.mjs` where it is not running.
+Every hook is timed to `.claude/hooks.log`, and `doctor` holds each event and each hook to a budget (a Bash call's hooks 100 ms at the median, one hook 10 ms, with a higher limit for the few that read more). Nothing is ever cleared: a log past 1 MB moves to `.claude/logs/` under a dated name (`"guards": { "logs": { "maxKb": 1024 } }`). A hook that crashes refuses that one call and says so, `doctor` is red for it, and the `hook-proof` pack holds hooks to exit 2. All the hooks of an event run in the resident runner, or in one Node process through `run-hooks.mjs` where it is not running.
 
 ## Instruments, proved in the audio
 
@@ -1105,7 +1110,7 @@ Run `survey` and give the printed prompt to Claude Code. It writes `docs/project
 
 - This project's hooks judge only this project's files, so an edit in a sibling project is never refused.
 - `layout.siblings` adds sibling folders to `permissions.additionalDirectories`.
-- `layout.trunk` names the project's trunk branch (e.g. `"work/bandwarp"`): look-gate, app-proof, cpu-gate, git-guard and `test:changed` diff against it and treat a merge onto it as a landing. Unset, it is the branch the main checkout is on (read from a linked worktree), then `origin/main` (KWB-389).
+- `layout.trunk` names the project's trunk branch (e.g. `"work/bandwarp"`): look-gate, app-proof, cpu-gate, git-guard and `test:changed` diff against it and treat a merge onto it as a landing. Unset, it is the branch the main checkout is on (read from a linked worktree), then `origin/main`.
 - `update-all ~/projects/*` updates and doctors every project that has the kit, and skips the rest.
 
 ## The global part: exactly three pieces

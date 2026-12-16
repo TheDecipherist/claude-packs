@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { hooksOf, packNames } from '../scripts/counts-facts.mts';
 import { isDir, readText } from '../packs/base/hooks/lib/files.mts';
 
 const KIT = fileURLToPath(new URL('..', import.meta.url));
@@ -39,4 +40,17 @@ test('every test file CLAUDE.md names is in the tree, and a stale name is found'
 test('CLAUDE.md names the build, the check and the Node it is developed on', () => {
   const guide = handWritten(readText(join(KIT, 'CLAUDE.md')) ?? '');
   for (const word of ['npm run build', 'npm run check', 'Node 22.18', 'proxy/']) assert.ok(guide.includes(word), word);
+});
+
+/** The hooks a pack other than base registers that the README's list of them leaves out. */
+function unlistedHooks(readme: string): string[] {
+  const list = readme.split('\n').find((l) => l.startsWith('Packs add their own:')) ?? '';
+  const names = packNames(KIT).filter((p) => p !== 'base').flatMap((p) => hooksOf(KIT, p).map((h) => h.name));
+  return [...new Set(names)].filter((name) => !list.includes(`\`${name}\``));
+}
+
+test('the README lists every hook a pack adds, and a hook left out is found', () => {
+  const readme = readText(join(KIT, 'README.md')) ?? '';
+  assert.deepEqual(unlistedHooks(readme), []);
+  assert.deepEqual(unlistedHooks(readme.replace('`cpu-gate`, `release-lock`', '`release-lock`')), ['cpu-gate']);
 });

@@ -55,7 +55,7 @@ These were taken during the work, on one Mac, against the unreleased tree the wo
 
 **Far fewer processes.** Node processes started over the same events: 21,384 before, 5,305 now. That second number is derived from the heartbeat, not counted, and the report says how. Hook CPU fell from 1,737.1 s to 147.0 s. <!-- row: W11.1-4, W11.1-5 -->
 
-**Hooks run side by side.** The hooks of one event run in a pool that starts with 2 warm workers and grows on demand to 8. <!-- row: W11.1-9 -->
+**Hooks run side by side.** The hooks of one event run in a pool that started with 2 warm workers when this was measured, and grows on demand to 8. The finished kit starts with more. <!-- row: W11.1-9 -->
 
 **A live status line.** The runner serves it, and it ticks every second. A render took 67 ms before and takes 26.6 ms now. CPU for the status line went from 3.0 s a minute to 0.6 s. <!-- row: T-i -->
 
@@ -65,7 +65,7 @@ These were taken during the work, on one Mac, against the unreleased tree the wo
 
 **Packs from one template.** Every pack is built from one template and checked against it. The README's tables, the site's counts and the performance graph are generated from the packs and the measurements, so they cannot drift. The eight configuration files of 919 lines became one shared file of 40 lines plus eight deltas of 142 lines in all. <!-- row: W7-1 -->
 
-**A load governor.** `claude-packs load ask` says how much of the machine a job may use right now. Tests, builds and fuzzers wait for their share, and the last 20 % of the cores is never handed out. In a replay of the heaviest wave of this work, the highest load was 11.95 against a ceiling of 13. <!-- row: W8.8-2 -->
+**A load governor.** `claude-packs load ask` says how much of the machine a job may use right now. Tests, builds and fuzzers wait for their share, and 20 % of the cores is kept free while somebody is at the machine. A whole build through the build queue may take all of them with nobody there, which came after this replay. In a replay of the heaviest wave of this work, the highest load was 11.95 against a ceiling of 13. <!-- row: W8.8-2 -->
 
 **The release is one command.** `npm run release major` gates, bumps, lands, publishes, tags and writes the GitHub release. On a local registry a one-hook release took 29.5 s from commit to npm. It took about 937 s before. <!-- row: T-d -->
 
@@ -84,7 +84,7 @@ Measured misses from the same work, left as they were.
 - A live Bash call measured wall to wall is 28.9 ms against a goal of 20 ms. The daemon's own line reads 7 ms, and 9 ms of the wall number is the cost of starting any shell. <!-- row: M-5 -->
 - The live status line render is 26.6 ms against a goal of 15 ms. <!-- row: M-6 -->
 - The daemon idles at 123 MB against a goal of 100 MB. The goal was set for 2 warm workers, and 2.0 starts 4, each loading every hook so an event's judges never wait on a few busy ones. The daemon alone holds about 79 MB and each warm worker about 11.5 MB. After 1,000 events with the pool grown to 8 it holds 240 MB by `ps`. <!-- row: M-13 --> <!-- row: M-7 -->
-- The package grew from 0.84 MB to 6.95 MB packed, because it now ships the four Go binaries, 14.8 MB of the 17.2 MB unpacked. <!-- row: M-8 -->
+- The package grew from 0.84 MB to 6.95 MB packed when this was measured, and it is a little larger now. Most of that is the four Go binaries it ships, 14.8 MB of the 17.2 MB unpacked. <!-- row: M-8 -->
 - The TypeScript runner alone is hardly faster than before on a scripted feature task: 2,587 ms against 2,662 ms. The gain on that task comes from the proxy. <!-- row: M-9 -->
 - The 60-minute soak played 29,779 events, short of the 200,000 aimed for, because the machine's load rule kept it on the slow cores. <!-- row: M-10 -->
 - On the five-task test below, one task did not match the original. <!-- row: M-11 -->

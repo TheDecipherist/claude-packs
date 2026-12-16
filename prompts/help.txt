@@ -2,8 +2,8 @@ usage: npx --no-install @thedecipherist/claude-packs <command> [options]
 
 Set up a project:
   suggest            which configuration and packs this project needs, read from its own files, with the evidence
-  init [pack...]     install packs or presets (e.g. init node-api; list shows them); base is always included
-                     and create the layout folders
+  init [pack...]     install packs or presets (e.g. init node-api; list shows them); base always comes too;
+                     it also makes the layout's folders
                      --config <name>   the configuration (configs lists them; stored in layout.json
                                        "configuration"); with no packs named, the ones it takes by default
                      --profile <file>  the same as --layout: start from a seed layout file
@@ -89,7 +89,8 @@ The machine:
   load ask|take|free|jobs [--for test|build|fuzz|agent|install] [--want N] [--priority P] [--json]
                      the machine's load governor, asked before every heavy job: how many cores it may use now and the
                      settings to start it with at that priority (0 to 1: the most of the budget it may hold), or wait
-                     and why; take reserves (a grant id), free returns it; the last 20 % of the cores is never granted
+                     and why; take reserves (a grant id), free returns it; 20 % of the cores is kept free (a
+                     whole build through buildq may take them with nobody at the machine)
   daemon status|stop
                      the project's resident hook runner, from its pid file: pid, age, kit hash, events served, memory; stop ends it
   worktree add <name> --branch <b> --from <ref> | worktree link <name>

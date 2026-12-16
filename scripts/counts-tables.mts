@@ -70,7 +70,7 @@ export function whenOf(row: HookRow): string {
     const named = EVENT[event];
     if (named !== undefined) return [named];
     const tools = matcher === undefined ? ['Every call'] : matcher.split('|').map((t) => TOOL[t] ?? t);
-    return event === 'PostToolUse' ? [`After ${tools.join(', ')}`.replace('After Every call', 'Every call')] : tools;
+    return event === 'PostToolUse' ? tools.map((t) => (t === 'Every call' ? t : `After ${t}`)) : tools;
   });
   return [...new Set(places)].join(', ');
 }
