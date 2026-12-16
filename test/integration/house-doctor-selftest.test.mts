@@ -5,10 +5,10 @@ import { fixture } from '../fixtures/installs.mts';
 
 test('doctor fails when a hook fails its selftest', () => {
   const dir = keepHooks(fixture('audio-core+gpu-painter'), ['git-guard.mjs', 'browser-guard.mjs']);
-  const hook = join(dir, '.claude/hooks/git-guard.mjs');
+  const hook = join(dir, '.claude/hooks/lib/house.mjs');   // git-guard's laws live there since KWB-411
   const text = readFileSync(hook, 'utf8');
   const law = "return 'Nothing is rebased or amended. Make a new commit.';";
-  assert.ok(text.includes(law), 'the rebase law is in the emitted git-guard');
+  assert.ok(text.includes(law), 'the rebase law is in the emitted house lib');
   writeFileSync(hook, text.replace(law, 'return null;'));
   const guard = join(dir, '.claude/hooks/browser-guard.mjs');
   writeFileSync(guard, readFileSync(guard, 'utf8').replace('LAUNCH_BASH.some((rx) => rx.test(seg))', 'false'));

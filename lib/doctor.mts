@@ -150,8 +150,11 @@ export async function doctor(projectDir: string, log: Logger = console.log, { st
   const stock = new Set(availablePacks());
   const packs = lock.packs.filter((p) => stock.has(p));
   if (packs.length < lock.packs.length) log(`  note: custom pack(s) ${lock.packs.filter((p) => !stock.has(p)).join(', ')} are not fetched by doctor (update does)`);
-  if (lock.packs.length === 0) problems.push('no packs installed (run `npx --no-install @thedecipherist/claude-packs init <packs>`)');
-  else problems.push(...configProblems(projectDir, packs, log)); // the configuration installed, and a pack it does not take (0.10.0)
+  if (lock.packs.length === 0) {   // nothing below has anything to read (KWB-439)
+    log('  PROBLEM: no packs installed (run `npx --no-install @thedecipherist/claude-packs init <packs>`)');
+    return 1;
+  }
+  problems.push(...configProblems(projectDir, packs, log)); // the configuration installed, and a pack it does not take (0.10.0)
 
   const theirs = new Set(
     readdirSync(join(claudeDir, 'rules'))

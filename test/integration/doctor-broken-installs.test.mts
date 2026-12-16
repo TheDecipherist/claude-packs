@@ -3,10 +3,18 @@
 // fault is red in doctor, and a crash on load is a line of `logs crashes`.
 import { assert, cli, existsSync, join, put, readFileSync, rmSync, spawnSync, test, writeFileSync } from '../kit-cli.mts';
 import { fixture } from '../fixtures/installs.mts';
+import { scratchDir } from '../../packs/base/hooks/lib/files.mts';
 
 const KIT = '@thedecipherist/claude-packs';
 const problems = (dir: string): string => cli(dir, 'doctor').stdout.split('\n').filter((l) => l.includes('PROBLEM')).join('\n');
 const settingsOf = (dir: string): Record<string, unknown> => JSON.parse(readFileSync(join(dir, '.claude/settings.json'), 'utf8')) as Record<string, unknown>;
+
+test('a folder with no install is told to run init, with no raw error (KWB-439)', () => {
+  const r = cli(scratchDir('no-install-'), 'doctor');
+  assert.equal(r.status, 1);
+  assert.match(r.stdout, /no packs installed \(run `npx/);
+  assert.doesNotMatch(`${r.stdout}${r.stderr}`, /ENOENT/);
+});
 
 test('a clean install has none of these problems', () => {
   assert.equal(problems(fixture('base')), '');

@@ -10,8 +10,8 @@
     "writing",
     "hook-proof"
   ],
-  "updated": "2026-12-16T17:31:17.534Z",
-  "kitCommit": "947198cf71550f32992bab3e9823dbdedf90c809",
+  "updated": "2026-12-16T19:20:51.977Z",
+  "kitCommit": "b6b3568ec05f87baac68fa3f3de11ba9c1bdccea",
   "files": {
     ".claude/rules/a-control-is-seen-to-fire.md": "49d6cab630a695000d57cd9e5ae161189b8226fd1d37ca0589224bf7c43294d2",
     ".claude/rules/a-gate-measures-the-real-thing.md": "df368aa42cb0d3e7933f83f1a591c0d89ea8d9588b494f4c194b590b704310e3",

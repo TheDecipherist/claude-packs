@@ -481,7 +481,7 @@ Then tell Claude to work through `.claude/fix-plan.md`. The `fix-from-scan` skil
 
 A brand new project starts with `new <name>`: the house files, a git repo and the kit in one step. On an existing repo, the install adds the top-level folders your source is in to the layout, so the rules reach your code wherever it lives, and `folder-law` keeps new code inside those folders from then on.
 
-`scan` is safe to run before installing anything: it works on a copy in a temp folder and never writes to the project. `suggest` only reads file names and dependency files.
+`scan` is safe to run before installing anything: it works on a copy in a temp folder and never writes to the project. `suggest` only reads: file names, dependency and config files, and the README and docs of a project with no code yet.
 
 ## Install one pack
 
@@ -558,14 +558,14 @@ Every project with the kit shows, under the prompt, what is working and where it
 ```
 claude-packs 2.0.0-dev | opus md | CTX 41% (1.0M) | 5h 38% | 7d 81%
 ⎇ work/panel ✱3 ↑1↓0 | Edit src/ui/Panel.cpp | $ npm run test:changed
-BANDWARP               ███████████░░░░░░░░░  55%  34 of 76 items left, 4 agents, checked 8s ago
-  > dsp        > W3b The cluster             ██████░░░░  60%  ♥ 12s ⚙ 13 proc · 1.3 cpu · 322M ram        WRITE src/dsp/Comb.cpp
-  > panel      > W8 The main panel           ██░░░░░░░░  20%  ♥ 4m  ⚙ 17 proc · 2.3 cpu · 1.5G ram queued ⟳ RUN cmake --build
+BANDWARP               ███████████░░░░░░░░░  55%  34 of 76 items left · W3b The cluster · 4 agents  ⚙ 30 proc · 3.6 cpu · 1.8G ram
 ```
 
 The first field is the kit version the project runs. Then the model and its effort (red if a fallback swapped it from the one you pinned), the context used, and the 5h and 7d quotas on a subscription or the session's cost on API billing. The second line is the branch, the last tool and the last shell command.
 
-Below them is every unattended run on the machine, per project and per agent, the same numbers as `status`. A project's percent counts each agent's own progress, so it moves with every item an agent finishes, not only when the lead merges. Each agent's row then says, in columns that stand under each other:
+Below them is one row for every project with an unattended run on the machine: its progress, the step the lead is on, how many agents it has, and the processes, cores and memory they use together. A project's percent counts each agent's own progress, so it moves with every item an agent finishes, not only when the lead merges.
+
+The agents themselves are in `status` and in `top`, the full-screen monitor. Each has a row there that says:
 
 | Symbol | What it says |
 |---|---|
@@ -575,7 +575,7 @@ Below them is every unattended run on the machine, per project and per agent, th
 
 An agent turns red when it is stuck by the evidence: no tool call for 5 minutes, or a call that still runs with nothing working in its worktree. The runs are checked in the background every 30 seconds, so the bar never waits.
 
-`init` and `update` wire it (`.claude/tools/statusline.mjs`) into `.claude/settings.json` where the project has no status line; one you already have is kept. `"disable": ["tools/statusline.mjs"]` in `layout.json` takes it out.
+`init` and `update` wire it into `.claude/settings.json`, served by the Go proxy (or by `.claude/tools/statusline.mjs` with the proxy off), where the project has no status line; one you already have is kept. `"disable": ["tools/statusline.mjs"]` in `layout.json` takes it out.
 
 A run on another machine shows here too. List the machines in `~/.config/claude-packs/remotes.json`:
 
@@ -758,7 +758,7 @@ AI writes the same thing over and over, so the kit works on it at three points. 
 | One call repeated with other arguments | One table and one loop |
 | A function the repo already has, under the same compound name | Call it, or name it for its job |
 
-A refusal names the copies and lists what differs between them, which are the template's parameters. `make-it-a-template` walks the change, with a skill per language for the forms it has. A real exception says so above it: `one-off: <reason>`.
+A refusal names the copies and lists what differs between them, which are the template's parameters. `make-it-a-template` walks the change, with skills of their own for C++, Python, Rust and shell. A real exception says so above it: `one-off: <reason>`.
 
 One language table reads C, C++, Objective-C++, JS, TS, Python, shell, Go, Rust, Java, C#, Scala, Dart, Kotlin, Swift, Ruby, PHP and Lua. A new language is one row in `packs/base/hooks/lib/languages.mts`. A folder of kind `copy`, or a glob in `guards.templates.exclude`, is left alone.
 
@@ -825,7 +825,7 @@ Anything used more than once is one template, and it is tested once. `test-the-t
 
 ## Configurations
 
-A project is one configuration: a kind of project, as data in `configurations/<name>/config.json`. It holds the packs (`always`, `choose`, `default`), the folder template `init` creates, the order of its hooks, what doctor counts as source, and the house rules of its CLAUDE.md block. `.claude/layout.json` `"configuration"` names the project's. With none named, the install takes the configuration that has a chosen pack by default.
+A project is one configuration: a kind of project, as data in `configurations/<name>/config.json`. It holds its packs (`always` and `default`; what else you can choose comes from each pack's `fits`), the folder template `init` creates, what doctor counts as source, and the house rules of its CLAUDE.md block. `.claude/layout.json` `"configuration"` names the project's. With none named, the install takes the configuration that has a chosen pack by default.
 
 <!-- generated:configurations:start -->
 | Configuration | For | `init` adds by default |
@@ -1045,13 +1045,13 @@ A hook that crashes has judged nothing. On a tool call the runner refuses the ca
 - **Skills** for one area go into that folder's nested `.claude/skills/`, so they only appear once Claude works there.
 - **Hooks judge only this project's files**, and a file in a git worktree by that worktree.
 - **`doctor --strict`** fails on a rule that matches no file and a source file no rule covers.
-- **`doctor`** fails on a live rule whose Check names a test nothing answers to. A test answers with `proves: <rule>` in it, or `layout.json` `"ruleTests"` points the rule at a file or declines it with `"none: <reason>"`. At the end of an install this is a note.
+- **`doctor`** fails on a live rule whose Check names a test nothing answers to (in a project from before that law it's a note, until `layout.json` has `"ruleTests": {}`). A test answers with `proves: <rule>` in it, or `layout.json` `"ruleTests"` points the rule at a file or declines it with `"none: <reason>"`. At the end of an install this is a note.
 
 ## It never overwrites your work
 
 - Your own files in `.claude/` are left alone. If a pack file has the same name, the pack's version goes beside it as `<file>.pack-new`.
 - A pack file you edited is kept on every update, with the new version beside it. `--force` replaces edited pack files, never your own files.
-- In `CLAUDE.md`, only the marked section is written. In `settings.json`, only this package's hooks change. A malformed `settings.json` stops the run before anything changes.
+- In `CLAUDE.md`, only the marked section is written. In `settings.json`, only this package's own entries change: its hooks, its status line where you have none, the language server plugins, and the folders you list under `siblings`. A malformed `settings.json` stops the run before anything changes.
 - `layout.json` keeps your edits, and the keys a project owns survive every update.
 - `CLAUDE.md`, `settings.json`, `layout.json` and the lock are backed up to `.claude/.claude-packs-backup/` before every run.
 - Files that leave a pack are removed only if you never edited them.
@@ -1075,7 +1075,7 @@ npx --no-install @thedecipherist/claude-packs add acme-internal --from git@git.a
 
 A pack is rules, checks, hooks and skills in a folder, in a repository of your own. `update` pulls the newest, and the lock records the commit, so teammates get the same pack. Hooks from a custom pack stay off until `"enable"` names them.
 
-A `pack.json` is a manifest like a `package.json`. `name`, `version`, `description`, `type`, `author`, `license` and `repository.url` are required, and `type` is `stock` for the packs in this package and `custom` for anyone else's:
+A `pack.json` is a manifest like a `package.json`. `version`, `description`, `type`, `author`, `license` and `repository.url` are required, `name` has to match the pack's folder, and `type` is `stock` for the packs in this package and `custom` for anyone else's:
 
 ```json
 {
@@ -1085,8 +1085,7 @@ A `pack.json` is a manifest like a `package.json`. `name`, `version`, `descripti
   "type": "custom",
   "author": "Acme Platform Team <platform@acme.example>",
   "license": "UNLICENSED",
-  "repository": { "type": "git", "url": "git@git.acme.example:platform/claude-packs-acme.git" },
-  "engines": { "claude-packs": ">=0.19.0" }
+  "repository": { "type": "git", "url": "git@git.acme.example:platform/claude-packs-acme.git" }
 }
 ```
 
