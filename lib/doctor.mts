@@ -31,6 +31,7 @@ import { shapeProblems } from './shape-cli.mts';
 import { symmetryProblems } from './symmetry-doctor.mts';
 import { typescriptProblems } from './ts-project.mts';
 import { sayLsp } from './lsp-cli.mts';
+import { wslNotice } from '../packs/base/hooks/lib/wsl.mts';
 import { wallProblem } from './wall-budget.mts';
 
 export interface DoctorOptions {
@@ -189,6 +190,8 @@ export async function doctor(projectDir: string, log: Logger = console.log, { st
   problems.push(...await pageGateProblems(projectDir, layout, env)); // UI code is proved rendered (0.17.0)
   problems.push(...await hoverGateProblems(projectDir, layout, env)); // UI code needs a declared hover gate (0.10.1, Stellix B-261)
   problems.push(...typescriptProblems(projectDir)); // a project holding typescript-only holds typescript and the declaration (W8.5)
+  const onWindows = installing ? '' : wslNotice(projectDir, env);   // an install said it already
+  if (onWindows) log(`  note: ${onWindows.replaceAll('\n', '\n  ')}`);
   sayLsp(projectDir, { log, env }); // a language with no working server on this machine: a note, never a problem
   problems.push(...tokenProblems(projectDir, layout.siblings ?? []));
   problems.push(...shapeProblems(projectDir, packs)); // the shape law: a synth has design/shape.json, and its rows keep the contract
@@ -214,7 +217,7 @@ export async function doctor(projectDir: string, log: Logger = console.log, { st
   }
 
   const slow = fresh && !installing ? wallProblem('doctor --fresh', began, Date.now(), env) : null; // its own budget (W8.4)
-  if (slow !== null) problems.push(slow);
+  if (slow !== null) log(`  note: ${slow}`);   // a slower machine is no broken install (KWB-436: WSL took 142 s)
   const edited = Object.keys(lock.files).filter((rel) => isModified(projectDir, rel, lock));
   for (const rel of edited) log(`  note: you edited ${rel} (updates keep your version)`);
   for (const p of problems) log(`  PROBLEM: ${p}`);

@@ -6,6 +6,7 @@
 //   - CLAUDE.md, settings.json and layout.json are backed up before every run
 import { copyFileSync, existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
+import { wslNotice } from '../packs/base/hooks/lib/wsl.mts';
 import { fileURLToPath } from 'node:url';
 import { writeCompiledChecks } from '../packs/base/hooks/lib/checks-compiled.mts';
 import { readText } from '../packs/base/hooks/lib/files.mts';
@@ -149,6 +150,8 @@ export interface SyncOutcome { packNames: string[]; layout: Layout; config: Conf
  *  decide what switches on, copy the pack files, drop the ones no pack has, merge the hooks into settings, rewrite the
  *  rules' paths, write the CLAUDE.md block, write the lock. */
 export async function sync(projectDir: string, requested: readonly string[] | null, { force = false, mkdirs = false, seedLayout = null, config: named = null, sources = null, log = console.log }: SyncOptions = {}): Promise<SyncOutcome> {
+  const onWindows = wslNotice(projectDir, process.env);   // before anything is written: it is quicker to move an empty folder
+  if (onWindows) log(`  WARNING: ${onWindows.replaceAll('\n', '\n  ')}`);
   const claudeDir = join(projectDir, '.claude');
   const lock = readLock(claudeDir);
   const before = currentLayout(claudeDir);

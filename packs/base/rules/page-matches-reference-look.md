@@ -1,6 +1,6 @@
 ---
 # hook: skill-first.mjs
-# concepts: drawn-ui, native-ui, ui, painter, editor
+# concepts: drawn-ui, native-ui, ui, painter
 paths:
   - "**/ui/**"
 ---

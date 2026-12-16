@@ -93,4 +93,4 @@ Run `npx --no-install @thedecipherist/claude-packs update` in each project, then
 
 ## What is not proved
 
-Windows natively (the kit runs there only through WSL), the proxy under WSL, on a shared Linux box and on a macOS older than Go's minimum, Node 22.0 to 22.17, and npm's one-time-password prompt. <!-- row: N-2 -->
+Windows natively (the kit runs there only through WSL), the proxy on a shared Linux box and on a macOS older than Go's minimum, Node 22.0 to 22.17, and npm's one-time-password prompt. <!-- row: N-2 -->

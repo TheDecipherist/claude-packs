@@ -10,6 +10,7 @@ import { asRecord, parseJson, toJson } from './lib/json.mts';
 import { lspGaps, lspNotice } from './lib/lsp.mts';
 import { claudeRoot } from './lib/project.mts';
 import { git, pathWithout, put, runHook, scratchProject, snapshot, verdicts, writtenSince } from './lib/selftest.mts';
+import type { WorktreeCase } from './lib/selftest.mts';
 import type { Hook } from './lib/types.d.mts';
 import { pass, say } from './lib/verdict.mts';
 
@@ -22,6 +23,11 @@ export const hook: Hook = (event, ctx) => {
   const notice = lspNotice(lspGaps(files, { projectDir, mainDir: ctx.projectDir, env: ctx.env }), COMMAND);
   if (notice === '') return pass;
   return say({ systemMessage: notice, hookSpecificOutput: { hookEventName: 'SessionStart', additionalContext: notice } });
+};
+
+/** A session in a worktree is judged by the worktree's files, and told, never refused (lsp-ready.test.mts plants a language in one). */
+export const worktreeCase: WorktreeCase = {
+  steps: [{ label: 'a session starts in the worktree', event: { hook_event_name: 'SessionStart', cwd: '{wt}' }, want: 0 }],
 };
 
 const sources = (n: number): Record<string, string> => Object.fromEntries(Array.from({ length: n }, (_, i) => [`src/m${i}.go`, 'package m\n']));

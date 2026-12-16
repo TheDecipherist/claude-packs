@@ -1,5 +1,5 @@
 #!/bin/sh
-# One machine's check of a packed kit: Linux in a container, or a real WSL. Installs the tarball into throwaway projects, and proves
+# One machine's check of a packed kit: Linux in a container, or a real WSL. Installs the tarball into a throwaway project, and proves
 # that doctor passes, that the Go proxy is the one that answers, that a guard refuses, that a plain call passes, and that an update keeps it.
 #   sh platform-check.sh thedecipherist-claude-packs-2.0.0.tgz
 # Needs node 22+, npm and git. Writes platform-check.txt beside itself and removes its own folders. Sends nothing anywhere.
@@ -43,15 +43,19 @@ project() { # project <parent folder> <label>
   $KIT update > "$ROOT/update.txt" 2>&1; row "$2: update" 0 $?
   row "$2: still refused after the update" 2 "$(event 'find . -name a.ts')"
   $KIT daemon stop > /dev/null 2>&1
-  cd / && rm -rf "${ROOT:?}"
+  KEEP=$ROOT; HOOKS=$P/.claude/hooks
 }
 say "system: $(uname -srm), node $(node --version), git $(git --version | cut -d' ' -f3)"
 WSL=no; grep -qi microsoft /proc/version 2>/dev/null && WSL=yes
 say "WSL: $WSL"
 project "${HOME:?}" "home folder"
-if [ $WSL = yes ]; then
-  WIN=$(wslpath "$(cmd.exe /c 'echo %USERPROFILE%' 2>/dev/null | tr -d '\r')" 2>/dev/null)
-  if [ -d "$WIN" ]; then project "$WIN" "Windows drive"; else say "SKIP  Windows drive: the Windows home was not found"; fi
+if [ $WSL = yes ]; then   # a project on the Windows drive is told to move; nothing is installed there
+  mkdir -p /mnt/c/Users/Public/claude-packs-check && cd /mnt/c/Users/Public/claude-packs-check || exit 2
+  printf '{"hook_event_name":"SessionStart","cwd":"%s"}' "$(pwd)" | CLAUDE_PROJECT_DIR=$(pwd) node "$HOOKS/run-hooks.mjs" "$HOOKS/wsl-home.mjs" > "$OUT.hook" 2>&1
+  grep -q 'Windows drive C:' "$OUT.hook" && got=yes || got=no
+  row "Windows drive: the project is told to move" yes $got
+  cd / && rmdir /mnt/c/Users/Public/claude-packs-check && rm -f "$OUT.hook"
 fi
+rm -rf "${KEEP:?}"
 say "$([ $fails -eq 0 ] && echo 'ALL PASS' || echo "$fails FAILED")"
 exit $fails

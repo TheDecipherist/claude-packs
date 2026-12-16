@@ -12,7 +12,7 @@ AI coding agents make the same small mistakes again and again, and every fix cos
 
 You install once. From then on Claude Code reads the rules and meets the hooks in every session, with nothing to run or remember. The files live in the repo, so the whole team gets them.
 
-It works on a project in any language, on macOS, Linux and Windows through WSL. The machine needs Node 22, because the hooks run on it, and the project itself can be Rust, Python, Go, C++ or anything else.
+It works on a project in any language, on macOS, on Linux, and on Windows inside WSL (tested on WSL2 with Ubuntu 26.04). The machine needs Node 22, because the hooks run on it, and the project itself can be Rust, Python, Go, C++ or anything else.
 
 ## What's new in 2.0
 
@@ -54,7 +54,7 @@ Claude Code --event--> hook-proxy (Go) --socket--> the project's hook process (N
 
 A guard has to fail the right way, so the proxy never lets a call through because something broke on its side. If the process isn't running, hangs or cuts its answer short, the proxy runs the same hooks in a fresh Node process and starts the resident one for next time. The one case it can't cover is a machine where Node itself won't start, and then it says so.
 
-There is nothing to set up. `init` and `update` put the right binary in your cache, one copy shared by all your projects. It is built for macOS and Linux, on Intel and ARM; any other Unix runs the hooks straight from Node, with the same verdicts. **On Windows, use the kit inside WSL**, which is Linux to it. Windows on its own isn't supported, because the hooks start through `sh`, and I haven't tested the proxy under WSL yet. `daemon status` shows the process with its age and memory, and `daemon stop` ends it.
+There is nothing to set up. `init` and `update` put the right binary in your cache, one copy shared by all your projects. It is built for macOS and Linux, on Intel and ARM; any other Unix runs the hooks straight from Node, with the same verdicts. **On Windows, use the kit inside WSL**, and keep your projects in the WSL home (`~/projects`), never under `/mnt/c`: every file there goes through a slow bridge to the Windows disk. On my PC, installing the kit's package took 2 minutes there and 22 seconds in the WSL home. A project found there is told at each session start, with the command that moves it. Windows on its own isn't supported, because the hooks start through `sh`. Tested on WSL2 with Ubuntu 26.04, in a real Claude Code session. `daemon status` shows the process with its age and memory, and `daemon stop` ends it.
 
 ### Also new
 
@@ -69,10 +69,10 @@ There is nothing to set up. `init` and `update` put the right binary in your cac
 ### Everything added since 1.8.2
 
 <!-- generated:new-since:start -->
-New since 1.8.2: 22 hooks, 69 rules, 5 lesson checks, 60 skills, and 1 pack (`admiral`).
+New since 1.8.2: 23 hooks, 69 rules, 5 lesson checks, 60 skills, and 1 pack (`admiral`).
 
 <details>
-<summary><b>22 new hooks</b></summary>
+<summary><b>23 new hooks</b></summary>
 
 **audio-core**
 
@@ -98,6 +98,7 @@ New since 1.8.2: 22 hooks, 69 rules, 5 lesson checks, 60 skills, and 1 pack (`ad
 - `once-only-index`: Adds the written code to the copy index, only for a write that went through
 - `rule-log`: Writes one line per rule file loaded into the context to `.claude/logs/rules.jsonl`, for `logs rules`; refuses nothing
 - `lsp-ready`: Says which of the project's languages have no working language server on this machine, and the one command that installs what is missing; it refuses nothing
+- `wsl-home`: Under WSL, says when the project is on a Windows drive (`/mnt/c`), where everything runs far slower, with the command that moves it to the WSL home; silent everywhere else
 
 **reverse-engineering**
 
@@ -733,7 +734,7 @@ Anything used more than once is one template, and it is tested once. `test-the-t
 | `admiral` | Driving a Claude Code session on another machine through AdmiralMCP: the channel set up and proved, one instruction per message, its events read as data, both sessions kept in step. | 0 | 0 | 0 | 1 |
 | `ai` | Code that calls a model: SHA-256 boundaries on untrusted input, explicit keys, model ids from config. | 2 | 4 | 0 | 0 |
 | `audio-core` | Any JUCE synth or effect: realtime safety, DSP quality, state, parameters, performance. | 75 | 12 | 5 | 12 |
-| `base` | Universal engineering every configuration gets: the git laws, the line limit, the folder and placement laws, the shape law (shape-law, brief-guard, making, making-check), once-only, lesson checks, secrets-guard and the untrusted-content boundary. | 38 | 10 | 41 | 20 |
+| `base` | Universal engineering every configuration gets: the git laws, the line limit, the folder and placement laws, the shape law (shape-law, brief-guard, making, making-check), once-only, lesson checks, secrets-guard and the untrusted-content boundary. | 38 | 10 | 42 | 20 |
 | `ci` | CI: every language in the repo is built and tested, actions and tools are pinned, and permissions are stated. | 2 | 2 | 0 | 0 |
 | `content-site` | Sites that publish: blogs, docs and marketing pages. | 4 | 3 | 0 | 1 |
 | `cpp` | Any C++ project: what is repeated becomes a template, in the forms C++ has for it (a factory, a shared header, a table and a loop, a class template), gates and probes share one reader, and the library does the finding. | 12 | 14 | 1 | 2 |
@@ -953,6 +954,7 @@ Each is `npx @thedecipherist/claude-packs <command>`, or `npx --no-install @thed
 | `once-only-index` | After Write, Write, Write, Write, Bash | Adds the written code to the copy index, only for a write that went through |
 | `rule-log` | Every call | Writes one line per rule file loaded into the context to `.claude/logs/rules.jsonl`, for `logs rules`; refuses nothing |
 | `lsp-ready` | Session start | Says which of the project's languages have no working language server on this machine, and the one command that installs what is missing; it refuses nothing |
+| `wsl-home` | Session start | Under WSL, says when the project is on a Windows drive (`/mnt/c`), where everything runs far slower, with the command that moves it to the WSL home; silent everywhere else |
 <!-- generated:base-hooks:end -->
 
 Packs add their own: `realtime-guard`, `param-id-lock` and `settings-layer` (`audio-core`; every plugin has a settings layer with the standard settings, and its standalone no JUCE Options button), `stack-guard` (`full-stack`), `schemas-only` (`zod`), `firmware-out-of-git` (`reverse-engineering`), `db-wipe-guard` (`postgres`), `browser-guard` (`gpu-painter`), `no-shipped-images` (`stellix`), and the `synth-creator` set: `build-guard`, `time-guard`, `spec-lock`, `frozen-files`, `protect-vendor`, `stage-guard`, `chart-first`, and the opt-in `build-sweep`, `idle-wake` and `user-asks`.
@@ -1014,7 +1016,7 @@ A hook or a check refuses work, so a new one should not surprise you in the midd
 
 - `init` and `add` bring every hook and check of the packs named, except the opt-in ones.
 - `update` holds back a hook or check that is new to the project until `.claude/layout.json` `"enable"` names it, as in `"enable": ["hooks/template-law.mjs"]`.
-- A short list in `base` comes on everywhere, because the rest leans on it: the recorders and notices, which refuse nothing (`rule-log`, `lsp-ready`), and a few guards such as `stay-inside`, `no-polling` and `ledger-ids`. They are `onByDefault` in `packs/base/pack.json`.
+- A short list in `base` comes on everywhere, because the rest leans on it: the recorders and notices, which refuse nothing (`rule-log`, `lsp-ready`, `wsl-home`), and a few guards such as `stay-inside`, `no-polling` and `ledger-ids`. They are `onByDefault` in `packs/base/pack.json`.
 - `update` prints what is switching on and what is held back before it changes anything. `"disable"` takes out any of them.
 
 ## Custom packs: share your own with your team

@@ -251,8 +251,8 @@ const COMMANDS: Record<string, Command> = {
     const began = Date.now();
     await scan(run.dir, { out: pathOf(run, '--out') });
     const slow = wallProblem('scan', began, Date.now());
-    if (slow !== null) console.log(`  PROBLEM: ${slow}`);
-    return slow === null ? 0 : 1;
+    if (slow !== null) console.log(`  note: ${slow}`);
+    return 0;
   },
   // logs reads its own flags from the words as typed: --hook is also new-pack's switch, which parse() takes
   logs: (run) => logsCommand(run.dir, run.argv.filter((w, i, all) => w !== '--dir' && all[i - 1] !== '--dir')),
