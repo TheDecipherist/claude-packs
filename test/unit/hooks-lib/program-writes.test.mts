@@ -105,3 +105,11 @@ test('a literal only searched for names no file; a named path still does', () =>
   assert.deepEqual(writes("s=open('src/a.cpp').read()\nif s.endswith('b.h'):\n    sub('src/a.cpp','x','y')"), []);
   assert.deepEqual(writes("s=open('src/a.cpp').read()\nif 'b.h' in s:\n    sub('src/c.h','x','y')"), ['/proj/src/c.h'], 'still guessed');
 });
+
+// KWB-312: a header was written through `p = '...'` and the program read as writing nothing.
+test('a path held in a variable is the file written, however it is opened', () => {
+  const writes = (code: string): string[] => programWrites({ lang: 'python', code }, at, none).map((w) => w.path);
+  assert.deepEqual(writes("p='tests/a.h'\ns=open(p).read()\nopen(p,'w').write(s.replace('a','b'))"), ['/proj/tests/a.h']);
+  assert.deepEqual(writes("p='tests/a.h'\nwith open(p, 'w') as f:\n  f.write('x')"), ['/proj/tests/a.h']);
+  assert.deepEqual(writes("from pathlib import Path\np=Path('tests/a.h')\np.write_text('x')"), ['/proj/tests/a.h']);
+});

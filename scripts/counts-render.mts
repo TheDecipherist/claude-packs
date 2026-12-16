@@ -5,6 +5,7 @@ import { readText } from '../packs/base/hooks/lib/files.mts';
 import { parseJson } from '../packs/base/hooks/lib/json.mts';
 import { configsAt } from '../lib/configs.mts';
 import { PRESETS } from '../lib/packs.mts';
+import { newSince } from './counts-new.mts';
 import { rulesWithoutChecks, totals } from './counts-facts.mts';
 import { GRAPH_FILES, graphBlock, measuresOf, svgOf, type Measure } from './counts-graph.mts';
 import { baseHooksTable, commandsTable, configurationsTable, describedHooks, packsTable, presetsTable } from './counts-tables.mts';
@@ -26,13 +27,16 @@ export function between(text: string, name: string, body: string): string | null
   return from < 0 || to < from ? null : `${text.slice(0, from + open.length)}\n${body}\n${text.slice(to)}`;
 }
 
-/** The README as the kit makes it: its five tables and the performance graph between their markers, and the version in the status-line sample. */
+/** The README as the kit makes it: its five tables, the performance graph and what is new since the last release between their markers, and the version in the status-line sample. */
 export function readmeOf(root: string, text: string, version: string, errors: string[], measures: readonly Measure[] = measuresOf(root)): string {
   const help = readText(join(root, 'prompts/help.txt')) ?? '';
-  const hooks = baseHooksTable(root, describedHooks(text));
+  const described = describedHooks(text);
+  const hooks = baseHooksTable(root, described);
+  const added = newSince(root, described);
+  if (added.missing.length > 0) errors.push(`README.md: new since the last release and without a line to show: ${added.missing.join(', ')}`);
   if (hooks.missing.length > 0) errors.push(`README.md: the base hooks without a description in the table: ${hooks.missing.join(', ')}`);
   const bodies: [string, string][] = [['packs', packsTable(root)], ['configurations', configurationsTable(configsAt(root))], ['presets', presetsTable(PRESETS)],
-    ['commands', commandsTable(help)], ['base-hooks', hooks.table], ['performance', graphBlock(measures)]];
+    ['commands', commandsTable(help)], ['base-hooks', hooks.table], ['performance', graphBlock(measures)], ['new-since', added.block]];
   let made = text;
   for (const [name, body] of bodies) {
     const next = between(made, name, body);

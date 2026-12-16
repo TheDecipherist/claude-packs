@@ -5,13 +5,13 @@
 // A selftest module is left out of the repo lint's no-process gates (d-20): it is the one place that runs as a process.
 import { spawnSync } from 'node:child_process';
 import { existsSync, rmSync, statSync } from 'node:fs';
-import { join, relative } from 'node:path';
+import { delimiter, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { killGroup } from './child-group.mts';
 import { put, scratchDir, slash, walk } from './files.mts';
 import { gitRun } from './git-run.mts';
 import { toJson } from './json.mts';
-import type { Layout, VerdictRow } from './types.d.mts';
+import type { Env, Layout, VerdictRow } from './types.d.mts';
 
 const made: string[] = [];
 
@@ -72,14 +72,19 @@ export interface HookRun { status: number | null; stdout: string; stderr: string
 
 // A hook event goes through run-hooks.mjs, the way settings.json runs every kit hook (KWB-24), so each selftest proves the
 // hook inside the runner; a by-hand mode (args, e.g. --init) runs the hook file itself.
+// `env` is laid over this process's own, so a selftest plants a variable without changing the process.
 const RUNNER = fileURLToPath(new URL('../run-hooks.mjs', import.meta.url));
-export const runHook = (hook: string, dir: string, payload: unknown, args: readonly string[] = []): HookRun => {
+export const runHook = (hook: string, dir: string, payload: unknown, args: readonly string[] = [], env: Env = {}): HookRun => {
   // detached: its own process group, so what the hook left running is ended with it (KWB-205); spawnSync takes it, its typings do not list it
-  const options = { cwd: dir, input: payload ? toJson(payload) : '', encoding: 'utf8', env: { ...process.env, CLAUDE_PROJECT_DIR: dir }, detached: true } as const;
+  const options = { cwd: dir, input: payload ? toJson(payload) : '', encoding: 'utf8', env: { ...process.env, ...env, CLAUDE_PROJECT_DIR: dir }, detached: true } as const;
   const r = spawnSync(process.execPath, args.length || !existsSync(RUNNER) ? [hook, ...args] : [RUNNER, hook], options);
   if (r.pid) killGroup(r.pid);
   return { status: r.status, stdout: r.stdout ?? '', stderr: r.stderr ?? '' };
 };
+
+/** This machine's PATH without the folders that hold a program, so a selftest can say it is missing wherever it runs. */
+export const pathWithout = (binary: string): string => (process.env['PATH'] ?? '').split(delimiter)
+  .filter((d) => ![binary, `${binary}.exe`, `${binary}.cmd`].some((n) => existsSync(join(d, n)))).join(delimiter);
 
 export const writeOf = (file_path: string, content = '// new\n') => ({ tool_name: 'Write', tool_input: { file_path, content } });
 export const editOf = (file_path: string, old_string = 'a', new_string = 'b') => ({ tool_name: 'Edit', tool_input: { file_path, old_string, new_string } });

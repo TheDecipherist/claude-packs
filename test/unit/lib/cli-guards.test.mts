@@ -27,6 +27,19 @@ test('a command\'s usage is its own entry of the help text, and a command with n
   assert.equal(usageOf('no-such-command', HELP), HELP);
 });
 
+test('every command the command line takes is in the help text, so none is missing from --help or the README (toolchain was)', () => {
+  const source = readText(new URL('../../../lib/cli.mts', import.meta.url).pathname) ?? '';
+  const table = source.slice(source.indexOf('const COMMANDS'), source.indexOf('async function main'));
+  const names = [...table.matchAll(/^ {2}'?([a-z][\w-]*)'?[:,]/gm)].map((m) => m[1] ?? '');
+  assert.ok(names.length >= 30, `${names.length} commands read`);
+  assert.deepEqual(names.filter((name) => !new RegExp(`^ {2}${name}(?: |$)`, 'm').test(HELP)), []);
+});
+
+test('every form of logs has its own line, and `logs --help` shows them all', () => {
+  const usage = usageOf('logs', HELP);
+  for (const form of ['logs', 'logs skills', 'logs rules', 'logs refusals', 'logs mark', 'logs crashes', 'logs clear']) assert.match(usage, new RegExp(`^ {2}${form}(?: |$)`, 'm'));
+});
+
 test('an unknown flag is named, a known one and a value flag\'s value are not', () => {
   assert.deepEqual(unknownFlags('update', ['--dry-run', '--bogus', '--dir', '--not-a-flag', '-x'], KNOWN), ['--bogus', '-x']);
   assert.deepEqual(unknownFlags('scan', ['--prompt'], KNOWN), []);

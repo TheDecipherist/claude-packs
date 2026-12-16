@@ -45,9 +45,19 @@
         <li class="stat-item"><strong class="stat-number" data-count="rules">343</strong><span class="stat-label">Rules</span></li>
         <li class="stat-item"><strong class="stat-number" data-count="checks">362</strong><span class="stat-label">Lesson checks</span></li>
         <li class="stat-item"><strong class="stat-number" data-count="hooks">66</strong><span class="stat-label">Hooks</span></li>
-        <li class="stat-item"><strong class="stat-number" data-count="skills">152</strong><span class="stat-label">Skills</span></li>
+        <li class="stat-item"><strong class="stat-number" data-count="skills">153</strong><span class="stat-label">Skills</span></li>
         <li class="stat-item"><strong class="stat-number" data-count="configurations">8</strong><span class="stat-label">Project kinds</span></li>
       </ul>
+    </div>
+  </section>
+
+  <section id="new" class="section section--repos" aria-labelledby="new-heading">
+    <div class="container">
+      <div class="section__header-text">
+        <p class="category-label">New in 2.0</p>
+        <h2 id="new-heading" class="section__heading">Hooks that keep up with <em>Claude</em></h2>
+        <p class="section__subheading">One process per project now keeps every hook loaded, and a small Go program carries each event to it and back. In 1.8.2 every call started Node again. The <a href="https://github.com/TheDecipherist/claude-packs#whats-new-in-20">README has the measurements</a>, how it works, and everything added since.</p>
+      </div>
     </div>
   </section>
 
@@ -155,7 +165,7 @@ npx @thedecipherist/claude-packs fix</pre>
         <li><strong>A test has to be able to fail</strong><span>A gate is shown red on a planted fault, a mistake put in on purpose.</span></li>
         <li><strong>Tested once, on the template</strong><span>Anything used twice is one template. One quick pass proves the instances really are it.</span></li>
         <li><strong>Only what the change reaches</strong><span>While working, a small change never costs a full test run.</span></li>
-        <li><strong>The whole suite, once</strong><span>It runs on committed work, as the gate before landing, and a hook refuses it any earlier.</span></li>
+        <li><strong>The whole suite, when you ask</strong><span>The gate before landing is every test the branch's changes reach. A hook refuses a full run nobody asked for.</span></li>
         <li><strong>The guards are tested too</strong><span>Every hook has a selftest, every check proves its own examples, and <code>doctor</code> runs them all.</span></li>
       </ul>
     </div>

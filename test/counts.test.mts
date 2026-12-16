@@ -10,6 +10,7 @@ import { commandsOf, whenOf } from '../scripts/counts-tables.mts';
 import { documentsOf, standing } from '../scripts/counts.mts';
 import { totals } from '../scripts/counts-facts.mts';
 import { measuresOf } from '../scripts/counts-graph.mts';
+import { newSince } from '../scripts/counts-new.mts';
 
 const KIT = fileURLToPath(new URL('..', import.meta.url));
 
@@ -69,23 +70,30 @@ test('a hook says where it runs in the words of the table', () => {
   assert.equal(whenOf({ name: 'x', runs: [{ event: 'PreToolUse', matcher: undefined }, { event: 'PostToolUse', matcher: undefined }] }), 'Every call');
 });
 
-test('a changed number in numbers.json turns the README graph, its table and both SVGs red until they are generated again (W11 item 4)', () => {
+test('a changed measurement turns the README graph, its table and both SVGs red until they are generated again (W11 item 4)', () => {
   const stand = standing(KIT);
   assert.deepEqual(documentsOf(KIT, stand).stale, []);
   const planted = measuresOf(KIT).map((m, i) => (i === 0 ? { ...m, after: m.after + 1 } : m));
   assert.deepEqual(documentsOf(KIT, stand, planted).stale.sort(), ['README.md', 'docs/perf-dark.svg', 'docs/perf-light.svg']);
   // the table edited by hand, or a picture element lost, is red as well
-  const table = stand['README.md'].replace(/^(\| Stop at p95 .*? \| )[^|]*\|/m, '$1 1 ms |');
+  const table = stand['README.md'].replace(/^(\| The end of a turn .*? \| )[^|]*\|/m, '$1 1 ms |');
   assert.deepEqual(documentsOf(KIT, { ...stand, 'README.md': table }).stale, ['README.md']);
   const svg = stand['docs/perf-dark.svg'].replace(/<rect x="24" y="\d+" width="(\d+)"/, '<rect x="24" y="0" width="9"');
   assert.deepEqual(documentsOf(KIT, { ...stand, 'docs/perf-dark.svg': svg }).stale, ['docs/perf-dark.svg']);
 });
 
-test('every measure has a before, an after, a unit and an evidence path; a provisional after is marked', () => {
+test('every measure has a time for both releases, a unit and an evidence path', () => {
   const measures = measuresOf(KIT);
-  assert.equal(measures.length, 7);
-  for (const m of measures) {
-    assert.ok(m.before > m.after && m.after > 0 && m.evidence.length > 0 && ['ms', 's'].includes(m.unit), m.id);
-    assert.ok(m.provisional === true || m.provisional === undefined, m.id);
-  }
+  assert.equal(measures.length, 8);
+  for (const m of measures) assert.ok(m.before > 0 && m.after > 0 && m.evidence.length > 0 && ['ms', 's'].includes(m.unit), m.id);
+});
+
+test('the list of what is new holds a hook 1.8.2 lacked and none it had, each with a line of its own; a hook nobody described is an error', () => {
+  const described = new Map([['lsp-ready', 'Says what is missing']]);
+  const { block, missing } = newSince(KIT, described);
+  assert.match(block, /^- `lsp-ready`: Says what is missing$/m);
+  assert.match(block, /^- `find-the-cause`: Use when /m);
+  assert.doesNotMatch(block, /^- `git-guard`:/m, 'git-guard shipped in 1.8.2');
+  assert.ok(missing.includes('base/no-polling'), 'a new base hook the table does not describe');
+  assert.equal(missing.includes('base/lsp-ready'), false);
 });

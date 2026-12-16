@@ -30,11 +30,11 @@ export interface Scratch { root: string; dir: string; remote: string; shim: stri
 
 /** Init of bandwarp's pack set in `<root>/proj` (the install runs with `installEnv`), a repo with a bare remote, 12 heads, 7 agent worktrees and
  *  3 local branches with commits the remote lacks; the remote answers after `lag` ms (a `git-upload-pack` shim in a GIT_EXEC_PATH folder). */
-export function makeScratch(root: string, lag: number, installEnv: NodeJS.ProcessEnv, config = 'synth-creator cpp audio-core instrument-shell midi sound-design'): Scratch {
+export function makeScratch(root: string, lag: number, installEnv: NodeJS.ProcessEnv, config = 'synth-creator cpp audio-core instrument-shell midi sound-design', cli = CLI): Scratch {
   const dir = join(root, 'proj');
   const remote = join(root, 'remote.git');
   mkdirSync(dir, { recursive: true });
-  const init = sh(`node ${CLI} init --config ${config} --dir ${dir}`, KIT, installEnv);
+  const init = sh(`node ${cli} init --config ${config} --dir ${dir}`, KIT, installEnv);
   if (init.status !== 0) throw new Error(`init failed: ${init.out}`);
   git(dir, 'init', '-q', '-b', 'main');
   git(root, 'init', '-q', '--bare', remote);

@@ -9,6 +9,7 @@ import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { gitLines } from '../../../packs/base/hooks/lib/git-run.mts';
 import { readText } from '../../../packs/base/hooks/lib/files.mts';
+import { readJson } from '../../../packs/base/hooks/lib/json.mts';
 
 const KIT = fileURLToPath(new URL('../../..', import.meta.url));
 const ORDER = join(KIT, 'docs/workorders/typescript');
@@ -110,6 +111,14 @@ const SKIP = new Set(['2.0', '2.0.0', '2.0.1', '1.9', '1.9.0', '1.8.2', '22']);
 function numbersOf(line: string): string[] {
   const bare = line.replace(/<!--.*?-->/g, '').replace(/\b\d+\.\d+\.\d+\b/g, '').replace(/`[^`]*`/g, '').replace(/\]\([^)]*\)/g, ']');
   return [...bare.matchAll(/\d[\d,]*(?:\.\d+)?/g)].map((m) => m[0].replace(/,$/, '').replace(/,/g, '')).filter((n) => !SKIP.has(n));
+}
+
+/** The release comparison's files as rows a public page can cite: P-node, P-synth, each number as the page shows it (whole ms, seconds to one place). */
+for (const [id, file] of [['P-node', '1.8.2-node'], ['P-synth', '1.8.2-synth-creator']] as const) {
+  const facts = readJson<{ rounds: number; load: { low: number; high: number }; rows: { n: number; oldP50: number; nowP50: number; oldP95: number; nowP95: number }[] }>(join(KIT, `docs/performance/${file}.json`));
+  if (facts === null) throw new Error(`docs/performance/${file}.json is missing`);
+  const shown = facts.rows.flatMap((r) => [r.n, ...[r.oldP50, r.nowP50, r.oldP95, r.nowP95].flatMap((ms) => [Math.round(ms), (ms / 1000).toFixed(1)])]);
+  byId.set(id, { id, section: 'P', body: [facts.rounds, facts.load.low, facts.load.high, ...shown].join(' ') });
 }
 
 function untraced(md: string): string[] {

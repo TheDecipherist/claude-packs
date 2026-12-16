@@ -1,8 +1,14 @@
 # Changelog
 
-## 2.0.0 (unreleased: work/2.0.0-audit)
+## 2.0.0 (unreleased: work/2.0.0-release)
 
-The kit is now strict TypeScript, and a project's hooks run in one resident process behind a small Go proxy instead of a fresh node process per hook. A Bash call that waited on seven node starts now waits on one proxy call, and the hooks of an event run side by side. The status line is served live by that process, and a Go sampler watches CPU, memory and stray processes. JavaScript projects get TypeScript and the language server on `init`. Releasing the kit is one command. 1.9.0 was never published on its own and is folded in below (d-1).
+The kit is now strict TypeScript, and a project's hooks run in one resident process behind a small Go proxy instead of a fresh node process per hook. A Bash call that waited on seven node starts now waits on one proxy call, and the hooks of an event run side by side. The status line is served live by that process, and a Go sampler watches CPU, memory and stray processes. JavaScript projects get TypeScript and the language server on `init`. Releasing the kit is one command. 1.9.0 was never published on its own and is folded in below (d-1). The README's "What's new in 2.0" has how the proxy works, the speed against 1.8.2, and every hook, rule, check and skill added since.
+
+- **Every command is listed, in groups.** `--help` and the README's Commands section read the same text, sorted by what you want to do. `toolchain` was in neither; a test now fails when a command is missing. `logs skills`, `logs rules` and the other forms of `logs` have their own lines.
+- **`no-polling` allows the wait on one process with its pid in a variable** (`tail --pid=$P -f /dev/null`), as it did with the number written out (KWB-434).
+- Language servers: a project is told which of its languages have no working one on this machine, by the new `lsp-ready` hook at every session start and by doctor. `init` installs the Claude Code plugins, `lsp install` adds the programs they start, and the rule `ask-the-language-server` has Claude use them for a definition or a caller. A plugin named in a committed `settings.json` is not installed on a teammate's clone, so the kit reads what Claude Code has really installed, and PATH.
+- A new base skill, `find-the-cause`: one command that shows the fault, then the line that makes it, before any fix is tried.
+- `scripts/compare-releases.mts` measures a published release against this tree, the same events in turn on two fresh installs; the README's speed table and graph are made from its results (`docs/performance/`).
 
 - A look report passes only with `frame` rows: no repaint while idle; one edit within its budget at p99, updating no more controls than read the edited value; one load within its budget at p99, laying pages out no more times than there are pages; plant `update-all` seen red (lib/look-frame.mts). `editor-paints-what-changed` says a write updates only what reads it and a load lays each page out once, and `editor-frame-bench` gains the editing and loading cases and times listener callbacks (KWB-433: an edit layer re-checked every control of nine pages on every write and took 1 to 2 s to change patch, under a passing look).
 - A look report passes only with `states` rows: the census, words, units and overlap measured on the state the app opens in (`fresh-open`) and on every factory preset's state (`factory-presets`, checked equal to total), besides any staged state; plant `staged-state-only` seen red (KWB-423).
@@ -48,6 +54,7 @@ The kit is now strict TypeScript, and a project's hooks run in one resident proc
 
 ### Fixed before the release
 
+- Four refusals of correct work: a throwaway copy in the scratch folder (template-law and once-only, KWB-422), a kit file taken from its `.pack-new` (code-shape, KWB-400), the frozen instance-ID lock (shape-law, KWB-421) and `ctest --help` (build-guard, KWB-420).
 - git-guard asks GitHub before it refuses a commit as unpushed, in the fast offline check too, and keeps its local answer only when GitHub can't be reached. A push by URL moves no tracking ref, and the old check refused commits GitHub already had (KWB-273).
 - shape-law and brief-guard leave data tables alone (a `.csv` or `.tsv`, or a file in the layout's `data` folder), since that is where the law puts instance literals (KWB-271).
 - fault-logged lets a reply recount a fault already on record: a sentence that cites an id in the project's logs (B-12, WB-7), or a kit id (KWB-224), is not a new admission (KWB-268, KWB-306).

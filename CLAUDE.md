@@ -19,6 +19,9 @@ node scripts/test-changed.mjs --dry-run [--base <ref>]
 node --import ./test/fresh-tmp.mts --test test/counts.test.mts                     # one file
 node --import ./test/fresh-tmp.mts --test --test-name-pattern "<name>" "test/**/*.test.mts"   # one test
 node scripts/counts.mts [--check]  # writes the README's tables, the site's counts, docs/rules-without-checks.md, docs/versions.md's used column and the manifest; --check exits 1 when any differs
+node scripts/noop-pin.mts      # after counts, when an installed file is new or changed: the pinned manifest the noop test reads
+node scripts/compare-releases.mts --release 1.8.2 --config node --rounds 30 --out docs/performance/1.8.2-node.json   # a published release against this tree, event by event; the README's speed table and graph are written from these files
+node bin/claude-packs.mjs lsp [install]   # the language servers a project's languages need, and what this machine lacks
 node packs/base/hooks/<hook>.mjs --selftest   # every hook has one (the emitted file; build first); doctor runs them all
 node bin/claude-packs.mjs init audio-core --dir <scratch>   # try an install; then `doctor --dir <scratch> [--strict]`
 node bin/claude-packs.mjs suggest|scan|fix --dir <project>  # what it needs; what is wrong, on a copy; the work order
@@ -57,7 +60,7 @@ Never run `node --test` without the `fresh-tmp.mts` preload: tests then share th
 
 **The shape law** (`hooks/lib/shape.mts`, `shape-law`, `brief-guard`, `making`, `making-check`, `once-only`, `tools/shape-symmetry.mts`): a project's `design/shape.json` declares each concept as one or many. Code, docs and briefs may name an instance of a "many" concept only as an example, a selector or a declared constant, never as a bare literal (origin: KWB-1, "slot 2").
 
-**Generated, never hand-kept** (`scripts/counts.mts`, `counts-facts.mts`, `counts-tables.mts`, `counts-render.mts`): the README's five tables between its `<!-- generated:NAME:start/end -->` markers (packs, configurations, presets, commands from `prompts/help.txt`, the hooks base installs), the site's six `data-count` numbers, `docs/rules-without-checks.md`, the `used` column of `docs/versions.md`, the status-line sample's version, the planner's version line and `packs/manifest-<version>.json` (the files an update leaves in each old project of `test/fixtures/noop`). Change the source and run `node scripts/counts.mts`, never the generated text; the "What it does" cell of a base hook is the one hand-written part of a table, and a new hook has none until someone writes it.
+**Generated, never hand-kept** (`scripts/counts.mts`, `counts-facts.mts`, `counts-tables.mts`, `counts-render.mts`): the README's generated blocks between its `<!-- generated:NAME:start/end -->` markers (packs, configurations, presets, commands grouped as `prompts/help.txt` groups them, the hooks base installs, the speed table and graph from `docs/performance/`, and what is new since the release in `scripts/shipped-<version>.json`, by `counts-new.mts`), the site's six `data-count` numbers, `docs/rules-without-checks.md`, the `used` column of `docs/versions.md`, the status-line sample's version, the planner's version line and `packs/manifest-<version>.json` (the files an update leaves in each old project of `test/fixtures/noop`). Change the source and run `node scripts/counts.mts`, never the generated text; the "What it does" cell of a base hook is the one hand-written part of a table, and a new hook has none until someone writes it.
 
 ## Invariants the tests hold
 

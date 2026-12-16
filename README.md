@@ -1,39 +1,343 @@
+<p align="center">
+  <img src="docs/hero.webp" alt="Claude Packs: a glowing Viking smith forges a page of code on an anvil, between shields marked Rules, Hooks, Skills and Checks and a synthesizer built as a longship, with an opened circuit board on the bench" width="100%">
+</p>
+
 # @thedecipherist/claude-packs
 
 [![npm version](https://img.shields.io/npm/v/@thedecipherist/claude-packs)](https://www.npmjs.com/package/@thedecipherist/claude-packs) [View on npm](https://www.npmjs.com/package/@thedecipherist/claude-packs) | [GitHub](https://github.com/TheDecipherist/claude-packs) | [Releases](https://github.com/TheDecipherist/claude-packs/releases)
+
+**Jump to:** [What's new in 2.0](#whats-new-in-20) | [Start here](#start-here) | [Commands](#commands) | [See what gets used](#see-which-hooks-rules-and-skills-get-used) | [Packs](#packs) | [Hooks](#the-hooks-every-project-gets) | [Questions](#questions)
 
 AI coding agents make the same small mistakes again and again, and every fix costs a turn and tokens. claude-packs installs guardrails into a project's `.claude/` folder: **rules** that tell Claude Code how this kind of project is done, and **hooks** that refuse a bad write before it reaches the disk.
 
 You install once. From then on Claude Code reads the rules and meets the hooks in every session, with nothing to run or remember. The files live in the repo, so the whole team gets them.
 
-It works on a project in any language. The machine needs Node 22, because the hooks are JavaScript built from the kit's TypeScript, and the project itself can be Rust, Python, Go, C++ or anything else. On macOS and Linux a small Go client sits in front of them; without it the same hooks run straight from Node.
+It works on a project in any language. The machine needs Node 22, because the hooks run on it, and the project itself can be Rust, Python, Go, C++ or anything else.
+
+## What's new in 2.0
+
+2.0 makes the hooks fast. In 1.8.2 every tool call started Node again, loaded the hooks, ran them and threw it all away, and Claude waited for that on each call. Now one process per project stays up with every hook loaded, and a small Go program called `hook-proxy` carries each event to it and brings the answer back.
 
 <!-- generated:performance:start -->
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/perf-dark.svg">
-  <img src="docs/perf-light.svg" alt="Bar pairs, 1.9 against 2.0, for the wait per turn, Stop at p95, a release, a one-hook gate, a Bash call's hooks, doctor and update" width="760">
+  <img src="docs/perf-light.svg" alt="Bar pairs, 1.8.2 against 2.0: how long the hooks take at the end of a turn, at a prompt and around each tool call, and how long doctor and update take" width="760">
 </picture>
 
-| Measure | 1.9 | 2.0 | Faster by |
+| What Claude waits for (median) | 1.8.2 | 2.0 | Faster by |
 |---|---|---|---|
-| Hook wait per turn (Stop p50 + prompt p50) | 326 ms | 131 ms | 2.5x |
-| Stop at p95 (replay) | 6,067 ms | 77 ms | 79x |
-| Release, commit to npm (one-hook change) | 937 s | 29.5 s | 32x |
-| Gate for a one-hook change | 188.3 s | 12.9 s | 15x |
-| A Bash call's hooks, live (Pre p50, wall to wall) | 105 ms | 29 ms | 3.6x |
-| doctor, cached | 4.5 s | 0.85 s | 5.3x |
-| update, warm | 4.6 s | 1.14 s | 4.0x |
+| The end of a turn | 943 ms | 44 ms | 21x |
+| A prompt | 153 ms | 38 ms | 4.0x |
+| A Bash call, before and after | 382 ms | 110 ms | 3.5x |
+| A Write, before and after | 185 ms | 87 ms | 2.1x |
+| An Edit, before and after | 198 ms | 89 ms | 2.2x |
+| A Read, before and after | 140 ms | 39 ms | 3.6x |
+| doctor, nothing changed | 10.08 s | 1.42 s | 7.1x |
+| update, nothing changed | 9.35 s | 1.69 s | 5.5x |
 <!-- generated:performance:end -->
 
-## What changed in 2.0
+Claude waits through these on every call, so they add up over a session. This is a Node project. A synth project runs many more hooks and gains more: a Write went from 678 ms to 92 ms there. How it was measured, and what did not get better, is in [docs/whats-new-in-2.0.md](docs/whats-new-in-2.0.md).
 
-The kit is now strict TypeScript, and the hooks no longer start a fresh Node process for every call. One resident runner per project answers every hook event, behind a small Go client called `hook-proxy`, so a Bash call that used to wait on seven Node processes now makes one quick call. The numbers above were measured on the same Mac before and after, and [docs/whats-new-in-2.0.md](docs/whats-new-in-2.0.md) has every one of them with the file it came from.
+### How the Go proxy works
 
-- **Hooks in parallel.** The hooks of one event run side by side in a small pool of workers.
-- **A load governor.** `claude-packs load ask` tells an agent how much of the machine it may use right now. Heavy commands (tests, builds, fuzzers, installs) wait for their share, and the last 20 % of the cores is never handed out.
-- **A live status line.** The runner keeps it as events arrive: every line ticks, a quiet agent turns yellow, and a red dot marks an old kit.
-- **TypeScript for JavaScript projects.** `init` adds TypeScript, a strict `tsconfig.json` and the language server, and refuses a new `.js` file.
-- **The release in one command.** `npm run release major` gates, lands, publishes and tags.
+```
+Claude Code --event--> hook-proxy (Go) --socket--> the project's hook process (Node, stays up)
+                            |                          runs every hook for the event, side by side
+                            |
+                            +-- no answer? --> the same hooks in a fresh Node process
+```
+
+1. **Claude Code starts `hook-proxy` for an event.** It is a small compiled binary, so it starts in a few milliseconds, where Node needs far longer before it runs a line.
+2. **The proxy finds the project's hook process.** The socket's name is made from your user, the project's real path, the installed kit's hash and the Node in use. Two projects never share a process, and an update gets a new one by itself.
+3. **The hooks run side by side** in a pool of warm workers that grows when several agents are busy. Every hook is already loaded.
+4. **The proxy prints the answer and exits with its code.** To Claude Code it looks exactly like running the hook.
+
+A guard has to fail the right way, so the proxy never lets a call through because something broke on its side. If the process isn't running, hangs or cuts its answer short, the proxy runs the same hooks in a fresh Node process and starts the resident one for next time. The one case it can't cover is a machine where Node itself won't start, and then it says so.
+
+There is nothing to set up. `init` and `update` put the right binary in your cache, one copy shared by all your projects. It is built for macOS and Linux, on Intel and ARM. Any other system runs the hooks straight from Node, with the same verdicts. `daemon status` shows the process with its age and memory, and `daemon stop` ends it.
+
+### Also new
+
+- **Language servers.** With one, Claude asks where a function is defined or who calls it and gets the answer, where it used to search text and open files. Claude Code doesn't tell you when one is missing, and a plugin named in the repo's settings isn't installed on a teammate's machine. Now every session start names the languages that have no working server, `init` installs the plugins, and `lsp install` adds the programs they need. It knows TypeScript, C and C++, Python, Go, Rust, Java, Kotlin, C#, Swift, Ruby, PHP and Lua.
+- **A load governor.** Ten agents that each start a build can freeze a machine. Tests, builds, fuzzers and installs now wait for a share of the cores, and the last 20 % is never handed out.
+- **Usage counts.** `logs skills` and `logs rules` list what gets used most and what never does, as `logs` does for hooks.
+- **A live status line,** and `top`, a full-screen monitor of every project and agent on the machine.
+- **TypeScript all the way down.** The kit itself is strict TypeScript now. `init` gives a JavaScript project TypeScript and a strict `tsconfig.json`, and refuses new `.js` files there.
+- **Writes are caught by more routes.** A script file that a command runs, a program's arguments and a write no hook could read are judged too.
+- **Fewer wrong refusals.** One project's log held 218 refusals of correct work from 74 causes. Each cause is fixed, with a test that the true faults beside it are still refused.
+
+### Everything added since 1.8.2
+
+<!-- generated:new-since:start -->
+New since 1.8.2: 22 hooks, 69 rules, 5 lesson checks, 60 skills, and 1 pack (`admiral`).
+
+<details>
+<summary><b>22 new hooks</b></summary>
+
+**audio-core**
+
+- `cpu-gate`: Refuses to land a branch that changed audio code without a CPU report for that code, with its worst block inside the budget
+- `release-lock`: Freezes what a saved patch or a DAW song depends on at the first release (ranges, choice order, program numbers); after that only additions pass
+
+**base**
+
+- `stay-inside`: Stops the session (`continue: false`, the call denied) when a call writes outside the project and outside every other git repository: /tmp and loose folders are work that left the kit's laws; another project (the kit, the reference library) is updating it and passes
+- `brief-guard-count`: Logs each brief the brief guard refused
+- `agent-model`: Opt-in. Refuses an agent spawn that names no model, and Opus with no listed `OPUS BECAUSE:` reason; a fork and an agent type with its own model pass
+- `agent-ledger`: Logs every agent's model, brief, run time and tokens in `.claude/logs/agents.jsonl`; refuses nothing
+- `governor-route`: Puts a heavy command (a build, a test run, a fuzzer, an install, the soak) through `governed`, which waits for the load governor's grant and runs it with the cores it was granted; holds a governor slot for each agent started
+- `kit-fresh`: Says when the project runs a kit older than npm's, with the update command, and holds a run with nobody there until it is updated; in the kit's own repo, names newer work and refuses a commit until it is merged; offline, says what it could not check
+- `no-polling`: Refuses a `while` or `until` loop that sleeps, a sleep over 5 seconds and `tail -f`: a long job runs in the background with its output in a file in the project
+- `rules-reach-the-shell`: Gives a rule scoped by `paths:` to a session that reads or writes its files through the shell, once per session, and logs it, since Claude Code's own path matching for Bash is not dependable; refuses nothing
+- `no-zsh-only`: Refuses a zsh-only parameter expansion (`${(f)...}`, `${=VAR}`), which Claude Code's safety check cannot parse and stops for the user's approval on, stalling an unattended run; names the portable form
+- `ledger-ids`: Refuses a `git commit` or `git merge` that leaves one ledger ID (`bugs.md`, `workflow-bugs.md`) on two rows: a merge reviving a stale row, two branches on one number
+- `making-check-count`: Counts the times a turn was sent back, so a repeat is known
+- `refusals-judged`: Opt-in. Refuses the end of a turn while a refusal this session met has no verdict (`logs mark <id> right|wrong`); its own send-backs left out, and a turn already sent back ends
+- `run-keeps-going`: Opt-in. Refuses the end of a turn in a session with nobody there while its work order (`CLAUDE_PACKS_ORDER`) has no DONE; a turn already sent back that recorded nothing new in progress.md ends
+- `skill-log`: Writes one line per skill used to `.claude/logs/skills.jsonl`, for `logs skills`; refuses nothing
+- `once-only-index`: Adds the written code to the copy index, only for a write that went through
+- `rule-log`: Writes one line per rule file loaded into the context to `.claude/logs/rules.jsonl`, for `logs rules`; refuses nothing
+- `lsp-ready`: Says which of the project's languages have no working language server on this machine, and the one command that installs what is missing; it refuses nothing
+
+**reverse-engineering**
+
+- `catalog-entry-exists`: Refuses to tick a step that names a reverse-engineered module until the module has its catalog entry
+
+**synth-creator**
+
+- `app-proof`: Refuses to tick, finish or land a synth step that changed the app until fresh proofs exist from the app the user opens
+- `fault-logged`: Sends a turn back once when its reply admits a fault that no bug log entry records
+
+</details>
+
+<details>
+<summary><b>69 new rules</b></summary>
+
+**audio-core**
+
+- `asset-format-and-reader`: Changing an asset format is two changes: the files and the reader
+- `column-names`: Each functional block is a column, named at its foot
+- `curve-screen-drags`: A drag on a drawn curve uses one model and one time axis
+- `display-echo`: The primary display echoes every touched control
+- `display-expands-to-a-layer`: Every display can expand into a full-window layer for easy editing
+- `displays-carry-their-scale`: Every display shows its scale, its handles and, where it fits, an assignable morph point
+- `editor-gate-runs-in-a-fresh-process`: The editor gate runs each case in a fresh process
+- `host-parameter-names`: A parameter is named for the host as its design names it
+- `instance-grid`: Instances of one thing sit in a selector grid, told apart by header or cell
+- `interfaces-refuse-mismatches`: A shared oscillator, filter or control interface refuses a mismatch
+- `keys-belong-to-the-keyboard`: The computer keyboard plays notes, and nothing else takes it, outside a text field the user opened
+- `knob-gestures`: Every knob answers the same gestures
+- `modulation-by-drag-and-drop`: Modulation is made by dragging a source onto a knob
+- `modulation-overview-page`: Every synth has a modulation page in settings that shows every route
+- `one-route-one-expression`: A route two controls can express is stored once
+- `pan-and-mix-equal-power`: On an original, pan and dry/wet are equal power
+- `panel-colour-safe`: On an original, no state shows by colour alone
+- `panel-icons`: The icons of a plugin panel use standard metaphors, one stroke weight, dim at rest
+- `panel-surfaces`: A panel is three surface levels, no more
+- `panel-tabs`: Tabs sit in one row under the panel's title, the active one in orange
+- `release-lock`: At the first release, what a saved patch or a song depends on is locked, and only additions pass
+- `section-header-and-lamp`: A sub-section starts with a header bar, and its lamp is its kill switch
+- `signal-reads-left-to-right`: On an original, a panel's layout follows the signal
+- `ui-is-16-9-resizable`: The editor is designed on a 16:9 canvas and resizes at that fixed aspect
+- `voices-spread-over-cores`: A machine one core cannot hold renders its voices on a worker pool, inside the block
+
+**base**
+
+- `a-gate-measures-the-real-thing`: A gate opens, names and counts what it measures, so it cannot pass on nothing
+- `agent-model`: Every agent names its model, and Opus names its reason
+- `ask-the-language-server`: A definition or a caller is asked of the language server, not searched for as text
+- `comment-goes-after-the-code`: A comment goes at the end of its line, after the code, never in the middle of it
+- `commit-says-why`: A commit says what changed, the evidence with numbers, and the failed attempt
+- `debt-gates-fail-on-rise`: A count-of-debts gate keeps a floor, fails only on a rise, names its exemptions
+- `depth-is-designed`: Depth is designed once: one light, a few levels as tokens, shadows and borders from the ground
+- `gates-never-move-the-cursor`: A gate never moves the user's cursor or posts input to the desktop
+- `no-elided-code`: Write every line of the code: never leave a placeholder for the rest
+- `read-why-before-paying`: Before filling a gap an audit finds, read why it is there
+- `repeats-become-templates`: Anything repeated becomes a template: pick the form that fits the repeat
+- `second-time-is-a-tool`: The second time a step is done by hand, make it a tool or a skill before going on
+
+**cpp**
+
+- `cpp-names-are-unique-in-the-tree`: A name that several units share is prefixed with its unit
+- `cpp-no-pointer-into-growing-container`: Never keep a pointer into a container that can grow
+
+**instrument-shell**
+
+- `a-scope-is-honest`: A scope shows the signal at a fixed scale, triggered by the engine
+- `build-stamp-on-the-panel`: Every plugin shows which build it is, on its panel
+- `caps-are-one-limit`: A pool's cap, its grid and its counter type are one number, and overflow is refused aloud
+- `effects-have-an-audition-source`: An effects unit can be heard with no DAW: it carries its own audition source
+- `one-owner-of-the-notes`: One owner holds the notes: exclusion between note sources lives in the state
+- `patch-inspector`: A patch inspector shows the stored, live and previous value of every parameter
+- `selection-never-dangles`: A selection clears when what it points at is deleted or reshaped
+- `window-opens-from-the-display`: The editor opens at a size computed from the display, by one function
+
+**js-ts**
+
+- `ts-source-stays-plain`: TypeScript source stays plain: static imports, short lines, no embedded binaries, one sleep
+- `typescript-only`: A TypeScript project gets no new .js, .mjs or .cjs source file
+
+**midi**
+
+- `arp-follows-the-machine`: An arpeggiator's semantics are read from the machine, never assumed
+- `nrpn-and-packed-values`: An NRPN number or a packed value is decoded and written back exactly
+
+**reverse-engineering**
+
+- `a-field-may-be-an-index`: Before a field is read as a value, test whether it is an index, and from which base
+- `catalog-entry-exists`: A step naming a reverse-engineered module is not ticked until its catalog entry exists
+- `decode-from-a-proven-boundary`: A listing counts only from an address a vector or a call target reached
+- `house-tools-live-in-the-library`: A disassembler or an emulator is written once, in the reference library, never inside one project
+- `layout-closes-on-itself`: A layout is proved by arithmetic that closes and was not used to fit it
+
+**shell**
+
+- `kill-only-your-own`: A script stops only the processes it started
+
+**sound-design**
+
+- `counter-oscillators-quantise`: A counter-clocked oscillator's pitch is an integer divisor, and the model rounds it
+- `full-matrix-first`: The engine carries the machine's whole modulation matrix the day its offsets land
+- `gate-both-faults`: A fix to a detector is gated against the opposite fault too
+- `generator-owns-its-output`: A generator removes its own stale output
+- `measure-the-placement`: A feature gets the control travel its measured audibility earns
+- `measurements-are-cached-by-input`: A measuring tool does not repeat unchanged work
+- `model-the-mechanism`: Model the machine's own mechanism, not a generic stand-in
+- `reference-presets-are-statistics-only`: Other makers' presets are read for aggregates only
+- `reset-before-apply`: The engine resets as the machine does, before every patch and at startup
+- `seeds-are-hashed`: A generator derives each item's seed by hashing the run seed with the item's index
+
+**synth-creator**
+
+- `docs-are-current`: The generated machine documents are current, or the build fails
+- `the-launched-app-proves-the-step`: A step that touches sound or UI is proved on the app the user opens, by six gates every synth has
+
+</details>
+
+<details>
+<summary><b>5 new lesson checks</b></summary>
+
+**base**
+
+- `gate-never-moves-the-cursor`: A gate that warps the system cursor or posts an OS input event takes the user's mouse while they work
+- `no-elided-code`: Written source with an elided part (rest of code, existing code, implement here, a bare ..
+
+**js-ts**
+
+- `typescript-only`: A project that holds typescript and the language server is read through types
+
+**reverse-engineering**
+
+- `disassembler-in-the-library`: A disassembler serves every machine with its processor
+
+**sound-design**
+
+- `reset-before-apply`: A patch applied over what the last one left carries state the machine would have cleared
+
+</details>
+
+<details>
+<summary><b>60 new skills</b></summary>
+
+**admiral**
+
+- `drive-a-session-through-admiral`: Use when a Claude Code session on another machine must be driven, watched or kept in step through AdmiralMCP, when that machine's channel will not connect, or before sending it an instruction
+
+**audio-core**
+
+- `audit-the-panel`: Use when a panel is built or rebuilt and every control must be accounted for, or before a panel is called complete, or when a page looks finished but some controls may do nothing
+- `design-the-edit-layer`: Use when designing a synth's edit layer (an editor that shows every parameter) or writing the AI image prompts for its pages, before the first prompt is written
+- `review-a-panel`: Use when a panel is finished and about to be called done, at the closing review of a rebuild or a plugin, or when a brief sends a run to the house's list for a panel
+- `spread-voices-over-cores`: Use when one core cannot hold a synth's worst block (cpu-gate refuses, or the CPU benchmark is over budget on one thread), or when voices, chips or parts are to render on worker threads
+
+**base**
+
+- `chip-search`: Use when a chip, a processor, a part number, a data sheet or a manual comes up, before reading or converting one, or when asked what a part does, where it is used, or which parts are like it
+- `find-the-cause`: Use when something is broken, failing, flaky or slow and the cause is not yet known, or when a second fix for the same symptom is about to be tried
+- `latest-versions`: Use when starting a new project, or adding, choosing, pinning or upgrading any library, tool, compiler, runtime, SDK, GitHub Action or container image
+- `load`: Use when about to start a test run, a build, a fuzzer, an install or an agent, or a wave of agents, or when the machine is slow, the load is high, or a brief says to ask before a heavy command
+- `workflow-bugs`: Use when something in the way the work is done goes wrong (an agent, a brief, a hook, the build queue, a test run, a tool), before fixing it
+
+**gpu-painter**
+
+- `painter-hover-state`: Use when a control, handle, tab, list row, key or button is added or changed in a drawn UI, when a user says something does not react under the mouse, or when a hover gate is written or fails
+
+**instrument-shell**
+
+- `join-the-rack`: Use when a plugin's standalone is built and ready for the owner to open, when can-the-user-open-it passes, or when a unit's rack row is missing, out of date or opens the wrong app
+
+**midi**
+
+- `find-the-division-table`: Use when a machine's note divisions (1/4, 1/8T, dotted) must be found in its firmware or read from its manual, and put in the right order
+- `midi-from-firmware`: Use when a machine's MIDI manual or chart is missing or doubted and its firmware is open, to find which MIDI messages it honours from its receive handler
+- `vendor-sysex`: Use when a machine's sysex dump, patch file or request message is read, written or sent, or a checksum, address or nibble-split value does not decode
+
+**reverse-engineering**
+
+- `absolute-scale-from-firmware`: Use when register words or table entries must become Hz, seconds or dB with no ear to judge, or when a firmware equate (A4 = 440), a printed range or a delay maximum is found
+- `attribute-the-record`: Use when a stored patch's bytes are to be mapped to the running parameters, when a sysex spec, receive or bulk-dump handler or packer is found, or before a stored offset is named
+- `boards-from-photos`: Use when a machine has no public service manual, schematic or parts list, when the search for one came back empty, or when its chips, crystals, converters or output stage have to be found without one
+- `byte-reach`: Use when a patch decode needs a progress number, or when asking how much of a stored record is still unmapped
+- `carve-a-bank`: Use when factory banks are to be cut out of a flash or ROM image whose record layout is known or guessed, before any bank count is stated
+- `decode-a-tape`: Use when a factory bank or program exists only as cassette audio (a digitised tape, a WAV of a tape dump), before any byte of it is read
+- `diff-the-revisions`: Use when more than one build, version or revision of one machine's firmware is in hand, before disassembly, or when a version label may be wrong
+- `file-into-the-catalog`: Use when a reverse-engineered oscillator, filter, envelope, LFO or effect is finished, before its step is ticked, and the project's layout.json names a synth catalog
+- `find-a-sequence`: Use when stored music (a pattern, a demo song, a sequencer ROM) must be found in an image and proven
+- `find-a-table`: Use when a table of values (a curve, a rate list, a pointer array, a tuning table) must be located in a firmware image and only its values, its shape or its size are known
+- `find-the-base`: Use when the load address of an image, bank or blob is unknown, when jump targets and strings do not line up, or when a bank is relocated, mirrored or banked
+- `find-the-checksum`: Use when a disk, tape or container carries a check value whose algorithm is unknown, before any record is called valid or any check is guessed
+- `find-the-init-patch`: Use when a rebuild needs its INIT (initial, default, basic) patch, when the manual names a key combination that loads one, or before a new-patch default is written for a reproduction
+- `find-the-reset`: Use when a rebuild's engine is to load patches, when a recalled patch carries state from the last one (an LFO phase, a glide), or before an engine's reset-before-apply is written
+- `find-the-timer`: Use when a stored time, rate, delay or LFO speed must be given a unit, when a crystal, timer reload, counter chip or interrupt vector is found in firmware, or before any time law is fitted
+- `identify-the-cpu`: Use when an image's processor is not yet proved, when a vendor name or board photo is the only evidence for the CPU, when a listing looks plausible but wrong, or before a disassembler is chosen
+- `manual-is-fully-covered`: Use when the firmware pass is done and the build is about to be called complete, to check that every parameter, page and message the manual names is accounted for
+- `map-the-io`: Use when a firmware's writes to unknown addresses must be named, a chip select or port map is unclear, or a hardware register has no documentation
+- `place-a-bit-field`: Use when a field's byte or bit position in a record is not settled by the documents, when two readings of a layout both look plausible, or when a field's width seems to change
+- `profile-the-bank`: Use when a carved bank of patch records is about to have its offsets attributed, when a record stride or count is unknown, or when an attribution needs checking against the corpus
+- `prove-a-disassembler`: Use when a house disassembler has been written from a CPU manual, when a disassembler's opcode table changes, or before its listing is trusted for a naming or a law
+- `re-toolchain`: Use when a work order or a reverse engineering of firmware starts, when its processors are named, or before a disassembler, an interpreter, an emulator or an oracle is written or chosen
+- `read-a-floppy-image`: Use when a synth OS or bank arrives as a floppy disk image, before its files are listed or any file is read
+- `read-a-fuse-map`: Use when a PAL or GAL fuse map (a JEDEC file) is in hand and the logic it holds is to be read, before any equation is written
+- `read-a-patch-book`: Use when a printed patch book (a chart of drawn knobs per program) is the only or the checking source for a bank, before its settings are turned into values
+- `read-a-plugin-preset`: Use when another plugin's preset file or bank format is to be decoded as a source of patches, before any field is named
+- `read-an-analog-host`: Use when the firmware belongs to an analog-voice synth whose CPU (Z80 class) only streams control voltages to a DAC, and the sound's laws are not in any DSP code
+- `read-the-dsp-program`: Use when a DSP program must be found, carved or read, when a host-interface register block or program-download loop appears in the firmware, or when an effect structure is decided
+- `read-the-formatter`: Use when a parameter's unit, range or curve must be chosen, a display routine is found, or a manual screenshot shows a value to match
+- `sample-roms`: Use when a machine has sample or wave ROMs to assemble and decode
+- `trace-the-builders`: Use when a record's fields have to become engine coefficients, when a parameter's law, slot or scaling is unknown, or when the factory restore, builders or task table must be found
+- `triage-the-dump`: Use when a .bin, EPROM dump, flash image, OS update or sample ROM is opened for the first time, before any name search or disassembly, or when an image repeats or is half blank
+
+**sound-design**
+
+- `bank-coverage`: Use when a bank is generated or finished, or when a control may never be varied across the bank's programs
+- `categorise-a-factory-bank`: Use when a decoded factory bank has no categories of its own, when its programs must be filed as Pad, Bass, Lead and so on, or when a bank's Other share is large
+- `derive-preset-values`: Use when a bank's values are to be filled and the firmware may not hold them, when a decode shows 0 percent wet across a bank, or when values come from a manual's names and keywords
+- `generate-a-recipe`: Use when a new patch recipe for a kind of sound is to be generated from statistics of real patches, or when a generated bank sounds alike, repeats itself or drifts from what real patches do
+- `identify-a-parameter`: Use when a stored byte or a parameter's meaning is unknown and its audible effect is to be found by rendering, before it is named in a table
+- `measure-a-filter`: Use when a filter's corner, slope or resonance is to be fitted or checked from renders of an emulator, a recording or the rebuild
+- `measure-a-modulation-effect`: Use when the delay, the modulation or the width of a chorus, flanger, phaser or ensemble is to be read from its audio, or when such an effect is compared with a recording
+- `measure-an-envelope`: Use when an envelope's stages, a filter sweep's timing or a note's onset are to be read from renders, or when an arp's onsets are counted
+- `measure-unison-detune`: Use when the detune of a unison or super saw stack is to be read from a render or a recording, or when a fitted detune comes out as zero
+- `prove-choices-differ`: Use when a choice control (a waveform, a mode, an algorithm or a curve selector) is added or its options change
+- `read-the-bank-for-a-missing-term`: Use when a rebuilt bank sounds dark, bright or alike though each probe passes, or when a stored byte that is zero at rest may hide a term the engine lacks
+
+**synth-creator**
+
+- `can-the-user-open-it`: Use when a visible change is about to be called done, when the user is to open or launch the plugin or app, or when a build did not seem to change what runs
+- `generate-the-machine-docs`: Use when a synth's reference documents (parameters, modules, routes, diagrams) are to be written, or when one drifted from the engine
+
+</details>
+<!-- generated:new-since:end -->
+
+### Moving to 2.0
+
+```
+npm i -D @thedecipherist/claude-packs@2
+npx --no-install @thedecipherist/claude-packs update
+npx --no-install @thedecipherist/claude-packs doctor --strict
+```
+
+Files you edited are kept, and your own hooks are left alone. `update` prints what it switches on and what it holds back before it changes anything. Then restart Claude Code, since a session reads its hooks when it starts.
 
 ## Getting started
 
@@ -72,7 +376,7 @@ A new Rust crate, and one command:
 
 ```
 $ npx @thedecipherist/claude-packs init --auto
-Packs: base, rust. 151 files managed, 22 rule paths refreshed.
+Packs: base, rust. 362 files managed, 32 rule paths refreshed.
 
 $ git status --short
 ?? .claude/
@@ -105,7 +409,7 @@ Claude reads the reason, returns a `Result`, and the write goes through. Nobody 
 
 **2. Work as usual.** Use Claude Code the way you already do. It reads `.claude/` at the start of every session, and the hooks run on every write.
 
-When a new version comes out, `update` brings it in. Nothing new switches on unless you chose it.
+When a new version comes out, `update` brings it in. A new law waits until you [switch it on](#what-an-update-switches-on).
 
 ## Start here
 
@@ -315,7 +619,7 @@ writes `dist/<skill>.zip` for each of the five skills, each its `SKILL.md` and i
 
 **Which Claude apps does it work in?** Claude Code, in the terminal and the IDE extensions. Hooks and rules don't work in Claude Desktop or a normal Claude chat: neither reads a project's `.claude/` folder.
 
-**What does it cost in tokens?** A Rust install loads about 3,300 tokens when a session starts: the `CLAUDE.md` block, 10 rules with no `paths:` and 22 skill descriptions. The `making` hook adds about 107 tokens to each prompt, and `doctor` prints that figure for your project. Rules with `paths:` and full skills load only when they are needed. The other hooks run outside the model, so they cost nothing unless they refuse.
+**What does it cost in tokens?** A Rust install loads about 8,400 tokens when a session starts (an estimate, at four characters a token): the `CLAUDE.md` block, 15 rules with no `paths:` and 34 skill descriptions. The `making` hook adds about 107 tokens to each prompt, and `doctor` prints that figure for your project. Rules with `paths:` and full skills load only when they are needed. The other hooks run outside the model, so they cost nothing unless they refuse.
 
 **Global or per project?** Per project. Claude Code also reads `~/.claude` for every project and `CLAUDE.md` from parent folders, and the project's own files are the most specific. The kit writes to `~/.claude` only if you run `global add`, which installs [three shell pieces](#the-global-part-exactly-three-pieces).
 
@@ -383,7 +687,7 @@ Never do:
 2. **Before the first write.** The step's `making:` line goes in `build.md`: what, which concepts, what it reuses.
 3. **At every write.** Hooks judge what the tool call would write, by any route: Write, Edit, a shell redirect, `sed -i`, `cp`, a heredoc, an inline script. A refusal is exit 2 with the reason, and the file never changes.
 4. **At the end of the turn.** `making-check` compares what was written with what was said.
-5. **Before landing.** The whole suite runs once, on committed work, and `land-branch` merges and pushes.
+5. **Before landing.** The tests the branch's changes reach run on committed work, and `land-branch` merges and pushes. The whole suite runs when you ask for it.
 
 Four kinds of thing do the work:
 
@@ -409,7 +713,7 @@ AI writes the same thing over and over, so the kit works on it at three points. 
 
 A refusal names the copies and lists what differs between them, which are the template's parameters. `make-it-a-template` walks the change, with a skill per language for the forms it has. A real exception says so above it: `one-off: <reason>`.
 
-One language table reads C, C++, Objective-C++, JS, TS, Python, shell, Go, Rust, Java, C#, Scala, Dart, Kotlin, Swift, Ruby, PHP and Lua. A new language is one row in `packs/base/hooks/lib/languages.mjs`. A folder of kind `copy`, or a glob in `guards.templates.exclude`, is left alone.
+One language table reads C, C++, Objective-C++, JS, TS, Python, shell, Go, Rust, Java, C#, Scala, Dart, Kotlin, Swift, Ruby, PHP and Lua. A new language is one row in `packs/base/hooks/lib/languages.mts`. A folder of kind `copy`, or a glob in `guards.templates.exclude`, is left alone.
 
 Each language keeps its own sense. In Rust a trait method must repeat, and a method lives in its type, so only a free function can be made again by name. A `match` that does work is good Rust in any number of files, since the compiler holds each to every variant: the lint set denies `_ =>` so it can, and `dispatch-once` refuses only a lookup table written outside its enum.
 
@@ -429,7 +733,7 @@ Anything used more than once is one template, and it is tested once. `test-the-t
 | `admiral` | Driving a Claude Code session on another machine through AdmiralMCP: the channel set up and proved, one instruction per message, its events read as data, both sessions kept in step. | 0 | 0 | 0 | 1 |
 | `ai` | Code that calls a model: SHA-256 boundaries on untrusted input, explicit keys, model ids from config. | 2 | 4 | 0 | 0 |
 | `audio-core` | Any JUCE synth or effect: realtime safety, DSP quality, state, parameters, performance. | 75 | 12 | 5 | 12 |
-| `base` | Universal engineering every configuration gets: the git laws, the line limit, the folder and placement laws, the shape law (shape-law, brief-guard, making, making-check), once-only, lesson checks, secrets-guard and the untrusted-content boundary. | 38 | 10 | 41 | 19 |
+| `base` | Universal engineering every configuration gets: the git laws, the line limit, the folder and placement laws, the shape law (shape-law, brief-guard, making, making-check), once-only, lesson checks, secrets-guard and the untrusted-content boundary. | 38 | 10 | 41 | 20 |
 | `ci` | CI: every language in the repo is built and tested, actions and tools are pinned, and permissions are stated. | 2 | 2 | 0 | 0 |
 | `content-site` | Sites that publish: blogs, docs and marketing pages. | 4 | 3 | 0 | 1 |
 | `cpp` | Any C++ project: what is repeated becomes a template, in the forms C++ has for it (a factory, a shared header, a table and a loop, a class template), gates and probes share one reader, and the library does the finding. | 12 | 14 | 1 | 2 |
@@ -522,41 +826,85 @@ npx --no-install @thedecipherist/claude-packs config <name> [--dry-run]   switch
 Each is `npx @thedecipherist/claude-packs <command>`, or `npx --no-install @thedecipherist/claude-packs <command>` with the kit as a dev dependency. `--dir <project>` runs it on another folder.
 
 <!-- generated:commands:start -->
+### Set up a project
+
 | Command | What it does |
 |---|---|
+| `suggest` | Which configuration and packs this project needs, read from its own files, with the evidence |
+| `init [pack...]` | Install packs or presets (e.g. init node-api; list shows them); base is always included and create the layout folders |
 | `new <name>` | A new project in `<dir>`/`<name>`: the house files (CLAUDE.md, build.md, bugs.md, workflow-bugs.md, docs/versions.md), a git repo on a work/ branch, the kit installed |
+| `add <pack...>` | Add packs to an existing install |
+| `remove <pack...>` | Remove packs (files you edited are kept) |
+| `list` | Show available packs |
+| `configs` | List the configurations: what each installs, its packs and its folder template |
+| `config <name>` | Switch this project to another configuration; prints what changes first |
+| `lsp [install]` | The language servers this project's languages need, and what this machine lacks of them; install adds the plugins and their programs (init adds the plugins by itself) |
+| `survey` | Print the prompt that makes Claude write docs/project.md for tailoring |
+
+### Keep it up to date
+
+| Command | What it does |
+|---|---|
+| `update` | Re-sync installed packs from this package version, in the project's configuration |
+| `update-all <dir...>` | Update every listed project that already has claude-packs (e.g. update-all ~/projects/*); folders without it are skipped |
+| `doctor [--strict] [--fresh]` | Verify the install (paths, folders, hooks, checks' own examples); a hook's selftest that passed is not run again until the hook changes (--fresh runs them all); --strict also fails when a rule matches no file or a source file is covered by no rule |
+
+### Find and fix what is wrong
+
+| Command | What it does |
+|---|---|
+| `scan [--out <file>]` | Before installing anything: on a copy of the project, what to install and every issue the checks find; the project is never touched. scan --prompt prints the review brief for what checks cannot see |
+| `fix [--from <scan.json>] [--out <file>]` | The last scan as a work order for Claude, .claude/fix-plan.md; scans first if there is none |
+| `dup scan` | Every duplicated block (jscpd, the once-only hook's detector), listed by file |
+| `shape scan` | Every instance literal in the repo (code, tests, docs, briefs), by file and concept, with a count, against design/shape.json; exit 1 when any |
+| `symmetry gen --cmake <out.cmake> \| --list` | The generated gate shape_symmetry: one test per many concept in design/shape.json (add_test lines a CMakeLists includes at configure time, or plain lines) |
+| `symmetry run <concept>` | That gate for one concept: every instance the same members, every pair swaps the same |
+
+### See what gets used
+
+| Command | What it does |
+|---|---|
+| `logs` | Every hook: how often it was called and refused, its verdicts right or wrong, its crashes and its speed |
+| `logs skills` | Every skill used, most used first, and the installed ones never used |
+| `logs rules` | Every rule loaded for Claude, most loaded first, and the installed ones never loaded |
+| `logs refusals [--hook <h>] [--open \| --verdict right\|wrong]` | What was refused and why, with the id each verdict takes |
+| `logs mark <id> right\|wrong "<why>"` | Say whether a refusal was right |
+| `logs crashes` | The hooks that crashed, and on what |
+| `logs clear <hook>\|all fixed\|superseded "<why>"` | Close crashes that are over, so doctor is green again |
+
+### Let it build on its own
+
+| Command | What it does |
+|---|---|
 | `workorder <name>` | A work order in docs/workorders/`<name>`: the steps, the prompt that runs them with nobody there, and a runner that starts session after session |
 | `workorder check <name>` | Before a run: refuses a placeholder left, a step whose Done when has no number or test path, a skill named that is not installed (with the pack to add), and a red doctor --strict |
 | `workorder compile <name> <step>[.<item>]` | One task as the prompt a fresh session runs: the task's text, then one `<constraints>` block with the order's own Always/Never lines and every Always/Never line of the skills on the step's Skills: line; logged to .claude/logs/compiled.jsonl. skillInvocation: user in the layout or install block installs every skill user-invocable only |
 | `status` | Every unattended run alive on this machine: each project with a progress bar, each agent with its step and its bar, and how much is left; --dir `<project>` [--order `<name>`] for one project, running or not; --watch `<minutes>` to print it again every so many minutes |
-| `init [pack...]` | Install packs or presets (e.g. init node-api; list shows them); base is always included and create the layout folders |
-| `add <pack...>` | Add packs to an existing install |
-| `new-pack <name> [--repo <git-url>] [--hook]` | A new repository for a team's own pack, from the kit's template, ready to edit and push; --hook adds an example hook on the hook contract, with its selftest and its worktree case |
-| `add-lesson-check <id> --why <reason> --rule <rule.md> --globs <a,b> --pattern <regex> --bad <code> --good <code>` | One lesson check from the template: fills exclude and kind (--kind), proves that bad is caught and good passes, and names the check in its rule; into .claude/ of --dir, or packs/`<name>`/ with --pack `<name>` |
-| `remove <pack...>` | Remove packs (files you edited are kept) |
-| `update` | Re-sync installed packs from this package version, in the project's configuration |
-| `configs` | List the configurations: what each installs, its packs and its folder template |
-| `config <name>` | Switch this project to another configuration; prints what changes first |
-| `planner-skills [--out <dir>]` | One project-layout skill body per configuration, from its layout template (printed, or written to `<dir>`/`<configuration>`/project-layout/SKILL.md), and the claude.ai skills |
-| `update-all <dir...>` | Update every listed project that already has claude-packs (e.g. update-all ~/projects/*); folders without it are skipped |
-| `doctor [--strict] [--fresh]` | Verify the install (paths, folders, hooks, checks' own examples); a hook's selftest that passed is not run again until the hook changes (--fresh runs them all); --strict also fails when a rule matches no file or a source file is covered by no rule |
-| `shape scan` | Every instance literal in the repo (code, tests, docs, briefs), by file and concept, with a count, against design/shape.json; exit 1 when any |
-| `scan [--out <file>]` | Before installing anything: on a copy of the project, what to install and every issue the checks find; the project is never touched. scan --prompt prints the review brief for what checks cannot see |
-| `suggest` | Which configuration and packs this project needs, read from its own files, with the evidence |
-| `lsp [install]` | The language servers this project's languages need, and what this machine lacks of them; install adds the plugins and their programs (init adds the plugins by itself) |
-| `fix [--from <scan.json>] [--out <file>]` | The last scan as a work order for Claude, .claude/fix-plan.md; scans first if there is none |
-| `logs` | Which hooks earn their place: calls, refusals and verdicts per hook, over all the history |
-| `daemon status\|stop` | The project's resident hook runner, from its pid file: pid, age, kit hash, events served, memory; stop ends it |
 | `top [--once] [project...]` | The terminal monitor: the governor's load and grants, every project with a live run, its lead and each agent (step, model, worktree, CPU, memory, processes, time since its last event, its last action); q quits, arrows move, enter opens a project or an agent (its last 20 actions), enter, q or escape goes back |
+| `planner-skills [--out <dir>]` | One project-layout skill body per configuration, from its layout template (printed, or written to `<dir>`/`<configuration>`/project-layout/SKILL.md), and the claude.ai skills |
+
+### Add your own rules
+
+| Command | What it does |
+|---|---|
+| `add-lesson-check <id> --why <reason> --rule <rule.md> --globs <a,b> --pattern <regex> --bad <code> --good <code>` | One lesson check from the template: fills exclude and kind (--kind), proves that bad is caught and good passes, and names the check in its rule; into .claude/ of --dir, or packs/`<name>`/ with --pack `<name>` |
+| `new-pack <name> [--repo <git-url>] [--hook]` | A new repository for a team's own pack, from the kit's template, ready to edit and push; --hook adds an example hook on the hook contract, with its selftest and its worktree case |
+
+### The machine
+
+| Command | What it does |
+|---|---|
 | `load ask\|take\|free\|jobs [--for test\|build\|fuzz\|agent\|install] [--want N] [--priority P] [--json]` | The machine's load governor, asked before every heavy job: how many cores it may use now and the settings to start it with at that priority (0 to 1: the most of the budget it may hold), or wait and why; take reserves (a grant id), free returns it; the last 20 % of the cores is never granted |
-| `survey` | Print the prompt that makes Claude write docs/project.md for tailoring |
-| `list` | Show available packs |
-| `symmetry gen --cmake <out.cmake> \| --list` | The generated gate shape_symmetry: one test per many concept in design/shape.json (add_test lines a CMakeLists includes at configure time, or plain lines) |
-| `symmetry run <concept>` | That gate for one concept: every instance the same members, every pair swaps the same |
-| `dup scan` | Every duplicated block (jscpd, the once-only hook's detector), listed by file |
+| `daemon status\|stop` | The project's resident hook runner, from its pid file: pid, age, kit hash, events served, memory; stop ends it |
 | `worktree add <name> --branch <b> --from <ref> \| worktree link <name>` | A worktree at .claude/worktrees/`<name>` on a new branch, with each look's git-ignored reference picture linked to the main checkout's copy (link: the same for a worktree already made) |
-| `lock status\|take [--branch <b>]\|release [--force]` | The claude-packs repo's kit lock, a lease, in each checkout: who holds it, since when, last seen, live or stale (30 min without renewal); take takes it for this session (a stale one is taken over and logged); release takes away your own lock or a stale one, never a live lease without --force |
 | `global add\|remove\|doctor` | The global part, exactly three pieces: latest-versions (skill and version-pin-guard), gnu-shell, shell-traps, in ~/.claude (never overwrites; --home `<dir>` to target another home) |
+| `toolchain <processor>... [--out <file>]` | For reverse engineering: what this machine has for each processor (a disassembler, an emulator, a Ghidra module, the manuals) and what is missing |
+
+### Working on the kit itself
+
+| Command | What it does |
+|---|---|
+| `lock status\|take [--branch <b>]\|release [--force]` | The claude-packs repo's kit lock, a lease, in each checkout: who holds it, since when, last seen, live or stale (30 min without renewal); take takes it for this session (a stale one is taken over and logged); release takes away your own lock or a stale one, never a live lease without --force |
 <!-- generated:commands:end -->
 
 ## The hooks every project gets
@@ -625,11 +973,18 @@ A content folder (`articles/`, `blog/`, `posts/`, `content/`, `tutorials/`, `exa
 
 Dates are facts in an article. The `no-time-or-date` check is opt-in, for an author who wants none in posts, and even then it leaves articles alone.
 
-## Knowing which hooks earn their place
+## See which hooks, rules and skills get used
 
 A bug log only records the refusals somebody complained about, so it cannot say whether a hook works. The kit records them all. Every call is a line of `.claude/logs/events.jsonl`: the session, the tool, the file or command, and each hook's time, exit code and reason. Every refusal is also a line of `refusals.jsonl`, and every crash a line of `crashes.jsonl`, with an id, the branch and commit, the kit's version and the hash of the hook that decided. Secrets are masked, and file contents are not kept.
 
-`logs` adds it all up, over every rotated file. `logs mark <id> right|wrong "<why>"` records a verdict. The logs stay out of git by default.
+| To see | Run |
+|---|---|
+| How often each hook was called and refused, its verdicts and its speed | `logs` |
+| Which skills are used most, and which never | `logs skills` |
+| Which rules are loaded most, and which never | `logs rules` |
+| What was refused, and why | `logs refusals` |
+
+Each goes after `npx --no-install @thedecipherist/claude-packs`. A rule's count says it was loaded for Claude, since nothing can log whether a rule was followed. Each adds up every rotated file. `logs mark <id> right|wrong "<why>"` records a verdict. The logs stay out of git by default.
 
 A hook that crashes has judged nothing. On a tool call the runner refuses the call once and says so, and the same call again goes through, logged, so a broken hook can never stop the write that fixes it. `doctor` stays red for the crash until the hook changes or `logs clear` records why it is over.
 
@@ -653,13 +1008,14 @@ A hook that crashes has judged nothing. On a tool call the runner refuses the ca
 - `CLAUDE.md`, `settings.json`, `layout.json` and the lock are backed up to `.claude/.claude-packs-backup/` before every run.
 - Files that leave a pack are removed only if you never edited them.
 
-## Nothing new switches on unless you chose it
+## What an update switches on
 
-A hook or a check refuses work, so a new one never appears in a project by surprise.
+A hook or a check refuses work, so a new one should not surprise you in the middle of a project.
 
 - `init` and `add` bring every hook and check of the packs named, except the opt-in ones.
-- `update` brings a hook or check new to the project only when `.claude/layout.json` `"enable"` names it, as in `"enable": ["hooks/template-law.mjs"]`.
-- `update` prints both lists before it changes anything: what is switching on, and what is held back.
+- `update` holds back a hook or check that is new to the project until `.claude/layout.json` `"enable"` names it, as in `"enable": ["hooks/template-law.mjs"]`.
+- A short list in `base` comes on everywhere, because the rest leans on it: the recorders and notices, which refuse nothing (`rule-log`, `lsp-ready`), and a few guards such as `stay-inside`, `no-polling` and `ledger-ids`. They are `onByDefault` in `packs/base/pack.json`.
+- `update` prints what is switching on and what is held back before it changes anything. `"disable"` takes out any of them.
 
 ## Custom packs: share your own with your team
 
@@ -685,6 +1041,18 @@ A `pack.json` is a manifest like a `package.json`. `name`, `version`, `descripti
   "engines": { "claude-packs": ">=0.19.0" }
 }
 ```
+
+## Language servers
+
+`lsp` says which of the project's languages have no working language server on this machine, and `lsp install` installs what is missing: the Claude Code plugin, for this project, and the program it starts. A language counts once the project has five files of it.
+
+```
+$ npx --no-install @thedecipherist/claude-packs lsp
+This project has no working language server for Go, so finding a definition or a caller is done by searching text.
+  Go (35 files): missing the plugin gopls-lsp@claude-plugins-official and the program gopls (go install golang.org/x/tools/gopls@latest)
+```
+
+`init` installs the plugins by itself and leaves the programs to you, since those go on the whole machine. `CLAUDE_PACKS_LSP=off` stops it. The `lsp-ready` hook repeats the notice at each session start until every language has a server, so a teammate with a fresh clone is told too.
 
 ## Fitting a real repo
 

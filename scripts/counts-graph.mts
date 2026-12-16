@@ -1,17 +1,33 @@
-// The README's performance graph (typescript order W11 item 4): a light and a dark SVG and a plain table, all made from the numbers the
-// order keeps in docs/workorders/typescript/numbers.json (a tracked copy of the evidence under build/, which git ignores). Nothing is drawn by
+// The README's performance graph: a light and a dark SVG and a plain table, all made from what scripts/compare-releases.mts measured,
+// the last published release against this tree (docs/performance/). Nothing is drawn by
 // hand: `counts --check` is red when the graph, the table or the picture element disagrees with the numbers.
 // Colours are the dataviz reference palette's categorical slots 2 (orange, before) and 1 (blue, after), both modes checked by its validator.
 import { join } from 'node:path';
 import { readJson } from '../packs/base/hooks/lib/json.mts';
 
-/** One measure a user feels: what it was on 1.9 and what it is on 2.0, with the evidence file each number came from. */
+/** One measure a user feels: what it was on 1.8.2 and what it is on 2.0, with the evidence file each number came from. */
 export interface Measure { id: string; label: string; unit: 'ms' | 's'; before: number; after: number; evidence: string; provisional?: boolean }
-export const NUMBERS_FILE = 'docs/workorders/typescript/numbers.json';
+export const NUMBERS_FILE = 'docs/performance/1.8.2-node.json';
 export const GRAPH_FILES = { light: 'docs/perf-light.svg', dark: 'docs/perf-dark.svg' } as const;
 
-/** The measures of a kit folder; empty where it holds none. */
-export const measuresOf = (root: string): Measure[] => readJson<{ measures?: Measure[] }>(join(root, NUMBERS_FILE), {})?.measures ?? [];
+/** What scripts/compare-releases.mts writes: the release measured against this tree, and one row per thing waited for, in ms. */
+interface Compared { rows: { event: string; oldP50: number; nowP50: number }[] }
+const LABELS: Readonly<Record<string, string>> = {
+  'the end of a turn': 'The end of a turn', 'a prompt': 'A prompt', 'a Bash call': 'A Bash call, before and after', 'a Write': 'A Write, before and after',
+  'an Edit': 'An Edit, before and after', 'a Read': 'A Read, before and after', doctor: 'doctor, nothing changed', update: 'update, nothing changed',
+};
+const COMMAND = /^(?:doctor|update)$/;   // a command is told in seconds
+
+/** The measures of a kit folder, in the graph's order; empty where it holds none. */
+export function measuresOf(root: string): Measure[] {
+  const rows = readJson<Compared>(join(root, NUMBERS_FILE))?.rows ?? [];
+  return Object.entries(LABELS).flatMap(([event, label]): Measure[] => {
+    const row = rows.find((r) => r.event === event);
+    if (row === undefined) return [];
+    const inUnit = (ms: number): number => (COMMAND.test(event) ? Math.round(ms / 10) / 100 : Math.round(ms));
+    return [{ id: event, label, unit: COMMAND.test(event) ? 's' : 'ms', before: inUnit(row.oldP50), after: inUnit(row.nowP50), evidence: NUMBERS_FILE }];
+  });
+}
 
 /** How much faster: 20.4x, 4.2x, 1.5x; a whole number from ten up. */
 export const factorOf = (m: Measure): string => {
@@ -25,7 +41,7 @@ const COLOURS: Record<'light' | 'dark', GraphColours> = {
   light: { surface: '#fcfcfb', text: '#0b0b0b', muted: '#52514e', before: '#eb6834', after: '#2a78d6' },
   dark: { surface: '#1a1a19', text: '#f0efec', muted: '#c3c2b7', before: '#d95926', after: '#3987e5' },
 };
-const W = 760, LEFT = 24, BAR = 380, ROW = 66, TOP = 52;
+const W = 760, LEFT = 24, BAR = 380, ROW = 66, TOP = 62;
 
 /** The graph for one theme: a bar pair per measure, each row on its own scale (the before bar is the whole bar), the factor at the end. */
 export function svgOf(measures: readonly Measure[], mode: 'light' | 'dark'): string {
@@ -44,11 +60,11 @@ export function svgOf(measures: readonly Measure[], mode: 'light' | 'dark'): str
     ].join('\n  ');
   });
   return [
-    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${height}" width="${W}" height="${height}" role="img" aria-label="Before and after on one row for ${measures.length} measures, 1.9 against 2.0, with the factor at the end">`,
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${height}" width="${W}" height="${height}" role="img" aria-label="Before and after on one row for ${measures.length} measures, 1.8.2 against 2.0, with the factor at the end">`,
     `  <style>text{font-family:system-ui,-apple-system,"Segoe UI",sans-serif}</style>`,
     `  <rect width="${W}" height="${height}" fill="${c.surface}"/>`,
-    `  <text x="${LEFT}" y="26" font-size="16" font-weight="600" fill="${c.text}">claude-packs 1.9 against 2.0, where it counts</text>`,
-    `  <rect x="${LEFT}" y="36" width="10" height="10" rx="2" fill="${c.before}"/><text x="${LEFT + 16}" y="45" font-size="12" fill="${c.muted}">1.9</text>`,
+    `  <text x="${LEFT}" y="26" font-size="16" font-weight="600" fill="${c.text}">How long Claude waits: claude-packs 1.8.2 against 2.0</text>`,
+    `  <rect x="${LEFT}" y="36" width="10" height="10" rx="2" fill="${c.before}"/><text x="${LEFT + 16}" y="45" font-size="12" fill="${c.muted}">1.8.2</text>`,
     `  <rect x="${LEFT + 56}" y="36" width="10" height="10" rx="2" fill="${c.after}"/><text x="${LEFT + 72}" y="45" font-size="12" fill="${c.muted}">2.0 (each row on its own scale; shorter is faster)</text>`,
     `  ${rows.join('\n  ')}`,
     '</svg>',
@@ -58,7 +74,7 @@ export function svgOf(measures: readonly Measure[], mode: 'light' | 'dark'): str
 
 /** The same numbers as a plain table, for readers without images. */
 export function measureTable(measures: readonly Measure[]): string {
-  const head = ['| Measure | 1.9 | 2.0 | Faster by |', '|---|---|---|---|'];
+  const head = ['| What Claude waits for (median) | 1.8.2 | 2.0 | Faster by |', '|---|---|---|---|'];
   return [...head, ...measures.map((m) => `| ${m.label} | ${shown(m.before, m.unit)} | ${shown(m.after, m.unit)} | ${factorOf(m)} |`)].join('\n');
 }
 
@@ -67,7 +83,7 @@ export function graphBlock(measures: readonly Measure[]): string {
   return [
     '<picture>',
     `  <source media="(prefers-color-scheme: dark)" srcset="${GRAPH_FILES.dark}">`,
-    `  <img src="${GRAPH_FILES.light}" alt="Bar pairs, 1.9 against 2.0, for the wait per turn, Stop at p95, a release, a one-hook gate, a Bash call's hooks, doctor and update" width="${W}">`,
+    `  <img src="${GRAPH_FILES.light}" alt="Bar pairs, 1.8.2 against 2.0: how long the hooks take at the end of a turn, at a prompt and around each tool call, and how long doctor and update take" width="${W}">`,
     '</picture>',
     '',
     measureTable(measures),

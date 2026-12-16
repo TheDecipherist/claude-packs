@@ -1,0 +1,111 @@
+{
+  "release": "1.8.2",
+  "against": "2.0.0-dev",
+  "config": "node",
+  "rounds": 30,
+  "remoteLagMs": 100,
+  "load": {
+    "low": 9.1,
+    "high": 10.5
+  },
+  "rows": [
+    {
+      "event": "a Bash call",
+      "n": 30,
+      "oldP50": 381.5,
+      "nowP50": 110.4,
+      "oldP95": 486.9,
+      "nowP95": 257.9,
+      "timesP50": 3.5
+    },
+    {
+      "event": "a Write",
+      "n": 30,
+      "oldP50": 185.4,
+      "nowP50": 86.8,
+      "oldP95": 244.6,
+      "nowP95": 132.5,
+      "timesP50": 2.1
+    },
+    {
+      "event": "an Edit",
+      "n": 30,
+      "oldP50": 198.1,
+      "nowP50": 88.8,
+      "oldP95": 247.4,
+      "nowP95": 171.2,
+      "timesP50": 2.2
+    },
+    {
+      "event": "a Read",
+      "n": 30,
+      "oldP50": 139.9,
+      "nowP50": 39.3,
+      "oldP95": 224.3,
+      "nowP95": 73.6,
+      "timesP50": 3.6
+    },
+    {
+      "event": "a prompt",
+      "n": 30,
+      "oldP50": 152.9,
+      "nowP50": 37.9,
+      "oldP95": 221.6,
+      "nowP95": 95.3,
+      "timesP50": 4
+    },
+    {
+      "event": "the end of a turn",
+      "n": 30,
+      "oldP50": 943.2,
+      "nowP50": 44.4,
+      "oldP95": 1588.9,
+      "nowP95": 64.9,
+      "timesP50": 21.2
+    },
+    {
+      "event": "doctor",
+      "n": 8,
+      "oldP50": 10079.3,
+      "nowP50": 1422.8,
+      "oldP95": 10955.9,
+      "nowP95": 1561.2,
+      "timesP50": 7.1
+    },
+    {
+      "event": "update",
+      "n": 8,
+      "oldP50": 9354,
+      "nowP50": 1685.4,
+      "oldP95": 17722,
+      "nowP95": 1787.9,
+      "timesP50": 5.6
+    }
+  ],
+  "exits": {
+    "old": {
+      "a Bash call, PreToolUse: exit 0": 33,
+      "a Bash call, PostToolUse: exit 0": 33,
+      "a Write, PreToolUse: exit 0": 33,
+      "an Edit, PreToolUse: exit 0": 33,
+      "a Read, PreToolUse: exit 0": 33,
+      "a prompt, UserPromptSubmit: exit 0": 33,
+      "the end of a turn, Stop: exit 0": 33,
+      "doctor: exit 0": 9,
+      "update: exit 0": 9
+    },
+    "now": {
+      "a Bash call, PreToolUse: exit 0": 33,
+      "a Bash call, PostToolUse: exit 0": 33,
+      "a Write, PreToolUse: exit 0": 33,
+      "a Write, PostToolUse: exit 0": 33,
+      "an Edit, PreToolUse: exit 0": 33,
+      "an Edit, PostToolUse: exit 0": 33,
+      "a Read, PreToolUse: exit 0": 33,
+      "a prompt, UserPromptSubmit: exit 0": 33,
+      "the end of a turn, Stop: exit 0": 33,
+      "doctor: exit 0": 9,
+      "update: exit 0": 9
+    }
+  }
+}

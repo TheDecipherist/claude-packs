@@ -45,8 +45,19 @@ export function commandsOf(help: string): CommandRow[] {
 }
 
 const sentence = (text: string): string => `${text.charAt(0).toUpperCase()}${text.slice(1)}`.replace(/<[^<>\s]+>/g, '`$&`');
-export const commandsTable = (help: string): string =>
-  table(['Command', 'What it does'], commandsOf(help).map((c) => [code(c.usage), sentence(c.what)]));
+/** The help text's groups: a heading at the line's start that ends in a colon, and the lines under it. */
+export function groupsOf(help: string): { title: string; lines: string }[] {
+  const groups: { title: string; lines: string[] }[] = [];
+  for (const line of help.split('\n')) {
+    const title = /^([A-Z][^:]*):$/.exec(line)?.[1];
+    if (title !== undefined) groups.push({ title, lines: [] });
+    else if (line.startsWith('  ')) groups[groups.length - 1]?.lines.push(line);
+  }
+  return groups.map((g) => ({ title: g.title, lines: g.lines.join('\n') }));
+}
+/** Every command of the help, a table per group. */
+export const commandsTable = (help: string): string => groupsOf(help)
+  .map(({ title, lines }) => `### ${title}\n\n${table(['Command', 'What it does'], commandsOf(lines).map((c) => [code(c.usage), sentence(c.what)]))}`).join('\n\n');
 
 // ---- the hooks base installs ----
 
