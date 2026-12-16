@@ -429,7 +429,7 @@ Anything used more than once is one template, and it is tested once. `test-the-t
 | `admiral` | Driving a Claude Code session on another machine through AdmiralMCP: the channel set up and proved, one instruction per message, its events read as data, both sessions kept in step. | 0 | 0 | 0 | 1 |
 | `ai` | Code that calls a model: SHA-256 boundaries on untrusted input, explicit keys, model ids from config. | 2 | 4 | 0 | 0 |
 | `audio-core` | Any JUCE synth or effect: realtime safety, DSP quality, state, parameters, performance. | 75 | 12 | 5 | 12 |
-| `base` | Universal engineering every configuration gets: the git laws, the line limit, the folder and placement laws, the shape law (shape-law, brief-guard, making, making-check), once-only, lesson checks, secrets-guard and the untrusted-content boundary. | 37 | 10 | 40 | 19 |
+| `base` | Universal engineering every configuration gets: the git laws, the line limit, the folder and placement laws, the shape law (shape-law, brief-guard, making, making-check), once-only, lesson checks, secrets-guard and the untrusted-content boundary. | 38 | 10 | 41 | 19 |
 | `ci` | CI: every language in the repo is built and tested, actions and tools are pinned, and permissions are stated. | 2 | 2 | 0 | 0 |
 | `content-site` | Sites that publish: blogs, docs and marketing pages. | 4 | 3 | 0 | 1 |
 | `cpp` | Any C++ project: what is repeated becomes a template, in the forms C++ has for it (a factory, a shared header, a table and a loop, a class template), gates and probes share one reader, and the library does the finding. | 12 | 14 | 1 | 2 |
@@ -543,6 +543,7 @@ Each is `npx @thedecipherist/claude-packs <command>`, or `npx --no-install @thed
 | `shape scan` | Every instance literal in the repo (code, tests, docs, briefs), by file and concept, with a count, against design/shape.json; exit 1 when any |
 | `scan [--out <file>]` | Before installing anything: on a copy of the project, what to install and every issue the checks find; the project is never touched. scan --prompt prints the review brief for what checks cannot see |
 | `suggest` | Which configuration and packs this project needs, read from its own files, with the evidence |
+| `lsp [install]` | The language servers this project's languages need, and what this machine lacks of them; install adds the plugins and their programs (init adds the plugins by itself) |
 | `fix [--from <scan.json>] [--out <file>]` | The last scan as a work order for Claude, .claude/fix-plan.md; scans first if there is none |
 | `logs` | Which hooks earn their place: calls, refusals and verdicts per hook, over all the history |
 | `daemon status\|stop` | The project's resident hook runner, from its pid file: pid, age, kit hash, events served, memory; stop ends it |
@@ -603,6 +604,7 @@ Each is `npx @thedecipherist/claude-packs <command>`, or `npx --no-install @thed
 | `skill-log` | Prompt, After Skill | Writes one line per skill used to `.claude/logs/skills.jsonl`, for `logs skills`; refuses nothing |
 | `once-only-index` | After Write, Write, Write, Write, Bash | Adds the written code to the copy index, only for a write that went through |
 | `rule-log` | Every call | Writes one line per rule file loaded into the context to `.claude/logs/rules.jsonl`, for `logs rules`; refuses nothing |
+| `lsp-ready` | Session start | Says which of the project's languages have no working language server on this machine, and the one command that installs what is missing; it refuses nothing |
 <!-- generated:base-hooks:end -->
 
 Packs add their own: `realtime-guard`, `param-id-lock` and `settings-layer` (`audio-core`; every plugin has a settings layer with the standard settings, and its standalone no JUCE Options button), `stack-guard` (`full-stack`), `schemas-only` (`zod`), `firmware-out-of-git` (`reverse-engineering`), `db-wipe-guard` (`postgres`), `browser-guard` (`gpu-painter`), `no-shipped-images` (`stellix`), and the `synth-creator` set: `build-guard`, `time-guard`, `spec-lock`, `frozen-files`, `protect-vendor`, `stage-guard`, `chart-first`, and the opt-in `build-sweep`, `idle-wake` and `user-asks`.

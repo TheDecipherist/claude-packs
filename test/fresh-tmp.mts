@@ -56,6 +56,9 @@ if (existsSync(kitPackage)) {
   writeFileSync(join(cacheDir, 'kit-fresh.json'), JSON.stringify({ version: ownVersion, at: Date.now() }));
 }
 
+// `init` installs a language server's plugin through the user's own Claude Code: never from a test
+process.env.CLAUDE_PACKS_LSP ??= 'off';
+
 // KWB-166: a test's install takes the hooks' selftests as proved by the gate (scripts/test-changed.mts proves the changed ones first);
 // a test whose subject is doctor's selftests runs them with CLAUDE_PACKS_SELFTESTS=run
 process.env.CLAUDE_PACKS_SELFTESTS ??= 'gate';

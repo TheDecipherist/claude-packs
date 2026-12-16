@@ -181,6 +181,8 @@
     "hooks/no-find.mts": ["test/hooks/base/no-find.test.mts"],
     "hooks/no-zsh-only.mts": ["test/hooks/base/no-zsh-only.test.mts"],
     "hooks/ledger-ids.mts": ["test/hooks/base/ledger-ids.test.mts"],
+    "hooks/lsp-ready.mts": ["test/hooks/base/lsp-ready.test.mts"],
+    "hooks/lib/lsp.mts": ["test/hooks/base/lsp-ready.test.mts", "test/unit/lib/lsp-cli.test.mts"],
     "hooks/no-polling.mts": ["test/hooks/base/no-polling.test.mts"],
     "hooks/once-only-index.mts": ["test/hooks/base/once-only-index.test.mts"],
     "hooks/once-only.mts": ["test/hooks/base/once-only-index.test.mts", "test/hooks/base/once-only.test.mts"],
@@ -733,6 +735,13 @@
             "role": "judge",
             "order": 10,
             "timeout": 30
+          },
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/lsp-ready.mjs\"",
+            "role": "judge",
+            "order": 20,
+            "timeout": 10
           }
         ]
       }
@@ -759,6 +768,7 @@
     ]
   },
   "onByDefault": [
+    "hooks/lsp-ready.mjs",
     "hooks/shape-law.mjs",
     "hooks/brief-guard.mjs",
     "hooks/once-only.mjs",

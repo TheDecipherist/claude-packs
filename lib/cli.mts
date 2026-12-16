@@ -19,6 +19,7 @@ import { worktreeCommand } from './kit-worktree.mts';
 import { daemonCommand } from './daemon-cli.mts';
 import { topCommand } from './top-cli.mts';
 import { logsCommand } from './logs.mts';
+import { lspAtInit, lspCommand } from './lsp-cli.mts';
 import { readLock } from './manifest.mts';
 import { ensureHouseFiles, newProject } from './new.mts';
 import { dupScan } from './once-only-report.mts';
@@ -106,11 +107,17 @@ function houseFiles(dir: string): void {
   if (made.length) console.log(`  wrote ${made.join(', ')} (the house files the rules read; edit them as the project's own)`);
 }
 
+/** An install's last steps: the house files, the language servers' plugins, and doctor. */
+function finish(dir: string): Promise<number> {
+  houseFiles(dir);
+  lspAtInit(dir);
+  return doctor(dir, console.log, INSTALLING);
+}
+
 async function installAndCheck(run: Run, packs: readonly string[], config: string | null = null): Promise<number> {
   await sync(run.dir, packs, { force: run.force, mkdirs: true, seedLayout: run.seedLayout, config });
   if (isSynth(packs) && ensureShape(run.dir)) console.log(SHAPE_WRITTEN);
-  houseFiles(run.dir);
-  return doctor(run.dir, console.log, INSTALLING);
+  return finish(run.dir);
 }
 
 async function init(run: Run): Promise<number> {
@@ -118,15 +125,13 @@ async function init(run: Run): Promise<number> {
   if (run.rest.includes('--auto')) {
     const pick = suggestionOf(run.dir);
     await sync(run.dir, pick.packs.map((p) => p.pack), { force: run.force, mkdirs: true, seedLayout: run.seedLayout, config: pick.config });
-    houseFiles(run.dir);
-    return doctor(run.dir, console.log, INSTALLING);
+    return finish(run.dir);
   }
   const from = pathOf(run, '--from');
   if (from) {
     const block = await installFrom(run.dir, from, { force: run.force });
     if (isSynth(blockPacks(block)) && ensureShape(run.dir)) console.log(SHAPE_WRITTEN);
-    houseFiles(run.dir);
-    return doctor(run.dir, console.log, INSTALLING);
+    return finish(run.dir);
   }
   if (run.rest.length === 0 && !config) throw new Error('name at least one pack or a configuration, e.g. `init audio-core` or `init --config base` (`configs` lists them)');
   const chosen = run.rest.length || !config ? run.rest : [...readConfig(config).packs.default];
@@ -255,6 +260,7 @@ const COMMANDS: Record<string, Command> = {
   top: (run) => topCommand(run.dir, run.rest),
   status: (run) => statusCommand(run.argv.includes('--dir') ? [...run.rest, '--dir', run.dir] : run.rest), // no --dir: every run on the machine
   suggest: (run) => { suggest(run.dir); return 0; },
+  lsp: (run) => lspCommand(run.dir, run.rest[0]),
   fix: async (run) => { await fixPlan(run.dir, { from: pathOf(run, '--from'), out: pathOf(run, '--out') }); return 0; },
   'new-pack': (run) => newPack(run.dir, run.rest[0], { repo: run.value['--repo'] ?? null, hook: run.hook }),
   'add-lesson-check': addLessonCheck,

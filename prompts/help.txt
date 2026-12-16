@@ -53,6 +53,8 @@ usage: npx --no-install @thedecipherist/claude-packs <command> [options]
   scan [--out <file>]  before installing anything: on a copy of the project, what to install and every issue the checks
                      find; the project is never touched. scan --prompt prints the review brief for what checks cannot see
   suggest            which configuration and packs this project needs, read from its own files, with the evidence
+  lsp [install]      the language servers this project's languages need, and what this machine lacks of them; install adds the
+                     plugins and their programs (init adds the plugins by itself)
   fix [--from <scan.json>] [--out <file>]  the last scan as a work order for Claude, .claude/fix-plan.md; scans first if there is none
   logs               which hooks earn their place: calls, refusals and verdicts per hook, over all the history
                      logs refusals [--hook <h>] [--open | --verdict right|wrong]; logs mark <id> right|wrong "<why>"

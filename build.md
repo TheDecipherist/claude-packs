@@ -11,6 +11,9 @@ Started 2026-11-04 (the kit had no build.md before 0.11.0; earlier steps are in 
 
 ## In progress
 
+- 2.0.0 release-docs (work/2.0.0-release-docs, from work/2.0.0-release 8bf86379), started 2026-12-16 CET: the last faults closed, the language servers a project needs installed or named (the `lsp` command and the lsp-ready hook), then the README, the changelog and the docs rewritten for 2.0.
+  making: packs/base/hooks/lib/lsp.mts (one row per language: its plugin, its binary, how to get it), packs/base/hooks/lsp-ready.mts, lib/lsp-cli.mts; concepts: none (design/shape.json declares none); reuse: gitLines (packs/base/hooks/lib/git-run.mts), readJson (json.mts), put and scratchDir (files.mts), runHook and verdicts (selftest.mts), filesOf (lib/project-files.mts), kitCommand (lib/kit-command.mts), EXTS_OF (source-exts.mts).
+
 - 2.0.0 synth-kit-faults (work/2.0.0-synth-kit-faults, from work/2.0.0-audit 7f04bbc0), started 2026-12-01 CET: the synth-kit-faults work order (docs/workorders/synth-kit-faults/workorder.md), W0 onward: vsynthgt's 74 standing kit-fault causes fixed with selftests, true positives kept red.
   making: fixes to the kit's hooks and libs with their selftests, the fault corpus (test/fixtures/synth-kit-faults/, test/kit-faults-order.test.mts), evidence under build/evidence/W<n>/; concepts: none (design/shape.json declares none); reuse: scratchProject/runHook/writeOf (packs/base/hooks/lib/selftest.mts), scripts/replay-wrong.mts, insideProject/checkoutRoot (packs/base/hooks/lib/project.mts), the shell splitter in packs/base/hooks/lib/shell-lex.mts.
 
