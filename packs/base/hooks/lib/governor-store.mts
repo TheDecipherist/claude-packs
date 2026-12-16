@@ -31,10 +31,12 @@ export interface Job extends Entry {
   pausedAt: number | null;
   /** The command, when the job was started by one (for the status line and the log). */
   command: string;
+  /** A whole build granted more than the usual budget gives one (governor-room.mts). */
+  grown: boolean;
 }
 
 /** A job waiting for slots: first in, first served. */
-export interface Waiter extends Entry { want: number; since: number }
+export interface Waiter extends Entry { want: number; since: number; atLeast: number }
 
 /** A job that ended: what it held and when, kept while the load average still holds it (KWB-437). */
 export interface Ended { slots: number; start: number; end: number }
@@ -76,12 +78,13 @@ function entryOf<K extends string>(v: unknown, numbers: readonly K[]): (Entry & 
 function jobOf(v: unknown): Job | null {
   const e = entryOf(v, ['slots', 'start'] as const);
   return e && { id: e.id, pid: e.pid, kind: e.kind, priority: e.priority, project: e.project, slots: e.slots, start: e.start,
-    pgid: num(e.raw['pgid']), pausedAt: num(e.raw['pausedAt']), command: str(e.raw['command']) };
+    pgid: num(e.raw['pgid']), pausedAt: num(e.raw['pausedAt']), command: str(e.raw['command']), grown: e.raw['grown'] === true };
 }
 
 function waiterOf(v: unknown): Waiter | null {
   const e = entryOf(v, ['want', 'since'] as const);
-  return e && { id: e.id, pid: e.pid, kind: e.kind, priority: e.priority, project: e.project, want: e.want, since: e.since };
+  return e && { id: e.id, pid: e.pid, kind: e.kind, priority: e.priority, project: e.project, want: e.want, since: e.since,
+    atLeast: num(e.raw['atLeast']) ?? 1 };
 }
 
 function endedOf(v: unknown): Ended | null {

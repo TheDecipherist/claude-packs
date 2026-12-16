@@ -5,7 +5,7 @@ description: Use when about to start a test run, a build, a fuzzer, an install o
 
 # Ask the load governor before anything heavy, and use its answer (one job: the machine is never maxed out)
 
-Every session, agent and project on the machine shares one budget of cores. The governor keeps it: the slots jobs hold together (60 % of the cores by default) and a ceiling on the 1-minute load (70 %). The last 20 % of the cores is never granted, whatever any setting says: it is the system's and the person's at the machine. Four agents that each ran their own tests and a fuzzer once took an 18-core machine to load 43. Asking costs a few milliseconds; guessing costs the user their machine.
+Every session, agent and project on the machine shares one budget of cores. The governor keeps it: the slots jobs hold together (60 % of the cores by default) and a ceiling on the 1-minute load (70 %). The last 20 % of the cores is never granted, whatever any setting says: it is the system's and the person's at the machine. One exception, a whole build through `buildq`: with nobody at the machine (no key or mouse for 15 minutes, macOS) it may take every core, shared between the projects working, and with one project working it may take 80 %. Four agents that each ran their own tests and a fuzzer once took an 18-core machine to load 43. Asking costs a few milliseconds; guessing costs the user their machine.
 
 <constraints>
 Always do:

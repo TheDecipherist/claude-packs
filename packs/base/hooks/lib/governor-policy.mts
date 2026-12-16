@@ -7,6 +7,7 @@
 //   pauseOrder(jobs) / resumeOrder(jobs) -> the order the watchdog pauses and resumes in
 import { DEFAULT_WANT, budgetOf, type Budget, type GovernorHost } from './governor-budget.mts';
 import { DEFAULT_PRIORITY, type Ended, type GovernorState, type Job, type JobKind, type Waiter } from './governor-store.mts';
+import { passing, roomOf } from './governor-room.mts';
 import { settingsFor, type JobSettings } from './governor-settings.mts';
 
 /** A waiting job's priority rises this much for every AGING_EVERY_MS it waits. */
@@ -18,7 +19,11 @@ const HUNDREDTHS = 100;
 
 /** What a caller asks about: the kind of job, its priority, how many slots it wants whole (`want`), or, with none, as many as are free
  *  up to `upTo` (its kind's DEFAULT_WANT when not given), its project and its pid. */
-export interface Request { kind?: JobKind; priority?: number; want?: number; project?: string; pid?: number; upTo?: number }
+export interface Request { kind?: JobKind; priority?: number; want?: number; project?: string; pid?: number; upTo?: number;
+  /** With no `want`: the fewest cores worth starting on, waited for FLOOR_WAIT_MS at most (a whole build, KWB-438). */
+  atLeast?: number;
+  /** A whole build that may take the machine when it is free (governor-room.mts). */
+  grow?: boolean }
 
 /** The straight answer: whether the job may start now (`go`), the cores free now, what a take would be granted at which priority and
  *  its settings, and the numbers behind it; `line` is the sentence `load ask` prints. */
@@ -32,6 +37,8 @@ export interface Answer {
   load: number;
   /** Granted one core by the starvation floor (STARVE_MS), not by free load. */
   starved: boolean;
+  /** Granted more than the usual budget gives one build (governor-room.mts). */
+  grown: boolean;
   budget: Budget;
   used: number;
   running: number;
@@ -69,12 +76,27 @@ function queuePlace(waiting: readonly Waiter[], request: Request, ticket: string
   return mine ? { priority: agedPriority(mine.priority, mine.since, now), since: mine.since } : { priority: priorityOf(request), since: now };
 }
 
+/** How long a job waits for its `atLeast` before it takes whatever is free: a build keeps the cores it starts with to its end, so two
+ *  minutes for four cores beats a whole build on one (KWB-438). */
+export const FLOOR_WAIT_MS = 2 * 60_000;
+
+/** The fewest cores a job that has waited since `since` starts on now. */
+const floorOf = (atLeast: number | undefined, cap: number, since: number, now: number): number =>
+  (now - since < FLOOR_WAIT_MS ? Math.max(1, Math.min(atLeast ?? 1, cap)) : 1);
+
+/** The most cores the caller may hold: its priority's share, and for a build that names no priority its own core budget (`upTo`). */
+const capOf = (request: Request, priority: number, slots: number): number => {
+  const share = priorityCap(priority, slots);
+  return request.kind === 'build' && request.priority === undefined ? Math.max(share, Math.min(slots, Math.floor(request.upTo ?? 0))) : share;
+};
+
 /** The cores left for the caller once every job queued ahead of it (a higher aged priority, or as high and waiting longer) has its
- *  share held for it. */
+ *  share held for it; nothing is held for one that waits for more cores than are free (its `atLeast`), since it cannot use them yet. */
 function leftAfter(free: number, waiting: readonly Waiter[], me: Place, ticket: string | null, slots: number, now: number): { left: number; ahead: number } {
   const ahead = waiting.filter((w) => {
     if (w.id === ticket) return false;
     const p = agedPriority(w.priority, w.since, now);
+    if (free < floorOf(w.atLeast, Math.min(slots, w.want), w.since, now)) return false;
     return p > me.priority || (p === me.priority && w.since < me.since);
   });
   const held = ahead.reduce((sum, w) => sum + Math.min(w.want, priorityCap(agedPriority(w.priority, w.since, now), slots)), 0);
@@ -107,30 +129,36 @@ const plural = (n: number, word: string): string => `${n} ${word}${n === 1 ? '' 
 /** The answer for `request` on `state` (read under the lock by take, without it by ask). `ticket`: the caller's place in the queue. */
 export function answerOn(host: GovernorHost, state: GovernorState, request: Request, ticket: string | null): Answer {
   const kind = request.kind ?? 'other';
-  const budget = budgetOf(host, request.project);
+  const room = request.grow && request.priority === undefined ? roomOf(host, request.project, state.jobs) : null;
+  const usual = budgetOf(host, request.project);
+  const budget = room ? { ...usual, slots: room.slots, ceiling: room.slots } : usual;
+  const upTo = Math.max(request.upTo ?? DEFAULT_WANT[kind], room?.cap ?? 0);
   const now = host.now();
   const load = Math.max(0, host.load() - endedLoad(state.ended, now));
   const used = state.jobs.reduce((sum, j) => sum + j.slots, 0);
   const free = Math.max(0, Math.min(budget.slots - used, Math.floor(budget.ceiling - load - unseenLoad(state.jobs, now))));
   const me = queuePlace(state.waiting, request, ticket, now);
-  const cap = priorityCap(me.priority, budget.slots);
+  const cap = capOf({ ...request, upTo: request.upTo === undefined ? undefined : upTo }, me.priority, budget.slots);
   const { left, ahead } = leftAfter(free, state.waiting, me, ticket, budget.slots, now);
   const want = request.want === undefined ? null : Math.max(1, Math.min(Math.floor(request.want), cap));
-  const grant = want === null ? Math.min(left, cap, Math.max(1, Math.floor(request.upTo ?? DEFAULT_WANT[kind]))) : want <= left ? want : 0;
+  const floor = floorOf(request.atLeast, Math.min(cap, upTo), me.since, now);
+  const most = Math.min(left, cap, Math.max(1, Math.floor(upTo)));
+  const open = want === null ? (most >= floor ? most : 0) : want <= left ? want : 0;
+  const grant = open === 0 && floor === 1 ? Math.min(cap, passing(state.jobs, want)) : open;
   // the starvation floor: first in the queue, no kit job running to wait for, and waited STARVE_MS: one core
   const starved = grant < 1 && used === 0 && ahead === 0 && ticket !== null && now - me.since >= STARVE_MS;
   const given = starved ? 1 : grant;
   const go = given >= 1;
   // ask with no want: everything this priority may use now; with one: what it would be granted
-  const shown = starved ? 1 : go && want !== null ? grant : Math.min(left, cap);
+  const shown = starved ? 1 : go && (want !== null || grant > left) ? grant : Math.min(left, cap);
   const settings = settingsFor(kind, Math.max(1, shown));
   const tail = `load ${round1(load)} of ${budget.cores}, ceiling ${budget.ceiling}, ${plural(state.jobs.length, 'job')} running; priority ${me.priority}`;
   const line = go
     ? `you may use ${shown} cores now (${settings.words}); ${tail}`
-    : `wait: ${waitReason({ budget, load, used, free, want, ahead, left })}; ${plural(left, 'core')} free; ${waitUntil(state.jobs, ahead)}; priority ${me.priority}`;
+    : `wait: ${waitReason({ budget, load, used, free, want: want ?? (floor > 1 ? floor : null), ahead, left })}; ${plural(left, 'core')} free; ${waitUntil(state.jobs, ahead)}; priority ${me.priority}`;
   const paused = state.jobs.filter((j) => j.pausedAt !== null).length;
   return { go, kind, priority: me.priority, free, grant: go ? given : 0, settings, load, budget, used, running: state.jobs.length,
-    queued: state.waiting.length, paused, starved, line };
+    queued: state.waiting.length, paused, starved, grown: room !== null && given > Math.floor(request.upTo ?? 0), line };
 }
 
 interface WaitFacts { budget: Budget; load: number; used: number; free: number; want: number | null; ahead: number; left: number }

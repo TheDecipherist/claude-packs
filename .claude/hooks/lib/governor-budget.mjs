@@ -1,7 +1,7 @@
 // The load governor's budget (typescript order W8.8 item 1): the machine it runs on (cores, 1-minute load, clock, which pids are alive)
 // and what may be granted on it: slots, 60 % of the cores by default, and a load ceiling, 70 % by default. The last 20 % of the cores
 // is never granted (item 0b, the user: "we can never use the last 20%. thats reserved for the system and you"): a hard limit no
-// setting can raise. The user's own budget is ~/.config/claude-packs/governor.json; a project's layout may lower it, never raise it.
+// setting can raise; only a whole build with nobody at the machine passes it (governor-room.mts). The user's own budget is ~/.config/claude-packs/governor.json; a project's layout may lower it, never raise it.
 //   machineHost(env) -> the real machine     budgetOf(host, project) -> { cores, slots, ceiling }     coresOf(setting, cores)
 import { availableParallelism, homedir, loadavg } from 'node:os';
 import { join } from 'node:path';
@@ -59,5 +59,5 @@ export function budgetOf(host, project) {
     const cap = projectCap(project, host.cores);
     const slots = Math.max(1, Math.min(hard, Math.floor(cap === null ? machine : Math.min(machine, cap))));
     const ceiling = Math.max(1, Math.min(hard, Math.round(coresOf(config['ceiling'], host.cores) ?? host.cores * CEILING_SHARE)));
-    return { cores: host.cores, slots, ceiling };
+    return { cores: host.cores, slots, ceiling, set: cap !== null || config['budget'] !== undefined || config['ceiling'] !== undefined };
 }

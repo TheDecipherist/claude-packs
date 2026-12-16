@@ -54,7 +54,7 @@ export function take(host: GovernorHost, request: TakeRequest): TakeResult {
     if (!answer.go) return { ok: false, answer };
     const id = newId('g');
     state.jobs.push({ id, pid: request.pid, pgid: request.pgid ?? null, kind: answer.kind, slots: answer.grant, priority: answer.priority,
-      project: request.project ?? '', start: host.now(), pausedAt: null, command: request.command ?? '' });
+      project: request.project ?? '', start: host.now(), pausedAt: null, command: request.command ?? '', grown: answer.grown });
     state.waiting = state.waiting.filter((w) => w.id !== request.ticket);
     const settings = settingsFor(answer.kind, answer.grant);
     const line = `granted ${id}: ${answer.grant} cores at priority ${answer.priority} (${settings.words}); free it with \`load free ${id}\``
@@ -84,7 +84,7 @@ export function queueUp(host: GovernorHost, request: Request & { pid: number }):
     const id = newId('w');
     const kind = request.kind ?? 'other';
     state.waiting.push({ id, pid: request.pid, kind, want: request.want ?? request.upTo ?? DEFAULT_WANT[kind], priority: priorityOf(request),
-      project: request.project ?? '', since: host.now() });
+      project: request.project ?? '', since: host.now(), atLeast: request.atLeast ?? 1 });
     return id;
   });
 }

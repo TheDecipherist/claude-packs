@@ -44,11 +44,12 @@ function entryOf(v, numbers) {
 function jobOf(v) {
     const e = entryOf(v, ['slots', 'start']);
     return e && { id: e.id, pid: e.pid, kind: e.kind, priority: e.priority, project: e.project, slots: e.slots, start: e.start,
-        pgid: num(e.raw['pgid']), pausedAt: num(e.raw['pausedAt']), command: str(e.raw['command']) };
+        pgid: num(e.raw['pgid']), pausedAt: num(e.raw['pausedAt']), command: str(e.raw['command']), grown: e.raw['grown'] === true };
 }
 function waiterOf(v) {
     const e = entryOf(v, ['want', 'since']);
-    return e && { id: e.id, pid: e.pid, kind: e.kind, priority: e.priority, project: e.project, want: e.want, since: e.since };
+    return e && { id: e.id, pid: e.pid, kind: e.kind, priority: e.priority, project: e.project, want: e.want, since: e.since,
+        atLeast: num(e.raw['atLeast']) ?? 1 };
 }
 function endedOf(v) {
     if (!isRecord(v))

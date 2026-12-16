@@ -7,7 +7,8 @@
 // The governor is the machine's, and every project's daemon runs a watchdog: one of them acts, the holder of a lease in the governor's
 // folder (`pauser.json`: its pid and when it last acted), taken over when its holder is gone or has not renewed it for LEASE_MS.
 import { join } from 'node:path';
-import { budgetOf, inFlight, pauseOrder, resumeOrder, setPaused } from '../lib/governor.mjs';
+import { inFlight, pauseOrder, resumeOrder, setPaused } from '../lib/governor.mjs';
+import { ceilingNow } from '../lib/governor-room.mjs';
 import { governorDir } from '../lib/governor-store.mjs';
 import { isRecord, readJson, writeJson } from '../lib/json.mjs';
 /** How long the load stays over the ceiling before a job is paused, and between two pauses. */
@@ -41,8 +42,8 @@ export class Pauser {
         if (!this.lease(now))
             return;
         const load = host.load();
-        const { ceiling } = budgetOf(host);
         const jobs = inFlight(host).jobs;
+        const ceiling = ceilingNow(host, jobs);
         this.nameLongPauses(jobs, now);
         if (load > ceiling) {
             this.over ??= now;

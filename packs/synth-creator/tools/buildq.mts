@@ -9,12 +9,16 @@
 // KWB-111: every job takes its share of one core budget (BUILDQ_CORES, layout guards.buildq.cores, or a third of the
 // machine): its -j or --jobs is cut to it and CMake, CTest and make are told it; it runs at a low priority (BUILDQ_PRIORITY=normal: not).
 // KWB-406: one build of a build folder at a time (build-folder.mts): a second job on the same folder waits for the first.
+// KWB-438: a whole build waits up to two minutes for four cores (build-steps.mts), since it keeps what it starts with; a small one never. It takes
+// the whole machine with nobody at it, and 80 % with one project working (governor-room.mts).
 // Typed (typescript order W4): the environment, the folder, the pid and the platform are passed to `main`, never read by it.
 import { spawnSync } from 'node:child_process';
 import { capJobs, coreBudget, gentle, projectLayout } from '../hooks/lib/core-budget.mts';
 import type { Env } from '../hooks/lib/core-budget.mts';
 import { budgetOf, free, grantWhenFree, inFlight, machineHost } from '../hooks/lib/governor.mts';
 import { buildFolderOf, holdFolder } from '../hooks/lib/build-folder.mts';
+import { floorFor } from '../hooks/lib/build-steps.mts';
+import { watchedHost } from '../hooks/lib/governor-room.mts';
 import { governorDir } from '../hooks/lib/governor-store.mts';
 import type { GovernorHost } from '../hooks/lib/governor.mts';
 import { BUILD_END, BUILD_START, isMain, logHook } from '../hooks/lib/hook-log.mts';
@@ -22,14 +26,14 @@ import { BUILD_END, BUILD_START, isMain, logHook } from '../hooks/lib/hook-log.m
 /** What `--status` prints: the governor's slots in use of its budget (every governed job, builds and the rest). */
 export function statusText(host: GovernorHost, project: string): string {
   const used = inFlight(host).jobs.reduce((sum, j) => sum + j.slots, 0);
-  return `${used} of ${budgetOf(host, project).slots} slots taken`;
+  return `${used} of ${Math.max(used, budgetOf(host, project).slots)} slots taken`;
 }
 
 /** Where the job runs and with what: the caller's environment, folder, pid and platform. */
 export interface Where { env: Env; cwd: string; pid: number; platform: string }
 
 /** Runs `asked` once the governor grants it cores (up to the job's own budget), at a low priority; the command's own exit status. */
-export function run(asked: readonly string[], { env, cwd, pid, platform }: Where, host: GovernorHost = machineHost(env)): number {
+export function run(asked: readonly string[], { env, cwd, pid, platform }: Where, host: GovernorHost = watchedHost(env, platform)): number {
   const project = env['CLAUDE_PROJECT_DIR'] ?? cwd;
   // W8.8 item 2: the governor owns the slots (BUILDQ_DIR's slot folders are retired); KWB-111's core budget stays the most one build
   // may ask for, and KWB-150 holds: a build alone takes all of it, a build beside others takes what is free (at least 1 core)
@@ -39,16 +43,18 @@ export function run(asked: readonly string[], { env, cwd, pid, platform }: Where
   const folder = buildFolderOf(asked, cwd);
   const release = folder ? holdFolder(governorDir(host.env, host.home), folder, pid, host.alive, (line) => console.error(line)) : () => {};
   try {
-    return runGranted(asked, { env, cwd, pid, platform }, host, project, priority);
+    return runGranted(asked, { env, cwd, pid, platform }, host, { project, priority, atLeast: floorFor(asked, folder, env) });
   } finally {
     release();
   }
 }
 
 /** The job on its grant, the grant given back after. */
-function runGranted(asked: readonly string[], { env, pid, platform }: Where, host: GovernorHost, project: string,
-  priority: number | undefined): number {
-  const grant = grantWhenFree(host, { kind: 'build', upTo: coreBudget(env, projectLayout(project)), priority, pid, project, command: asked.join(' ') });
+function runGranted(asked: readonly string[], { env, pid, platform }: Where, host: GovernorHost,
+  { project, priority, atLeast }: { project: string; priority: number | undefined; atLeast: number }): number {
+  const layout = projectLayout(project);
+  const grow = atLeast > 1 && env.BUILDQ_CORES === undefined && layout.guards?.buildq?.cores === undefined;
+  const grant = grantWhenFree(host, { kind: 'build', upTo: coreBudget(env, layout), atLeast, grow, priority, pid, project, command: asked.join(' ') });
   const started = Date.now();
   // the build's window in the project's hooks.log, so doctor never judges a hook by the time a build took from it
   logHook(project, { event: 'Build', hook: BUILD_START, ms: 0, code: 0, tool: String(pid) });

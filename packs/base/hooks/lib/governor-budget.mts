@@ -1,7 +1,7 @@
 // The load governor's budget (typescript order W8.8 item 1): the machine it runs on (cores, 1-minute load, clock, which pids are alive)
 // and what may be granted on it: slots, 60 % of the cores by default, and a load ceiling, 70 % by default. The last 20 % of the cores
 // is never granted (item 0b, the user: "we can never use the last 20%. thats reserved for the system and you"): a hard limit no
-// setting can raise. The user's own budget is ~/.config/claude-packs/governor.json; a project's layout may lower it, never raise it.
+// setting can raise; only a whole build with nobody at the machine passes it (governor-room.mts). The user's own budget is ~/.config/claude-packs/governor.json; a project's layout may lower it, never raise it.
 //   machineHost(env) -> the real machine     budgetOf(host, project) -> { cores, slots, ceiling }     coresOf(setting, cores)
 import { availableParallelism, homedir, loadavg } from 'node:os';
 import { join } from 'node:path';
@@ -27,6 +27,8 @@ export interface GovernorHost {
   load: () => number;
   now: () => number;
   alive: (pid: number) => boolean;
+  /** Who uses the machine now (governor-room.mts); none: a build never takes more than the usual budget. */
+  use?: () => { away: boolean; projects: readonly string[] };
 }
 
 /** The machine this process runs on, read through the caller's environment. CLAUDE_PACKS_GOVERNOR_CORES and CLAUDE_PACKS_GOVERNOR_LOAD plant the cores and the load for a
@@ -46,7 +48,9 @@ export function machineHost(env: Env): GovernorHost {
 }
 
 /** The machine's budget: `cores`, the `slots` jobs may hold together and the 1-minute load `ceiling`. */
-export interface Budget { cores: number; slots: number; ceiling: number }
+export interface Budget { cores: number; slots: number; ceiling: number;
+  /** Set by the user or the project, so nothing raises it. */
+  set: boolean }
 
 /** `~/.config/claude-packs/governor.json` (XDG_CONFIG_HOME): `{ "budget": 0.6 | 8, "ceiling": 0.7 | 12 }`. */
 export const governorConfig = (env: Env, home: string): string =>
@@ -80,5 +84,5 @@ export function budgetOf(host: GovernorHost, project?: string): Budget {
   const cap = projectCap(project, host.cores);
   const slots = Math.max(1, Math.min(hard, Math.floor(cap === null ? machine : Math.min(machine, cap))));
   const ceiling = Math.max(1, Math.min(hard, Math.round(coresOf(config['ceiling'], host.cores) ?? host.cores * CEILING_SHARE)));
-  return { cores: host.cores, slots, ceiling };
+  return { cores: host.cores, slots, ceiling, set: cap !== null || config['budget'] !== undefined || config['ceiling'] !== undefined };
 }

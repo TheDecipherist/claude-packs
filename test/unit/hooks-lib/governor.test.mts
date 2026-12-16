@@ -8,7 +8,7 @@ import { put, scratchDir } from '../../../packs/base/hooks/lib/files.mts';
 import { AGING_EVERY_MS, ask, budgetOf, free, inFlight, pauseOrder, queueUp, resumeOrder, setPaused, take } from '../../../packs/base/hooks/lib/governor.mts';
 import type { GovernorHost, Job, TakeResult } from '../../../packs/base/hooks/lib/governor.mts';
 import { MATH_THREADS, settingsFor } from '../../../packs/base/hooks/lib/governor-settings.mts';
-import { LOAD_LAG_MS, STARVE_MS } from '../../../packs/base/hooks/lib/governor-policy.mts';
+import { FLOOR_WAIT_MS, LOAD_LAG_MS, STARVE_MS } from '../../../packs/base/hooks/lib/governor-policy.mts';
 import { changeState } from '../../../packs/base/hooks/lib/governor-store.mts';
 
 const START_MS = 1_000_000;
@@ -38,13 +38,13 @@ const granted = (r: TakeResult): { id: string; slots: number } => {
 };
 
 test('the budget is 60 % of the cores in slots and a ceiling of 70 %: 10 slots and 13 on 18 cores', () => {
-  assert.deepEqual(budgetOf(planted()), { cores: 18, slots: 10, ceiling: 13 });
+  assert.deepEqual(budgetOf(planted()), { cores: 18, slots: 10, ceiling: 13, set: false });
 });
 
 test('the machine file sets the budget as a share, a count or a percentage, and a project may lower it, never raise it', () => {
   const host = planted();
   put(machineFile(host), '{ "budget": 0.5, "ceiling": 12 }');
-  assert.deepEqual(budgetOf(host), { cores: 18, slots: 9, ceiling: 12 });
+  assert.deepEqual(budgetOf(host), { cores: 18, slots: 9, ceiling: 12, set: true });
   put(machineFile(host), '{ "budget": "25%" }');
   assert.equal(budgetOf(host).slots, 4);
   put(machineFile(host), '{ "budget": 8 }');
@@ -58,7 +58,7 @@ test('the machine file sets the budget as a share, a count or a percentage, and 
 test('the last 20 % of the cores is never granted: a planted budget of 100 % is clamped to 80 %, the ceiling too', () => {
   const host = planted(0, 10);
   put(machineFile(host), '{ "budget": 1, "ceiling": "100%" }');
-  assert.deepEqual(budgetOf(host), { cores: 10, slots: 8, ceiling: 8 });
+  assert.deepEqual(budgetOf(host), { cores: 10, slots: 8, ceiling: 8, set: true });
   const r = take(host, { kind: 'build', want: 10, priority: 1, pid: 51 });
   assert.equal(granted(r).slots, 8, 'all of it is 8 of 10');
   assert.equal(take(host, { kind: 'test', want: 1, priority: 1, pid: 52 }).ok, false, 'the last two cores are the machine\'s');
@@ -131,13 +131,37 @@ test('a build that just ended does not count against the next one: its load is s
   host.load = () => load;
   const build = (pid: number): { id: string; slots: number } => granted(take(host, { kind: 'build', upTo: 6, pid }));
   const first = build(601);
-  assert.equal(first.slots, 5);
+  assert.equal(first.slots, 6);
   host.at(10 * LOAD_LAG_MS);
   free(host, first.id);
-  load = 12;   // the five cores of the build that ended and seven of someone else's
-  assert.equal(ask(host, { kind: 'build' }).grant, 4, 'the ceiling 13 less the seven leaves six, and a build asks for four');
+  load = 12;   // the six cores of the build that ended and six of someone else's
+  assert.equal(ask(host, { kind: 'build' }).grant, 4, 'the ceiling 13 less the six leaves seven, and a build asks for four');
   host.at(20 * LOAD_LAG_MS);
   assert.equal(ask(host, { kind: 'build' }).grant, 1, 'ten minutes on, a load of 12 is somebody else\'s, whole');
+});
+
+test('a build that names no priority may take its whole core budget on a quiet machine; one that names it keeps to its share (KWB-438)', () => {
+  assert.equal(granted(take(planted(1), { kind: 'build', upTo: 6, pid: 611 })).slots, 6);
+  assert.equal(granted(take(planted(1), { kind: 'build', upTo: 6, priority: 0.3, pid: 612 })).slots, 3);
+  assert.equal(granted(take(planted(11), { kind: 'build', upTo: 6, pid: 613 })).slots, 2, 'never past the ceiling');
+});
+
+test('a whole build held to one core by its project starts at once: it never waits for cores it may not use (KWB-438)', () => {
+  assert.equal(granted(take(planted(11), { kind: 'build', upTo: 1, atLeast: 4, pid: 631 })).slots, 1);
+});
+
+test('a whole build waits for four cores, two minutes at most, and then takes what is free; a small one passes it (KWB-438)', () => {
+  const host = planted(11);   // two cores free under the ceiling of 13
+  const whole = { kind: 'build', upTo: 6, atLeast: 4, pid: 621 } as const;
+  const first = take(host, whole);
+  assert.ok(!first.ok);
+  assert.match(first.answer.line, /^wait: 4 wanted, 2 free/);
+  const ticket = queueUp(host, whole);
+  const small = granted(take(host, { kind: 'build', upTo: 6, pid: 622 }));
+  assert.equal(small.slots, 2, 'the cores the whole build cannot use yet go to the small one');
+  free(host, small.id);
+  host.at(FLOOR_WAIT_MS);
+  assert.equal(granted(take(host, { ...whole, ticket })).slots, 2);
 });
 
 test('a granted job\'s math libraries are held to its slots: OpenMP, MKL, OpenBLAS, Accelerate, numexpr and Rayon', () => {
@@ -188,7 +212,7 @@ test('a low-priority ask waiting 15 minutes rises to its aged priority and is gr
 
 test('under load the lowest priority of three running jobs is paused first and the highest last, and resumed the other way', () => {
   const job = (id: string, priority: number, start: number, pausedAt: number | null = null): Job =>
-    ({ id, pid: 1, pgid: null, kind: 'test', slots: 1, priority, project: '', start, pausedAt, command: '' });
+    ({ id, pid: 1, pgid: null, kind: 'test', slots: 1, priority, project: '', start, pausedAt, command: '', grown: false });
   const running = [job('mid', 0.5, 1), job('high', 0.8, 2), job('low', 0.2, 3)];
   assert.deepEqual(pauseOrder(running).map((j) => j.id), ['low', 'mid', 'high']);
   const paused = [job('low', 0.2, 1, 10), job('high', 0.8, 2, 30), job('mid', 0.5, 3, 20)];

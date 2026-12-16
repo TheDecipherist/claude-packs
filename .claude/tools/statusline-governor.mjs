@@ -18,7 +18,7 @@ export function governorSegment(host, project, nowMs, paint, c) {
     const used = jobs.reduce((sum, j) => sum + j.slots, 0);
     const paused = jobs.filter((j) => j.pausedAt !== null);
     const long = paused.filter((j) => nowMs - (j.pausedAt ?? nowMs) > LONG_PAUSE_MS);
-    const parts = [`GOV ${used}/${budgetOf(host, project).slots}`];
+    const parts = [`GOV ${used}/${Math.max(used, budgetOf(host, project).slots)}`];
     if (waiting.length)
         parts.push(`${waiting.length} queued`);
     if (paused.length)
