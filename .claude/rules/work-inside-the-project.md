@@ -7,7 +7,7 @@ The kit's hooks judge only what is inside the project. A checkout kept beside it
 
 <constraints>
 Always do:
-- Make every worktree inside the project, under `.claude/worktrees/<name>`: `git worktree add .claude/worktrees/<name> -b <branch> origin/<trunk>`.
+- Make every worktree inside the project, under `.claude/worktrees/<name>`: `node .claude/tools/kit.mjs worktree add <name> --branch <branch> --from origin/<trunk>`, which also links each look's git-ignored reference picture to the main checkout's copy (KWB-412); a worktree made with plain `git worktree add` gets them with `kit.mjs worktree link <name>`. Never copy a reference between worktrees by hand.
 - Brief every agent with a path inside the project, and nowhere else.
 - Keep a tool's own folder that cannot live under `.claude` (a Ghidra project) inside the project too, in an ignored build folder such as `out/`.
 

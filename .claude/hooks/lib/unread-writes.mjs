@@ -39,3 +39,6 @@ export function unreadRefusal(ev, root, env) {
         + 'read what it writes. Write it with the Edit or Write tool, where every law judges it. A probe or an output belongs in a '
         + 'folder git ignores (scratch/, build/).\n';
 }
+/** The refusal as a judged row of its own, for the runner and the daemon to log beside the hooks' (KWB-410: added after every hook
+ *  had passed, it never reached refusals.jsonl, so no refusal of it could be marked right or wrong). */
+export const unreadRow = (reason) => ({ hook: 'unread-writes', ms: 0, code: 2, reason, out: '' });

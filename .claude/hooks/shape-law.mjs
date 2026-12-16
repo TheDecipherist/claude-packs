@@ -200,6 +200,9 @@ export function selftest() {
         // KWB-271: the law puts instance literals in the data tables; a bug log's quote is judged (a quoted manual line can name
         // instances: MPX's 9b358150, marked right), and its way through is a seen in: line
         ['allowed: a data table (.csv) names every instance (KWB-262)', w('tables/rows.csv', 'p1,slot2.reverb.mix,Slot 2 reverb\n'), 0],
+        // KWB-421: the frozen instance-id lock the rule asks for lists every instance; the same ids in source are still refused
+        ['allowed: the frozen instance-id lock names every instance (KWB-421)', w('tests/machine/instance-ids.lock', 'slot2.reverb.mix\n'), 0],
+        ['the same id in source beside the lock is still refused (KWB-421)', w('tests/machine/ids.cpp', 'auto id = "slot2.reverb.mix";\n'), 2],
         ['allowed: a table in the layout\'s data folder (KWB-256)', w('data/fields.json', '{ "id": "slot2.reverb.mix" }\n'), 0],
         ['allowed: a spec\'s labels list, a choice\'s printed words (KWB-313)', w('specs/page.json', '{ "labels": ["SLOT 2", "SLOT 3"] }\n'), 0],
         ['a spec\'s binding beside its labels is still judged (KWB-313)', w('specs/page.json', '{ "field": "slot2.reverb.mix", "labels": ["A"] }\n'), 2],

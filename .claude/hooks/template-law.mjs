@@ -18,6 +18,7 @@ import { readLayout } from './lib/layout.mjs';
 import { languageOf } from './lib/languages.mjs';
 import { nearCopy } from './lib/near-copies.mjs';
 import { checkoutRoot, claudeRoot } from './lib/project.mjs';
+import { inScratch } from './lib/scratch-advice.mjs';
 import { EXTS, repoIndex, shapesOfText } from './lib/repo-index.mjs';
 import { bashOf, editOf, runHook, scratchProject, snapshot, verdicts, writeOf, writtenSince } from './lib/selftest.mjs';
 import { judgeVerdict } from './lib/writes.mjs';
@@ -94,6 +95,8 @@ export function judgeWrite(w, rel, ctx, asked = null) {
     if (matchesAny(rel, skip) || isContent(rel, layout))
         return null;
     const root = checkoutRoot(ctx.projectDir, w.path, ctx.cwd);
+    if (inScratch(root, layout, rel))
+        return null;
     const entries = asked ? without(asked, [...TESTS, ...skip]) : repoIndex(root, [...TESTS, ...skip], layout, ctx.env ?? {});
     const others = copiesElsewhere(entries, rel);
     for (const s of fresh) {
@@ -168,6 +171,8 @@ export function selftest() {
         ['a table as data rows', w('src/rows2.cpp', table('kTwo')), 0],
         ['a copy tree', w('vendored/more.h', reader('dropOf', 'name')), 0],
         ['a tree the layout excludes', w('kept/more.h', reader('dropOf', 'name')), 0],
+        ['a copy in the scratch folder is no project source (KWB-422)', w('out/scratch/gate.h', reader('dropOf', 'name')), 0],
+        ['a copy in a folder only named scratch (KWB-422)', w('src/scratch/gate.h', reader('dropOf', 'name')), 2],
         ['a tutorial sample in a content folder', w('articles/guide/gate.h', reader('tapOf', 'key')), 0],
         ['a near copy, with a line added every few lines', w('src/steps2.py', steps('load_more', true)), 2],
         ['a function the repo already has, written again', w('src/other.ts', 'export function formatDateRange(x, y) {\n  return `${x} to ${y}`;\n}\n'), 2],

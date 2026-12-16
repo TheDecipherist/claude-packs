@@ -4,12 +4,16 @@ const NOT_A_PATH = /^[-.]+$|^-|^\d+(\.\d+)*$|^[^A-Za-z]*$/;
 const HAS_EXTENSION = /\.[A-Za-z][A-Za-z0-9]{0,7}$/;
 const MAX_LITERAL = 300;
 /** The writes of unknown content for each path-like literal not already written or read, added to `out`. */
-export function addNamedWrites(out, lits, at, reads) {
+export function addNamedWrites(out, lits, at, reads, readText = () => null) {
     const named = new Set(out.map((w) => w.path));
     for (const l of lits) {
         if (l === null || l.length > MAX_LITERAL || !PATH_LIKE.test(l) || NOT_A_PATH.test(l) || !(l.includes('/') || HAS_EXTENSION.test(l)))
             continue;
         const p = at(l);
+        // a bare word (no folder in it) is a path only where the file is there: elsewhere it is text that merely contains a filename, say a
+        // replace() pattern, and it names no new file (KWB-430)
+        if (!l.includes('/') && readText(p) === null)
+            continue;
         if (!named.has(p) && !reads.has(p)) {
             named.add(p);
             out.push({ path: p, op: 'write', content: null, named: true });

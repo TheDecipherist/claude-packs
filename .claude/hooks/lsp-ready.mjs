@@ -1,0 +1,63 @@
+// lsp-ready (SessionStart): says which of the project's languages have no working language server on this machine, and the one command
+// that installs what is missing. It refuses nothing, and says nothing once every language is served. A project that wants no such
+// notice names hooks/lsp-ready.mjs in layout.json "disable". What is looked for, and where: lib/lsp.mts.
+import { delimiter, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { scratchDir } from './lib/files.mjs';
+import { gitLines } from './lib/git-run.mjs';
+import { isMain, runAsHook } from './lib/hook-log.mjs';
+import { asRecord, parseJson, toJson } from './lib/json.mjs';
+import { lspGaps, lspNotice } from './lib/lsp.mjs';
+import { claudeRoot } from './lib/project.mjs';
+import { git, pathWithout, put, runHook, scratchProject, snapshot, verdicts, writtenSince } from './lib/selftest.mjs';
+import { pass, say } from './lib/verdict.mjs';
+const COMMAND = 'node .claude/tools/kit.mjs';
+export const hook = (event, ctx) => {
+    if (event.hook_event_name !== 'SessionStart')
+        return pass;
+    const projectDir = claudeRoot(ctx.projectDir, join(event.cwd ?? ctx.cwd, 'x'), ctx.cwd);
+    const files = gitLines(['ls-files', '-co', '--exclude-standard'], { cwd: projectDir, env: ctx.env });
+    const notice = lspNotice(lspGaps(files, { projectDir, mainDir: ctx.projectDir, env: ctx.env }), COMMAND);
+    if (notice === '')
+        return pass;
+    return say({ systemMessage: notice, hookSpecificOutput: { hookEventName: 'SessionStart', additionalContext: notice } });
+};
+/** A session in a worktree is judged by the worktree's files, and told, never refused (lsp-ready.test.mts plants a language in one). */
+export const worktreeCase = {
+    steps: [{ label: 'a session starts in the worktree', event: { hook_event_name: 'SessionStart', cwd: '{wt}' }, want: 0 }],
+};
+const sources = (n) => Object.fromEntries(Array.from({ length: n }, (_, i) => [`src/m${i}.go`, 'package m\n']));
+export function selftest() {
+    const hookFile = fileURLToPath(import.meta.url);
+    const config = scratchDir('cp-lsp-config-'); // never the user's own plugins: a planted record
+    const bin = scratchDir('cp-lsp-bin-');
+    const tools = pathWithout('gopls');
+    const project = (files) => { const d = scratchProject(files); git(d, 'init', '-q'); return d; };
+    const said = (dir, path = tools) => {
+        const r = runHook(hookFile, dir, { hook_event_name: 'SessionStart', cwd: dir }, [], { CLAUDE_CONFIG_DIR: config, PATH: path });
+        return String(asRecord(parseJson(r.stdout))?.['systemMessage'] ?? '');
+    };
+    const record = (scope) => put(join(config, 'plugins/installed_plugins.json'), toJson({ plugins: { 'gopls-lsp@claude-plugins-official': [scope] } }));
+    const go = project(sources(5));
+    const before = snapshot(go);
+    const neither = said(go);
+    record({ scope: 'project', projectPath: '/somewhere/else' });
+    const elsewhere = said(go);
+    record({ scope: 'project', projectPath: go });
+    const noProgram = said(go);
+    put(join(bin, 'gopls'), '');
+    const notRunnable = said(go, bin + delimiter + tools);
+    return verdicts('lsp-ready', [
+        ['no plugin, no program: both named', neither.includes('the plugin gopls-lsp') && neither.includes('the program gopls'), true],
+        ['with the command that installs them', neither.includes('kit.mjs lsp install'), true],
+        ['a plugin installed for another project does not count', elsewhere.includes('the plugin gopls-lsp'), true],
+        ['the plugin here, no program: only the program named', !noProgram.includes('the plugin gopls') && noProgram.includes('the program gopls'), true],
+        ['a file of that name that cannot run is no program', notRunnable.includes('the program gopls'), true],
+        ['four files are not the project\'s language', said(project(sources(4))), ''],
+        ['vendored files are not its own', said(project(Object.fromEntries(Object.entries(sources(6)).map(([f, t]) => [`vendor/${f}`, t])))), ''],
+        ['another event says nothing', runHook(hookFile, go, { hook_event_name: 'Stop', cwd: go }).stdout, ''],
+        ['it writes no file (the write trap)', writtenSince(go, before).join(','), ''],
+    ]);
+}
+if (isMain(import.meta.url))
+    await runAsHook(import.meta.url, 'lsp-ready', hook, selftest);

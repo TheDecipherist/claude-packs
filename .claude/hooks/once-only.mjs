@@ -22,6 +22,8 @@ import { matchesAny } from './lib/glob.mjs';
 import { contextOf, isMain, runAsHook } from './lib/hook-log.mjs';
 import { FN, selftest as rows } from './lib/once-only-selftest.mjs';
 import { checkoutRoot, insideProject } from './lib/project.mjs';
+import { oneOffLines } from './lib/repo-index.mjs';
+import { inScratch } from './lib/scratch-advice.mjs';
 import { readShape } from './lib/shape.mjs';
 import { pass, refuse } from './lib/verdict.mjs';
 import { layoutOfWrite } from './lib/write-layout.mjs';
@@ -45,13 +47,18 @@ function judged(event, ctx) {
         const rel = slash(relative(root, w.path));
         const layout = layoutOfWrite(ctx, w.path);
         const shape = readShape(root);
-        if (matchesAny(rel, [...excludeGlobs(layout, shape), ...copyGlobs(layout)]) || isContent(rel, layout))
+        if (matchesAny(rel, [...excludeGlobs(layout, shape), ...copyGlobs(layout)]) || isContent(rel, layout) || inScratch(root, layout, rel))
             continue;
         const range = changedLines(w.before, w.after);
         if (range)
             list.push({ root, layout, shape, w, range });
     }
     return { list, gone };
+}
+/** A written text with its `one-off:` blocks blanked (lib/repo-index.mts oneOffLines), every other line where it was. */
+function withoutOneOffs(text) {
+    const marked = oneOffLines(text);
+    return text.split('\n').map((l, i) => (marked.has(i + 1) ? '' : l)).join('\n');
 }
 /** What the write repeats: the refusal's text, or null when it repeats nothing the repo has. */
 export async function copiesIn(event, ctx) {
@@ -66,7 +73,9 @@ export async function copiesIn(event, ctx) {
         const first = mine[0];
         if (!first)
             continue;
-        const writes = mine.map((j) => ({ path: j.w.path, after: j.w.after ?? '', range: j.range }));
+        // a write's `one-off:` block is a declared exception, left out before the compare as template-law leaves it out (KWB-419): its lines
+        // are blanked, so the rest keep their numbers
+        const writes = mine.map((j) => ({ path: j.w.path, after: withoutOneOffs(j.w.after ?? ''), range: j.range }));
         const options = { env: ctx.env, layout: first.layout, shape: first.shape, ignore: gone, persist: false };
         const r = ctx.candidates && root === resolve(ctx.projectDir) ? await judgeCopyWritesAsked(root, writes, ctx.candidates, options) : judgeCopyWrites(root, writes, options);
         if (r.error)

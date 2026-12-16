@@ -5,7 +5,9 @@
 //               "report": "build/evidence/looks/home.json" }]      (report defaults to build/evidence/looks/<name>.json)
 // The report is what the project's look gate writes (the analyse-reference-look skill's gate), committed on the branch:
 //   { "reference": "...", "code": "<node .claude/hooks/look-gate.mjs --key <name>>", "verdict": "pass" | "fail", "measures": { ... },
-//     "census": { ... }, "census_plants": { ... } }   (the detail census, lib/look-census.mts: KWB-376)
+//     "census": { ... }, "census_plants": { ... },   (the detail census, lib/look-census.mts: KWB-376)
+//     "states": { "fresh-open": {...}, "factory-presets": {...} }, "states_plants": { ... },   (lib/look-states.mts: KWB-423)
+//     "frame": { "idle": {...}, "edit": {...}, "load": {...} }, "frame_plants": { ... } }   (the page's work, lib/look-frame.mts: KWB-433)
 // "code" is a hash of the files that draw the look (what the report is "for"), so a report changes only when that code or the
 // verdict does: two branches that each ran the gate on a page they left alone write the same bytes and merge with no conflict
 // (KWB-121; a "commit" field changed on every run and conflicted at every merge). A report with "commit" and no "code" still
@@ -15,17 +17,21 @@
 // its report on that branch with verdict "pass" and a "code" equal to the key of the code on that branch;
 // missing, failing or stale refuses the landing. The landing also needs every picture the look is drawn from (`references`, one passing
 // page row each) and the user's own stop on that code (lib/look-stop.mts, KWB-394 to 397); no tool call may write a stop. `--selftest` proves it; `--key <name>` prints a look's key by hand.
+// A landing that changes native drawing code no look covers is told so, and goes through (lib/look-undeclared.mts).
 // A judge on the hook contract (typescript order W4): it writes no file. The key's hash is lib/look-key.mts's sha256, kept: every key a report
 // already holds was made with it (hash.mts owns the kit's sha1 ids, which these are not).
 import { existsSync } from 'node:fs';
-import { join, resolve } from 'node:path';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { matchesAny } from './lib/glob.mjs';
-import { checkoutBranch } from './lib/git-state.mjs';
-import { isTrunkBranch, refIsTrunk, trunkRef } from './lib/trunk.mjs';
+import { trunkRef } from './lib/trunk.mjs';
 import { gitOut } from './lib/git-run.mjs';
 import { contextOf, isMain, runAsHook, writeVerdict } from './lib/hook-log.mjs';
+import { landingsOf } from './lib/landings.mjs';
 import { censusFault } from './lib/look-census.mjs';
+import { frameFault } from './lib/look-frame.mjs';
+import { statesFault } from './lib/look-states.mjs';
+import { undeclaredDrawing, undeclaredNotice } from './lib/look-undeclared.mjs';
 import { codeKey, workingKey } from './lib/look-key.mjs';
 import { printKey as printWorkingKey } from './lib/print-key.mjs';
 import { pagesFault, referencesOf, signFault, stopFault, stopPath } from './lib/look-stop.mjs';
@@ -33,12 +39,10 @@ import { blankQuotes } from './lib/shell-lex.mjs';
 import { writesOf } from './lib/writes.mjs';
 import { parseJson } from './lib/json.mjs';
 import { readLayout } from './lib/layout.mjs';
-import { checkoutRoot, claudeRoot, commandLeavesProject, folderAt } from './lib/project.mjs';
+import { checkoutRoot, claudeRoot, commandLeavesProject } from './lib/project.mjs';
 import { pass, refuse, say } from './lib/verdict.mjs';
 // The build commands themselves: the queue (buildq) runs test runs too, and a test run changes no look (KWB-247)
 const BUILD = /\b(?:cmake\s+--build|ninja|make|npm\s+run\s+build|cargo\s+build|vite\s+build)\b/;
-/** A landing: `git merge <branch>`, its -C folder in group 1 and its branch in group 3 (cpu-gate reads it too). */
-export const MERGE = /(?:^|[;&|\n]\s*)git\s+(?:-C\s+(\S+)\s+)?merge\s+((?:-\S+\s+)*)([\w./-]+)\s*(?=$|[;&|\n])/g;
 /** How many rows a passing report may hold out, unless the look's own `heldOutMax` says otherwise (KWB-217: a run held out 14). */
 export const HELD_OUT_MAX = 2;
 const num = (v) => typeof v === 'number' && Number.isFinite(v);
@@ -63,8 +67,9 @@ const pathspecs = (globs) => globs.map((g) => `:(glob)${g}`);
 const looksOf = (root, ctx) => (readLayout(claudeRoot(ctx.projectDir, join(root, 'x'), ctx.cwd)).looks ?? []).map((l) => ({ ...l, report: l.report ?? `build/evidence/looks/${l.name}.json` }));
 // The looks whose code changed between two commits: one diff of every changed path, matched against each look's globs
 // (KWB-247: a diff a look cost a git call each, ten looks ten calls after every build)
+const changedIn = (root, env, from, to) => (git(root, env, 'diff', '--name-only', `${from}...${to}`) ?? '').split('\n').filter(Boolean);
 const touched = (root, env, looks, from, to) => {
-    const changed = (git(root, env, 'diff', '--name-only', `${from}...${to}`) ?? '').split('\n').filter(Boolean);
+    const changed = changedIn(root, env, from, to);
     return looks.filter((l) => changed.some((path) => matchesAny(path, l.code ?? [])));
 };
 // Why a look may not land on `ref`, or null: its report must be on the branch, pass, and judge the code's last change.
@@ -84,6 +89,12 @@ function verdictOf(root, env, look, ref, tree) {
     const census = censusFault(report.census, report.census_plants); // KWB-376: every element the picture shows, present
     if (census)
         return `${look.report} passes, but ${census}`;
+    const states = statesFault(report.states, report.states_plants); // KWB-423: the app's own states, not a staged one alone
+    if (states)
+        return `${look.report} passes, but ${states}`;
+    const frame = frameFault(report.frame, report.frame_plants); // KWB-433: only what reads a change updates, and a load lays out once
+    if (frame)
+        return `${look.report} passes, but ${frame}`;
     if (report.code !== undefined) {
         const key = codeKey(root, env, look, ref, tree);
         return report.code === key ? null : `${look.report} judged code ${String(report.code).slice(0, 8)}, but the look's code on ${ref} is ${key.slice(0, 8)}`;
@@ -94,22 +105,6 @@ function verdictOf(root, env, look, ref, tree) {
         return `${look.report} judged ${String(report.commit ?? 'no commit').slice(0, 8)}, before the look's code last changed in ${String(last).slice(0, 8)}`;
     }
     return null;
-}
-/** Each landing a command makes: a merge into a trunk, of a ref that is not a trunk, with the checkout it lands in. The one reader
- *  of a landing for every gate that judges one (look-gate, cpu-gate). */
-export function landingsOf(event, ctx) {
-    const cwd = event.cwd ?? ctx.cwd;
-    const out = [];
-    const command = event.tool_input?.command ?? '';
-    for (const m of command.matchAll(MERGE)) {
-        // the folder the merge runs in: a `cd` before it moves it, and `-C` names one from there (KWB-401)
-        const here = folderAt(command, m.index, cwd, ctx.env.HOME);
-        const root = checkoutRoot(ctx.projectDir, join(m[1] ? resolve(here, m[1]) : here, 'x'), ctx.cwd);
-        const ref = m[3] ?? '';
-        if (isTrunkBranch(root, ctx.env, checkoutBranch(root, ctx.env)) && !refIsTrunk(root, ctx.env, ref))
-            out.push({ root, ref });
-    }
-    return out;
 }
 // Why a proved look still may not land, or null: every picture it is drawn from on this machine and covered by a passing page
 // row (KWB-396), and the user's own stop on the code as the branch has it, over every departure the report admits (KWB-394, 397)
@@ -126,15 +121,21 @@ function signedOff(root, env, look, ref) {
 }
 function landing(event, ctx) {
     const why = [];
+    const undeclared = [];
     for (const { root, ref } of landingsOf(event, ctx)) {
+        const layout = readLayout(claudeRoot(ctx.projectDir, join(root, 'x'), ctx.cwd));
+        undeclared.push(...undeclaredDrawing(layout, changedIn(root, ctx.env, 'HEAD', ref)));
         for (const look of touched(root, ctx.env, looksOf(root, ctx), 'HEAD', ref)) {
             const no = verdictOf(root, ctx.env, look, ref) ?? signedOff(root, ctx.env, look, ref);
             if (no)
                 why.push(`  ${look.name} (${look.reference}): ${no}`);
         }
     }
-    if (!why.length)
+    const notice = undeclaredNotice(undeclared);
+    if (!why.length && !notice)
         return pass;
+    if (!why.length)
+        return say({ systemMessage: notice, hookSpecificOutput: { hookEventName: 'PreToolUse', additionalContext: notice } });
     return refuse(`BLOCKED by look-gate: this branch changed the code that draws a reference look, and the look is not proved:\n${why.join('\n')}\n` +
         'Run the look gate (the analyse-reference-look skill: render, measure against the reference, plant a fault) and commit its passing report on the branch; ' +
         'then show the user each page beside its picture and wait for their stop (`! node .claude/tools/look-stop.mjs <look>`), commit it, then land. ' +

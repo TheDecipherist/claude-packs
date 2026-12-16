@@ -25,7 +25,7 @@ const TAKES_VALUE = {
     perl: /^-[IMx]$/,
     ruby: /^-[Ir]$/,
 };
-function langOf(exe) {
+export function langOf(exe) {
     if (/^python(\d+(\.\d+)*)?$|^pypy3?$/.test(exe))
         return 'python';
     if (/^(node|nodejs|bun)$/.test(exe))
@@ -34,6 +34,9 @@ function langOf(exe) {
         return 'perl';
     return exe === 'ruby' ? 'ruby' : null;
 }
+// The arguments a program sees, as its language numbers them: python's sys.argv starts with the script (or - / -c), node's with node
+// and the script, perl's ARGV and ruby's ARGV with the first argument (KWB-431).
+export const argvOf = (lang, script, rest) => (lang === 'python' ? [script, ...rest] : lang === 'node' ? ['node', script, ...rest] : [...rest]);
 export function programOf(exe, args, stdin) {
     const lang = langOf(exe);
     if (!lang)
@@ -41,15 +44,17 @@ export function programOf(exe, args, stdin) {
     const inline = INLINE[lang];
     const takesValue = TAKES_VALUE[lang];
     const code = [];
+    let flag = '-';
     for (let k = 0; k < args.length; k += 1) {
         const a = args[k] ?? '';
         const next = args[k + 1];
         if (inline.test(a)) {
             if (next !== undefined)
                 code.push(next);
+            flag = a;
             k += 1;
             if (lang === 'python')
-                break;
+                return { lang, code: code.join('\n'), argv: argvOf(lang, flag, args.slice(k + 1)) };
             continue;
         }
         if (lang === 'node' && /^--(eval|print)=/.test(a)) {
@@ -65,12 +70,12 @@ export function programOf(exe, args, stdin) {
         if (a.startsWith('-') && a !== '-')
             continue;
         if (code.length)
-            break;
-        return a === '-' && stdin !== null && stdin !== undefined ? { lang, code: stdin } : null;
+            return { lang, code: code.join('\n'), argv: argvOf(lang, flag, args.slice(k)) };
+        return a === '-' && stdin !== null && stdin !== undefined ? { lang, code: stdin, argv: argvOf(lang, '-', args.slice(k + 1)) } : null;
     }
     if (code.length)
-        return { lang, code: code.join('\n') };
-    return stdin !== null && stdin !== undefined ? { lang, code: stdin } : null;
+        return { lang, code: code.join('\n'), argv: argvOf(lang, flag, []) };
+    return stdin !== null && stdin !== undefined ? { lang, code: stdin, argv: argvOf(lang, '-', []) } : null;
 }
 // The receiver of a method call: the postfix expression that ends just before text[dot].
 function receiverBefore(text, dot) {
@@ -118,7 +123,7 @@ const DELETE = /^(rmtree|remove|unlink|rmdir|rmSync|unlinkSync|delete|rm|rm_f|rm
 const TREE = /^(copytree|cpSync)$/;
 const ASSIGN = /^(?:(?:const|let|var|my|our)\s+)?([$@%]?[A-Za-z_][\w.]*)\s*(\+?)=(?!=)\s*([\s\S]+)$/;
 const kw = (args, name) => args.find((a) => new RegExp(`^${name}\\s*=`).test(a))?.replace(/^\w+\s*=\s*/, '');
-export function programWrites({ lang, code: src }, at, readText, home) {
+export function programWrites({ lang, code: src, argv }, at, readText, home) {
     const { code, lits } = scan(src, lang);
     const stmts = statements(code);
     const branchy = /\b(for|while|foreach|until|unless|lambda|function|each|map|if|elif|else|try|switch|case|def)\b|=>|\bdo\b/.test(code);
@@ -131,7 +136,7 @@ export function programWrites({ lang, code: src }, at, readText, home) {
     }
     const env = new Map();
     const reads = new Set();
-    const ctx = { env, lits, lang, at, readText, reads, home };
+    const ctx = { env, lits, lang, at, readText, reads, home, argv };
     const val = (e) => (e === undefined || e === null ? null : evaluate(e, ctx));
     const pathOf = (e) => { const v = val(e); return v && (v.t === 'str' || v.t === 'path') && v.v ? at(v.v) : null; };
     const textOf = (e) => { const v = val(e); return !branchy && v && v.t === 'str' ? v.v : null; };
@@ -288,6 +293,6 @@ export function programWrites({ lang, code: src }, at, readText, home) {
     for (const rec of handles.values())
         rec.site.content = rec.ok && rec.uses <= 1 ? rec.parts.join('') : null;
     if (unresolved)
-        addNamedWrites(out, lits, at, reads);
+        addNamedWrites(out, lits, at, reads, readText);
     return out;
 }

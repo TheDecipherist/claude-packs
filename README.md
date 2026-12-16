@@ -47,7 +47,7 @@ Claude waits through these on every call, so they add up over a session. This is
 | Find and fix a bug: a search, a fix, a changed test, built and tested (6 calls) | 3.14 s | 0.61 s | 5.1x |
 <!-- generated:synth-jobs:end -->
 
-That is the time Claude waits for the hooks. The compiler and Claude's own thinking take as long as they did before. How it was measured, and what did not get better, is in [docs/whats-new-in-2.0.md](docs/whats-new-in-2.0.md).
+That is the time Claude waits for the hooks, and nothing else: compiling and Claude's own thinking come on top. How it was measured, and what did not get better, is in [docs/whats-new-in-2.0.md](docs/whats-new-in-2.0.md).
 
 ### How the Go proxy works
 

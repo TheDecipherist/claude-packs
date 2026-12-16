@@ -16,7 +16,7 @@ import { readLayout } from '../lib/layout.mjs';
 import { asRecord, mergeOut } from '../lib/merge-out.mjs';
 import { PROTOCOL, overTime } from '../lib/proxy-wire.mjs';
 import { real } from '../lib/project.mjs';
-import { unreadRefusal } from '../lib/unread-writes.mjs';
+import { unreadRefusal, unreadRow } from '../lib/unread-writes.mjs';
 import { resolve } from 'node:path';
 import { mayHaveWritten } from './index.mjs';
 /** The events whose recorders run when a judge refused: the call or the stop happened, refused or not. */
@@ -169,7 +169,7 @@ export async function serveEvent(d, request, stdin, arrival) {
     const queue = picked + Math.max(0, ...arrived.map((h) => h.queue));
     appendRotated(root, LOG, busyMark(root, request.env) + arrived.map((h) => hookLogLine({ event: ev.hook_event_name, hook: h.hook, ms: h.ms, code: h.code, tool })).join('')
         + hookLogLine({ event: ev.hook_event_name, hook: 'event', ms: wall, code, tool, queue, source: 'daemon' }));
-    logCall(root, text, arrived, appendRotated, wall);
+    logCall(root, text, unread ? [...arrived, unreadRow(unread)] : arrived, appendRotated, wall); // KWB-410: the refusal is logged
     if (ev.hook_event_name === 'PostToolUse' && mayHaveWritten(ev.tool_name))
         d.index.stale();
     noteEventGitState(d.table, root, ev.cwd ?? request.cwd, request.env, d.runner); // the git facts of the next event: kept again, detached, when stale

@@ -406,6 +406,24 @@
     "role": "judge"
   },
   {
+    "hook": "lsp-ready",
+    "events": [
+      "SessionStart"
+    ],
+    "timeout": 10,
+    "order": 20,
+    "role": "judge"
+  },
+  {
+    "hook": "wsl-home",
+    "events": [
+      "SessionStart"
+    ],
+    "timeout": 10,
+    "order": 30,
+    "role": "judge"
+  },
+  {
     "hook": "agent-ledger",
     "events": [
       "SubagentStop"

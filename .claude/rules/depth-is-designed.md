@@ -1,5 +1,42 @@
 ---
-# hook: skill-first.mjs
+# concepts: drawn-ui, native-ui, ui, painter
+paths:
+  - "**/ui/**"
+  - "**/editor/**"
+  - "**/screen/**"
+  - "**/screens/**"
+  - "**/painter/**"
+  - "**/painters/**"
+  - "**/views/**"
+  - "**/components/**"
+  - "**/widgets/**"
+  - "**/*Editor*.cpp"
+  - "**/*Editor*.h"
+  - "**/*Editor*.hpp"
+  - "**/*Editor*.mm"
+  - "**/*LookAndFeel*.cpp"
+  - "**/*LookAndFeel*.h"
+  - "**/*LookAndFeel*.hpp"
+  - "**/*LookAndFeel*.mm"
+  - "**/*Painter*.cpp"
+  - "**/*Painter*.h"
+  - "**/*Painter*.hpp"
+  - "**/*Painter*.mm"
+  - "**/*Screen*.cpp"
+  - "**/*Screen*.h"
+  - "**/*Screen*.hpp"
+  - "**/*Screen*.mm"
+  - "**/*Widget*.cpp"
+  - "**/*Widget*.h"
+  - "**/*Widget*.hpp"
+  - "**/*Widget*.mm"
+  - "**/*.css"
+  - "**/*.scss"
+  - "**/*.html"
+  - "**/*.tsx"
+  - "**/*.jsx"
+  - "**/*.vue"
+  - "**/*.svelte"
 ---
 
 # Depth is designed once: one light, a few levels as tokens, shadows and borders from the ground

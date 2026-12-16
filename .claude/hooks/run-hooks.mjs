@@ -33,7 +33,7 @@ import { parseJson, toJson } from './lib/json.mjs';
 import { readLayout } from './lib/layout.mjs';
 import { OUT_CAP, asRecord, capOut, halts, mergeOut } from './lib/merge-out.mjs';
 import { verdicts } from './lib/selftest.mjs';
-import { unreadRefusal } from './lib/unread-writes.mjs';
+import { unreadRefusal, unreadRow } from './lib/unread-writes.mjs';
 import { isVerdict } from './lib/verdict.mjs';
 const HERE = dirname(fileURLToPath(import.meta.url));
 // the hooks sit beside the runner and have its extension (the emitted .mjs in a project; the .mts source when the source runs)
@@ -124,6 +124,8 @@ export async function runAll(args, text, root, caller, arrival = { at: Date.now(
     if (unread) {
         err.push(unread);
         code = 2;
+        // KWB-410: a row of its own, so logCall writes it to refusals.jsonl like any hook's and `logs mark` can judge it
+        judged.push(unreadRow(unread));
     }
     outs.push(...[crash.stdout].filter((s) => Boolean(s)));
     if (halts(outs))

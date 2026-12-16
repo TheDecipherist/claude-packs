@@ -43,6 +43,8 @@ export function selftest() {
         ['the words in a string', sh('echo "until x; do sleep 60; done"'), 0],
         ['a heredoc body that merely contains them', sh("cat > f.sh <<'EOF'\nwhile true; do sleep 9; done\nEOF"), 0],
         ['a blocking wait on a process (tail --pid) passes (KWB-210)', sh('tail --pid=12345 -f /dev/null'), 0],
+        ['the same wait with the pid in a variable (KWB-434)', sh('P=$(pgrep -f build); tail --pid=$P -f /dev/null'), 0],
+        ['a pid in a variable on a log is still tail -f', sh('tail --pid=$P -f build/x.log'), 2],
         ['caffeinate -w on a process passes', sh('caffeinate -w 12345'), 0],
         ['wait on a process passes', sh('wait 12345'), 0],
         ['tail --pid on a file is still tail -f', sh('tail --pid=12345 -f build/x.log'), 2],

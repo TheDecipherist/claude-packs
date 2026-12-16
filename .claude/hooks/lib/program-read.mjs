@@ -173,6 +173,7 @@ const joinPaths = (parts) => {
 // crashed sixteen hooks).
 const pathOf = (v) => (v === null ? null : { t: 'path', v });
 const PATH_FNS = /^(?:(?:pathlib\.)?(?:Pure)?(?:Posix)?Path|os\.path\.join|path\.join|path\.resolve|join|resolve|File\.join|os\.path\.expanduser|os\.path\.abspath|path\.normalize)$/;
+const ARGV = /^(?:sys\.argv|process\.argv|\$?ARGV)$/;
 const READS = /^(?:(?:fs|fsp|fs\.promises)\.)?readFileSync$|^File\.read$|^IO\.read$/;
 export function evaluate(expr, ctx) {
     const e = expr.trim().replace(/^await\s+/, '');
@@ -239,7 +240,10 @@ export function evaluate(expr, ctx) {
             recv = null;
             continue;
         }
-        cur = null;
+        // an argument by number (sys.argv[1], process.argv[2], $ARGV[0]) is the command's own word (KWB-431)
+        const n = callee !== null && ARGV.test(callee) ? /^\s*(\d+)\s*$/.exec(s.index) : null;
+        const word = n ? ctx.argv?.[Number(n[1])] : undefined;
+        cur = word === undefined ? null : { t: 'str', v: word };
         callee = null;
         method = null;
     }
