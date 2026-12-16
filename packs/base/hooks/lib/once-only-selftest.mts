@@ -71,6 +71,8 @@ export function selftest(hookFile: string, env: Readonly<Record<string, string |
     // KWB-419: a block marked `one-off: <reason>` is a declared exception, as template-law reads it; the mark reaches only its own block
     ['a near-copy marked one-off on the line above it (a declared exception)', w('src/core/Marked.cpp', `// one-off: an interface every subclass declares alike\n${FN('Marked', '1.6f')}`), 0],
     ['a near-copy a blank line below a one-off mark (the mark covers only its own block)', w('src/core/Unmarked.cpp', `// one-off: not this\n\n${FN('Unmarked', '1.6f')}`), 2],
+    ['a near-copy in the scratch folder is no project source (KWB-422)', w('out/scratch/Plant.cpp', FN('Plant', '1.8f')), 0],
+    ['a near-copy in a folder only named scratch (KWB-422)', w('src/scratch/Plant.cpp', FN('Plant', '1.8f')), 2],
     ['a copy put into a header (.h and .cpp are one language)', w('src/core/Inline.h', `#pragma once\n\n${FN('Inline', '1.7f')}`), 2],
     ['the same code calling the function instead', w('src/core/Mixer.cpp', '#include "Filter.h"\n\nfloat Mixer::render (float x) noexcept { return filter.process (x) * gain; }\n'), 0],
     ['a near-copy added to the same file (Edit)', edit('src/core/Filter.cpp', '#include "Filter.h"\n', `#include "Filter.h"\n\n${FN('Shelf', '1.0f')}`), 2],

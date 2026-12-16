@@ -15,7 +15,7 @@ const ORDER = join(KIT, 'docs/workorders/typescript');
 const BUILD = process.env['REPORT_BUILD_DIR'] ?? join(KIT, 'build');
 // this report's evidence is on this machine only where its own last step's folder is: another order's build/evidence/W<n>
 // beside it is not its evidence (KWB-next, the audit run: two orders share build/evidence/W<n>)
-let hasEvidence: boolean | undefined;
+const hasOrder = existsSync(join(BUILD, 'evidence', 'W11'));
 const STEPS = ['W0', 'W1', 'W2', 'W3', 'W4', 'W5', 'W6', 'W7', 'W8', 'W8.8', 'W9', 'W10', 'W10b', 'W11.0', 'W11.1'];
 
 const text = (path: string): string => readText(path) ?? assert.fail(`${path} is missing`);
@@ -63,8 +63,10 @@ function exists(token: string): boolean | null {
   if (token.startsWith('build/')) {
     // W11 is this order's last step and no other order's: its folder says the evidence here is this report's (the audit's W0..W9
     // share names with this order's, build/evidence/W0/baseline.md among them)
-    hasEvidence ??= existsSync(join(BUILD, 'evidence', 'W11'));
-    return hasEvidence ? existsSync(join(BUILD, token.slice('build/'.length))) : null;
+    // a folder another checkout made (build/evidence/release-2.0, from the release worktree) is judged only where it stands (KWB-371)
+    const folder = /^build\/(evidence\/[^/]+)\//.exec(token)?.[1];
+    if (!hasOrder || (folder !== undefined && !existsSync(join(BUILD, folder)))) return null;
+    return existsSync(join(BUILD, token.slice('build/'.length)));
   }
   const candidates = [token, `docs/workorders/typescript/${token}`, `docs/workorders/typescript/agents/${token}`];
   if (candidates.some((c) => existsSync(join(KIT, c)))) return true;

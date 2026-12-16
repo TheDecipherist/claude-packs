@@ -25,6 +25,8 @@ const OFFENDING: readonly Plant[] = [
   ['buildq ./build/SynthBankProbe_artefacts/RelWithDebInfo/SynthBankProbe --starter', false],
   ['ls build/', false], ['command -v ninja', false], ['ninja -C build -t inputs X', false], ['/opt/homebrew/bin/ninja --version', false],
   ['ninja -C build X', true], ['ctest --test-dir build -N', false], ['ctest --test-dir build --show-only=json-v1', false], ['ctest --version', false],
+  ['ctest --help', false], ['ctest --help-command ctest_test', false], ['ctest --preset dev', true],  // KWB-420
+ 
   ['which ninja', false], ['cargo fmt', false], ['go vet ./...', false], ["grep -n 'cmake --build' f.md", false], ["git commit -m 'make it'", false],
   ["cat > f.py <<'EOF'\ncases = [(\"cmake --build b\", True)]\nmake -j8\nEOF\npython3 f.py", false],
   ['python3 - <<EOF\nctest --test-dir b\nEOF', false], ['echo "run ctest later"', false],

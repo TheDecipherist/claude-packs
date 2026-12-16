@@ -95,3 +95,13 @@ test('KWB-431: a script file is read with its words as argv; an inline program, 
   assert.equal(scriptOf('python3', ['missing.py'], at, read), null);
   assert.equal(scriptOf('ls', ['-la'], at, read), null);
 });
+
+// vsynthgt KF-1574 (2026-12-04; held by the KWB-430 fix): a literal a text is only searched for ('x.h' not in s) was named a write; folder-law refused
+// a header that already existed in src/app/editor/, read as a new file at the project's root. A named path used as a path still is.
+test('a literal only searched for names no file; a named path still does', () => {
+  const sub = "def sub(p, old, new):\n    s=open(p).read(); open(p,'w').write(s.replace(old,new,1))\n";
+  const writes = (body: string): string[] => programWrites({ lang: 'python', code: sub + body }, at, none).map((w) => w.path);
+  assert.deepEqual(writes("s=open('src/a.cpp').read()\nif 'b.h' not in s:\n    sub('src/a.cpp','x','y')"), []);
+  assert.deepEqual(writes("s=open('src/a.cpp').read()\nif s.endswith('b.h'):\n    sub('src/a.cpp','x','y')"), []);
+  assert.deepEqual(writes("s=open('src/a.cpp').read()\nif 'b.h' in s:\n    sub('src/c.h','x','y')"), ['/proj/src/c.h'], 'still guessed');
+});

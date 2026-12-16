@@ -24,6 +24,7 @@ import { contextOf, isMain, runAsHook } from './lib/hook-log.mts';
 import { FN, selftest as rows } from './lib/once-only-selftest.mts';
 import { checkoutRoot, insideProject } from './lib/project.mts';
 import { oneOffLines } from './lib/repo-index.mts';
+import { inScratch } from './lib/scratch-advice.mts';
 import type { WorktreeCase } from './lib/selftest.mts';
 import { readShape } from './lib/shape.mts';
 import type { FileWrite, Hook, HookContext, HookEvent, Layout } from './lib/types.d.mts';
@@ -49,7 +50,7 @@ function judged(event: HookEvent, ctx: HookContext): { list: Judged[]; gone: str
     const rel = slash(relative(root, w.path));
     const layout = layoutOfWrite(ctx, w.path);
     const shape = readShape(root);
-    if (matchesAny(rel, [...excludeGlobs(layout, shape), ...copyGlobs(layout)]) || isContent(rel, layout)) continue;
+    if (matchesAny(rel, [...excludeGlobs(layout, shape), ...copyGlobs(layout)]) || isContent(rel, layout) || inScratch(root, layout, rel)) continue;
     const range = changedLines(w.before, w.after);
     if (range) list.push({ root, layout, shape, w, range });
   }

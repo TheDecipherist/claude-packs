@@ -6,9 +6,12 @@
 // ctest's flags that take the next word as their value: `-R '-N'` is a pattern, never the listing flag (W10's try)
 const CTEST_VALUED: ReadonlySet<string> = new Set(['-R', '-E', '-L', '-LE', '-j', '--test-dir', '--preset', '-C', '-I', '--timeout', '-O', '--tests-regex', '--label-regex']);
 
+// what ctest answers without running a test: a listing, its version, its help (KWB-420)
+const ANSWERS: ReadonlySet<string> = new Set(['--version', '-N', '--show-only', '--print-labels', '--help', '-h', '-help', '-H']);
+
 /** A ctest that lists tests or answers a question runs none (KWB-322). `args` are the words after `ctest`. */
 export const ctestListing = (args: readonly string[]): boolean =>
-  args.some((x, i) => !CTEST_VALUED.has(args[i - 1] ?? '') && (['--version', '-N', '--show-only', '--print-labels'].includes(x) || x.startsWith('--show-only=')));
+  args.some((x, i) => !CTEST_VALUED.has(args[i - 1] ?? '') && (ANSWERS.has(x) || /^--(?:show-only=|help-)/.test(x)));
 
 /** A command line (one simple command, its words) that only lists tests. */
 export function listsOnly(command: string): boolean {

@@ -28,3 +28,10 @@ export function advisedScratch(root: string, layout: Layout): string {
   }
   return scratch;
 }
+
+/** Whether a file lies in the project's scratch folder (the layout's, or the one a refusal advises): a throwaway script or a planted
+ *  fault there is no project source (KWB-422, KWB-432). git is asked only for a path that could be one. */
+export function inScratch(root: string, layout: Layout, rel: string): boolean {
+  if (rel.startsWith(`${scratchFolder(layout)}/`)) return true;
+  return /(?:^|\/)scratch\//.test(rel) && rel.startsWith(`${advisedScratch(root, layout)}/`);
+}
