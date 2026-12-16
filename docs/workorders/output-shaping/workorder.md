@@ -11,9 +11,9 @@ or bugs down the line or way more turns"; "tokens savings would be a great 2.1 b
 
 **What this is.** Fewer tokens and fewer turns, never at the cost of a turn or a bug. First a study: every piece of output Claude read during real
 feature tasks, sorted by where it came from, counted in tokens, and judged by whether a later turn used it. Then, only for what
-the study shows was never used, an output shaper in the kit: a `PreToolUse` hook that routes a matching command through
-`.claude/tools/shape`, which runs the real command unchanged, keeps its exit code, saves the whole output to a file, and prints a
-shorter version with a footer that always says it was shaped, by how much, where the whole output is and how to get it. Claude
+the study shows was never used, an output shaper in the kit: a `PostToolUse` hook, reached through the Go proxy like every other, that
+gives Claude a shorter version of a command's output (`updatedToolOutput`), saves the whole output to a file, and ends with a footer
+that always says it was shaped, by how much, where the whole output is and how to get it. The command itself is never touched. Claude
 is in control: `raw` before a command, `shape off` for the session, or reading the saved file. Anything that could matter goes
 through whole: a non-zero exit, any word of a shared let-through list anywhere in the output, any command with no proved profile.
 Finished looks like: the study's report naming the tokens per source and the turns per kind over at least six real tasks; the turn fixes at their sources (refusals that name the form to use, briefs that name the files, batch tools); profiles only for sources the
@@ -24,17 +24,21 @@ let-through list, the `raw` switch and the footer each held by a test seen red f
 - *Known:* Claude Code's transcripts (`~/.claude/projects/PROJECT/*.jsonl`, and each subagent's) hold every tool result Claude read
   and each message's token usage; bandwarp's 38 agent tasks of 2026-11-11 and 12 and the kit's own typescript run are in them.
   Hook text the kit injects is small (bandwarp: about 49,000 tokens over 24,428 events); refusals were 87 over about 13,000 tool
-  calls. A `PreToolUse` hook can rewrite a tool's input before it runs; a `PostToolUse` hook cannot change a Bash result, so the
-  shaper must run the command itself. 2.0's resident runner answers a hook in milliseconds, so a rewrite costs nothing a user feels.
+  calls. A `PreToolUse` hook can rewrite a tool's input before it runs; a `PostToolUse` hook can replace what Claude sees of any tool's
+  result with `updatedToolOutput` (tried 2026-12-16 on Claude Code 2.1.348 in a `claude -p` run: a pipe's output and a subagent's were both
+  replaced). It is handed at most 30,000 characters of stdout, with the whole output's file in `persistedOutputPath`, and above that Claude
+  sees only a 2 KB preview. A failed command goes to `PostToolUseFailure` instead, so it is never shaped. An unmarked replacement made
+  Claude distrust the output, so the footer is needed. Of about 20.2M tokens of tool output in 160 sessions over 14 days, Bash was 92 %,
+  Read 4 %, every other tool under 1.5 %; of Bash's, 49 % came from outputs of 2,000 to 10,000 characters and 25 % from larger ones. 2.0's resident runner answers a hook in milliseconds, so a rewrite costs nothing a user feels.
 - *Not known (W1 and W2 settle each with a number):* how many of a task's tokens are tool output against model text, context
-  re-sent and cached; which sources are large and never used; whether `updatedInput` on Bash is honoured in a `claude -p` run and
-  in a subagent; how often a let-through word appears in output that passed.
+  re-sent and cached; which sources are large and never used; whether `updatedToolOutput` holds in an
+  interactive session; how often a let-through word appears in output that passed.
 - *Cannot be proved here:* that a profile is safe for every project and every future tool version; the study's tasks are this
   user's (synths and the kit). The report says so, and every profile stays off where its project has not proved it (W5).
 
 **The sources.** The kit (`~/projects/claude-packs`, branch `work/2.1.0-output-shaping` from `work/2.0.0-typescript`); bandwarp's
 transcripts and `.claude/logs/events-*.jsonl` (read only, never written; bandwarp is the PC session's for now); the kit run's
-transcripts; Claude Code's hooks reference https://code.claude.com/docs/en/hooks.md (`PreToolUse`, `updatedInput`,
+transcripts; Claude Code's hooks reference https://code.claude.com/docs/en/hooks.md (`PostToolUse`, `updatedToolOutput`,
 `permissionDecision`, `additionalContext`); the 2.0 order's `report.md` and `whats-new-in-2.0.md` for the per-task numbers this
 order compares with.
 
@@ -42,8 +46,8 @@ order compares with.
 hook in the table), `lib/` and `packs/base/hooks/lib/` owners (`files`, `json`, `shell-lex` for parsing a command, `hook-log`),
 `quiet-test.mjs` (it already keeps a test run's output in a file), the selftest library, the change-to-tests map, `release`.
 
-**Models.** Token compressors that wrap commands (the pattern of a hook rewriting a command to a wrapper): take the wrapper and the
-saved full output. Not taken: shaping by default, shaping a failure, shaping anything Claude edits from (`git diff`, a file read),
+**Models.** Token compressors that wrap commands (the pattern of a hook rewriting a command to a wrapper): take the
+saved full output. Not taken: the wrapper, shaping by default, shaping a failure, shaping anything Claude edits from (`git diff`, a file read),
 an output without a footer, a summary written by a model.
 
 <constraints>
@@ -185,15 +189,17 @@ counts; `decisions.md` names which turn fixes W4b builds, each with its expected
 
 ## W3. The shaper and its switches
 
-1. `packs/base/hooks/output-shape.mts`: a `PreToolUse` hook on Bash that, when shaping is on and the command (parsed with
-   `shell-lex`) is a single command matching a proved profile and does not start with `raw`, rewrites it to
-   `.claude/tools/shape PROFILE -- COMMAND` through `updatedInput`; a pipe, a redirect, a compound command or an unknown command is
-   left alone.
-2. `.claude/tools/shape` (`packs/base/tools/shape.mts`): runs the command unchanged in the same folder and environment, saves the
-   whole output (stdout and stderr in order) to `build/out/NNNN.log` (rotated, last 200), and prints: the whole output when the
-   exit code is not 0, when any let-through word is in it (with `[not shaped: "WORD" at line N]`), or when the profile does not
-   apply; otherwise the profile's shorter text and the footer `[shaped: PROFILE, A -> B lines; full output: PATH; run with "raw"
-   to see it all]`; it exits with the command's own code.
+1. `packs/base/hooks/output-shape.mts`: a `PostToolUse` hook on Bash, run by the resident process and answered through the Go proxy.
+   The profiles live in the resident process, which is warm and knows the project's settings; a profile moves into the proxy only if a
+   measurement shows the trip costs time. Other tools come later, and only if W2 shows output there that is never used.
+2. When shaping is on, a proved profile matches the command, no let-through word is in the output and the command does not start with
+   `raw`, it saves the whole output to `build/out/NNNN.log` (rotated, last 200; a `persistedOutputPath` is named instead of copied) and
+   returns the shorter text with the footer `[shaped: PROFILE, A -> B tokens; full output: PATH; run with "raw" to see it all]`. On any
+   fault, or past its time budget, it returns nothing and Claude gets the original.
+2b. The savings log, for the README (the user, 2026-12-16): one row per Bash result in `.claude/logs/shaping.jsonl`, shaped or not: the
+   time, session, agent, profile or the reason it was let through, tokens before and after, and whether Claude then read the whole
+   output (a `raw` run or the saved file). It holds no output and no command text. Tokens are counted by one counter for both sides,
+   checked against the API's own usage, and its error is stated. `logs` reports it per project and per profile.
 3. The switches: `raw COMMAND` runs unshaped; `shape off` and `shape on` (a tool) set the session's state, read by the hook; the
    saved file is the third way. The skill `read-the-whole-output` tells Claude when to use them: before diagnosing anything
    surprising, when a summary does not add up, when unsure; and the rule `shaped-output-says-so`.
@@ -204,10 +210,11 @@ counts; `decisions.md` names which turn fixes W4b builds, each with its expected
 
 **Done when:** `test/hooks/base/output-shape.test.mts` and `test/tools/base/shape.test.mts` are green with 0 failures, and
 each of these is a case in them seen red on its plant: a planted output with each let-through word comes through whole
-(one case per word); a non-zero exit comes through whole; `raw` and `shape off` leave the command unrewritten; a pipe, a redirect
-and a compound command are left alone; the exit code is the command's own in every case; the footer is on every shaped output;
+(one case per word); a non-zero exit comes through whole; `raw` and `shape off` leave the output whole; a piped or
+compound command no profile matches whole is left alone; a fault in the hook gives Claude the original; every Bash result has one row
+in the savings log, its before and after equal to a recount of the two texts; the footer is on every shaped output;
 the saved file equals the command's whole output byte for byte; a profile that tries to remove a shared word is refused by the
-table's test; `updatedInput` measured honoured in an interactive session, a `claude -p` run and a subagent (each with its raw
+table's test; `updatedToolOutput` measured honoured in an interactive session, a `claude -p` run and a subagent (each with its raw
 evidence), or the gap written as a KWB and the shaper off where it is not.
 
 ## W4. The profiles
@@ -234,6 +241,10 @@ names the form to use (a check over the hook table, red on a planted message wit
 (a check).
 
 ## W5. Proof on real tasks
+
+0. The numbers the README gets come from here, never from tokens removed alone: for each task with shaping off and on, the billed input,
+   cache and output tokens, the cost and the turns, from the transcripts' usage, into `docs/performance/token-savings.json` by a script.
+   The README's table is generated from that file (`scripts/counts.mts`), says where shaping cost more, and is red when they differ.
 
 1. Re-run each W1 task, scripted or by the same brief, twice on 2.0 as it stands and twice with this order's shaping and turn
    fixes on, from the same commit: the same tests pass, the same files change, the turns (by W2b's kinds), the tokens (from
