@@ -1,6 +1,6 @@
 # Changelog
 
-## 2.0.0 (unreleased: work/2.0.0-release)
+## 2.0.0 (2026-12-17)
 
 The kit is now strict TypeScript, and a project's hooks run in one resident process behind a small Go proxy instead of a fresh node process per hook. A Bash call that waited on seven node starts now waits on one proxy call, and the hooks of an event run side by side. The status line is served live by that process, and a Go sampler watches CPU, memory and stray processes. JavaScript projects get TypeScript and the language server on `init`. Releasing the kit is one command. 1.9.0 was never published on its own and is folded in below (d-1). The README's "What's new in 2.0" has how the proxy works, the speed against 1.8.2, and every hook, rule, check and skill added since.
 
