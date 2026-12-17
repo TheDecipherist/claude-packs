@@ -110,7 +110,7 @@ There is nothing to set up. `init` and `update` put the right binary in your cac
 ### Everything added since 1.8.2
 
 <!-- generated:new-since:start -->
-New since 1.8.2: 23 hooks, 69 rules, 5 lesson checks, 60 skills, and 1 pack (`admiral`).
+New since 1.8.2: 23 hooks, 69 rules, 6 lesson checks, 60 skills, and 1 pack (`admiral`).
 
 <details>
 <summary><b>23 new hooks</b></summary>
@@ -257,12 +257,16 @@ New since 1.8.2: 23 hooks, 69 rules, 5 lesson checks, 60 skills, and 1 pack (`ad
 </details>
 
 <details>
-<summary><b>5 new lesson checks</b></summary>
+<summary><b>6 new lesson checks</b></summary>
 
 **base**
 
 - `gate-never-moves-the-cursor`: A gate that warps the system cursor or posts an OS input event takes the user's mouse while they work
 - `no-elided-code`: Written source with an elided part (rest of code, existing code, implement here, a bare ..
+
+**docker**
+
+- `compose-restart-has-a-limit`: This restart_policy has no max_attempts, and Docker's default is unlimited retries
 
 **js-ts**
 
@@ -784,7 +788,7 @@ Anything used more than once is one template, and it is tested once. `test-the-t
 | `ci` | CI: every language in the repo is built and tested, actions and tools are pinned, and permissions are stated. | 2 | 2 | 0 | 0 |
 | `content-site` | Sites that publish: blogs, docs and marketing pages. | 4 | 3 | 0 | 1 |
 | `cpp` | Any C++ project: what is repeated becomes a template, in the forms C++ has for it (a factory, a shared header, a table and a loop, a class template), gates and probes share one reader, and the library does the finding. | 12 | 14 | 1 | 2 |
-| `docker` | Dockerfiles, Compose and Swarm: exec form, init, non-root, pinned bases, healthchecks, secrets, swarm-safe compose. | 5 | 24 | 0 | 1 |
+| `docker` | Dockerfiles, Compose and Swarm: exec form, init, non-root, pinned bases, healthchecks, secrets, swarm-safe compose. | 5 | 25 | 0 | 1 |
 | `dynamic-data` | Systems driven by definitions: a CMS, an admin generator, a low-code platform. | 10 | 9 | 0 | 1 |
 | `fastify` | Fastify servers: security always on, trust config not headers, Zod at every route, streams and hijacks handled. | 6 | 15 | 0 | 0 |
 | `full-stack` | The full-stack configuration's stack choice: Fastify and Next.js only (stack-guard). | 1 | 1 | 1 | 0 |

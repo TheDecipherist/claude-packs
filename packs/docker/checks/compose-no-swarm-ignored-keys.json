@@ -10,5 +10,5 @@
   "flags": "m",
   "pattern": "^\\s{2,}(restart|container_name|depends_on|links|network_mode|ipv4_address):",
   "bad": "  api:\n    restart: always\n    depends_on: [mongo]",
-  "good": "  api:\n    deploy:\n      restart_policy:\n        condition: on-failure"
+  "good": "  api:\n    deploy:\n      restart_policy:\n        condition: on-failure\n        max_attempts: 3\n        window: 120s"
 }

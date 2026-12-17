@@ -1,0 +1,12 @@
+{
+  "id": "compose-restart-has-a-limit",
+  "why": "This restart_policy has no max_attempts, and Docker's default is unlimited retries: a service that is truly broken restarts forever, fills the logs and hides the fault. Set max_attempts with a window long enough to cover the start, so it gives up and shows as failed.",
+  "rule": ".claude/rules/compose-swarm-safe.md",
+  "exclude": [],
+  "concepts": ["compose"],
+  "code": false,
+  "flags": "m",
+  "pattern": "^([ \\t]+)restart_policy:[ \\t]*(?:\\{(?![^}\\n]*(?:max_attempts|condition:[ \\t]*none\\b))[^}\\n]*\\}|(?:#[^\\n]*)?\\n(?:(?!\\1[ \\t]+(?:max_attempts:|condition:[ \\t]*none\\b))\\1[ \\t]+[^\\n]*(?:\\n|(?![\\s\\S])))*(?!\\1[ \\t]))",
+  "bad": "  api:\n    deploy:\n      restart_policy:\n        condition: on-failure\n        delay: 5s\n      replicas: 2\n",
+  "good": "  api:\n    deploy:\n      restart_policy:\n        condition: on-failure\n        delay: 5s\n        max_attempts: 3\n        window: 120s\n      replicas: 2\n  job:\n    deploy:\n      restart_policy:\n        condition: none\n  web:\n    deploy:\n      restart_policy: { condition: on-failure, max_attempts: 3, window: 120s }\n"
+}

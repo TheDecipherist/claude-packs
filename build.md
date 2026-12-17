@@ -11,6 +11,9 @@ Started 2026-11-04 (the kit had no build.md before 0.11.0; earlier steps are in 
 
 ## In progress
 
+- 2.0.1 restart-limit (work/2.0.1-restart-limit, from origin/main 866855d5), started 2026-12-17: the docker pack gives every restart a limit.
+  making: the lesson check packs/docker/checks/compose-restart-has-a-limit.json and its lines in the rule compose-swarm-safe; concepts: none (design/shape.json declares none); reuse: the lesson-check format and the block pattern of compose-service-needs-init.
+
 - 2.0.0 release-docs (work/2.0.0-release-docs, from work/2.0.0-release 8bf86379), started 2026-12-16 CET: the last faults closed, the language servers a project needs installed or named (the `lsp` command and the lsp-ready hook), then the README, the changelog and the docs rewritten for 2.0.
   making: the base concept drawn-ui (pack.json) scoping page-matches-reference-look and depth-is-designed,
   packs/base/hooks/lib/look-undeclared.mts (drawing code a landing changes that no look covers); concepts: none;

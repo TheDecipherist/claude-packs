@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.0.1
+
+- **A Docker restart has a limit.** The docker pack told Claude to write `restart_policy: { condition: on-failure }`, and Docker retries without end when `max_attempts` is not set, so a service that was truly broken restarted forever. The rule now gives the policy with `max_attempts` and a `window`, and the new check `compose-restart-has-a-limit` refuses a `restart_policy` without one. A job that must not restart (`condition: none`) passes.
+
 ## 2.0.0 (2026-12-17)
 
 The kit is now strict TypeScript, and a project's hooks run in one resident process behind a small Go proxy instead of a fresh node process per hook. A Bash call that waited on seven node starts now waits on one proxy call, and the hooks of an event run side by side. The status line is served live by that process, and a Go sampler watches CPU, memory and stray processes. JavaScript projects get TypeScript and the language server on `init`. Releasing the kit is one command. 1.9.0 was never published on its own and is folded in below (d-1). The README's "What's new in 2.0" has how the proxy works, the speed against 1.8.2, and every hook, rule, check and skill added since.
