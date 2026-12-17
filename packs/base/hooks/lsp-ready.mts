@@ -1,6 +1,7 @@
 // lsp-ready (SessionStart): says which of the project's languages have no working language server on this machine, and the one command
 // that installs what is missing. It refuses nothing, and says nothing once every language is served. A project that wants no such
 // notice names hooks/lsp-ready.mjs in layout.json "disable". What is looked for, and where: lib/lsp.mts.
+import { chmodSync } from 'node:fs';
 import { delimiter, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { scratchDir } from './lib/files.mts';
@@ -36,10 +37,11 @@ export function selftest(): number {
   const hookFile = fileURLToPath(import.meta.url);
   const config = scratchDir('cp-lsp-config-');   // never the user's own plugins: a planted record
   const bin = scratchDir('cp-lsp-bin-');
+  const home = scratchDir('cp-lsp-home-');   // never the user's own ~/go/bin (KWB-440)
   const tools = pathWithout('gopls');
   const project = (files: Record<string, string>): string => { const d = scratchProject(files); git(d, 'init', '-q'); return d; };
   const said = (dir: string, path = tools): string => {
-    const r = runHook(hookFile, dir, { hook_event_name: 'SessionStart', cwd: dir }, [], { CLAUDE_CONFIG_DIR: config, PATH: path });
+    const r = runHook(hookFile, dir, { hook_event_name: 'SessionStart', cwd: dir }, [], { CLAUDE_CONFIG_DIR: config, PATH: path, HOME: home, GOBIN: '', GOPATH: '' });
     return String(asRecord(parseJson(r.stdout))?.['systemMessage'] ?? '');
   };
   const record = (scope: object): void => put(join(config, 'plugins/installed_plugins.json'), toJson({ plugins: { 'gopls-lsp@claude-plugins-official': [scope] } }));
@@ -52,12 +54,16 @@ export function selftest(): number {
   const noProgram = said(go);
   put(join(bin, 'gopls'), '');
   const notRunnable = said(go, bin + delimiter + tools);
+  put(join(home, 'go/bin/gopls'), '');
+  chmodSync(join(home, 'go/bin/gopls'), 0o755);
+  const offPath = said(go);
   return verdicts('lsp-ready', [
     ['no plugin, no program: both named', neither.includes('the plugin gopls-lsp') && neither.includes('the program gopls'), true],
     ['with the command that installs them', neither.includes('kit.mjs lsp install'), true],
     ['a plugin installed for another project does not count', elsewhere.includes('the plugin gopls-lsp'), true],
     ['the plugin here, no program: only the program named', !noProgram.includes('the plugin gopls') && noProgram.includes('the program gopls'), true],
     ['a file of that name that cannot run is no program', notRunnable.includes('the program gopls'), true],
+    ['installed by go install, outside PATH: its folder is said, and no install is offered (KWB-440)', offPath.includes(`installed in ${join(home, 'go/bin')}`) && !offPath.includes('lsp install'), true],
     ['four files are not the project\'s language', said(project(sources(4))), ''],
     ['vendored files are not its own', said(project(Object.fromEntries(Object.entries(sources(6)).map(([f, t]) => [`vendor/${f}`, t])))), ''],
     ['another event says nothing', runHook(hookFile, go, { hook_event_name: 'Stop', cwd: go }).stdout, ''],

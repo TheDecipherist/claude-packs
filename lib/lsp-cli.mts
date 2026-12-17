@@ -52,7 +52,7 @@ export function lspCommand(dir: string, sub: string | undefined, { log = console
   if (sub === 'install') {
     for (const gap of gapsOf(dir, env)) {
       if (gap.needsPlugin) installPlugin(gap, dir, run, log);
-      if (!gap.needsBinary || gap.install === null) continue;
+      if (!gap.needsBinary || gap.install === null || gap.offPath !== null) continue;
       log(`  ${gap.server.language}: ${gap.install}`);
       if (!run(gap.install, dir)) log(`  ${gap.server.language}: that command failed; ${gap.server.binary} is still missing`);
     }
