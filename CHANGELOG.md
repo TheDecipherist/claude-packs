@@ -2,7 +2,9 @@
 
 ## 2.0.1
 
+- **A language server installed outside PATH is said so.** `lsp install` ran `go install` for gopls, Go put it in `~/go/bin`, which no shell has on PATH, and the kit kept reporting gopls as missing and offering the same install. It now says where the program is and the line that adds that folder to PATH, for Go (`GOBIN`, `GOPATH`), Rust (`~/.cargo/bin`) and C# (`~/.dotnet/tools`), and does not install it a second time (KWB-440).
 - **A Docker restart has a limit.** The docker pack told Claude to write `restart_policy: { condition: on-failure }`, and Docker retries without end when `max_attempts` is not set, so a service that was truly broken restarted forever. The rule now gives the policy with `max_attempts` and a `window`, and the new check `compose-restart-has-a-limit` refuses a `restart_policy` without one. A job that must not restart (`condition: none`) passes.
+
 
 ## 2.0.0 (2026-12-17)
 

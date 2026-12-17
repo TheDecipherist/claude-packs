@@ -17,7 +17,7 @@ function machine(ext: string): Machine {
   const dir = scratchDir('lsp-project-');
   for (const n of [1, 2, 3, 4, 5]) put(join(dir, `src/m${n}${ext}`), '\n');
   const [config, bin] = [scratchDir('lsp-config-'), scratchDir('lsp-bin-')];
-  const env = { CLAUDE_CONFIG_DIR: config, PATH: bin };
+  const env = { CLAUDE_CONFIG_DIR: config, PATH: bin, HOME: config, GOBIN: '', GOPATH: '' };   // never the machine's own ~/go/bin (KWB-440)
   const ran: string[] = [];
   const said: string[] = [];
   const plugin = (name: string): void => put(join(config, 'plugins/installed_plugins.json'), JSON.stringify({ plugins: { [name]: [{ scope: 'project', projectPath: dir }] } }));
@@ -97,4 +97,42 @@ test('a TypeScript project gets the kit\'s plugin with TypeScript 7 and the offi
 
 test('every row names a plugin of a known marketplace, and has a program', () => {
   for (const s of SERVERS) assert.ok(/^[\w-]+@(?:claude-plugins-official|claude-packs-kit)$/.test(s.plugin) && s.binary !== '', s.plugin);
+});
+
+/** A Go project whose plugin is installed and whose gopls sits in `folder`, which is not on PATH (KWB-440). */
+function offPath(folder: (home: string) => string, env: (home: string) => Record<string, string> = () => ({})): Machine & { where: string } {
+  const m = machine('.go');
+  const home = scratchDir('lsp-home-');
+  const where = folder(home);
+  put(join(where, 'gopls'), '');
+  chmodSync(join(where, 'gopls'), 0o755);
+  m.plugin(`gopls-lsp@claude-plugins-official`);
+  Object.assign(m.env, { HOME: home }, env(home));
+  return { ...m, where };
+}
+
+test('a program its installer left outside PATH is named with its folder and the line that adds it (KWB-440)', () => {
+  const m = offPath((home) => join(home, 'go/bin'));
+  assert.equal(lspCommand(m.dir, undefined, m), 0);
+  const said = m.said.join('\n');
+  assert.ok(said.includes(`gopls is installed in ${m.where}, which is not on PATH`), said);
+  assert.ok(said.includes(`export PATH="${m.where}:$PATH"`), said);
+  assert.doesNotMatch(said, /lsp install/, 'installing again would change nothing, so it is not offered');
+});
+
+test('lsp install does not install again a program that is only off PATH, and still exits 1 (KWB-440)', () => {
+  const m = offPath((home) => join(home, 'go/bin'));
+  assert.equal(lspCommand(m.dir, 'install', m), 1);
+  assert.deepEqual(m.ran.filter((l) => l.startsWith('go install')), []);
+});
+
+test('GOBIN and GOPATH say where go install put it (KWB-440)', () => {
+  for (const [folder, env] of [
+    [(home: string) => join(home, 'tools'), (home: string) => ({ GOBIN: join(home, 'tools') })],
+    [(home: string) => join(home, 'work/bin'), (home: string) => ({ GOPATH: join(home, 'work') })],
+  ] as const) {
+    const m = offPath(folder, env);
+    lspCommand(m.dir, undefined, m);
+    assert.ok(m.said.join('\n').includes(`gopls is installed in ${m.where}`), m.said.join('\n'));
+  }
 });
