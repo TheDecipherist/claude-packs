@@ -1,6 +1,6 @@
 # Changelog
 
-## 2.0.2 (unreleased)
+## 2.0.2 (2026-12-18)
 
 - **The README shows synths built with the kit.** A new section, "Synths built with claude-packs", has six of my instruments and effects (Matrix-12, V-Synth GT, Supernova II, Collider, Bandwarp, Sub 37), each with its panel and pages of its Edit layer. Every picture is drawn by the plugin's own code. Nothing a project installs has changed.
 
