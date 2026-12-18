@@ -1,6 +1,6 @@
 # Changelog
 
-## 2.0.4 (unreleased)
+## 2.0.4 (2026-12-18)
 
 - **The synth section is corrected.** The Bandwarp pictures are rendered again from its current code, and the Sub 37 is no longer called the least far along, which it is not. Nothing a project installs has changed.
 
