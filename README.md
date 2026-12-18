@@ -439,7 +439,7 @@ The Source Audio Collider delay and reverb pedal, with five delays and seven rev
 
 My own design, not a copy of any hardware: a stereo filter effect. The sound goes through a drive section into one of five filters with up to five resonant peaks, then into a rack of 30 kinds of effect. Six LFOs, six envelopes, an envelope follower and pitch tracking move it.
 
-<p align="center"><img src="docs/synths/bandwarp/panel.webp" alt="Bandwarp: the main panel with the filter curve in the middle, the filter, drive, envelope and modulation cards around it" width="100%"></p>
+<p align="center"><img src="docs/synths/bandwarp/panel.webp" alt="Bandwarp: the main panel with the twelve LFOs on the left, the filter curve in the middle, and the body and output cards on the right" width="100%"></p>
 
 | | |
 |---|---|
