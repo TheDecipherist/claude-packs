@@ -6,7 +6,7 @@
 
 [![npm version](https://img.shields.io/npm/v/@thedecipherist/claude-packs)](https://www.npmjs.com/package/@thedecipherist/claude-packs) [View on npm](https://www.npmjs.com/package/@thedecipherist/claude-packs) | [GitHub](https://github.com/TheDecipherist/claude-packs) | [Releases](https://github.com/TheDecipherist/claude-packs/releases)
 
-**Jump to:** [What's new in 2.0](#whats-new-in-20) | [Start here](#start-here) | [Commands](#commands) | [See what gets used](#see-which-hooks-rules-and-skills-get-used) | [Packs](#packs) | [Hooks](#the-hooks-every-project-gets) | [Questions](#questions)
+**Jump to:** [What's new in 2.0](#whats-new-in-20) | [Start here](#start-here) | [Synths built with it](#synths-built-with-claude-packs) | [Commands](#commands) | [See what gets used](#see-which-hooks-rules-and-skills-get-used) | [Packs](#packs) | [Hooks](#the-hooks-every-project-gets) | [Questions](#questions)
 
 AI coding agents make the same small mistakes again and again, and every fix costs a turn and tokens. claude-packs installs guardrails into a project's `.claude/` folder: **rules** that tell Claude Code how this kind of project is done, and **hooks** that refuse a bad write before it reaches the disk.
 
@@ -384,6 +384,71 @@ npx --no-install @thedecipherist/claude-packs doctor --strict
 ```
 
 Files you edited are kept, and your own hooks are left alone. `update` prints what it switches on and what it holds back before it changes anything. Then restart Claude Code, since a session reads its hooks when it starts.
+
+## Synths built with claude-packs
+
+Six of my own instruments and effects, each built by Claude Code inside a project the kit was installed in. Every picture is drawn by the plugin's own code, not a mock-up. All six are still in development and their repos are private for now. Most open on the machine's own front panel, and an Edit layer on top of it shows every parameter on pages.
+
+### Matrix-12
+
+The Oberheim Matrix-12. The firmware of the main CPU and of the voice board is ported to C++ and checked byte for byte against a 6809 emulator running the real ROMs. The analogue voice is modelled from the schematics and the chips' data sheets. The Edit layer has six tabs, a modulation matrix of twenty routes you can draw as wires, and a rack of 30 kinds of effect.
+
+<p align="center"><img src="docs/synths/matrix12/panel.webp" alt="Matrix-12: the front panel drawn in code, with the two displays, the page select diagrams and the keyboard" width="100%"></p>
+
+| | |
+|---|---|
+| <img src="docs/synths/matrix12/edit-sound.webp" alt="Matrix-12 Edit layer, SOUND: two oscillators, the filter with its fifteen modes, envelopes, LFOs, tracking and ramps"> | <img src="docs/synths/matrix12/edit-matrix-flow.webp" alt="Matrix-12 Edit layer, MATRIX in flow view: modulation sources wired to oscillators, filter and amplifier"> |
+| <img src="docs/synths/matrix12/edit-effects.webp" alt="Matrix-12 Edit layer, EFFECTS: a rack with chorus, delay, EQ and reverb, and the list of effects to add"> | <img src="docs/synths/matrix12/edit-presets.webp" alt="Matrix-12 Edit layer, PRESETS: the bank browser with categories, tags and a preview of the patch"> |
+
+### V-Synth GT
+
+The Roland V-Synth GT, from its OS 2.00 firmware. The firmware was read twice, first with the project's own tools and then in Ghidra, and each pass checked the other. The touch screen on the panel is the machine's own, drawn from that firmware. The Edit layer has eight pages with 604 controls over the 6,630 parameters a patch stores.
+
+<p align="center"><img src="docs/synths/vsynthgt/panel.webp" alt="V-Synth GT: the front panel with the touch screen showing patch 001, the D Beam, the pad and the keyboard" width="100%"></p>
+
+| | |
+|---|---|
+| <img src="docs/synths/vsynthgt/edit-sound.webp" alt="V-Synth GT Edit layer, SOUND: oscillator, modulator, COSM filter and amplifier of one tone"> | <img src="docs/synths/vsynthgt/edit-modulation.webp" alt="V-Synth GT Edit layer, MODULATION: the matrix control and the multi step modulator"> |
+| <img src="docs/synths/vsynthgt/edit-effects.webp" alt="V-Synth GT Edit layer, EFFECTS: the routing, tone effect, chorus and reverb"> | <img src="docs/synths/vsynthgt/edit-presets.webp" alt="V-Synth GT Edit layer, PRESETS: the patch list and the tone list with their categories"> |
+
+### Supernova II
+
+The Novation Supernova II Pro-X rack. The voice and effects code is ported from the Rack OS V2.0 firmware one instruction at a time, and checked against an oracle. The Edit layer has eight pages that place all 455 parameters on 637 controls.
+
+<p align="center"><img src="docs/synths/supernova2/panel.webp" alt="Supernova II: the rack's front panel with its display and the oscillator, filter, LFO, envelope and effects sections" width="100%"></p>
+
+| | |
+|---|---|
+| <img src="docs/synths/supernova2/edit-sound.webp" alt="Supernova II Edit layer, SOUND: oscillators, filter, envelopes and LFOs"> | <img src="docs/synths/supernova2/edit-matrix.webp" alt="Supernova II Edit layer, MATRIX: every modulation depth in one grid"> |
+| <img src="docs/synths/supernova2/edit-effects.webp" alt="Supernova II Edit layer, EFFECTS: distortion, EQ, comb filter, routing, chorus, delay, reverb and pan"> | <img src="docs/synths/supernova2/edit-arp.webp" alt="Supernova II Edit layer, ARP: play settings, the sixteen steps of a pattern and the note options"> |
+
+### Collider
+
+The Source Audio Collider delay and reverb pedal, with five delays and seven reverbs. A translator turns the firmware's own DSP programs into C++ when the plugin is built, and a test holds that C++ to an interpreter of the same programs: 144 of 144 traces match with 0 samples different.
+
+| | |
+|---|---|
+| <img src="docs/synths/collider/editor.webp" alt="Collider: the pedal's face with its six knobs, the engine selector and the two footswitches"> | <img src="docs/synths/collider/edit.webp" alt="Collider Edit layer, SOUND: slot A with a delay, slot B with a reverb, and the routing between them"> |
+| <img src="docs/synths/collider/edit-presets.webp" alt="Collider Edit layer, PRESETS: the bank of 128 presets, the selected preset and the slot presets"> | |
+
+### Bandwarp
+
+My own design, not a copy of any hardware: a stereo filter effect. The sound goes through a drive section into one of five filters with up to five resonant peaks, then into a rack of 30 kinds of effect. Six LFOs, six envelopes, an envelope follower and pitch tracking move it.
+
+<p align="center"><img src="docs/synths/bandwarp/panel.webp" alt="Bandwarp: the main panel with the filter curve in the middle, the filter, drive, envelope and modulation cards around it" width="100%"></p>
+
+| | |
+|---|---|
+| <img src="docs/synths/bandwarp/effects.webp" alt="Bandwarp, EFFECTS: a rack with reverb, chorus and compressor, and the list of effects to add"> | <img src="docs/synths/bandwarp/routing.webp" alt="Bandwarp settings, ROUTING: the signal flow as blocks in lanes that can be dragged"> |
+| <img src="docs/synths/bandwarp/modulation.webp" alt="Bandwarp settings, MODULATION: every LFO and envelope in one table with its destinations"> | <img src="docs/synths/bandwarp/morph.webp" alt="Bandwarp settings, MORPH: a pad that moves four controls at once, each with its own range"> |
+
+### Sub 37
+
+The Moog Sub 37, the first of the six and the least far along. It is built from the owner's manual, the MIDI charts and the tables of the panel's own processor, with 88 parameters. The panel is measured off Moog's front-panel artwork. It has no Edit layer: like the machine, everything is on the panel.
+
+<p align="center"><img src="docs/synths/sub37/panel.webp" alt="Sub 37: the front panel with the arpeggiator, two modulation buses, oscillators, mixer, filter and envelopes" width="100%"></p>
+
+The names of the machines belong to their makers. None of these projects is affiliated with or endorsed by Oberheim, Roland, Novation, Source Audio or Moog.
 
 ## Getting started
 

@@ -11,6 +11,9 @@ Started 2026-11-04 (the kit had no build.md before 0.11.0; earlier steps are in 
 
 ## In progress
 
+- 2.0.2 synth-showcase (work/2.0.2-synth-showcase, from origin/main a6b6f517), started 2026-12-18: the README shows six synths built with the kit, each with its panel and its edit layer.
+  making: the README section "Synths built with claude-packs", its Jump-to link, and the pictures under docs/synths/ (each rendered by the plugin's own snapshot program, saved as webp); concepts: none (design/shape.json declares none); reuse: the README's hero picture form (docs/hero.webp, never shipped in the npm package).
+
 - 2.0.1 restart-limit (work/2.0.1-restart-limit, from origin/main 866855d5), started 2026-12-17: the docker pack gives every restart a limit.
   making: the lesson check packs/docker/checks/compose-restart-has-a-limit.json and its lines in the rule compose-swarm-safe; concepts: none (design/shape.json declares none); reuse: the lesson-check format and the block pattern of compose-service-needs-init.
 
