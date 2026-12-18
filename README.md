@@ -448,7 +448,7 @@ My own design, not a copy of any hardware: a stereo filter effect. The sound goe
 
 ### Sub 37
 
-The Moog Sub 37. It is built from the owner's manual, the MIDI charts and the tables of the panel's own processor, with 88 parameters. The panel is measured off Moog's front-panel artwork. It has no Edit layer: like the machine, everything is on the panel.
+The Moog Sub 37, built from its OS 1.1.0 firmware. Where the owner's manual and the MIDI charts say which way a control goes, the firmware settles the law behind it. It has 88 parameters. The panel is measured off Moog's front-panel artwork. It has no Edit layer: like the machine, everything is on the panel.
 
 <p align="center"><img src="docs/synths/sub37/panel.webp" alt="Sub 37: the front panel with the arpeggiator, two modulation buses, oscillators, mixer, filter and envelopes" width="100%"></p>
 
