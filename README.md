@@ -417,6 +417,8 @@ Ten instances of it open and playing at the same time in Ableton Live use only 3
 
 The Novation Supernova II Pro-X rack. The voice and effects code is ported from the Rack OS V2.0 firmware one instruction at a time, and checked against an oracle. The Edit layer has eight pages that place all 455 parameters on 637 controls.
 
+A couple of its sounds playing in Ableton Live: [watch the video](https://www.facebook.com/share/v/1GoKtLVDE4/).
+
 <p align="center"><img src="docs/synths/supernova2/panel.webp" alt="Supernova II: the rack's front panel with its display and the oscillator, filter, LFO, envelope and effects sections" width="100%"></p>
 
 | | |
