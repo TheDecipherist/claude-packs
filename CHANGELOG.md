@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.0.2 (unreleased)
+
+- **The README shows synths built with the kit.** A new section, "Synths built with claude-packs", has six of my instruments and effects (Matrix-12, V-Synth GT, Supernova II, Collider, Bandwarp, Sub 37), each with its panel and pages of its Edit layer. Every picture is drawn by the plugin's own code. Nothing a project installs has changed.
+
 ## 2.0.1 (2026-12-17)
 
 - **A language server installed outside PATH is said so.** `lsp install` ran `go install` for gopls, Go put it in `~/go/bin`, which no shell has on PATH, and the kit kept reporting gopls as missing and offering the same install. It now says where the program is and the line that adds that folder to PATH, for Go (`GOBIN`, `GOPATH`), Rust (`~/.cargo/bin`) and C# (`~/.dotnet/tools`), and does not install it a second time (KWB-440).
