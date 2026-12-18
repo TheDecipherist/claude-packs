@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.0.4 (unreleased)
+
+- **The synth section is corrected.** The Bandwarp pictures are rendered again from its current code, and the Sub 37 is no longer called the least far along, which it is not. Nothing a project installs has changed.
+
 ## 2.0.3 (2026-12-18)
 
 - **The V-Synth GT and Supernova II sections link videos.** Ten instances of the V-Synth GT open and playing at the same time in Ableton Live, at 30% CPU, and a couple of sounds on the Supernova II. Nothing a project installs has changed.

@@ -387,7 +387,7 @@ Files you edited are kept, and your own hooks are left alone. `update` prints wh
 
 ## Synths built with claude-packs
 
-Six of my own instruments and effects, each built by Claude Code inside a project the kit was installed in. Every picture is drawn by the plugin's own code, not a mock-up. All six are still in development and their repos are private for now. Most open on the machine's own front panel, and an Edit layer on top of it shows every parameter on pages.
+Six of my own instruments and effects, each built by Claude Code inside a project the kit was installed in. Every picture is drawn by the plugin's own code, not a mock-up. Some are still in development, and their repos are private for now. Most open on the machine's own front panel, and an Edit layer on top of it shows every parameter on pages.
 
 ### Matrix-12
 
@@ -448,7 +448,7 @@ My own design, not a copy of any hardware: a stereo filter effect. The sound goe
 
 ### Sub 37
 
-The Moog Sub 37, the first of the six and the least far along. It is built from the owner's manual, the MIDI charts and the tables of the panel's own processor, with 88 parameters. The panel is measured off Moog's front-panel artwork. It has no Edit layer: like the machine, everything is on the panel.
+The Moog Sub 37. It is built from the owner's manual, the MIDI charts and the tables of the panel's own processor, with 88 parameters. The panel is measured off Moog's front-panel artwork. It has no Edit layer: like the machine, everything is on the panel.
 
 <p align="center"><img src="docs/synths/sub37/panel.webp" alt="Sub 37: the front panel with the arpeggiator, two modulation buses, oscillators, mixer, filter and envelopes" width="100%"></p>
 

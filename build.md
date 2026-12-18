@@ -11,6 +11,9 @@ Started 2026-11-04 (the kit had no build.md before 0.11.0; earlier steps are in 
 
 ## In progress
 
+- 2.0.4 showcase-fixes (work/2.0.4-showcase-fixes, from origin/main 3282a9fa), started 2026-12-18: the Bandwarp pictures rendered again from its current sources, the Sub 37 text corrected.
+  making: five pictures under docs/synths/bandwarp replaced, two README sentences, the CHANGELOG entry; concepts: none (design/shape.json declares none); reuse: the section and the render commands of 2.0.2.
+
 - 2.0.3 vsynth-video (work/2.0.3-vsynth-video, from origin/main 3e884e79), started 2026-12-18: the README's V-Synth GT and Supernova II sections each link a video.
   making: one line with the link in the README section, and the CHANGELOG entry; concepts: none (design/shape.json declares none); reuse: the section written in 2.0.2.
 
