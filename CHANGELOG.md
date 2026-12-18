@@ -1,6 +1,6 @@
 # Changelog
 
-## 2.0.3 (unreleased)
+## 2.0.3 (2026-12-18)
 
 - **The V-Synth GT and Supernova II sections link videos.** Ten instances of the V-Synth GT open and playing at the same time in Ableton Live, at 30% CPU, and a couple of sounds on the Supernova II. Nothing a project installs has changed.
 
