@@ -11,6 +11,9 @@ Started 2026-11-04 (the kit had no build.md before 0.11.0; earlier steps are in 
 
 ## In progress
 
+- 2.0.3 vsynth-video (work/2.0.3-vsynth-video, from origin/main 3e884e79), started 2026-12-18: the README's V-Synth GT section links the video of ten instances in Ableton.
+  making: one line with the link in the README section, and the CHANGELOG entry; concepts: none (design/shape.json declares none); reuse: the section written in 2.0.2.
+
 - 2.0.2 synth-showcase (work/2.0.2-synth-showcase, from origin/main a6b6f517), started 2026-12-18: the README shows six synths built with the kit, each with its panel and its edit layer.
   making: the README section "Synths built with claude-packs", its Jump-to link, and the pictures under docs/synths/ (each rendered by the plugin's own snapshot program, saved as webp); concepts: none (design/shape.json declares none); reuse: the README's hero picture form (docs/hero.webp, never shipped in the npm package).
 

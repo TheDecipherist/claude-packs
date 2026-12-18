@@ -404,6 +404,8 @@ The Oberheim Matrix-12. The firmware of the main CPU and of the voice board is p
 
 The Roland V-Synth GT, from its OS 2.00 firmware. The firmware was read twice, first with the project's own tools and then in Ghidra, and each pass checked the other. The touch screen on the panel is the machine's own, drawn from that firmware. The Edit layer has eight pages with 604 controls over the 6,630 parameters a patch stores.
 
+Ten instances of it open and playing at the same time in Ableton Live use only 30% CPU: [watch the video](https://www.facebook.com/share/v/1CkbGste9d/).
+
 <p align="center"><img src="docs/synths/vsynthgt/panel.webp" alt="V-Synth GT: the front panel with the touch screen showing patch 001, the D Beam, the pad and the keyboard" width="100%"></p>
 
 | | |
