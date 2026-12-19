@@ -30,6 +30,9 @@ func statusRig(t *testing.T) *rig {
 // The ask is a status ask that wants the line drawn, carries the session JSON as stdin, and the reply's stdout is the line.
 func TestStatusPrintsTheDaemonsLine(t *testing.T) {
 	r := statusRig(t)
+	was := statusWait
+	statusWait = 10 * time.Second // the fake daemon answers at once; a machine at load 30 may not schedule it in 50 ms (KWB-458)
+	defer func() { statusWait = was }()
 	seen := make(chan string, 1)
 	f, err := serve(r.socket(), func(c net.Conn) {
 		var got strings.Builder

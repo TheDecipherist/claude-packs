@@ -15,7 +15,10 @@ import (
 )
 
 // statusWait is the longest the client waits for the daemon's line.
-const statusWait = 50 * time.Millisecond
+//
+// A variable so a test that asks a fake daemon for an answer can allow it longer than 50 ms on a loaded machine (KWB-458); the
+// tests that prove the 50 ms fallback keep it.
+var statusWait = 50 * time.Millisecond
 
 // stdinText reads the piped session JSON; a terminal (the command run by hand) has none.
 func stdinText() []byte {

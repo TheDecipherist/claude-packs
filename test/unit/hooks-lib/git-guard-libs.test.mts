@@ -67,10 +67,10 @@ test('remoteHeads: a live look lists the heads and keeps them; the next look is 
 test('stopVerdict and trunkLag judge in the folder and env given: a pushed repo is clean, one commit ahead is refused', () => {
   const { dir, env, git } = hub();
   const stateDir = scratchDir('git-guard-state-');
-  assert.equal(stopVerdict(dir, env, {}, 's1', { stateDir }).code, 0);
+  assert.equal(stopVerdict(dir, env, { stopLiveMs: 20_000 }, 's1', { stateDir }).code, 0);
   git(dir, 'switch', '-q', '-c', 'work/x');
   git(dir, 'commit', '-q', '--allow-empty', '-m', 'b');
-  const v = stopVerdict(dir, env, {}, 's1', { stateDir });
+  const v = stopVerdict(dir, env, { stopLiveMs: 20_000 }, 's1', { stateDir });
   assert.equal(v.code, 2);
   assert.match(v.stderr ?? '', /work\/x/);
   assert.equal(trunkLag(dir, env, {}), null);

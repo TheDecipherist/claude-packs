@@ -50,7 +50,9 @@ test('hook-proxy status: slow path with no daemon; with one, the agents from its
     const up = await start(rig, ['--pool', '2']);
     assert.equal(up.kind, 'ready');
     await ask(rig, event(rig, 'PreToolUse', null));
-    const served = status(rig, '2.0.0');
+    let served = status(rig, '2.0.0');
+    // the daemon's first render after an event can precede its board (measured at load 14 to 30: the same render a moment later lists the session); the budget is proved by the 100 renders below
+    for (let i = 0; i < 50 && !/lead\s+> Bash/.test(served.out); i += 1) { await new Promise((done) => setTimeout(done, 100)); served = status(rig); }
     assert.doesNotMatch(served.out, /slow path/);
     assert.match(served.out, /lead\s+> Bash 0:0\d/, 'the session is listed with its tool and clock');
     assert.match(served.out, /claude-packs 1\.0\.0 ●/, 'older than npm\'s newest: the red dot');

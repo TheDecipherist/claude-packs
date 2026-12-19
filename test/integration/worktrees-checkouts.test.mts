@@ -25,7 +25,7 @@ test('file-size-guard measures a worktree file by its own checkout', () => {
 test('git-guard at Stop, fired from a worktree, refuses while its landing left the main checkout behind (KWB-96)', () => {
   const p = project(['audio-core'], (dir) => {
     const lf = join(dir, '.claude/layout.json');
-    writeFileSync(lf, JSON.stringify({ ...(JSON.parse(readFileSync(lf, 'utf8')) as Record<string, unknown>), guards: { git: { house: true } } }, null, 2));
+    writeFileSync(lf, JSON.stringify({ ...(JSON.parse(readFileSync(lf, 'utf8')) as Record<string, unknown>), guards: { git: { house: true, stopLiveMs: 20_000 } } }, null, 2));   // the Stop's one second is spent by git starting under load (KWB-458)
   });
   const trunk = landFromWorktree(p);
   const stop = () => fireAs(p.here, 'git-guard.mjs', { hook_event_name: 'Stop', cwd: p.wt, session_id: `wt-lag-${process.pid}` });
