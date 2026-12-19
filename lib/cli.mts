@@ -1,6 +1,6 @@
 // claude-packs: per-project Claude Code rules, checks, hooks and skills, for any project.
 // Everything installs into the project's own .claude/ (and nested skill folders).
-// The one exception is `global`: latest-versions (skill and hook), gnu-shell and shell-traps.
+// The one exception is `global`: latest-versions (skill and hook), gnu-shell, shell-traps and claude-packs-publish.
 import { readFileSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';

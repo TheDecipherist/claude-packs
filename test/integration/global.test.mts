@@ -65,10 +65,10 @@ test('the guard blocks an unchecked pin and passes once versions.md has a fresh 
   assert.equal(guard(dir, { tool_name: 'Write', tool_input: { file_path: join(dir, 'src.cpp'), content: 'x' } }).status, 0);
 });
 
-// The global part is exactly three pieces: latest-versions with version-pin-guard, gnu-shell and
-// shell-traps. Nothing else: build-guard is a base-pack project hook. A hand-installed identical copy is taken over and its
+// The global part is exactly four pieces: latest-versions with version-pin-guard, gnu-shell,
+// shell-traps and the claude-packs-publish skill. Nothing else: build-guard is a base-pack project hook. A hand-installed identical copy is taken over and its
 // settings entry never doubled; anything else in ~/.claude (a hand-kept build-guard, a skill) is left exactly as it was.
-test('global add installs exactly latest-versions, gnu-shell and shell-traps, and nothing else', () => {
+test('global add installs exactly latest-versions, gnu-shell, shell-traps and claude-packs-publish, and nothing else', () => {
   const home = tmp();
   const claude = join(home, '.claude');
   const hooks = join(claude, 'hooks');
@@ -83,14 +83,14 @@ test('global add installs exactly latest-versions, gnu-shell and shell-traps, an
     SessionStart: [{ hooks: [{ type: 'command', command: 'python3 "$HOME/.claude/hooks/gnu-shell.py"' }] }],
   } }));
   const out = cli(home, 'add');
-  assert.match(out, /latest-versions .*gnu-shell and shell-traps/);
+  assert.match(out, /latest-versions .*gnu-shell, shell-traps and claude-packs-publish/);
   const list = (dir: string, base = ''): string[] => readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? list(join(dir, e.name), `${base}${e.name}/`) : [`${base}${e.name}`]));
   assert.deepEqual(list(claude).sort(), [
     'claude-packs-global.json', 'hooks/build-guard.py', 'hooks/claude-packs/lib/command-pins.mjs', 'hooks/claude-packs/lib/command-prefix.mjs', 'hooks/claude-packs/lib/files.mjs', 'hooks/claude-packs/lib/global-hook.mjs', 'hooks/claude-packs/lib/json.mjs', 'hooks/claude-packs/lib/manifest-pins.mjs', 'hooks/claude-packs/lib/program-named.mjs', 'hooks/claude-packs/lib/program-read.mjs', 'hooks/claude-packs/lib/program-writes.mjs', 'hooks/claude-packs/lib/project.mjs', 'hooks/claude-packs/lib/script-writes.mjs', 'hooks/claude-packs/lib/shell-lex.mjs', 'hooks/claude-packs/lib/shell-loops.mjs', 'hooks/claude-packs/lib/shell-sed.mjs', 'hooks/claude-packs/lib/shell-writes.mjs', 'hooks/claude-packs/version-pin-guard.mjs',
-    'hooks/gnu-shell.mjs', 'hooks/gnu-shell.py', 'hooks/lib/global-hook.mjs', 'hooks/shell-traps.mjs', 'settings.json', 'skills/latest-versions/SKILL.md',
-  ], 'the three pieces; the hand-kept build-guard and the Python forerunner left as they were');
+    'hooks/gnu-shell.mjs', 'hooks/gnu-shell.py', 'hooks/lib/global-hook.mjs', 'hooks/shell-traps.mjs', 'settings.json', 'skills/claude-packs-publish/SKILL.md', 'skills/latest-versions/SKILL.md',
+  ], 'the four pieces; the hand-kept build-guard and the Python forerunner left as they were');
   assert.deepEqual(Object.keys((JSON.parse(readFileSync(join(claude, 'claude-packs-global.json'), 'utf8')) as { files: Record<string, string> }).files).sort(), [
-    'hooks/claude-packs/lib/command-pins.mjs', 'hooks/claude-packs/lib/command-prefix.mjs', 'hooks/claude-packs/lib/files.mjs', 'hooks/claude-packs/lib/global-hook.mjs', 'hooks/claude-packs/lib/json.mjs', 'hooks/claude-packs/lib/manifest-pins.mjs', 'hooks/claude-packs/lib/program-named.mjs', 'hooks/claude-packs/lib/program-read.mjs', 'hooks/claude-packs/lib/program-writes.mjs', 'hooks/claude-packs/lib/project.mjs', 'hooks/claude-packs/lib/script-writes.mjs', 'hooks/claude-packs/lib/shell-lex.mjs', 'hooks/claude-packs/lib/shell-loops.mjs', 'hooks/claude-packs/lib/shell-sed.mjs', 'hooks/claude-packs/lib/shell-writes.mjs', 'hooks/claude-packs/version-pin-guard.mjs', 'hooks/gnu-shell.mjs', 'hooks/lib/global-hook.mjs', 'hooks/shell-traps.mjs', 'skills/latest-versions/SKILL.md',
+    'hooks/claude-packs/lib/command-pins.mjs', 'hooks/claude-packs/lib/command-prefix.mjs', 'hooks/claude-packs/lib/files.mjs', 'hooks/claude-packs/lib/global-hook.mjs', 'hooks/claude-packs/lib/json.mjs', 'hooks/claude-packs/lib/manifest-pins.mjs', 'hooks/claude-packs/lib/program-named.mjs', 'hooks/claude-packs/lib/program-read.mjs', 'hooks/claude-packs/lib/program-writes.mjs', 'hooks/claude-packs/lib/project.mjs', 'hooks/claude-packs/lib/script-writes.mjs', 'hooks/claude-packs/lib/shell-lex.mjs', 'hooks/claude-packs/lib/shell-loops.mjs', 'hooks/claude-packs/lib/shell-sed.mjs', 'hooks/claude-packs/lib/shell-writes.mjs', 'hooks/claude-packs/version-pin-guard.mjs', 'hooks/gnu-shell.mjs', 'hooks/lib/global-hook.mjs', 'hooks/shell-traps.mjs', 'skills/claude-packs-publish/SKILL.md', 'skills/latest-versions/SKILL.md',
   ]);
   assert.equal(readFileSync(join(hooks, 'build-guard.py'), 'utf8'), '# the hand-kept one\n');
   const s = settingsIn(home);

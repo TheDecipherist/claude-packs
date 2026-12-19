@@ -1,5 +1,5 @@
 // `claude-packs new <name>`: a new project on the house structure, so the rules fire from the first file (it was the
-// global new-project skill; it is a kit command now, and the global part stays at three pieces).
+// global new-project skill; it is a kit command now, and the global part stays at four pieces).
 //   - the folder, the house files (CLAUDE.md, build.md, bugs.md, workflow-bugs.md, docs/versions.md, .gitignore),
 //   - a git repo: the scaffold is the first commit on main, and work goes on from a `work/` branch (the house branch flow),
 //   - the kit installed into it (`init` with the packs named, or a profile), then doctor.

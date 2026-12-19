@@ -1,12 +1,13 @@
 // `claude-packs global add|remove|doctor`: the only things this package ever puts in ~/.claude. The global
-// part is exactly three pieces; everything else is per project:
+// part is exactly four pieces; everything else is per project:
 //   - latest-versions: the skill and its version-pin-guard hook ("check for the newest release" applies to every
 //     project, including new ones with no packs yet);
-//   - gnu-shell and shell-traps. Global by design: they fix this machine's shell for Claude, not any project's rules.
+//   - gnu-shell and shell-traps. Global by design: they fix this machine's shell for Claude, not any project's rules;
+//   - claude-packs-publish: the skill that ends every kit change in `npm run ship` (the user's decision of 2026-12-19).
 // Same never-overwrite law as project installs. A hook already there, byte for byte the package's, is taken over, and
 // its settings entry with it, never doubled. The house's hand-installed Python forerunners (~/.claude/hooks/
 // shell-traps.py and gnu-shell.py) lose their settings entries to the Node hooks; their files are left where they are.
-import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, readFileSync, rmdirSync, rmSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -21,6 +22,7 @@ const SRC = fileURLToPath(new URL('../global/', import.meta.url));
 /** What `global add` copies: [path under global/, path under ~/.claude]. The global test lists what it installs. */
 export const FILES: readonly (readonly [from: string, to: string])[] = [
   ['skills/latest-versions/SKILL.md', 'skills/latest-versions/SKILL.md'],
+  ['skills/claude-packs-publish/SKILL.md', 'skills/claude-packs-publish/SKILL.md'],
   ['hooks/version-pin-guard.mjs', 'hooks/claude-packs/version-pin-guard.mjs'],
   ['../packs/base/hooks/lib/shell-writes.mjs', 'hooks/claude-packs/lib/shell-writes.mjs'],
   ['../packs/base/hooks/lib/program-writes.mjs', 'hooks/claude-packs/lib/program-writes.mjs'],
@@ -130,7 +132,7 @@ export function globalAdd({ home, force = false, log = console.log }: GlobalOpti
   }
   writeSettings(p.settings, settings, true, p.claude);
   writeOrStop(p.lock, lock);
-  log(`OK: latest-versions (skill and version-pin-guard), gnu-shell and shell-traps installed in ${p.claude}`);
+  log(`OK: latest-versions (skill and version-pin-guard), gnu-shell, shell-traps and claude-packs-publish installed in ${p.claude}`);
   return 0;
 }
 
@@ -143,9 +145,9 @@ export function globalRemove({ home, log = console.log }: GlobalOptions = {}): n
     if (existsSync(dest) && lock.files[to] === sha(dest)) rmSync(dest);
     else if (existsSync(dest)) log(`kept ${to}: you edited it`);
   }
-  for (const dir of ['skills/latest-versions', 'hooks/claude-packs/lib', 'hooks/claude-packs']) {
+  for (const dir of ['skills/latest-versions', 'skills/claude-packs-publish', 'hooks/claude-packs/lib', 'hooks/claude-packs']) {
     const d = join(p.claude, dir);
-    try { rmSync(d, { recursive: false }); } catch { /* not empty or gone */ }
+    try { rmdirSync(d); } catch { /* not empty or gone */ }
   }
   writeSettings(p.settings, settings, false, p.claude);
   rmSync(p.lock, { force: true });

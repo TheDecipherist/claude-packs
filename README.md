@@ -1202,7 +1202,7 @@ Run `survey` and give the printed prompt to Claude Code. It writes `docs/project
 - `layout.trunk` names the project's trunk branch (e.g. `"work/bandwarp"`): look-gate, app-proof, cpu-gate, git-guard and `test:changed` diff against it and treat a merge onto it as a landing. Unset, it is the branch the main checkout is on (read from a linked worktree), then `origin/main`.
 - `update-all ~/projects/*` updates and doctors every project that has the kit, and skips the rest.
 
-## The global part: exactly three pieces
+## The global part: exactly four pieces
 
 ```
 npx --no-install @thedecipherist/claude-packs global add
@@ -1215,6 +1215,7 @@ Everything else in this package is per project. `global add` installs these into
 1. **latest-versions**, a skill and its `version-pin-guard` hook. Before Claude adds or pins a dependency, it looks up the current release, because that applies to every project. The hook refuses a pin whose row in `docs/versions.md` is over 14 days old.
 2. **gnu-shell**: bash 5 and the GNU tools first on the Bash tool's PATH on macOS and Linux, with a warning in a zsh session.
 3. **shell-traps**: refuses BSD flags, unsplit zsh words and `;`-chained destructive steps.
+4. **claude-packs-publish**: a skill that ends every change to the kit in `npm run ship`: merged to main, version bumped, pushed to GitHub and published to npm.
 
 Global by design: they fix this machine's shell for Claude, not any project's rules.
 

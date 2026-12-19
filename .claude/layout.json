@@ -20,7 +20,7 @@
     },
     "global": {
       "path": "global",
-      "purpose": "the global part: latest-versions, gnu-shell, shell-traps (global add)"
+      "purpose": "the global part: latest-versions, gnu-shell, shell-traps, claude-packs-publish (global add)"
     },
     "prompts": {
       "path": "prompts",

@@ -1,4 +1,4 @@
-// lib/global.mts: the three pieces `global add` puts in ~/.claude, in a scratch home (test/global.test.mjs runs the command).
+// lib/global.mts: the four pieces `global add` puts in ~/.claude, in a scratch home (test/global.test.mjs runs the command).
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -18,7 +18,18 @@ test('FILES installs the shell readers the global hooks read through, and every 
     ['hooks/lib/manifest-pins.mjs', 'hooks/claude-packs/lib/manifest-pins.mjs'], ['hooks/lib/command-pins.mjs', 'hooks/claude-packs/lib/command-pins.mjs']]) {
     assert.ok(FILES.some(([f, t]) => f === from && t === to), `${from} to ${to}`);
   }
-  assert.equal(FILES.length, 20);   // shell-loops joined the shell readers (KWB-331), script-writes (KWB-431)
+  assert.equal(FILES.length, 21);   // shell-loops joined the shell readers (KWB-331), script-writes (KWB-431)
+});
+
+test('the claude-packs-publish skill is installed, names npm run ship, and is removed with the rest', () => {
+  const home = scratchDir('global-');
+  const { log } = quiet();
+  assert.equal(globalAdd({ home, log }), 0);
+  const skill = readFileSync(join(home, '.claude/skills/claude-packs-publish/SKILL.md'), 'utf8');
+  assert.match(skill, /^name: claude-packs-publish$/m);
+  assert.match(skill, /npm run ship/);
+  assert.equal(globalRemove({ home, log }), 0);
+  assert.ok(!existsSync(join(home, '.claude/skills/claude-packs-publish')));
 });
 
 test('add wires each hook once, keeps the user\'s settings and edited file, and remove undoes only ours', () => {

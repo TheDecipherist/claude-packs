@@ -1,0 +1,95 @@
+// `npm run ship` (KWB-453): the last tag, the CHANGELOG draft, the steps a stopped ship skips, the command line, and the tokens read
+// by name from an env file. Judged here without git, npm or GitHub; the release's own steps are judged in release.test.mts.
+import { readFileSync } from 'node:fs';
+import { assert, test } from '../kit-cli.mts';
+import { put, scratchDir } from '../../packs/base/hooks/lib/files.mts';
+import { notesFor } from '../../scripts/release-version.mts';
+import { gateFor } from '../../scripts/ship.mts';
+import { shipEnv, npmrcLine, parseEnvFile } from '../../scripts/ship-env.mts';
+import { changelogDraft, kwbIds, lastTag, parseShipArgs, shipTodo, withDraft } from '../../scripts/ship-plan.mts';
+
+test('the last release tag is the highest plain vX.Y.Z, compared as numbers', () => {
+  assert.equal(lastTag(['v2.0.4', 'v2.0.10', 'v2.0.9', 'v1.9.9']), 'v2.0.10');
+  assert.equal(lastTag(['v2.0.4', 'v2.1.0-rc.1', 'latest', '']), 'v2.0.4', 'a prerelease or a stray tag is not a release');
+  assert.equal(lastTag([]), null);
+});
+
+const SUBJECTS = [
+  'KWB-449 closed with its fix and gate: the hook is red with the search off. A second sentence that is left out.',
+  'KWB-448, KWB-449 gate fixes (not yet re-gated): the rule names its check',
+  'release 2.0.4: the version',
+  'Merge remote-tracking branch origin/main into work/x',
+  `KWB-3 ${'a very long subject '.repeat(12)}`,
+];
+
+test('the draft names the faults once in number order, one short line per commit, and leaves out release and merge commits', () => {
+  assert.deepEqual(kwbIds(SUBJECTS), ['KWB-3', 'KWB-448', 'KWB-449']);
+  const draft = changelogDraft('2.0.5', 'work/2.0.7-x', SUBJECTS);
+  assert.match(draft, /^## 2\.0\.5 \(unreleased: work\/2\.0\.7-x\)$/m);
+  assert.match(draft, /\*\*Faults closed:\*\* KWB-3, KWB-448, KWB-449\./);
+  assert.doesNotMatch(draft, /release 2\.0\.4|Merge remote/);
+  assert.doesNotMatch(draft, /second sentence/, 'a subject is cut at its first sentence');
+  assert.ok(draft.split('\n').every((l) => l.length < 140), 'every line is short');
+  assert.equal(notesFor(draft, '2.0.5').split('\n').length, 4, 'the release can read its notes from the draft');
+  const many = changelogDraft('2.0.5', 'b', Array.from({ length: 14 }, (_, i) => `change number ${i}`));
+  assert.match(many, /- and 4 more commits\./);
+  assert.throws(() => changelogDraft('2.0.5', 'b', ['release 2.0.4: the version']), /nothing to ship/);
+});
+
+test('the draft goes above the newest section, and a version that has a section of any kind is left as it is', () => {
+  const log = '# Changelog\n\n## 2.0.4 (2026-12-18)\n\n- old\n';
+  const draft = changelogDraft('2.0.5', 'b', ['a change']);
+  const out = withDraft(log, '2.0.5', draft);
+  assert.equal(out.changed, true);
+  assert.ok(out.text.indexOf('## 2.0.5') < out.text.indexOf('## 2.0.4'));
+  assert.equal(withDraft(out.text, '2.0.5', draft).changed, false, 'run again, nothing changes');
+  assert.equal(withDraft('# C\n\n## 2.0.5 (2026-12-19)\n\n- x\n', '2.0.5', draft).changed, false, 'a dated section counts');
+  assert.equal(withDraft('# C\n\n## 2.0.50 (2026-12-19)\n\n- x\n', '2.0.5', draft).changed, true, 'a version is matched whole');
+});
+
+test('a stopped ship skips what is done: the merge when main is in, the draft when it is written, everything but the proof once landed', () => {
+  assert.deepEqual(shipTodo({ trunkInBranch: false, sectionPresent: false, landed: false }), ['lock', 'merge', 'draft', 'release', 'prove']);
+  assert.deepEqual(shipTodo({ trunkInBranch: true, sectionPresent: false, landed: false }), ['lock', 'draft', 'release', 'prove']);
+  assert.deepEqual(shipTodo({ trunkInBranch: true, sectionPresent: true, landed: false }), ['lock', 'release', 'prove']);
+  assert.deepEqual(shipTodo({ trunkInBranch: false, sectionPresent: false, landed: true }), ['release', 'prove'], 'landed: the release finishes publish, tag and GitHub release');
+});
+
+test('the command line: patch by default, one kind at most, --dry-run and --root, anything else refused', () => {
+  const now = new Date('2026-12-19T10:00:00Z');
+  assert.deepEqual(parseShipArgs([], '/kit', now), { root: '/kit', kind: 'patch', dryRun: false, date: '2026-12-19' });
+  assert.deepEqual(parseShipArgs(['--minor', '--dry-run'], '/kit', now), { root: '/kit', kind: 'minor', dryRun: true, date: '2026-12-19' });
+  assert.equal((parseShipArgs(['--major', '--root', '/x'], '/kit', now) as { root: string }).root, '/x');
+  assert.match(String(parseShipArgs(['--minor', '--major'], '/kit', now)), /one kind/);
+  assert.match(String(parseShipArgs(['--force'], '/kit', now)), /unknown option --force/);
+  assert.match(String(parseShipArgs(['--root'], '/kit', now)), /--root needs a folder/);
+});
+
+test('the gate builds, checks and runs the tests the changes reach against the last release tag, and keeps its output in a file', () => {
+  const gate = gateFor('/nowhere', 'v2.0.4');
+  assert.deepEqual(gate.slice(0, 2), ['sh', '-c']);
+  assert.match(gate[2] ?? '', /npm run build && npm run check && "\$@"/);
+  assert.match(gate[2] ?? '', /build\/ship-gate\.log/);
+  assert.deepEqual(gate.slice(-3), ['scripts/test-changed.mjs', '--base', 'v2.0.4']);
+});
+
+test('tokens are read by name from the env file into the commands\' environment only; the npmrc names the variable, never the value', () => {
+  assert.deepEqual(parseEnvFile('# c\nA=1\nexport B="two words"\n  C=\'3\'\nnot a line\n'), { A: '1', B: 'two words', C: '3' });
+  assert.equal(npmrcLine('NPM_X'), '//registry.npmjs.org/:_authToken=${NPM_X}\n');
+  const dir = scratchDir('ship-env-');
+  const file = `${dir}/.env`;
+  put(file, 'PERSONAL_GITHUB_TOKEN=gh-value-1\nTHEDECIPHERIST_NPM_TOKEN=npm-value-2\n');
+  const got = shipEnv({ PATH: '/bin' }, file);
+  assert.deepEqual(got.missing, []);
+  assert.equal(got.env.GH_TOKEN, 'gh-value-1');
+  assert.equal(got.env.THEDECIPHERIST_NPM_TOKEN, 'npm-value-2');
+  const rc = readFileSync(got.env.NPM_CONFIG_USERCONFIG ?? '', 'utf8');
+  assert.match(rc, /\$\{THEDECIPHERIST_NPM_TOKEN\}/);
+  assert.doesNotMatch(rc, /npm-value-2/, 'the value is never in the file');
+  got.done();
+  const none = shipEnv({ PATH: '/bin' }, `${dir}/missing`);
+  assert.deepEqual(none.missing, ['PERSONAL_GITHUB_TOKEN', 'THEDECIPHERIST_NPM_TOKEN']);
+  none.done();
+  const named = shipEnv({ KIT_NPM_TOKEN_VAR: 'MY_NPM', MY_NPM: 'v', GH_TOKEN: 'g' }, `${dir}/missing`);
+  assert.deepEqual(named.missing, [], 'the names come from configuration, the environment first');
+  named.done();
+});
