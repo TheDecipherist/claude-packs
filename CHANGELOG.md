@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.0.13 (2026-12-19)
+
+- **The load governor measures room as free CPU, not the load average.** On an 18-core Mac whose management and security agents hold the load average at 14 to 16 with about 5 cores busy, the governor said "load over the ceiling 13; 0 cores free" for hours with 13 cores idle, and every build waited. The load average counts runnable threads, not busy cores. Room is now the ceiling less the cores busy by the CPU's own time (a 250 ms window, held 5 s, read through `os.cpus()` on every system); the kit's own jobs count as before; the load average is a brake only over twice the core count; the floor for a waiting job (KWB-460) still applies; the grant line says which measure decided (KWB-462).
+
 ## 2.0.10 (2026-12-19)
 
 - **A session can start a new project.** `stay-inside` refuses every write to a folder that is no project yet, so an agent asked for a new sibling project could make the folder and nothing else. The base tool `node .claude/tools/start-project.mjs <name> [--sources <dir>] [--root <dir>] [--packs a,b,c | --like <project>] [--no-kit]` makes `<name>` beside the current project, runs `git init`, writes a `.gitignore` (`sources/`, `out/`, `node_modules/`, `.env`), moves the sources folder in and commits (first commit), then installs the newest published kit, runs `init --auto` and `doctor`, and commits that (second commit). It refuses a bad name, an existing target, and sources that are missing, a link or inside a project, and a failed install leaves the first commit alone. `stay-inside` passes a call that is only that tool's run and names it in its refusal; every other write outside a project is refused as before.
