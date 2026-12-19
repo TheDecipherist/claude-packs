@@ -11,13 +11,13 @@
 // write passes only into `~/Library/Audio/Plug-Ins/Components` or `VST3`, at or inside a bundle so named (KWB-next, WB-10). And a note
 // in Claude Code's own memory folder for this project passes (`isOwnMemoryNote`).
 //   node stay-inside.mjs --selftest
-import { existsSync, realpathSync, writeFileSync } from 'node:fs';
+import { realpathSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { contextOf, isMain, runAsHook } from './lib/hook-log.mts';
 import { toJson } from './lib/json.mts';
 import { readLayout } from './lib/layout.mts';
-import { checkoutRoot, insideProject } from './lib/project.mts';
+import { checkoutRoot, insideProject, repoOf } from './lib/project.mts';
 import { isStartProjectRun } from './lib/start-project-run.mts';
 import { git, runHook, scratchProject, verdicts } from './lib/selftest.mts';
 import type { WorktreeCase } from './lib/selftest.mts';
@@ -29,14 +29,6 @@ import { pass, refuse } from './lib/verdict.mts';
 
 const WRITERS: ReadonlySet<string> = new Set(['Write', 'Edit', 'MultiEdit', 'NotebookEdit']);
 const real = (p: string): string => { try { return realpathSync(p); } catch { return resolve(p); } };
-
-/** The root of the git repository a path lies in (its nearest folder holding .git), or null when it lies in none. */
-export function repoOf(path: string): string | null {
-  for (let dir = dirname(resolve(path)); ; dir = dirname(dir)) {
-    if (existsSync(join(dir, '.git'))) return dir;
-    if (dirname(dir) === dir) return null;
-  }
-}
 
 /** The plug-in folders a host gate reads, under the user's home. */
 const PLUGIN_FOLDERS = ['Library/Audio/Plug-Ins/Components', 'Library/Audio/Plug-Ins/VST3'] as const;

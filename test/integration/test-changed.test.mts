@@ -101,7 +101,7 @@ test('the kit\'s own map: imports, names, the packs table, the preload', () => {
   assert.ok(lock.includes('kit-lock') && !lock.includes('install'), lock.join(' '));
   const doctor = pick('lib/doctor.mts');
   assert.ok(doctor.some((t) => t.startsWith('doctor')) && !doctor.includes('install'), `a CLI module: the tests about it, not every test that runs the CLI: ${doctor.join(' ')}`);
-  assert.deepEqual(pick('scripts/test-changed.mjs').sort(), ['test-changed', 'test-changed-plants']);
+  assert.deepEqual(pick('scripts/test-changed.mjs').sort(), ['ship', 'test-changed', 'test-changed-plants']);
   // W6 (d-7): the preload reaches its own test and the integration tier (what builds on it), never the unit or hook tiers
   const preload = [...choose(KIT, ['test/fresh-tmp.mts'], g).chosen.keys()];
   assert.ok(preload.includes('test/unit/fresh-tmp.test.mts'), 'the preload: its own test');

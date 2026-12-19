@@ -13,7 +13,7 @@ import { cpSync, existsSync, lstatSync, mkdirSync, readdirSync, realpathSync, re
 import { dirname, isAbsolute, join, relative, resolve } from 'node:path';
 import { contextOf, isMain } from '../hooks/lib/hook-log.mts';
 import { gitRun } from '../hooks/lib/git-run.mts';
-import { repoOf } from '../hooks/stay-inside.mts';
+import { repoOf } from '../hooks/lib/project.mts';
 import { installKit } from './start-project-kit.mts';
 import type { KitChoice } from './start-project-kit.mts';
 

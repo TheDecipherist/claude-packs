@@ -15,13 +15,12 @@ import { join, relative, resolve } from 'node:path';
 import { contextOf, isMain, runAsHook } from './lib/hook-log.mts';
 import { toJson } from './lib/json.mts';
 import { filedAs, isBank, isLibrary, libraryKindOf, partFolderOf, saysDistinct } from './lib/library-paths.mts';
-import { insideProject } from './lib/project.mts';
+import { insideProject, repoOf } from './lib/project.mts';
 import { git, scratchProject, verdicts } from './lib/selftest.mts';
 import type { WorktreeCase } from './lib/selftest.mts';
 import { shellWrites } from './lib/shell-writes.mts';
 import type { Hook, HookEvent, VerdictRow } from './lib/types.d.mts';
 import { pass, refuse } from './lib/verdict.mts';
-import { repoOf } from './stay-inside.mts';
 
 const WRITERS: ReadonlySet<string> = new Set(['Write', 'Edit', 'MultiEdit', 'NotebookEdit']);
 
