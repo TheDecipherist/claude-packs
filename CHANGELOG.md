@@ -1,5 +1,18 @@
 # Changelog
 
+## 2.0.6 (unreleased: work/2.0.7-ship-script)
+
+- **Faults named:** KWB-443, KWB-444, KWB-445, KWB-446, KWB-447, KWB-448, KWB-449, KWB-452, KWB-453.
+- KWB-453: the global FILES test counts shell-lex beside shell-traps
+- KWB-453: the ship's gate gives quiet-test the whole command
+- KWB-453: the ship's CHANGELOG draft leaves out work-in-progress and logged-before-the-fix commits
+- KWB-453: npm run ship
+- KWB-453: shell-traps refuses an rm of a relative path or glob in a command that changes directory; the base ...
+- KWB-448, KWB-449 gate fixes
+- KWB-447 closed with its fix and gate: ends-by-itself, 1523 of 1524 changed-tests green, the one red
+- KWB-443, KWB-444, KWB-445 closed with their fixes and gates; KWB-446 logged: two hook-proxy tests
+- library-first: its worktree case in the every-hook worktree test, and the contract's payload inside the ...
+
 ## 2.0.5 (2026-12-19)
 
 - **An `rm` after a `cd` is refused, with the way out.** An agent wrote `cd a && ... ; cd b && rm -f out/scratch/x/*` in one command. Claude Code cannot follow the directory change, so it stopped to ask "Dangerous rm operation" while the user was away, and no permission rule silences that prompt. `shell-traps` (global) now refuses a command that changes directory and removes a relative path or a glob, and says to give `rm` an absolute path in a call of its own, or to run the new base tool `node .claude/tools/clear-scratch.mjs <dir>`. That tool empties a folder only inside the project's scratch folder (`out/scratch`, or the layout's `scratch`), refuses the project root, anything outside it and a link that leads out, and removes links as links. `git rm` and an `rm` with no directory change pass. The kit does not manage the permissions allow list, so the tool needs no entry there (KWB-453).
