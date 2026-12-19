@@ -194,6 +194,16 @@
     "hooks/lib/lsp.mts": ["test/hooks/base/lsp-ready.test.mts", "test/unit/lib/lsp-cli.test.mts"],
     "hooks/no-polling.mts": ["test/hooks/base/no-polling.test.mts"],
     "hooks/ends-by-itself.mts": ["test/hooks/base/ends-by-itself.test.mts"],
+    "hooks/learn-as-you-go.mts": ["test/hooks/base/learn-as-you-go.test.mts"],
+    "hooks/check-before-doing.mts": ["test/hooks/base/check-before-doing.test.mts"],
+    "hooks/lib/bug-parse.mts": ["test/unit/hooks-lib/bug-index.test.mts"],
+    "hooks/lib/bug-text.mts": ["test/unit/hooks-lib/bug-index.test.mts"],
+    "hooks/lib/bug-sources.mts": ["test/unit/hooks-lib/bug-index.test.mts"],
+    "hooks/lib/bug-index.mts": ["test/unit/hooks-lib/bug-index.test.mts"],
+    "hooks/lib/bug-say.mts": ["test/unit/hooks-lib/bug-index.test.mts"],
+    "hooks/lib/bug-fixtures.mts": ["test/unit/hooks-lib/bug-index.test.mts"],
+    "hooks/lib/bug-selftest.mts": ["test/unit/hooks-lib/bug-index.test.mts"],
+    "tools/bug-index.mts": ["test/tools/base/bug-index.test.mts"],
     "hooks/lib/never-ends.mts": ["test/hooks/base/ends-by-itself.test.mts"],
     "hooks/once-only-index.mts": ["test/hooks/base/once-only-index.test.mts"],
     "hooks/once-only.mts": ["test/hooks/base/once-only-index.test.mts", "test/hooks/base/once-only.test.mts"],
@@ -399,6 +409,13 @@
           },
           {
             "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/check-before-doing.mjs\"",
+            "role": "judge",
+            "order": 8,
+            "timeout": 20
+          },
+          {
+            "type": "command",
             "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/inside-the-project.mjs\"",
             "role": "judge",
             "order": 10,
@@ -541,6 +558,13 @@
             "role": "judge",
             "order": 40,
             "timeout": 60
+          },
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/check-before-doing.mjs\"",
+            "role": "judge",
+            "order": 45,
+            "timeout": 20
           }
         ]
       },
@@ -772,6 +796,13 @@
             "role": "recorder",
             "order": 20,
             "timeout": 20
+          },
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/learn-as-you-go.mjs\"",
+            "role": "judge",
+            "order": 30,
+            "timeout": 20
           }
         ]
       }
@@ -857,6 +888,8 @@
     "hooks/no-find.mjs",
     "hooks/no-polling.mjs",
     "hooks/ends-by-itself.mjs",
+    "hooks/learn-as-you-go.mjs",
+    "hooks/check-before-doing.mjs",
     "hooks/rules-reach-the-shell.mjs",
     "hooks/stay-inside.mjs",
     "hooks/library-first.mjs",

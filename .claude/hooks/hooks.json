@@ -31,6 +31,16 @@
     "role": "judge"
   },
   {
+    "hook": "check-before-doing",
+    "events": [
+      "PreToolUse"
+    ],
+    "matcher": "Write|Edit|MultiEdit|NotebookEdit|Bash",
+    "timeout": 20,
+    "order": 8,
+    "role": "judge"
+  },
+  {
     "hook": "inside-the-project",
     "events": [
       "PreToolUse"
@@ -211,6 +221,16 @@
     "role": "judge"
   },
   {
+    "hook": "check-before-doing",
+    "events": [
+      "PreToolUse"
+    ],
+    "matcher": "Agent|Task",
+    "timeout": 20,
+    "order": 45,
+    "role": "judge"
+  },
+  {
     "hook": "agent-ledger",
     "events": [
       "PreToolUse"
@@ -379,6 +399,16 @@
     "timeout": 20,
     "order": 20,
     "role": "recorder"
+  },
+  {
+    "hook": "learn-as-you-go",
+    "events": [
+      "PostToolUse"
+    ],
+    "matcher": "Write|Edit|MultiEdit|NotebookEdit|Bash",
+    "timeout": 20,
+    "order": 30,
+    "role": "judge"
   },
   {
     "hook": "agents-held",

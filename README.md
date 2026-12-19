@@ -110,10 +110,10 @@ There is nothing to set up. `init` and `update` put the right binary in your cac
 ### Everything added since 1.8.2
 
 <!-- generated:new-since:start -->
-New since 1.8.2: 25 hooks, 72 rules, 6 lesson checks, 62 skills, and 1 pack (`admiral`).
+New since 1.8.2: 27 hooks, 74 rules, 7 lesson checks, 63 skills, and 1 pack (`admiral`).
 
 <details>
-<summary><b>25 new hooks</b></summary>
+<summary><b>27 new hooks</b></summary>
 
 **audio-core**
 
@@ -124,6 +124,7 @@ New since 1.8.2: 25 hooks, 72 rules, 6 lesson checks, 62 skills, and 1 pack (`ad
 
 - `stay-inside`: Stops the session (`continue: false`, the call denied) when a call writes outside the project and outside every other git repository: /tmp and loose folders are work that left the kit's laws; another project (the kit, the reference library) is updating it and passes
 - `library-first`: Refuses a chip page, a data sheet or a circuit report kept as a copy in a project, a chip filed again in the reference library under another maker's number or a package suffix (the library's own resolver answers), and a factory bank written into the library; a delete passes
+- `check-before-doing`: Before a task starts (a `making:` line written into `build.md`, an Agent brief), searches the same index and prints the closest past bugs with their fixes and prevention, and which the installed kit already holds or only a newer kit does; quiet when the step or brief already cites `checked: ...` or nothing scores past the threshold
 - `brief-guard-count`: Logs each brief the brief guard refused
 - `agent-model`: Opt-in. Refuses an agent spawn that names no model, and Opus with no listed `OPUS BECAUSE:` reason; a fork and an agent type with its own model pass
 - `agent-ledger`: Logs every agent's model, brief, run time and tokens in `.claude/logs/agents.jsonl`; refuses nothing
@@ -139,6 +140,7 @@ New since 1.8.2: 25 hooks, 72 rules, 6 lesson checks, 62 skills, and 1 pack (`ad
 - `run-keeps-going`: Opt-in. Refuses the end of a turn in a session with nobody there while its work order (`CLAUDE_PACKS_ORDER`) has no DONE; a turn already sent back that recorded nothing new in progress.md ends
 - `skill-log`: Writes one line per skill used to `.claude/logs/skills.jsonl`, for `logs skills`; refuses nothing
 - `once-only-index`: Adds the written code to the copy index, only for a write that went through
+- `learn-as-you-go`: When a new entry lands in a bug log, searches the index of past bugs and fixes and says when it repeats an earlier one: with that entry's prevention, and, when the kit already holds the fix, that the project's installed kit has it (never apply it again) or is older than it (update the kit). Quiet when nothing scores past the threshold (`docs/bug-index.md`)
 - `rule-log`: Writes one line per rule file loaded into the context to `.claude/logs/rules.jsonl`, for `logs rules`; refuses nothing
 - `lsp-ready`: Says which of the project's languages have no working language server on this machine, and the one command that installs what is missing; it refuses nothing
 - `wsl-home`: Under WSL, says when the project is on a Windows drive (`/mnt/c`), where everything runs far slower, with the command that moves it to the WSL home; silent everywhere else
@@ -155,7 +157,7 @@ New since 1.8.2: 25 hooks, 72 rules, 6 lesson checks, 62 skills, and 1 pack (`ad
 </details>
 
 <details>
-<summary><b>72 new rules</b></summary>
+<summary><b>74 new rules</b></summary>
 
 **audio-core**
 
@@ -187,8 +189,10 @@ New since 1.8.2: 25 hooks, 72 rules, 6 lesson checks, 62 skills, and 1 pack (`ad
 
 **base**
 
+- `a-closed-bug-names-its-prevention`: A closed bug names its prevention, or says why there is none
 - `a-command-that-never-ends-has-a-timer`: A command that does not end by itself carries a timer
 - `a-gate-measures-the-real-thing`: A gate opens, names and counts what it measures, so it cannot pass on nothing
+- `a-step-cites-what-it-was-shown`: A step or a brief cites the past bugs it was shown
 - `agent-model`: Every agent names its model, and Opus names its reason
 - `ask-the-language-server`: A definition or a caller is asked of the language server, not searched for as text
 - `chips-are-filed-once`: A chip is filed once, in the reference library; a later machine only records itself on its page
@@ -262,10 +266,11 @@ New since 1.8.2: 25 hooks, 72 rules, 6 lesson checks, 62 skills, and 1 pack (`ad
 </details>
 
 <details>
-<summary><b>6 new lesson checks</b></summary>
+<summary><b>7 new lesson checks</b></summary>
 
 **base**
 
+- `a-closed-bug-names-its-prevention`: A bug closed with a cause and a fix and no word on what prevents it comes back in the next project, and the index of past bugs cannot say the kit already holds the fix (KWB-448)
 - `gate-never-moves-the-cursor`: A gate that warps the system cursor or posts an OS input event takes the user's mouse while they work
 - `no-elided-code`: Written source with an elided part (rest of code, existing code, implement here, a bare ..
 
@@ -288,7 +293,7 @@ New since 1.8.2: 25 hooks, 72 rules, 6 lesson checks, 62 skills, and 1 pack (`ad
 </details>
 
 <details>
-<summary><b>62 new skills</b></summary>
+<summary><b>63 new skills</b></summary>
 
 **admiral**
 
@@ -306,6 +311,7 @@ New since 1.8.2: 25 hooks, 72 rules, 6 lesson checks, 62 skills, and 1 pack (`ad
 - `chip-search`: Use when a chip, a processor, a part number, a data sheet or a manual comes up, before reading or converting one, or when asked what a part does, where it is used, or which parts are like it
 - `find-the-cause`: Use when something is broken, failing, flaky or slow and the cause is not yet known, or when a second fix for the same symptom is about to be tried
 - `latest-versions`: Use when starting a new project, or adding, choosing, pinning or upgrading any library, tool, compiler, runtime, SDK, GitHub Action or container image
+- `learn-as-you-go`: Use when a bug or fault was just logged and the hook says it looks like a repeat of an earlier entry, when a mistake repeats, or before closing a bug that needs a prevention
 - `load`: Use when about to start a test run, a build, a fuzzer, an install or an agent, or a wave of agents, or when the machine is slow, the load is high, or a brief says to ask before a heavy command
 - `workflow-bugs`: Use when something in the way the work is done goes wrong (an agent, a brief, a hook, the build queue, a test run, a tool), before fixing it
 
@@ -860,7 +866,7 @@ Anything used more than once is one template, and it is tested once. `test-the-t
 | `admiral` | Driving a Claude Code session on another machine through AdmiralMCP: the channel set up and proved, one instruction per message, its events read as data, both sessions kept in step. | 0 | 0 | 0 | 1 |
 | `ai` | Code that calls a model: SHA-256 boundaries on untrusted input, explicit keys, model ids from config. | 2 | 4 | 0 | 0 |
 | `audio-core` | Any JUCE synth or effect: realtime safety, DSP quality, state, parameters, performance. | 75 | 12 | 5 | 12 |
-| `base` | Universal engineering every configuration gets: the git laws, the line limit, the folder and placement laws, the shape law (shape-law, brief-guard, making, making-check), once-only, lesson checks, secrets-guard and the untrusted-content boundary. | 40 | 10 | 44 | 20 |
+| `base` | Universal engineering every configuration gets: the git laws, the line limit, the folder and placement laws, the shape law (shape-law, brief-guard, making, making-check), once-only, lesson checks, secrets-guard and the untrusted-content boundary. | 42 | 11 | 46 | 21 |
 | `ci` | CI: every language in the repo is built and tested, actions and tools are pinned, and permissions are stated. | 2 | 2 | 0 | 0 |
 | `content-site` | Sites that publish: blogs, docs and marketing pages. | 4 | 3 | 0 | 1 |
 | `cpp` | Any C++ project: what is repeated becomes a template, in the forms C++ has for it (a factory, a shared header, a table and a loop, a class template), gates and probes share one reader, and the library does the finding. | 12 | 14 | 1 | 2 |
@@ -1042,6 +1048,7 @@ Each is `npx @thedecipherist/claude-packs <command>`, or `npx --no-install @thed
 | `heartbeat` | Every call | Records what each agent did last and when, for the status line; refuses nothing |
 | `stay-inside` | Write, Bash | Stops the session (`continue: false`, the call denied) when a call writes outside the project and outside every other git repository: /tmp and loose folders are work that left the kit's laws; another project (the kit, the reference library) is updating it and passes |
 | `library-first` | Write, Bash | Refuses a chip page, a data sheet or a circuit report kept as a copy in a project, a chip filed again in the reference library under another maker's number or a package suffix (the library's own resolver answers), and a factory bank written into the library; a delete passes |
+| `check-before-doing` | Write, Bash, Agent | Before a task starts (a `making:` line written into `build.md`, an Agent brief), searches the same index and prints the closest past bugs with their fixes and prevention, and which the installed kit already holds or only a newer kit does; quiet when the step or brief already cites `checked: ...` or nothing scores past the threshold |
 | `inside-the-project` | Write, Bash | Refuses work for the project done outside it: a worktree added or moved beside the project, and any write, `cd` or `git -C` into a checkout of the same repo kept outside it, where no other hook can see |
 | `lesson-checks` | Write, Bash | Runs the installed lesson checks on what a write adds |
 | `file-size-guard` | Write, Bash | Refuses a source file past its line limit |
@@ -1080,6 +1087,7 @@ Each is `npx @thedecipherist/claude-packs <command>`, or `npx --no-install @thed
 | `reuse-hint` | Prompt | Shows functions the repo already has when the prompt names them |
 | `skill-log` | Prompt, After Skill | Writes one line per skill used to `.claude/logs/skills.jsonl`, for `logs skills`; refuses nothing |
 | `once-only-index` | After Write, After Bash | Adds the written code to the copy index, only for a write that went through |
+| `learn-as-you-go` | After Write, After Bash | When a new entry lands in a bug log, searches the index of past bugs and fixes and says when it repeats an earlier one: with that entry's prevention, and, when the kit already holds the fix, that the project's installed kit has it (never apply it again) or is older than it (update the kit). Quiet when nothing scores past the threshold (`docs/bug-index.md`) |
 | `rule-log` | Every call | Writes one line per rule file loaded into the context to `.claude/logs/rules.jsonl`, for `logs rules`; refuses nothing |
 | `lsp-ready` | Session start | Says which of the project's languages have no working language server on this machine, and the one command that installs what is missing; it refuses nothing |
 | `wsl-home` | Session start | Under WSL, says when the project is on a Windows drive (`/mnt/c`), where everything runs far slower, with the command that moves it to the WSL home; silent everywhere else |

@@ -295,7 +295,8 @@
     "hooks/heartbeat.mjs",
     "hooks/kit-fresh.mjs",
     "hooks/no-polling.mjs",
-    "hooks/governor-route.mjs"
+    "hooks/governor-route.mjs",
+    "checks/a-closed-bug-names-its-prevention.json"
   ],
   "commands": {
     "test": "npm test",
