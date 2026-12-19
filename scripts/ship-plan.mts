@@ -28,16 +28,46 @@ export function kwbIds(subjects: readonly string[]): string[] {
   return [...ids].sort((a, b) => Number(a.slice(4)) - Number(b.slice(4)));
 }
 
-/** The draft CHANGELOG section for a version: the faults named, then one short line per commit (release, merge, work-in-progress and logged-before-the-fix commits left out).
- *  A person reads and edits it before the next release; the ship fills it so a release is never held up for want of one. */
-export function changelogDraft(version: string, branch: string, subjects: readonly string[]): string {
+const numbers = (v: string): number[] => v.split('.').map(Number);
+const above = (a: string, b: string): boolean => { const [x, y] = [numbers(a), numbers(b)]; for (let i = 0; i < 3; i += 1) if ((x[i] ?? 0) !== (y[i] ?? 0)) return (x[i] ?? 0) > (y[i] ?? 0); return false; };
+
+/** The versions of the CHANGELOG's sections that were never released: above the last tag, with no tag of their own, and not the
+ *  version being shipped. Main carries them when a branch bumped the version and landed without publishing; the ship takes them into
+ *  its release, so they are neither skipped nor published twice. */
+export function unpublishedSections(changelog: string, tags: readonly string[], target: string): string[] {
+  const last = lastTag(tags)?.slice(1) ?? '0.0.0';
+  const versions = [...changelog.matchAll(/^## (\d+\.\d+\.\d+)(?:\s|$)/gm)].map((m) => m[1] ?? '');
+  return versions.filter((v) => v !== target && above(v, last) && !tags.includes(`v${v}`)).reverse();
+}
+
+/** The CHANGELOG without the sections of `versions`, and their bodies (oldest first), to be written again under the release. */
+export function foldSections(changelog: string, versions: readonly string[]): { text: string; bodies: string[] } {
+  const lines = changelog.split('\n');
+  const bodies: string[] = [];
+  let kept = lines;
+  for (const v of versions) {
+    const start = kept.findIndex((l) => new RegExp(`^## ${v.replace(/\./g, '\\.')}(\\s|$)`).test(l));
+    if (start === -1) continue;
+    const next = kept.findIndex((l, i) => i > start && l.startsWith('## '));
+    bodies.push(kept.slice(start + 1, next === -1 ? undefined : next).join('\n').trim());
+    kept = [...kept.slice(0, start), ...(next === -1 ? [] : kept.slice(next))];
+  }
+  return { text: kept.join('\n'), bodies: bodies.filter((b) => b !== '') };
+}
+
+/** The draft CHANGELOG section for a version: the faults named, the sections of unpublished versions taken in (`folded`, their bodies),
+ *  then one short line per commit that those do not already cover (release, merge, work-in-progress and logged-before-the-fix commits
+ *  left out). A person reads and edits it before the next release; the ship fills it so a release is never held up for want of one. */
+export function changelogDraft(version: string, branch: string, subjects: readonly string[], folded: readonly string[] = []): string {
   const own = subjects.filter((s) => s.trim() !== '' && !OWN.test(s));
-  if (own.length === 0) throw new Error('no commits since the last release: there is nothing to ship');
-  const ids = kwbIds(own);
-  const lines = [...new Set(own.map(shortSubject))];
+  if (own.length === 0 && folded.length === 0) throw new Error('no commits since the last release: there is nothing to ship');
+  const taken = folded.join('\n');
+  const uncovered = own.filter((s) => { const ids = kwbIds([s]); return ids.length === 0 || ids.some((id) => !taken.includes(id)); });
+  const ids = kwbIds([...own, taken]);
+  const lines = [...new Set(uncovered.map(shortSubject))];
   const shown = lines.slice(0, MAX_BULLETS).map((l) => `- ${l}`);
   const more = lines.length > MAX_BULLETS ? [`- and ${lines.length - MAX_BULLETS} more commits.`] : [];
-  return [`## ${version} (unreleased: ${branch})`, '', ...(ids.length ? [`- **Faults named:** ${ids.join(', ')}.`] : []), ...shown, ...more, ''].join('\n');
+  return [`## ${version} (unreleased: ${branch})`, '', ...(ids.length ? [`- **Faults named:** ${ids.join(', ')}.`] : []), ...(folded.length ? [folded.join('\n'), ''] : []), ...shown, ...more, ''].join('\n');
 }
 
 /** The CHANGELOG with the draft put above the newest section, or unchanged when the version already has a section of any kind. */

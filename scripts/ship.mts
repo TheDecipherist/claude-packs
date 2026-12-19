@@ -16,7 +16,7 @@ import type { Env } from '../packs/base/hooks/lib/types.d.mts';
 import { acquire, describe, lockCommand } from '../lib/kit-lock.mts';
 import { release } from './release.mts';
 import { factsOf, git, gitDo, releaseContext, remoteArgs, trunkRef, type Ctx } from './release-state.mts';
-import { changelogDraft, lastTag, parseShipArgs, shipTodo, withDraft, type ShipOptions } from './ship-plan.mts';
+import { changelogDraft, foldSections, lastTag, parseShipArgs, shipTodo, unpublishedSections, withDraft, type ShipOptions } from './ship-plan.mts';
 import { shipEnv } from './ship-env.mts';
 
 const KIT = fileURLToPath(new URL('..', import.meta.url));
@@ -77,9 +77,12 @@ export function ship(options: ShipOptions, baseEnv: Env, log: Say, error: Say): 
     if (todo.includes('draft')) {
       const range = tag ? `${tag}..HEAD` : 'HEAD';
       const subjects = git(ctx, ['log', '--no-merges', '--format=%s', range]).split('\n');
-      const draft = changelogDraft(facts.target, facts.branch, subjects);
+      const tags = git(ctx, ['tag', '-l', 'v*']).split('\n');
+      const folded = foldSections(readText(changelogFile) ?? '', unpublishedSections(readText(changelogFile) ?? '', tags, facts.target));
+      const draft = changelogDraft(facts.target, facts.branch, subjects, folded.bodies);
       if (options.dryRun) { log(`would write the CHANGELOG draft for ${facts.target}:\n${draft}`); return 0; }
-      put(changelogFile, withDraft(readText(changelogFile) ?? '', facts.target, draft).text);
+      put(changelogFile, withDraft(folded.text, facts.target, draft).text);
+      if (folded.bodies.length > 0) log(`took ${folded.bodies.length} unpublished CHANGELOG section(s) into ${facts.target}`);
       const made = gitDo(ctx, ['add', '--', 'CHANGELOG.md']).ok && gitDo(ctx, ['commit', '-m', `ship ${facts.target}: the CHANGELOG draft`, '--', 'CHANGELOG.md']).ok;
       if (!made) { error('ship stopped: committing the CHANGELOG draft failed'); return 2; }
       log(`wrote the CHANGELOG draft for ${facts.target}`);

@@ -6,7 +6,7 @@ import { put, scratchDir } from '../../packs/base/hooks/lib/files.mts';
 import { notesFor } from '../../scripts/release-version.mts';
 import { gateFor } from '../../scripts/ship.mts';
 import { shipEnv, npmrcLine, parseEnvFile } from '../../scripts/ship-env.mts';
-import { changelogDraft, kwbIds, lastTag, parseShipArgs, shipTodo, withDraft } from '../../scripts/ship-plan.mts';
+import { changelogDraft, foldSections, kwbIds, lastTag, unpublishedSections, parseShipArgs, shipTodo, withDraft } from '../../scripts/ship-plan.mts';
 
 test('the last release tag is the highest plain vX.Y.Z, compared as numbers', () => {
   assert.equal(lastTag(['v2.0.4', 'v2.0.10', 'v2.0.9', 'v1.9.9']), 'v2.0.10');
@@ -96,4 +96,27 @@ test('tokens are read by name from the env file into the commands\' environment 
   const named = shipEnv({ KIT_NPM_TOKEN_VAR: 'MY_NPM', MY_NPM: 'v', GH_TOKEN: 'g' }, `${dir}/missing`);
   assert.deepEqual(named.missing, [], 'the names come from configuration, the environment first');
   named.done();
+});
+
+const MAIN = '# Changelog\n\n## 2.0.8 (2026-12-19)\n\n- **Arrows.** KWB-454 the patch display.\n\n## 2.0.5 (2026-12-19)\n\n- **rm after cd.** KWB-453 refused.\n\n## 2.0.4 (2026-12-18)\n\n- old\n';
+const TAGS = ['v2.0.3', 'v2.0.4'];
+
+test('a version on main that no tag names is unpublished: the ship takes it in, never skips it or publishes it twice', () => {
+  assert.deepEqual(unpublishedSections(MAIN, TAGS, '2.0.9'), ['2.0.5', '2.0.8'], 'oldest first; the released 2.0.4 and the target are not taken');
+  assert.deepEqual(unpublishedSections(MAIN, [...TAGS, 'v2.0.5', 'v2.0.8'], '2.0.9'), [], 'tagged: released already');
+  assert.deepEqual(unpublishedSections(MAIN, TAGS, '2.0.8'), ['2.0.5'], 'the version being shipped is its own section');
+  const folded = foldSections(MAIN, ['2.0.5', '2.0.8']);
+  assert.doesNotMatch(folded.text, /2\.0\.5|2\.0\.8/);
+  assert.match(folded.text, /## 2\.0\.4/);
+  assert.equal(folded.bodies.length, 2);
+  const draft = changelogDraft('2.0.9', 'b', ['KWB-453 the rm fix', 'KWB-455 npm run ship', 'a plain change'], folded.bodies);
+  assert.match(draft, /Faults named:\*\* KWB-453, KWB-454, KWB-455\./);
+  assert.match(draft, /\*\*rm after cd\.\*\*[\s\S]*\*\*Arrows\.\*\*/, 'the taken sections are in, oldest first');
+  assert.doesNotMatch(draft, /KWB-453 the rm fix/, 'a commit the taken sections already cover is not listed again');
+  assert.match(draft, /- KWB-455 npm run ship/);
+  assert.match(draft, /- a plain change/);
+  const out = withDraft(folded.text, '2.0.9', draft).text;
+  assert.equal([...out.matchAll(/^## /gm)].length, 2, 'one new section and 2.0.4: no unpublished section is left beside it');
+  assert.equal(notesFor(out, '2.0.9').includes('Arrows'), true);
+  assert.doesNotThrow(() => changelogDraft('2.0.9', 'b', [], ['- only the taken ones']), 'taken sections alone are a release');
 });
