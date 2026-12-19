@@ -18,16 +18,18 @@ const SUBJECTS = [
   'KWB-449 closed with its fix and gate: the hook is red with the search off. A second sentence that is left out.',
   'KWB-448, KWB-449 gate fixes (not yet re-gated): the rule names its check',
   'release 2.0.4: the version',
+  'KWB-450 in progress (not yet gated): the half',
+  'KWB-451 logged before the fix: the log line',
   'Merge remote-tracking branch origin/main into work/x',
   `KWB-3 ${'a very long subject '.repeat(12)}`,
 ];
 
 test('the draft names the faults once in number order, one short line per commit, and leaves out release and merge commits', () => {
-  assert.deepEqual(kwbIds(SUBJECTS), ['KWB-3', 'KWB-448', 'KWB-449']);
+  assert.deepEqual(kwbIds(SUBJECTS), ['KWB-3', 'KWB-448', 'KWB-449', 'KWB-450', 'KWB-451']);
   const draft = changelogDraft('2.0.5', 'work/2.0.7-x', SUBJECTS);
   assert.match(draft, /^## 2\.0\.5 \(unreleased: work\/2\.0\.7-x\)$/m);
-  assert.match(draft, /\*\*Faults closed:\*\* KWB-3, KWB-448, KWB-449\./);
-  assert.doesNotMatch(draft, /release 2\.0\.4|Merge remote/);
+  assert.match(draft, /\*\*Faults named:\*\* KWB-3, KWB-448, KWB-449\./);
+  assert.doesNotMatch(draft, /release 2\.0\.4|Merge remote|in progress|logged before/);
   assert.doesNotMatch(draft, /second sentence/, 'a subject is cut at its first sentence');
   assert.ok(draft.split('\n').every((l) => l.length < 140), 'every line is short');
   assert.equal(notesFor(draft, '2.0.5').split('\n').length, 4, 'the release can read its notes from the draft');

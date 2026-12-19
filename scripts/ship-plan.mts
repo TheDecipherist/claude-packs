@@ -11,7 +11,7 @@ export function lastTag(tags: readonly string[]): string | null {
   return parsed.at(-1)?.t ?? null;
 }
 
-const OWN = /^(release \d|Merge |ship \d)/i;
+const OWN = /^(release \d|Merge |ship \d)|\bin progress\b|logged before the fix/i;
 const SHORT = 110;
 const MAX_BULLETS = 10;
 
@@ -28,7 +28,7 @@ export function kwbIds(subjects: readonly string[]): string[] {
   return [...ids].sort((a, b) => Number(a.slice(4)) - Number(b.slice(4)));
 }
 
-/** The draft CHANGELOG section for a version: the faults named, then one short line per commit (release and merge commits left out).
+/** The draft CHANGELOG section for a version: the faults named, then one short line per commit (release, merge, work-in-progress and logged-before-the-fix commits left out).
  *  A person reads and edits it before the next release; the ship fills it so a release is never held up for want of one. */
 export function changelogDraft(version: string, branch: string, subjects: readonly string[]): string {
   const own = subjects.filter((s) => s.trim() !== '' && !OWN.test(s));
@@ -37,7 +37,7 @@ export function changelogDraft(version: string, branch: string, subjects: readon
   const lines = [...new Set(own.map(shortSubject))];
   const shown = lines.slice(0, MAX_BULLETS).map((l) => `- ${l}`);
   const more = lines.length > MAX_BULLETS ? [`- and ${lines.length - MAX_BULLETS} more commits.`] : [];
-  return [`## ${version} (unreleased: ${branch})`, '', ...(ids.length ? [`- **Faults closed:** ${ids.join(', ')}.`] : []), ...shown, ...more, ''].join('\n');
+  return [`## ${version} (unreleased: ${branch})`, '', ...(ids.length ? [`- **Faults named:** ${ids.join(', ')}.`] : []), ...shown, ...more, ''].join('\n');
 }
 
 /** The CHANGELOG with the draft put above the newest section, or unchanged when the version already has a section of any kind. */
