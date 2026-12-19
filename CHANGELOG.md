@@ -2,7 +2,7 @@
 
 ## 2.0.13 (2026-12-19)
 
-- **The load governor measures room as free CPU, not the load average.** On an 18-core Mac whose management and security agents hold the load average at 14 to 16 with about 5 cores busy, the governor said "load over the ceiling 13; 0 cores free" for hours with 13 cores idle, and every build waited. The load average counts runnable threads, not busy cores. Room is now the ceiling less the cores busy by the CPU's own time (a 250 ms window, held 5 s, read through `os.cpus()` on every system); the kit's own jobs count as before; the load average is a brake only over twice the core count; the floor for a waiting job (KWB-460) still applies; the grant line says which measure decided (KWB-462).
+- **The load governor measures room as free CPU, not the load average.** On an 18-core Mac whose management and security agents hold the load average at 14 to 16 with about 5 cores busy, the governor said "load over the ceiling 13; 0 cores free" for hours with 13 cores idle, and every build waited. The load average counts runnable threads, not busy cores. Room is now the ceiling less the cores busy by the CPU's own time (a 250 ms window, held 5 s, read through `os.cpus()` on every system); the kit's own jobs count as before; the load average is a brake only over twice the core count; the floor for a waiting job (KWB-460) still applies; the grant line says which measure decided (KWB-466).
 
 ## 2.0.10 (2026-12-19)
 

@@ -59,7 +59,7 @@ export class Pauser {
     const { host } = this.o;
     const now = host.now();
     if (!this.lease(now)) return;
-    const load = pressure(host).load;   // busy cores, the load average only over twice the cores (KWB-462)
+    const load = pressure(host).load;   // busy cores, the load average only over twice the cores (KWB-466)
     const jobs = inFlight(host).jobs;
     const ceiling = ceilingNow(host, jobs);
     this.nameLongPauses(jobs, now);

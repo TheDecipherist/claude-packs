@@ -1,4 +1,4 @@
-// The governor's measure of room (KWB-462): free CPU, not the load average. The load average counts runnable and uninterruptible
+// The governor's measure of room (KWB-466): free CPU, not the load average. The load average counts runnable and uninterruptible
 // threads, so a machine's management and security agents hold it at 14 to 16 on 18 cores with about 5 busy, and a governor that read it
 // said "0 cores free" for hours. Busy cores are the non-idle share of every core's time over a short window (os.cpus(), the same on
 // macOS, Linux and Windows), cached a few seconds. The load average stays as a brake for real overload: over twice the cores.

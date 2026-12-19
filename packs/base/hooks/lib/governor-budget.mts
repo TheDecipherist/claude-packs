@@ -27,7 +27,7 @@ export interface GovernorHost {
   cores: number;
   load: () => number;
   now: () => number;
-  /** The cores busy now, from the CPU's own time (governor-cpu.mts); none: the load average is all there is (KWB-462). */
+  /** The cores busy now, from the CPU's own time (governor-cpu.mts); none: the load average is all there is (KWB-466). */
   busy?: () => number | null;
   alive: (pid: number) => boolean;
   /** Who uses the machine now (governor-room.mts); none: a build never takes more than the usual budget. */

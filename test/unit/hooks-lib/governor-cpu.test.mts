@@ -1,4 +1,4 @@
-// governor-cpu.mts (KWB-462): room is free CPU, not the load average. Management and security agents hold the 1-minute load near 15 on an
+// governor-cpu.mts (KWB-466): room is free CPU, not the load average. Management and security agents hold the 1-minute load near 15 on an
 // 18-core machine with about 5 cores busy; the governor said "0 cores free" for hours with 13 idle. The load average stays a brake for real
 // overload only (over twice the cores).
 import assert from 'node:assert/strict';

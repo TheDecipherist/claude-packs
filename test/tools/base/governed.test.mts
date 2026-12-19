@@ -16,7 +16,7 @@ import { grantedEnv, lowPriority, withFlags } from '../../../packs/base/tools/go
 const TOOL = fileURLToPath(new URL('../../../packs/base/tools/governed.mjs', import.meta.url));
 
 /** A planted machine: `cores` at load 0, its governor folder its own. 10 cores give a budget of 6 slots. */
-const planted = (cores = '10'): Record<string, string> => ({ CLAUDE_PACKS_GOVERNOR_DIR: fresh('governed-'), CLAUDE_PACKS_GOVERNOR_CORES: cores,
+const planted = (cores = '10'): Record<string, string> => ({ CLAUDE_PACKS_GOVERNOR_DIR: fresh('governed-'), XDG_CONFIG_HOME: fresh('governed-config-'), CLAUDE_PACKS_GOVERNOR_CORES: cores,
   CLAUDE_PACKS_GOVERNOR_LOAD: '0', CLAUDE_PACKS_PRIORITY: '1' });
 
 /** governed run to its end, beside the test. */
