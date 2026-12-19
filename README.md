@@ -643,7 +643,7 @@ The kit is strict about what counts as proof:
 Every project with the kit shows, under the prompt, what is working and where it is:
 
 ```
-claude-packs 2.0.8 | opus md | CTX 41% (1.0M) | 5h 38% | 7d 81%
+claude-packs 2.0.10 | opus md | CTX 41% (1.0M) | 5h 38% | 7d 81%
 ⎇ work/panel ✱3 ↑1↓0 | Edit src/ui/Panel.cpp | $ npm run test:changed
 BANDWARP               ███████████░░░░░░░░░  55%  34 of 76 items left · W3b The cluster · 4 agents  ⚙ 30 proc · 3.6 cpu · 1.8G ram
 ```

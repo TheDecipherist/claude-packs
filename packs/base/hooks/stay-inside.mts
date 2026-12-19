@@ -17,7 +17,8 @@ import { fileURLToPath } from 'node:url';
 import { contextOf, isMain, runAsHook } from './lib/hook-log.mts';
 import { toJson } from './lib/json.mts';
 import { readLayout } from './lib/layout.mts';
-import { insideProject } from './lib/project.mts';
+import { checkoutRoot, insideProject } from './lib/project.mts';
+import { isStartProjectRun } from './lib/start-project-run.mts';
 import { git, runHook, scratchProject, verdicts } from './lib/selftest.mts';
 import type { WorktreeCase } from './lib/selftest.mts';
 import { advisedScratch, gitIgnores } from './lib/scratch-advice.mts';
@@ -111,9 +112,13 @@ export const hook: Hook = (event, ctx) => {
     .filter((p) => !isAllowedPluginCopy(p, bundles, ctx.env.HOME) && !isOwnMemoryNote(p, ctx.projectDir, ctx.env))
     .filter((p) => !namedByUser(p, prompt, ctx.env.HOME));
   if (!out.length) return pass;
+  // KWB-456: the start-project tool's own run, and nothing else in the call, may begin a project that does not exist yet
+  const command = event.tool_name === 'Bash' && typeof event.tool_input?.command === 'string' ? event.tool_input.command : '';
+  if (command && isStartProjectRun(command, cwd, [ctx.projectDir, checkoutRoot(ctx.projectDir, join(cwd, 'x'), cwd)], ctx.env.HOME)) return pass;
   return refuse(
     `REFUSED by stay-inside: this call writes outside the project, to ${out.slice(0, 3).join(', ')}${out.length > 3 ? ` and ${out.length - 3} more` : ''}, `
     + 'which is no other project. Every law of the kit judges only what is inside the project, so the call did not run. '
+    + 'To start a new project, run node .claude/tools/start-project.mjs <name> --sources <dir>. '
     + `${insteadOf(out, ctx.env, advisedScratch(ctx.projectDir, ctx.layout))} Do not write it by another route (another command, a script, a link): that is the same escape.`,
   );
 };
@@ -188,6 +193,7 @@ export function selftest(): number {
     { type: 'user', message: { role: 'user', content: [{ type: 'tool_result', tool_use_id: 'x', content: text }] } }]);
   const bash = (command: string): Record<string, unknown> => ({ tool_name: 'Bash', tool_input: { command } });
   const runner = runHook(hookFile, dir, { hook_event_name: 'PreToolUse', cwd: dir, ...write('/tmp/stay-inside-probe.py') });
+  const tool = join(dir, '.claude/tools/start-project.mjs');
   const rows: VerdictRow[] = [
     ['a write inside the project', stops(write(join(dir, 'src/b.cpp'))), false],
     ['a write to /tmp stops the session', stops(write('/tmp/stay-inside-probe.py')), true],
@@ -225,6 +231,11 @@ export function selftest(): number {
       .test(adviceIn(dir, write(`${plugIns}/VST3/Unit.vst3/x`))), true],
     ['any other write is told to hand the user the command', adviceIn(dir, write('/opt/stay-inside-probe/x.py')).includes('! <command>'), true],
     ['every refusal says another route is the same escape', adviceIn(dir, write(join(loose, 'x.py'))).includes('another route'), true],
+    ['KWB-456: the start-project tool\'s run passes where its target is no project yet', stops(bash(`node ${tool} jupiter80 --sources ${join(loose, 'dl')}`)), false],
+    ['KWB-456: the same run with `&& rm ...` chained is refused', stops(bash(`node ${tool} jupiter80 && rm -rf ${join(loose, 'x')}`)), true],
+    ['KWB-456: the same run with a redirect into a non-project is refused', stops(bash(`node ${tool} jupiter80 > ${join(loose, 'x.txt')}`)), true],
+    ['KWB-456: a plain mv into a non-project is still refused', stops(bash(`mv ${join(loose, 'dl')} ${join(loose, 'jupiter80')}/sources`)), true],
+    ['KWB-456: the refusal names the tool', adviceIn(dir, write(join(loose, 'x.py'))).includes('start-project.mjs <name> --sources <dir>'), true],
     ['a file the user named in this turn\'s prompt passes', stopsIn(dir, { ...write(join(home, '.claude/CLAUDE.md')), transcript_path: said('update the ~/.claude/CLAUDE.md please') }), false],
     ['a file inside a folder the user named passes', stopsIn(dir, { ...write(join(home, '.claude/skills/x/SKILL.md')), transcript_path: said('fix the skills in ~/.claude/skills/') }), false],
     ['a file the prompt did not name still stops it (planted)', stopsIn(dir, { ...write(join(home, '.claude/settings.json')), transcript_path: said('update the ~/.claude/CLAUDE.md') }), true],

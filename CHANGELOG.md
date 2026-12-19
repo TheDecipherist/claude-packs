@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.0.10 (2026-12-19)
+
+- **A session can start a new project.** `stay-inside` refuses every write to a folder that is no project yet, so an agent asked for a new sibling project could make the folder and nothing else. The base tool `node .claude/tools/start-project.mjs <name> [--sources <dir>] [--root <dir>] [--packs a,b,c | --like <project>] [--no-kit]` makes `<name>` beside the current project, runs `git init`, writes a `.gitignore` (`sources/`, `out/`, `node_modules/`, `.env`), moves the sources folder in and commits (first commit), then installs the newest published kit, runs `init --auto` and `doctor`, and commits that (second commit). It refuses a bad name, an existing target, and sources that are missing, a link or inside a project, and a failed install leaves the first commit alone. `stay-inside` passes a call that is only that tool's run and names it in its refusal; every other write outside a project is refused as before.
+
 ## 2.0.8 (2026-12-19)
 
 - **An edit layer's patch display has previous and next arrows, and a click on it opens the presets page.** An edit layer was built from mock-ups with its main patch display and no arrows, and a click on the display did nothing; it was found only in the finished app. The new rule `patch-display-steps-and-opens` (audio-core) asks for both, with one shared load for the browser and the arrows, proof through the real editor, and two planted faults. `design-the-edit-layer` asks for the arrows in the mock-up prompt and corrects a mock-up that lacks them, and `analyse-reference-look` lists them as a house-law census row the picture may omit, drawn anyway and listed in the waivers. No lesson check holds it: what the display is and what its arrows load is the project's own meaning. Nothing is switched on by `update`; the rule and the two skills arrive with it (KWB-454).
