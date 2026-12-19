@@ -22,7 +22,8 @@ const scratchLibrary = (): string => {
   return lib;
 };
 
-holdsTheContract({ hook: 'library-first.mjs', dir, same: () => ({ payload: write(join(dir(), 'docs/circuits/chips/AK4393.md')), status: 2 }) });
+// the path inside the project the contract runs the hook in (dir() makes a new project on each call)
+holdsTheContract({ hook: 'library-first.mjs', dir, same: (project: string) => ({ payload: write(join(project, 'docs/circuits/chips/AK4393.md')), status: 2 }) });
 
 test('library-first: a chip page or a circuit report in a project stops it; the change order and code stay', () => {
   const project = dir();

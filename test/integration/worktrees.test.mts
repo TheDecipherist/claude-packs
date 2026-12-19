@@ -22,6 +22,7 @@ import { worktreeCase as FOLDER_LAW } from '../../packs/base/hooks/folder-law.mt
 import { worktreeCase as GIT_GUARD } from '../../packs/base/hooks/git-guard.mts';
 import { worktreeCase as HEARTBEAT } from '../../packs/base/hooks/heartbeat.mts';
 import { worktreeCase as LESSON_CHECKS } from '../../packs/base/hooks/lesson-checks.mts';
+import { worktreeCase as LIBRARY_FIRST } from '../../packs/base/hooks/library-first.mts';
 import { worktreeCase as ONCE_ONLY } from '../../packs/base/hooks/once-only.mts';
 import { worktreeCase as ONCE_ONLY_INDEX } from '../../packs/base/hooks/once-only-index.mts';
 import { worktreeCase as PLACEMENT_LAW } from '../../packs/base/hooks/placement-law.mts';
@@ -107,6 +108,7 @@ const CASES: Record<string, (checkouts: Checkouts) => void | Promise<void>> = {
   'once-only.mjs': caseFrom('once-only.mjs', ONCE_ONLY),
   'once-only-index.mjs': caseFrom('once-only-index.mjs', ONCE_ONLY_INDEX),
   'code-shape.mjs': caseFrom('code-shape.mjs', CODE_SHAPE),
+  'library-first.mjs': caseFrom('library-first.mjs', LIBRARY_FIRST),
   'reuse-hint.mjs': ({ here, wt }) => {
     // The worktree's branch has this helper; main does not. A prompt is judged by the checkout it was typed in.
     put(join(wt, 'src/app/dates.ts'), 'export function formatDateRange(a, b) {\n  return a;\n}\n');
