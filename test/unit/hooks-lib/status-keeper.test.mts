@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { join } from 'node:path';
 import { performance } from 'node:perf_hooks';
+import { mkdirSync, rmSync, symlinkSync } from 'node:fs';
 import { put, scratchDir } from '../../../packs/base/hooks/lib/files.mts';
 import { toJson } from '../../../packs/base/hooks/lib/json.mts';
 import { StatusKeeper, type Bar } from '../../../packs/base/hooks/resident/status.mts';
@@ -97,4 +98,40 @@ test('a network outage (npm that never answers) leaves the render under 15 ms at
   times.sort((a, b) => a - b);
   const p50 = times[50] ?? Infinity;
   assert.ok(p50 < 15, `p50 ${p50.toFixed(2)} ms`);
+});
+
+const PACKAGE = (version: string): string => toJson({ name: '@thedecipherist/claude-packs', version });
+const LINK = (project: string): string => join(project, 'node_modules', '@thedecipherist', 'claude-packs');
+
+// KWB-462: the version drawn is the running kit's, read at each render, never the one the daemon read earlier.
+test('a package.json that changes shows its new version at the next render, inside the minute', async () => {
+  const { keeper, project, env } = keeperFor('1.0.0');
+  put(join(LINK(project), 'package.json'), PACKAGE('2.0.4'));
+  assert.match(await keeper.render(SESSION, env, T0), /claude-packs 2\.0\.4/);
+  put(join(LINK(project), 'package.json'), PACKAGE('2.0.10'));
+  assert.match(await keeper.render(SESSION, env, T0 + 1000), /claude-packs 2\.0\.10/);
+});
+
+test('a node_modules link repointed to another kit checkout shows that checkout\'s version at the next render', async () => {
+  const { keeper, project, env } = keeperFor('1.0.0');
+  const [old, next] = [join(project, 'kit-a'), join(project, 'kit-b')];
+  put(join(old, 'package.json'), PACKAGE('2.0.4'));
+  put(join(next, 'package.json'), PACKAGE('2.0.10'));
+  mkdirSync(join(project, 'node_modules', '@thedecipherist'), { recursive: true });
+  symlinkSync(old, LINK(project));
+  assert.match(await keeper.render(SESSION, env, T0), /claude-packs 2\.0\.4/);
+  rmSync(LINK(project));
+  symlinkSync(next, LINK(project));
+  assert.match(await keeper.render(SESSION, env, T0 + 1000), /claude-packs 2\.0\.10/);
+});
+
+test('the red dot compares the live version, not the one read at start', async () => {
+  const { keeper, project, env } = keeperFor('1.0.0', { askNpm: () => Promise.resolve('2.0.10') });
+  await keeper.refreshNewest(T0);
+  put(join(LINK(project), 'package.json'), PACKAGE('2.0.4'));
+  assert.match(await keeper.render(SESSION, env, T0), /claude-packs 2\.0\.4 ●/);
+  put(join(LINK(project), 'package.json'), PACKAGE('2.0.10'));
+  const line = await keeper.render(SESSION, env, T0 + 1000);
+  assert.match(line, /claude-packs 2\.0\.10/);
+  assert.doesNotMatch(line, /●/);
 });
