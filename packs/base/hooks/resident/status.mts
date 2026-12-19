@@ -8,15 +8,15 @@ import { execFile } from 'node:child_process';
 import { join } from 'node:path';
 import { put } from '../lib/files.mts';
 import { toJson } from '../lib/json.mts';
-import { statKey, versionFiles } from '../lib/kit-version.mts';
 import { KIT, cacheDir, parseVersion } from '../lib/kit-fresh-look.mts';
 import type { Env, HookEvent } from '../lib/types.d.mts';
 import { AgentBoard } from './agent-board.mts';
 import type { Usage } from './usage.mts';
 
-/** How old git's state or the RUNS rows get before they are drawn again. */
+/** How old git's state or the RUNS rows get before they are drawn again; the version is read again this often too. */
 export const GIT_MS = 4000;
 export const RUNS_MS = 2000;
+export const VERSION_MS = 60_000;
 /** npm's newest version is asked at most this often. */
 export const NPM_MS = 60 * 60_000;
 const NPM_TIMEOUT_MS = 8000;
@@ -51,8 +51,7 @@ export class StatusKeeper {
   private readonly o: StatusOptions;
   private bar: Promise<Bar>;
   private readonly git = new Map<string, { at: number; busy: boolean; state: Record<string, unknown> }>();
-  /** The kit version, read again only when a file it comes from moved (KWB-462): never kept for a time. */
-  private version: { key: string; value: string | null } | null = null;
+  private version: { at: number; value: string | null } | null = null;
   private runs: { at: number; mode: string; rows: string[] } | null = null;
   private npmAt = 0;
   private npmBusy = false;
@@ -100,9 +99,7 @@ export class StatusKeeper {
   async render(raw: string, env: Env, now: number = Date.now()): Promise<string> {
     const bar = await this.bar;
     const project = this.o.project;
-    const toolDir = join(project, '.claude', 'tools');
-    const key = statKey(versionFiles(join(toolDir, '..', '..'), project));
-    if (this.version === null || this.version.key !== key) this.version = { key, value: bar.kitVersion(toolDir, project) };
+    if (this.version === null || now - this.version.at >= VERSION_MS) this.version = { at: now, value: bar.kitVersion(join(project, '.claude', 'tools'), project) };
     const usageOf = this.o.usageOf;
     const refreshRuns = this.o.refreshRuns !== false;
     const lines = bar.statusBar(raw, {
