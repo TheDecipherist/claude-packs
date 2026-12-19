@@ -33,7 +33,7 @@ Always do:
 8. **Components:** each kind's parts (for a dial: track, value arc, pointer, ticks, cap; for a field: border, label, value, hint), where its label and value sit, and any shape's real ends (slanted or square).
 9. **Spacing:** the gaps between elements and rows, and the dividers.
 10. **Unclear:** what the picture leaves open, or shows damaged: decide from the object, and say so.
-11. **Census:** every element the picture shows, one row each: icons, badges, displays, drawn diagrams, captions, inset sections, type names (a typed control shows its type's name, never its number). One gate passed 80 of 80 with most missing (KWB-376). A house law's elements the picture omits (patch-display arrows, `patch-display-steps-and-opens`) are rows: draw them, list in `waivers`.
+11. **Census:** every element the picture shows, one row each: icons, badges, displays, drawn diagrams, captions, inset sections, type names (a typed control shows its type's name, never its number). One gate passed 80 of 80 with most missing (KWB-376). Elements a house law requires and the picture omits (a selector's arrows) are rows: draw them, list in `waivers`.
 
 Then write the gate:
 

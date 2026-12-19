@@ -22,7 +22,6 @@ test('design-the-edit-layer asks the prompt for the arrows and corrects a mock-u
 
 test('analyse-reference-look lists the arrows as a house-law census row the picture may omit (KWB-453)', () => {
   const skill = read('packs/base/skills/analyse-reference-look/SKILL.md');
-  assert.ok(skill.includes('patch-display-steps-and-opens'), 'the skill must cite the rule');
-  assert.match(skill, /house law/);
+  assert.match(skill, /house law requires and the picture omits/);
   assert.match(skill, /waivers/);
 });
