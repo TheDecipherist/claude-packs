@@ -25,7 +25,8 @@ type Say = (line: string) => void;
 /** The gate: build, the type check, then the tests the changes reach against the last release tag, all output kept in a file whose
  *  tail names what is red. quiet-test keeps a window or browser off the desktop where the project has it. */
 export function gateFor(root: string, tag: string | null): string[] {
-  const picker = ['node', ...(existsSync(join(root, '.claude/tools/quiet-test.mjs')) ? ['.claude/tools/quiet-test.mjs'] : []), 'scripts/test-changed.mjs', '--base', tag ?? 'origin/main'];
+  const quiet = existsSync(join(root, '.claude/tools/quiet-test.mjs')) ? ['node', '.claude/tools/quiet-test.mjs'] : [];
+  const picker = [...quiet, 'node', 'scripts/test-changed.mjs', '--base', tag ?? 'origin/main'];
   const script = 'mkdir -p build && { npm run build && npm run check && "$@"; } > build/ship-gate.log 2>&1 || { tail -n 80 build/ship-gate.log; echo "(the whole output: build/ship-gate.log)"; exit 1; }';
   return ['sh', '-c', script, 'sh', ...picker];
 }

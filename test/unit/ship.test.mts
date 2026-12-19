@@ -71,7 +71,9 @@ test('the gate builds, checks and runs the tests the changes reach against the l
   assert.deepEqual(gate.slice(0, 2), ['sh', '-c']);
   assert.match(gate[2] ?? '', /npm run build && npm run check && "\$@"/);
   assert.match(gate[2] ?? '', /build\/ship-gate\.log/);
-  assert.deepEqual(gate.slice(-3), ['scripts/test-changed.mjs', '--base', 'v2.0.4']);
+  assert.deepEqual(gate.slice(-4), ['node', 'scripts/test-changed.mjs', '--base', 'v2.0.4']);
+  const quiet = gateFor(process.cwd(), 'v2.0.4').slice(4, 7);
+  assert.deepEqual(quiet.slice(0, 3), ['node', '.claude/tools/quiet-test.mjs', 'node'], 'quiet-test takes the whole command, program first');
 });
 
 test('tokens are read by name from the env file into the commands\' environment only; the npmrc names the variable, never the value', () => {
