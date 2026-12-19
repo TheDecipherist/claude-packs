@@ -110,7 +110,7 @@ There is nothing to set up. `init` and `update` put the right binary in your cac
 ### Everything added since 1.8.2
 
 <!-- generated:new-since:start -->
-New since 1.8.2: 27 hooks, 74 rules, 7 lesson checks, 63 skills, and 1 pack (`admiral`).
+New since 1.8.2: 27 hooks, 75 rules, 7 lesson checks, 63 skills, and 1 pack (`admiral`).
 
 <details>
 <summary><b>27 new hooks</b></summary>
@@ -157,7 +157,7 @@ New since 1.8.2: 27 hooks, 74 rules, 7 lesson checks, 63 skills, and 1 pack (`ad
 </details>
 
 <details>
-<summary><b>74 new rules</b></summary>
+<summary><b>75 new rules</b></summary>
 
 **audio-core**
 
@@ -181,6 +181,7 @@ New since 1.8.2: 27 hooks, 74 rules, 7 lesson checks, 63 skills, and 1 pack (`ad
 - `panel-icons`: The icons of a plugin panel use standard metaphors, one stroke weight, dim at rest
 - `panel-surfaces`: A panel is three surface levels, no more
 - `panel-tabs`: Tabs sit in one row under the panel's title, the active one in orange
+- `patch-display-steps-and-opens`: The edit layer's patch display has previous and next arrows, and a click on it opens the presets page
 - `release-lock`: At the first release, what a saved patch or a song depends on is locked, and only additions pass
 - `section-header-and-lamp`: A sub-section starts with a header bar, and its lamp is its kill switch
 - `signal-reads-left-to-right`: On an original, a panel's layout follows the signal
@@ -642,7 +643,7 @@ The kit is strict about what counts as proof:
 Every project with the kit shows, under the prompt, what is working and where it is:
 
 ```
-claude-packs 2.0.4 | opus md | CTX 41% (1.0M) | 5h 38% | 7d 81%
+claude-packs 2.0.8 | opus md | CTX 41% (1.0M) | 5h 38% | 7d 81%
 ⎇ work/panel ✱3 ↑1↓0 | Edit src/ui/Panel.cpp | $ npm run test:changed
 BANDWARP               ███████████░░░░░░░░░  55%  34 of 76 items left · W3b The cluster · 4 agents  ⚙ 30 proc · 3.6 cpu · 1.8G ram
 ```
@@ -865,7 +866,7 @@ Anything used more than once is one template, and it is tested once. `test-the-t
 |---|---|---|---|---|---|
 | `admiral` | Driving a Claude Code session on another machine through AdmiralMCP: the channel set up and proved, one instruction per message, its events read as data, both sessions kept in step. | 0 | 0 | 0 | 1 |
 | `ai` | Code that calls a model: SHA-256 boundaries on untrusted input, explicit keys, model ids from config. | 2 | 4 | 0 | 0 |
-| `audio-core` | Any JUCE synth or effect: realtime safety, DSP quality, state, parameters, performance. | 75 | 12 | 5 | 12 |
+| `audio-core` | Any JUCE synth or effect: realtime safety, DSP quality, state, parameters, performance. | 76 | 12 | 5 | 12 |
 | `base` | Universal engineering every configuration gets: the git laws, the line limit, the folder and placement laws, the shape law (shape-law, brief-guard, making, making-check), once-only, lesson checks, secrets-guard and the untrusted-content boundary. | 42 | 11 | 46 | 21 |
 | `ci` | CI: every language in the repo is built and tested, actions and tools are pinned, and permissions are stated. | 2 | 2 | 0 | 0 |
 | `content-site` | Sites that publish: blogs, docs and marketing pages. | 4 | 3 | 0 | 1 |

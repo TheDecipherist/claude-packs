@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.0.8 (2026-12-19)
+
+- **An edit layer's patch display has previous and next arrows, and a click on it opens the presets page.** An edit layer was built from mock-ups with its main patch display and no arrows, and a click on the display did nothing; it was found only in the finished app. The new rule `patch-display-steps-and-opens` (audio-core) asks for both, with one shared load for the browser and the arrows, proof through the real editor, and two planted faults. `design-the-edit-layer` asks for the arrows in the mock-up prompt and corrects a mock-up that lacks them, and `analyse-reference-look` lists them as a house-law census row the picture may omit, drawn anyway and listed in the waivers. No lesson check holds it: what the display is and what its arrows load is the project's own meaning. Nothing is switched on by `update`; the rule and the two skills arrive with it (KWB-453).
+
 ## 2.0.4 (2026-12-18)
 
 - **The synth section is corrected.** The Bandwarp pictures are rendered again from its current code, and the Sub 37 is no longer called the least far along, which it is not. Nothing a project installs has changed.
