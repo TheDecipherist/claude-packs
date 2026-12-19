@@ -141,9 +141,10 @@ test('a version bump alone chooses no test; any other package.json change still 
   const dry = (): string => spawnSync('node', [SCRIPT, '--root', dir, '--base', 'HEAD', '--dry-run'], { encoding: 'utf8' }).stdout;
   writeFileSync(join(dir, 'package.json'), '{\n  "name": "x",\n  "version": "1.0.1",\n  "license": "MIT"\n}\n');
   assert.match(dry(), /chose 0 of/);
-  assert.match(dry(), /version bump only: package\.json/);
-  writeFileSync(join(dir, 'package.json'), '{\n  "name": "x",\n  "version": "1.0.1",\n  "license": "ISC"\n}\n');
-  assert.doesNotMatch(dry(), /version bump only/);
+  assert.match(dry(), /package\.json: reaches no test/);
+  writeFileSync(join(dir, 'package.json'), '{\n  "name": "x",\n  "version": "1.0.1",\n  "license": "MIT",\n  "dependencies": { "y": "1.0.0" }\n}\n');
+  assert.match(dry(), /chose 1 of 1/);
+  assert.match(dry(), /dependencies changed/);
 });
 
 // KWB-166: a JS module picks the tests that call or import a function the diff touched, never every importer of the module
