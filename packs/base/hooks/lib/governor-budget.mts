@@ -7,6 +7,7 @@ import { availableParallelism, homedir, loadavg } from 'node:os';
 import { join } from 'node:path';
 import { alive } from './daemon-find.mts';
 import { isRecord, readJson } from './json.mts';
+import { sampleBusy } from './governor-cpu.mts';
 import type { JobKind } from './governor-store.mts';
 import type { Env } from './types.d.mts';
 
@@ -26,6 +27,8 @@ export interface GovernorHost {
   cores: number;
   load: () => number;
   now: () => number;
+  /** The cores busy now, from the CPU's own time (governor-cpu.mts); none: the load average is all there is (KWB-466). */
+  busy?: () => number | null;
   alive: (pid: number) => boolean;
   /** Who uses the machine now (governor-room.mts); none: a build never takes more than the usual budget. */
   use?: () => { away: boolean; projects: readonly string[] };
@@ -36,6 +39,8 @@ export interface GovernorHost {
 export function machineHost(env: Env): GovernorHost {
   const plantedCores = Number(env['CLAUDE_PACKS_GOVERNOR_CORES']);
   const plantedLoad = env['CLAUDE_PACKS_GOVERNOR_LOAD'];
+  const plantedBusy = env['CLAUDE_PACKS_GOVERNOR_BUSY'];   // a test's busy cores
+  const planted = plantedCores >= 1 || (plantedLoad !== undefined && plantedLoad !== '') || plantedBusy !== undefined;
   const plantedNow = Number(env['CLAUDE_PACKS_GOVERNOR_NOW']);   // a selftest's clock, in ms (the busy window's calm)
   return {
     env,
@@ -43,6 +48,7 @@ export function machineHost(env: Env): GovernorHost {
     cores: plantedCores >= 1 ? Math.floor(plantedCores) : availableParallelism(),
     load: () => (plantedLoad !== undefined && plantedLoad !== '' ? Number(plantedLoad) : loadavg()[0] ?? 0),
     now: plantedNow >= 1 ? () => plantedNow : Date.now,
+    ...(plantedBusy !== undefined && plantedBusy !== '' ? { busy: () => Number(plantedBusy) } : planted ? {} : { busy: () => sampleBusy() }),
     alive,
   };
 }

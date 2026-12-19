@@ -7,6 +7,7 @@
 //   pauseOrder(jobs) / resumeOrder(jobs) -> the order the watchdog pauses and resumes in
 import { DEFAULT_WANT, budgetOf, type Budget, type GovernorHost } from './governor-budget.mts';
 import { DEFAULT_PRIORITY, type Ended, type GovernorState, type Job, type JobKind, type Waiter } from './governor-store.mts';
+import { loadWords, pressure, type Pressure } from './governor-cpu.mts';
 import { passing, roomOf } from './governor-room.mts';
 import { settingsFor, type JobSettings } from './governor-settings.mts';
 
@@ -143,7 +144,9 @@ export function answerOn(host: GovernorHost, state: GovernorState, request: Requ
   const budget = room ? { ...usual, slots: room.slots, ceiling: room.slots } : usual;
   const upTo = Math.max(request.upTo ?? DEFAULT_WANT[kind], room?.cap ?? 0);
   const now = host.now();
-  const load = Math.max(0, host.load() - endedLoad(state.ended, now));
+  // the load: busy cores when the CPU can say (no lag, so no ended job to take off); else the load average less the jobs it still holds
+  const seen = pressure(host);
+  const load = Math.max(0, seen.busy !== null && !seen.brake ? seen.load : seen.load - endedLoad(state.ended, now));
   const used = state.jobs.reduce((sum, j) => sum + j.slots, 0);
   const free = Math.max(0, Math.min(budget.slots - used, Math.floor(budget.ceiling - load - unseenLoad(state.jobs, now))));
   const me = queuePlace(state.waiting, request, ticket, now);
@@ -163,18 +166,20 @@ export function answerOn(host: GovernorHost, state: GovernorState, request: Requ
   // ask with no want: everything this priority may use now; with one: what it would be granted
   const shown = starved ? given : go && (want !== null || grant > left) ? grant : Math.min(left, cap);
   const settings = settingsFor(kind, Math.max(1, shown));
-  const tail = `load ${round1(load)} of ${budget.cores}, ceiling ${budget.ceiling}, ${plural(state.jobs.length, 'job')} running; priority ${me.priority}`;
+  const tail = `${loadWords(seen, budget.cores)}, ceiling ${budget.ceiling}, ${plural(state.jobs.length, 'job')} running; priority ${me.priority}`;
   const line = go
     ? `you may use ${shown} cores now (${settings.words}); ${tail}`
-    : `wait: ${waitReason({ budget, load, used, free, want: want ?? (floor > 1 ? floor : null), ahead, left })}; ${plural(left, 'core')} free; ${waitUntil(state.jobs, ahead)}; priority ${me.priority}`;
+    : `wait: ${waitReason({ seen, budget, load, used, free, want: want ?? (floor > 1 ? floor : null), ahead, left })}; ${plural(left, 'core')} free; ${waitUntil(state.jobs, ahead)}; priority ${me.priority}`;
   const paused = state.jobs.filter((j) => j.pausedAt !== null).length;
   return { go, kind, priority: me.priority, free, grant: go ? given : 0, settings, load, budget, used, running: state.jobs.length,
     queued: state.waiting.length, paused, starved, grown: room !== null && given > Math.floor(request.upTo ?? 0), line };
 }
 
-interface WaitFacts { budget: Budget; load: number; used: number; free: number; want: number | null; ahead: number; left: number }
+interface WaitFacts { seen: Pressure; budget: Budget; load: number; used: number; free: number; want: number | null; ahead: number; left: number }
 
-function waitReason({ budget, load, used, free, want, ahead, left }: WaitFacts): string {
+function waitReason({ seen, budget, load, used, free, want, ahead, left }: WaitFacts): string {
+  if (seen.brake) return loadWords(seen, budget.cores);
+  if (seen.busy !== null && load >= budget.ceiling) return `busy ${round1(load)} of ${budget.cores} cores, at the ceiling ${budget.ceiling}`;
   if (load >= budget.ceiling) return `load ${round1(load)} over the ceiling ${budget.ceiling}`;
   if (ahead > 0 && left < free) return `${plural(ahead, 'job')} of higher priority queued first`;
   if (want !== null && free >= 1) return `${want} wanted, ${free} free (${used} of ${budget.slots} slots in use, load ${round1(load)})`;

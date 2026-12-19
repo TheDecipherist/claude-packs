@@ -69,6 +69,7 @@
     "hooks/lib/governor-policy.mts": ["test/unit/hooks-lib/governor.test.mts", "test/integration/load-ask.test.mts"],
     "hooks/lib/governor-settings.mts": ["test/unit/hooks-lib/governor.test.mts"],
     "hooks/lib/governor-room.mts": ["test/unit/hooks-lib/governor-room.test.mts"],
+    "hooks/lib/governor-cpu.mts": ["test/unit/hooks-lib/governor-cpu.test.mts"],
     "hooks/lib/build-steps.mts": ["test/unit/hooks-lib/build-steps.test.mts"],
     "hooks/lib/look-frame.mts": ["test/hooks/base/look-gate.test.mts"],
     "hooks/lib/look-states.mts": ["test/hooks/base/look-gate.test.mts"],

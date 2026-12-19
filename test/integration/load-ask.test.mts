@@ -18,7 +18,7 @@ const ASKS = 20;
 
 const load = (governor: string, planted: string, ...args: string[]): Spawned =>
   spawnSync('node', [CLI, 'load', ...args], { encoding: 'utf8',
-    env: { ...process.env, CLAUDE_PACKS_GOVERNOR_DIR: governor, CLAUDE_PACKS_GOVERNOR_CORES: '18', CLAUDE_PACKS_GOVERNOR_LOAD: planted } });
+    env: { ...process.env, CLAUDE_PACKS_GOVERNOR_DIR: governor, XDG_CONFIG_HOME: `${governor}-config`, CLAUDE_PACKS_GOVERNOR_CORES: '18', CLAUDE_PACKS_GOVERNOR_LOAD: planted } });
 
 /** A pid that was alive and is gone: a child that has exited. */
 const deadPid = (): number => {
@@ -44,7 +44,7 @@ test('load ask --json gives the same answer as data', () => {
 
 test('load ask answers in under 50 ms, the median of 20 asks after the command is loaded', () => {
   const governor = fresh('load-fast-');
-  const host = machineHost({ CLAUDE_PACKS_GOVERNOR_DIR: governor, CLAUDE_PACKS_GOVERNOR_CORES: '18', CLAUDE_PACKS_GOVERNOR_LOAD: '4' });
+  const host = machineHost({ CLAUDE_PACKS_GOVERNOR_DIR: governor, XDG_CONFIG_HOME: `${governor}-config`, CLAUDE_PACKS_GOVERNOR_CORES: '18', CLAUDE_PACKS_GOVERNOR_LOAD: '4' });
   const quiet = console.log;
   const times: number[] = [];
   console.log = (): void => undefined;
@@ -96,7 +96,7 @@ test('a --priority 0.3 take on a 10-core budget is granted 3 cores, and CLAUDE_P
   assert.equal(r.status, 0, r.stderr);
   const grant = JSON.parse(r.stdout) as { slots: number; priority: number };
   assert.deepEqual([grant.slots, grant.priority], [3, 0.3]);
-  const asked = spawnSync('node', [CLI, 'load', 'ask'], { encoding: 'utf8', env: { ...process.env, CLAUDE_PACKS_GOVERNOR_DIR: governor,
+  const asked = spawnSync('node', [CLI, 'load', 'ask'], { encoding: 'utf8', env: { ...process.env, CLAUDE_PACKS_GOVERNOR_DIR: governor, XDG_CONFIG_HOME: `${governor}-config`,
     CLAUDE_PACKS_GOVERNOR_CORES: '18', CLAUDE_PACKS_GOVERNOR_LOAD: '0', CLAUDE_PACKS_PRIORITY: '0.2' } });
   assert.match(asked.stdout, /^you may use 2 cores now .*; priority 0\.2\n$/);
 });
@@ -120,7 +120,7 @@ const proxySkip = target !== null && existsSync(shippedBinary(KIT, target)) ? fa
 test('hook-proxy load ask answers in under 50 ms over a bare process start, end to end, p50 of 100 asks through the picker and the daemon', { skip: proxySkip, timeout: 300_000 }, async () => {
   const r = proxyRig('load-proxy-');
   const governor = fresh('load-proxy-gov-');
-  const env = { ...r.env, CLAUDE_PACKS_GOVERNOR_DIR: governor, CLAUDE_PACKS_GOVERNOR_CORES: '18', CLAUDE_PACKS_GOVERNOR_LOAD: '9.2' };
+  const env = { ...r.env, CLAUDE_PACKS_GOVERNOR_DIR: governor, XDG_CONFIG_HOME: `${governor}-config`, CLAUDE_PACKS_GOVERNOR_CORES: '18', CLAUDE_PACKS_GOVERNOR_LOAD: '9.2' };
   const picker = join(r.project, '.claude', 'hooks', 'bin', 'hook-proxy');
   try {
     fire(r, JSON.stringify({ session_id: 's', cwd: r.project, hook_event_name: 'PreToolUse', tool_name: 'Bash', tool_input: { command: 'ls' } }));
@@ -156,7 +156,7 @@ test('the end to end bound is relative to a bare process start: load alone passe
 
 test('hook-proxy load ask with no daemon answers through the TypeScript tool, the same answer', { skip: proxySkip }, () => {
   const r = proxyRig('load-nodaemon-');
-  const env = { ...r.env, CLAUDE_PACKS_GOVERNOR_DIR: fresh('load-nod-gov-'), CLAUDE_PACKS_GOVERNOR_CORES: '18', CLAUDE_PACKS_GOVERNOR_LOAD: '9.2', CLAUDE_PACKS_DAEMON: 'off' };
+  const env = { ...r.env, CLAUDE_PACKS_GOVERNOR_DIR: fresh('load-nod-gov-'), XDG_CONFIG_HOME: fresh('load-nod-cfg-'), CLAUDE_PACKS_GOVERNOR_CORES: '18', CLAUDE_PACKS_GOVERNOR_LOAD: '9.2', CLAUDE_PACKS_DAEMON: 'off' };
   const asked = spawnSync('sh', [join(r.project, '.claude', 'hooks', 'bin', 'hook-proxy'), 'load', 'ask', '--json'], { env, cwd: r.project, encoding: 'utf8' });
   assert.equal(asked.status, 0, asked.stderr);
   assert.equal((JSON.parse(asked.stdout) as { load: number }).load, 9.2);

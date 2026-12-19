@@ -23,7 +23,7 @@ holdsTheContract({
 
 /** A planted machine of 18 cores at load 0 in a governor folder of its own; `agentWait` is how long an agent start may wait. */
 function plantedEnv(cores = '18', agentWait = '200'): Record<string, string> {
-  return { CLAUDE_PACKS_GOVERNOR_DIR: fresh('route-gov-'), CLAUDE_PACKS_GOVERNOR_CORES: cores, CLAUDE_PACKS_GOVERNOR_LOAD: '0', CLAUDE_PACKS_AGENT_WAIT_MS: agentWait };
+  return { CLAUDE_PACKS_GOVERNOR_DIR: fresh('route-gov-'), XDG_CONFIG_HOME: fresh('route-config-'), CLAUDE_PACKS_GOVERNOR_CORES: cores, CLAUDE_PACKS_GOVERNOR_LOAD: '0', CLAUDE_PACKS_AGENT_WAIT_MS: agentWait };
 }
 
 /** The rewritten command from the installed hook, or '' when it let the call through as it was. */
