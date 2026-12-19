@@ -74,10 +74,12 @@ test('a change under docs/ picks the repo lint (KWB-131)', () => {
 });
 
 test('a change to a document at the root picks the repo lint, which reads each of them (KWB-190)', () => {
-  for (const doc of ['README.md', 'CLAUDE.md', 'CHANGELOG.md']) {
+  for (const doc of ['README.md', 'CLAUDE.md']) {
     const picked = [...choose(KIT, [doc], graph(KIT)).chosen.keys()];
     assert.ok(picked.includes('test/repo-lint.test.mts'), `${doc}: ${picked.join(' ')}`);
   }
+  // KWB-462: the release notes are written at every release and no test reads their text for a change: they reach none
+  assert.equal(choose(KIT, ['CHANGELOG.md'], graph(KIT)).chosen.size, 0);
 });
 
 test('a hook change picks its own test and split parts, and the noop test: nothing else besides its selftest', () => {

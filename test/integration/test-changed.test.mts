@@ -101,13 +101,13 @@ test('the kit\'s own map: imports, names, the packs table, the preload', () => {
   assert.ok(lock.includes('kit-lock') && !lock.includes('install'), lock.join(' '));
   const doctor = pick('lib/doctor.mts');
   assert.ok(doctor.some((t) => t.startsWith('doctor')) && !doctor.includes('install'), `a CLI module: the tests about it, not every test that runs the CLI: ${doctor.join(' ')}`);
-  assert.deepEqual(pick('scripts/test-changed.mjs').sort(), ['test-changed', 'test-changed-plants']);
+  assert.deepEqual(pick('scripts/test-changed.mjs').sort(), ['test-changed', 'test-changed-plants', 'test-changed-reach']);
   // W6 (d-7): the preload reaches its own test and the integration tier (what builds on it), never the unit or hook tiers
   const preload = [...choose(KIT, ['test/fresh-tmp.mts'], g).chosen.keys()];
   assert.ok(preload.includes('test/unit/fresh-tmp.test.mts'), 'the preload: its own test');
   assert.deepEqual(preload.filter((t) => !t.startsWith('test/integration/') && !/^test\/(?:unit\/fresh-tmp|repo-lint-suite)\.test\.mts$/.test(t)), [], 'the preload: no test outside the integration tier, its own and the repo lint');
-  // KWB-190: the repo lint reads every file the repo keeps, the CHANGELOG with them, so a change to it is covered
-  assert.deepEqual(choose(KIT, ['CHANGELOG.md'], g).uncovered, []);
+  // KWB-462: a change to the CHANGELOG reaches no test (the repo lint still reads it at a full run)
+  assert.equal(choose(KIT, ['CHANGELOG.md'], g).chosen.size, 0);
   // KWB-next (the audit run): a pack's rule, skill or check picks the conformance gate that reads every one of them
   assert.ok(pick('packs/reverse-engineering/rules/two-sources-before-naming.md').includes('pack-content'), 'a rule: the pack-content gate');
   assert.ok(pick('packs/reverse-engineering/skills/names-first/SKILL.md').includes('pack-content'), 'a skill: the pack-content gate');
