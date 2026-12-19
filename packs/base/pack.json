@@ -40,6 +40,8 @@
     "hooks/agent-model.mts": ["test/hooks/base/agent-model.test.mts"],
     "hooks/agents-held.mts": ["test/hooks/base/agents-held.test.mts"],
     "hooks/stay-inside.mts": ["test/hooks/base/stay-inside.test.mts"],
+    "hooks/library-first.mts": ["test/hooks/base/library-first.test.mts"],
+    "hooks/lib/library-paths.mts": ["test/hooks/base/library-first.test.mts"],
     "hooks/lib/unattended.mts": ["test/hooks/base/agents-held.test.mts", "test/hooks/base/run-keeps-going.test.mts"],
     "hooks/refusals-judged.mts": ["test/hooks/base/refusals-judged.test.mts"],
     "hooks/run-keeps-going.mts": ["test/hooks/base/run-keeps-going.test.mts"],
@@ -385,6 +387,13 @@
             "role": "judge",
             "order": 5,
             "timeout": 10
+          },
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/library-first.mjs\"",
+            "role": "judge",
+            "order": 7,
+            "timeout": 20
           },
           {
             "type": "command",
@@ -840,6 +849,7 @@
     "hooks/no-polling.mjs",
     "hooks/rules-reach-the-shell.mjs",
     "hooks/stay-inside.mjs",
+    "hooks/library-first.mjs",
     "hooks/no-zsh-only.mjs",
     "hooks/ledger-ids.mjs"
   ],

@@ -110,10 +110,10 @@ There is nothing to set up. `init` and `update` put the right binary in your cac
 ### Everything added since 1.8.2
 
 <!-- generated:new-since:start -->
-New since 1.8.2: 23 hooks, 69 rules, 6 lesson checks, 60 skills, and 1 pack (`admiral`).
+New since 1.8.2: 24 hooks, 71 rules, 6 lesson checks, 62 skills, and 1 pack (`admiral`).
 
 <details>
-<summary><b>23 new hooks</b></summary>
+<summary><b>24 new hooks</b></summary>
 
 **audio-core**
 
@@ -123,6 +123,7 @@ New since 1.8.2: 23 hooks, 69 rules, 6 lesson checks, 60 skills, and 1 pack (`ad
 **base**
 
 - `stay-inside`: Stops the session (`continue: false`, the call denied) when a call writes outside the project and outside every other git repository: /tmp and loose folders are work that left the kit's laws; another project (the kit, the reference library) is updating it and passes
+- `library-first`: Refuses a chip page, a data sheet or a circuit report kept as a copy in a project, a chip filed again in the reference library under another maker's number or a package suffix (the library's own resolver answers), and a factory bank written into the library; a delete passes
 - `brief-guard-count`: Logs each brief the brief guard refused
 - `agent-model`: Opt-in. Refuses an agent spawn that names no model, and Opus with no listed `OPUS BECAUSE:` reason; a fork and an agent type with its own model pass
 - `agent-ledger`: Logs every agent's model, brief, run time and tokens in `.claude/logs/agents.jsonl`; refuses nothing
@@ -153,7 +154,7 @@ New since 1.8.2: 23 hooks, 69 rules, 6 lesson checks, 60 skills, and 1 pack (`ad
 </details>
 
 <details>
-<summary><b>69 new rules</b></summary>
+<summary><b>71 new rules</b></summary>
 
 **audio-core**
 
@@ -188,6 +189,7 @@ New since 1.8.2: 23 hooks, 69 rules, 6 lesson checks, 60 skills, and 1 pack (`ad
 - `a-gate-measures-the-real-thing`: A gate opens, names and counts what it measures, so it cannot pass on nothing
 - `agent-model`: Every agent names its model, and Opus names its reason
 - `ask-the-language-server`: A definition or a caller is asked of the language server, not searched for as text
+- `chips-are-filed-once`: A chip is filed once, in the reference library; a later machine only records itself on its page
 - `comment-goes-after-the-code`: A comment goes at the end of its line, after the code, never in the middle of it
 - `commit-says-why`: A commit says what changed, the evidence with numbers, and the failed attempt
 - `debt-gates-fail-on-rise`: A count-of-debts gate keeps a floor, fails only on a rise, names its exemptions
@@ -229,6 +231,7 @@ New since 1.8.2: 23 hooks, 69 rules, 6 lesson checks, 60 skills, and 1 pack (`ad
 - `a-field-may-be-an-index`: Before a field is read as a value, test whether it is an index, and from which base
 - `catalog-entry-exists`: A step naming a reverse-engineered module is not ticked until its catalog entry exists
 - `decode-from-a-proven-boundary`: A listing counts only from an address a vector or a call target reached
+- `factory-banks-are-records`: A factory bank lives in the archive, and the library keeps its record: never its bytes, never its names
 - `house-tools-live-in-the-library`: A disassembler or an emulator is written once, in the reference library, never inside one project
 - `layout-closes-on-itself`: A layout is proved by arithmetic that closes and was not used to fit it
 
@@ -283,7 +286,7 @@ New since 1.8.2: 23 hooks, 69 rules, 6 lesson checks, 60 skills, and 1 pack (`ad
 </details>
 
 <details>
-<summary><b>60 new skills</b></summary>
+<summary><b>62 new skills</b></summary>
 
 **admiral**
 
@@ -327,6 +330,8 @@ New since 1.8.2: 23 hooks, 69 rules, 6 lesson checks, 60 skills, and 1 pack (`ad
 - `carve-a-bank`: Use when factory banks are to be cut out of a flash or ROM image whose record layout is known or guessed, before any bank count is stated
 - `decode-a-tape`: Use when a factory bank or program exists only as cassette audio (a digitised tape, a WAV of a tape dump), before any byte of it is read
 - `diff-the-revisions`: Use when more than one build, version or revision of one machine's firmware is in hand, before disassembly, or when a version label may be wrong
+- `file-a-factory-bank`: Use when a factory bank, a sysex dump of presets, a patch library or a sound set arrives for a machine, or when a project needs a machine's factory sounds, before the file is read or copied anywhere
+- `file-a-service-manual`: Use when a service manual, service notes, a schematic set or a parts list arrives for a machine, before its sheets or chips are read, or to ask which of its chips the library holds
 - `file-into-the-catalog`: Use when a reverse-engineered oscillator, filter, envelope, LFO or effect is finished, before its step is ticked, and the project's layout.json names a synth catalog
 - `find-a-sequence`: Use when stored music (a pattern, a demo song, a sequencer ROM) must be found in an image and proven
 - `find-a-table`: Use when a table of values (a curve, a rate list, a pointer array, a tuning table) must be located in a firmware image and only its values, its shape or its size are known
@@ -853,7 +858,7 @@ Anything used more than once is one template, and it is tested once. `test-the-t
 | `admiral` | Driving a Claude Code session on another machine through AdmiralMCP: the channel set up and proved, one instruction per message, its events read as data, both sessions kept in step. | 0 | 0 | 0 | 1 |
 | `ai` | Code that calls a model: SHA-256 boundaries on untrusted input, explicit keys, model ids from config. | 2 | 4 | 0 | 0 |
 | `audio-core` | Any JUCE synth or effect: realtime safety, DSP quality, state, parameters, performance. | 75 | 12 | 5 | 12 |
-| `base` | Universal engineering every configuration gets: the git laws, the line limit, the folder and placement laws, the shape law (shape-law, brief-guard, making, making-check), once-only, lesson checks, secrets-guard and the untrusted-content boundary. | 38 | 10 | 42 | 20 |
+| `base` | Universal engineering every configuration gets: the git laws, the line limit, the folder and placement laws, the shape law (shape-law, brief-guard, making, making-check), once-only, lesson checks, secrets-guard and the untrusted-content boundary. | 39 | 10 | 43 | 20 |
 | `ci` | CI: every language in the repo is built and tested, actions and tools are pinned, and permissions are stated. | 2 | 2 | 0 | 0 |
 | `content-site` | Sites that publish: blogs, docs and marketing pages. | 4 | 3 | 0 | 1 |
 | `cpp` | Any C++ project: what is repeated becomes a template, in the forms C++ has for it (a factory, a shared header, a table and a loop, a class template), gates and probes share one reader, and the library does the finding. | 12 | 14 | 1 | 2 |
@@ -876,7 +881,7 @@ Anything used more than once is one template, and it is tested once. `test-the-t
 | `postgres` | PostgreSQL: migrations that never stop traffic, values always bound, types that say what they hold, and no database wiped by mistake. | 5 | 10 | 1 | 1 |
 | `python` | Python projects: what is repeated becomes a template in the forms Python has for it, errors are handled where they can be, resources are closed, subprocess and network calls are safe. | 1 | 11 | 0 | 1 |
 | `react` | React: a failed request says so, a slow response never overwrites a newer one, effects are not used for derived state, and controls have names. | 2 | 6 | 0 | 0 |
-| `reverse-engineering` | Rebuilding a machine from its firmware, manuals and sound banks: two sources before naming anything, every law carries its source, a negative names what was scanned, every term of a sum is accounted for, and firmware stays out of git. | 15 | 5 | 2 | 41 |
+| `reverse-engineering` | Rebuilding a machine from its firmware, manuals and sound banks: two sources before naming anything, every law carries its source, a negative names what was scanned, every term of a sum is accounted for, and firmware stays out of git. | 16 | 5 | 2 | 43 |
 | `rust` | Rust: errors returned, unsafe proved, async never blocks, clippy as the gate. | 5 | 9 | 0 | 3 |
 | `shell` | Shell scripts: strict mode, quoted arguments, shared functions in one sourced file, tables and loops, and programs kept out of heredocs. | 2 | 9 | 0 | 1 |
 | `shell-hooks` | Shell and Node hooks for Claude Code: portable, anchored, quoted, one prelude, JSON by a tool. | 1 | 4 | 0 | 0 |
@@ -1034,6 +1039,7 @@ Each is `npx @thedecipherist/claude-packs <command>`, or `npx --no-install @thed
 |---|---|---|
 | `heartbeat` | Every call | Records what each agent did last and when, for the status line; refuses nothing |
 | `stay-inside` | Write, Bash | Stops the session (`continue: false`, the call denied) when a call writes outside the project and outside every other git repository: /tmp and loose folders are work that left the kit's laws; another project (the kit, the reference library) is updating it and passes |
+| `library-first` | Write, Bash | Refuses a chip page, a data sheet or a circuit report kept as a copy in a project, a chip filed again in the reference library under another maker's number or a package suffix (the library's own resolver answers), and a factory bank written into the library; a delete passes |
 | `inside-the-project` | Write, Bash | Refuses work for the project done outside it: a worktree added or moved beside the project, and any write, `cd` or `git -C` into a checkout of the same repo kept outside it, where no other hook can see |
 | `lesson-checks` | Write, Bash | Runs the installed lesson checks on what a write adds |
 | `file-size-guard` | Write, Bash | Refuses a source file past its line limit |

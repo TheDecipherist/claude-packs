@@ -1,5 +1,5 @@
 {
-  "kit": "2.0.0-dev",
+  "kit": "2.0.4",
   "packs": [
     "base",
     "js-ts"
@@ -10,8 +10,8 @@
     "writing",
     "hook-proof"
   ],
-  "updated": "2026-12-16T19:20:51.977Z",
-  "kitCommit": "b6b3568ec05f87baac68fa3f3de11ba9c1bdccea",
+  "updated": "2026-12-19T02:06:14.222Z",
+  "kitCommit": "11d56ab8f9083d55050995a1030f77ce59bc7c4e",
   "files": {
     ".claude/rules/a-control-is-seen-to-fire.md": "49d6cab630a695000d57cd9e5ae161189b8226fd1d37ca0589224bf7c43294d2",
     ".claude/rules/a-gate-measures-the-real-thing.md": "df368aa42cb0d3e7933f83f1a591c0d89ea8d9588b494f4c194b590b704310e3",
@@ -19,6 +19,7 @@
     ".claude/rules/ask-the-language-server.md": "2237574133d2499e3d0a91c64e92b494c5b84564c64a05c5a2a905df58119cb7",
     ".claude/rules/behaviour-lives-with-its-kind.md": "d022cdc59d263ee084b62fba99163f714fd9621bcb39340f4d22c314359c2460",
     ".claude/rules/bug-fix-starts-red.md": "880460bf7b78d9f7eb039aacf632620f4a5038c9cb7d40d1f8170cf472d19693",
+    ".claude/rules/chips-are-filed-once.md": "116d0af03e8060a3d0b556e6e71a50216d8bcee7bab05f7b11f534c0865e846b",
     ".claude/rules/comment-goes-after-the-code.md": "05579f01ed5c153bb0f7dab534775a8d42c9e0d3d248cf8bbb35b67fcb1f2cae",
     ".claude/rules/commit-says-why.md": "17189df44aa3f3812c172ac85a77a70f17788b8eea06aafbbc8604642b151891",
     ".claude/rules/debt-gates-fail-on-rise.md": "aa86adcbcf587634ec5793f4fc85a068b0dd8366c07eff50e7f7d9df72f29bf8",
@@ -135,6 +136,7 @@
     ".claude/hooks/lib/languages.mjs": "e3fc6d35c4d139a9b2913b2fcec83b8898e1382b78626f67fe3242b324fd7a57",
     ".claude/hooks/lib/last-prompt.mjs": "06b469c55bf431ab265fc283f0dc712ed361f9a21501074a8d64c6ed7f3c9398",
     ".claude/hooks/lib/layout.mjs": "d1f95f9ec2455e5c010a6f8e3ddbdfd79972717c46c7410e9606ef700e506b8c",
+    ".claude/hooks/lib/library-paths.mjs": "3d5bc8ba1414f3c2b4bea3232a275e9b438140d251b5144f44a5eb2b3f981b4e",
     ".claude/hooks/lib/lines-back.mjs": "9245755a67a9683e41229016a006bda7373c1deebe1d640abb37f265097ad9f3",
     ".claude/hooks/lib/lists-only.mjs": "a0754927695656cf0320c24b2a723a3445ab4708559dc51f5af2c44174089b2e",
     ".claude/hooks/lib/litter.mjs": "388746a3a5967e05a4f1ae841d918103fa38475d08e73ba0df3fa20da34c74bf",
@@ -147,7 +149,7 @@
     ".claude/hooks/lib/look-states.mjs": "dd25d64ef42c16f41e32ffc038ce2bc6bd2663afbf0c0022eba8dfec7267719b",
     ".claude/hooks/lib/look-stop.mjs": "93aa4f61675b3187aa46da5eec0dcfd001a349a8a2914564fe19e894724cc8f1",
     ".claude/hooks/lib/look-undeclared.mjs": "000a27b6b97f213301d4f106034c26f9627de1dfd3b445b09246a1f52e884c1c",
-    ".claude/hooks/lib/lsp.mjs": "d7e6283fef6f3dcb8ed5b9380d90529ce8021653d65628e4dec535d09d008ad5",
+    ".claude/hooks/lib/lsp.mjs": "bd8719a9ad3b52a74ca903f0aff057c0682587f2b6c566141798e7bedfab01c8",
     ".claude/hooks/lib/making-check-selftest.mjs": "5019f706e8ade4634e9769795b7bd2243b28fb73d48efb1a4bd17ceffab71d07",
     ".claude/hooks/lib/making-check-turn.mjs": "54b3f1c106bc0b2412f73c7e13984a696f8d093d1a2e7926b9ad1f112cade07d",
     ".claude/hooks/lib/making-concepts.mjs": "07e1b263311a97dd60f44880b9e6ebda32bf65173b105721d86a26a7af3ecbed",
@@ -221,8 +223,9 @@
     ".claude/hooks/lib/write-layout.mjs": "c0d613c4bb5810d1ed4fee7e27af3a5fd4b072fdb9c6c8692ac43cefeb947b39",
     ".claude/hooks/lib/writes.mjs": "2694af4b495056af7906afe4cffda9327d7106528c792961eda59b71cf9be558",
     ".claude/hooks/lib/wsl.mjs": "e376195159873d75ef5ee76767f3ef2ab4b0f5f19e32cf385848afad820893d3",
+    ".claude/hooks/library-first.mjs": "9ee4383c2eebf9cea1be646018b58e0e83bb5a5e5260fec6b154700bdab49eeb",
     ".claude/hooks/look-gate.mjs": "ab8ad24d37093beb3f7c402a0de3afad8d2feeafb6e93430a2bf9572e1df32e6",
-    ".claude/hooks/lsp-ready.mjs": "2e7f90306d9762cfe1ecea1cb4225364f8c0ba56aae7a06a9b4b5c9160c042e0",
+    ".claude/hooks/lsp-ready.mjs": "55cd87949088cc2eeb9edc823d40c9c8346aaedcb331bc52e9b60813b0c896cc",
     ".claude/hooks/making-check-count.mjs": "468b53cecc546dcbeea710232efaf99637c0e3405433269441418482ab68839d",
     ".claude/hooks/making-check.mjs": "42887c99426aa97508e944c3555eb826b7df5af370613db2622ed1b54dc06a73",
     ".claude/hooks/making.mjs": "ab88d5c65353cca699cffb9c3577c2d9c8e2816c5e66f43c596fa43d97e699dd",
@@ -299,7 +302,7 @@
     ".claude/skills/analyse-reference-look/controls-in-artwork.md": "f36fb75b852813e58607fd1b8b555516fbcc5ed11251d1e0a54fe2d191caa623",
     ".claude/skills/analyse-reference-look/depth-measure.md": "e3315bbe7a67cbed6b879a8d6c8b42cb33ff9e1eecc96b9106f1b5369f4d2758",
     ".claude/skills/analyse-reference-look/grade-the-reference.md": "ae094e9a61165b8fd0ed70b794a0e41fcb5384fd86e93347726b9637c3db250e",
-    ".claude/skills/chip-search/SKILL.md": "a9fa222b50db20cb9a5f5370fb4c0e905f030e531adb057a2594fe4f506201cf",
+    ".claude/skills/chip-search/SKILL.md": "8dad1f4098243133242d91773971084a736c3e8eeef5bd3a5940acb8f54cd59d",
     ".claude/skills/find-the-cause/SKILL.md": "82bfc7ee5aee63e3ab20223e80549d3d6f0029ce701d96ea43fc378bd3644363",
     ".claude/skills/fix-from-scan/SKILL.md": "8d131623dcd1eaab06673b8743cf9f5c35fe8ab41c249cb255ff7e1da8d60265",
     ".claude/skills/land-branch/SKILL.md": "62e3b68d9592968b9da2f9baf9b1a88cbe1f9e4111d9e9420033b08ad700d708",
@@ -403,6 +406,6 @@
     ".claude/checks/void-needs-catch.json": "12b4b35a57eb7ef30a3caf58b05963598cf6707cb8675a322e3b770a4e555bed",
     ".claude/checks/zod-string-needs-max.json": "ab9f77c1e21580f1267428719b0559e88e249f5e556a6f21d6ff287651f5213a",
     ".claude/checks/zod-v4-formats.json": "f166bdec2daec4cb077ce26e790918069483245aad361ac11031bf1c2cb9894f",
-    ".claude/hooks/hooks.json": "59f17f0b01bd142dcb3c1cb4899d7d4f7357ed0d4006c1c475d7f06bde889323"
+    ".claude/hooks/hooks.json": "7b6207c0573728cd56aab3aec33d6657d42689b687f95f814367ade3cf14eae2"
   }
 }

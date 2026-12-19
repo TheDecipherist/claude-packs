@@ -21,6 +21,16 @@
     "role": "judge"
   },
   {
+    "hook": "library-first",
+    "events": [
+      "PreToolUse"
+    ],
+    "matcher": "Write|Edit|MultiEdit|NotebookEdit|Bash",
+    "timeout": 20,
+    "order": 7,
+    "role": "judge"
+  },
+  {
     "hook": "inside-the-project",
     "events": [
       "PreToolUse"
