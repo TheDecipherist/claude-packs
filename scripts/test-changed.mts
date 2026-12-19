@@ -29,6 +29,7 @@ import { manifestKeys, packageReach } from './test-changed-package.mts';
 import { proveHooks, selftestsOf } from './test-changed-hooks.mts';
 import { TABLE } from './test-changed-table.mts';
 import { runTests } from './run-tests.mts';
+import { buildIsStale } from './stale-build.mts';
 
 export { changedNames, choose, graph, proveHooks, selftestsOf, TABLE };
 
@@ -83,6 +84,10 @@ export async function main(argv: readonly string[], env: Env, log: (line: string
   const o = optionsOf(argv);
   if (!o) { console.error('usage: test-changed.mjs [--base <ref>] [--dry-run] [--root <repo>]'); return 2; }
   const git = { cwd: o.root, env };
+  if (buildIsStale(resolve(dirname(SELF), '..'), env)) {   // the kit this script lives in, whatever repo --root names
+    log('test:changed: the emitted .mjs files are older than their .mts sources (the checkout moved without a build): the picker and the tests would run an old build. Run `npm run build` first.');
+    return 2;
+  }
   const base = o.base ? { ref: o.base, label: o.base } : defaultBase(o.root, env);
   const touched = changedFiles(o.root, base.ref, env);
   // package.json and its lock are judged by what changed in them (KWB-464), and the field that decided is printed

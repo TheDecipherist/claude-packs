@@ -81,7 +81,7 @@ export function packageReach(root: string, base: string, file: string, env: Env)
 }
 
 const PACK_JSON = /^packs\/[\w-]+\/pack\.json$/;
-const HANDLED: ReadonlySet<string> = new Set(['tests', 'hooks', 'version', 'description']);
+const HANDLED: ReadonlySet<string> = new Set(['tests', 'hooks', 'onByDefault', 'version', 'description']);
 
 /** The `tests` keys (a code file of the pack) a changed pack.json changed, so only their tests are reached (KWB-464); a registered hook
  *  is reached by the table's own row. null: another field changed, which reaches every test the manifest names. */

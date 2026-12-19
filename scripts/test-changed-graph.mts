@@ -2,6 +2,7 @@
 import { readFileSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 import { usesAny } from './changed-functions.mts';
+import { isOwnInstall, readsOwnInstall } from './test-changed-own.mts';
 import { pathTests } from './test-changed-paths.mts';
 import { GENERIC, HOOK, HUBS, MAX_HOPS, MODULE, SKIP_DIRS, TABLE, TEST } from './test-changed-table.mts';
 import { slash, walk as walkFolder } from '../packs/base/hooks/lib/files.mts';
@@ -81,6 +82,12 @@ export function choose(root: string, changed: readonly string[], g: Graph = grap
     // importers, transitively, with the chain kept for the reason
     // a test covers what it imports itself or through one helper, never through the CLI hub, which imports nearly all of lib/ (KWB-166:
     // every test that runs the CLI "reached" every module; a module used everywhere is not a module every test checks)
+    // the kit's own install is read by the tests that open it from the kit's root, and by no test that only names its files (KWB-465)
+    if (isOwnInstall(c, g)) {
+      for (const t of tests) if (readsOwnInstall(textOf(t))) { add(t, `reads the kit's own install: ${c}`); hit = true; }
+      if (!hit) uncovered.push(`${c} (the kit's own install)`);
+      continue;
+    }
     const seen = new Map<string, string | null>([[c, null]]);
     const depth = new Map<string, number>([[c, 0]]);
     const queue = [c];

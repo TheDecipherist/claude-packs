@@ -9,6 +9,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { buildIsStale } from '../../scripts/stale-build.mts';
 import { git } from '../kit-cli.mts';
 
 const KIT = fileURLToPath(new URL('../..', import.meta.url));
@@ -16,7 +17,7 @@ const KIT = fileURLToPath(new URL('../..', import.meta.url));
 const SCRIPT = process.env['CLAUDE_PACKS_TC_SCRIPT'] ?? join(KIT, 'scripts/test-changed.mjs');
 
 const copy = mkdtempSync(join(tmpdir(), 'tc-reach-'));
-const files = spawnSync('git', ['ls-files', '--cached', '--others', '--exclude-standard'], { cwd: KIT, encoding: 'utf8' }).stdout.split('\n').filter((f) => f && !f.startsWith('.claude/'));
+const files = spawnSync('git', ['ls-files', '--cached', '--others', '--exclude-standard'], { cwd: KIT, encoding: 'utf8' }).stdout.split('\n').filter((f) => f && !f.startsWith('.claude/worktrees/'));
 for (const f of files) { try { mkdirSync(dirname(join(copy, f)), { recursive: true }); cpSync(join(KIT, f), join(copy, f)); } catch { /* a file deleted in the working tree */ } }
 symlinkSync(join(KIT, 'node_modules'), join(copy, 'node_modules'));
 git(copy, 'init', '-q', '-b', 'main');
@@ -97,4 +98,31 @@ test('a new skill and a new tool with their tests and the generated files choose
   assert.ok(skill.chosen < skill.total * 0.05, skill.out);
   const tool = pick({ 'packs/base/tools/scratch-reach.mts': '// a scratch tool\nexport const scratch = 1;\n', 'test/tools/base/scratch-reach.test.mts': PACK_TEST, 'packs/base/pack.json': pack.replace('"hooks/lib/rules-held.mts": [', '"tools/scratch-reach.mts": ["test/tools/base/scratch-reach.test.mts"],\n    "hooks/lib/rules-held.mts": ['), 'package.json': bump(read('package.json')), ...regenerated() });
   assert.ok(tool.chosen > 0 && tool.chosen < tool.total * 0.05, tool.out);
+});
+
+// KWB-465: the kit's own install (.claude/) is rewritten by every update; tests that only name its files install into temp folders
+test('a refresh of the kit\'s own install chooses under 5% of the suite, and only the tests that open it', () => {
+  const tracked = (re: RegExp): string => files.find((f) => re.test(f)) ?? '';
+  const own = ['.claude/claude-packs.lock.json', '.claude/settings.json', '.claude/layout.json', '.claude/hooks/hooks.json', tracked(/^\.claude\/hooks\/[\w-]+\.mjs$/), tracked(/^\.claude\/rules\/[\w-]+\.md$/), tracked(/^\.claude\/skills\/[\w-]+\/SKILL\.md$/), tracked(/^\.claude\/tools\/[\w-]+\.mjs$/)].filter(Boolean);
+  assert.ok(own.length >= 6, own.join(' '));
+  const r = pick(Object.fromEntries(own.map((f) => [f, `${read(f)}\n`])));
+  assert.ok(r.chosen < r.total * 0.05, `${r.chosen} of ${r.total}\n${r.out}`);
+  assert.doesNotMatch(r.out, /names \.claude\/hooks\/hooks\.json|names \.claude\/layout\.json|names claude-packs\.lock\.json/);
+});
+
+test('the picker refuses an emitted build older than its sources, and not one that tsc left alone because the emit did not change (KWB-465)', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'tc-stale-'));
+  symlinkSync(join(KIT, 'node_modules'), join(dir, 'node_modules'));
+  writeFileSync(join(dir, 'tsconfig.json'), JSON.stringify({ compilerOptions: { module: 'nodenext', target: 'es2023', rootDir: '.', incremental: true, tsBuildInfoFile: 'build/x.tsbuildinfo', rewriteRelativeImportExtensions: true, allowJs: false, skipLibCheck: true }, include: ['a.mts'] }));
+  writeFileSync(join(dir, 'a.mts'), 'export const a: number = 1;\n');
+  const env = { ...process.env };
+  assert.equal(buildIsStale(dir, env), true, 'never built');
+  spawnSync(process.execPath, [join(dir, 'node_modules/typescript/bin/tsc'), '-b'], { cwd: dir });
+  assert.equal(buildIsStale(dir, env), false, 'built');
+  writeFileSync(join(dir, 'a.mts'), 'export const a: number = 2;\n');
+  assert.equal(buildIsStale(dir, env), true, 'a source changed after the build (a fast-forward)');
+  spawnSync(process.execPath, [join(dir, 'node_modules/typescript/bin/tsc'), '-b'], { cwd: dir });
+  writeFileSync(join(dir, 'a.mts'), 'export const a: number = 2; // a comment: the emit is the same\n');
+  spawnSync(process.execPath, [join(dir, 'node_modules/typescript/bin/tsc'), '-b'], { cwd: dir });
+  assert.equal(buildIsStale(dir, env), false, 'built again');
 });
