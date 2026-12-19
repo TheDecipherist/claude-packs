@@ -1,4 +1,4 @@
-// KWB-462: small changes to the kit reach few tests. A copy of the kit in a temp repo takes each scratch change, and the picker's
+// KWB-464: small changes to the kit reach few tests. A copy of the kit in a temp repo takes each scratch change, and the picker's
 // dry run (`test-changed.mjs --dry-run --base HEAD`) is read for how many of the suite's test files it chooses: a version bump and a
 // CHANGELOG edit choose none, one rule or one hook with its test (and the files a release regenerates beside it) under 5%, and the
 // safety cases (a dependency, a lock's dependency, a module of the hooks lib) choose wide, each with its reason printed.

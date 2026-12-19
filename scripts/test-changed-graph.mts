@@ -100,7 +100,7 @@ export function choose(root: string, changed: readonly string[], g: Graph = grap
     // a hook is run by its own test and proved by its selftest, never imported: what a test names of it is not a test of it (d-7)
     const byContent = HOOK.test(c) ? [] : tests;
     // a file that is new is imported by nothing yet: a test that "reaches" it did so through a folder a helper builds paths from, which
-    // names no file it checks (KWB-462: a new tool reached the 105 hook tests through hook-rig's folder)
+    // names no file it checks (KWB-464: a new tool reached the 105 hook tests through hook-rig's folder)
     for (const t of status[c] === 'A' ? [] : byContent) if (t !== c && seen.has(t) && usesChanged(t)) {
       const chain: string[] = [];
       for (let f = seen.get(t); f; f = seen.get(f)) chain.push(f);

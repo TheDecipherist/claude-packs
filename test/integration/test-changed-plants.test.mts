@@ -78,7 +78,7 @@ test('a change to a document at the root picks the repo lint, which reads each o
     const picked = [...choose(KIT, [doc], graph(KIT)).chosen.keys()];
     assert.ok(picked.includes('test/repo-lint.test.mts'), `${doc}: ${picked.join(' ')}`);
   }
-  // KWB-462: the release notes are written at every release and no test reads their text for a change: they reach none
+  // KWB-464: the release notes are written at every release and no test reads their text for a change: they reach none
   assert.equal(choose(KIT, ['CHANGELOG.md'], graph(KIT)).chosen.size, 0);
 });
 

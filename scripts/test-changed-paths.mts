@@ -53,7 +53,7 @@ export function pathTests(root: string, changed: string, files: readonly string[
   const owner = /^packs\/([\w-]+)\//.exec(changed)?.[1];
   if (owner) {
     // `tests` is a map from each code file of the pack (its path inside the pack) to its test files; a change to pack.json itself reaches
-    // those of the keys that changed (`keys`, KWB-462), or all of them when it cannot say which
+    // those of the keys that changed (`keys`, KWB-464), or all of them when it cannot say which
     const named = testsOf(manifestOf(root, owner) ?? {});
     const inPack = changed.slice(`packs/${owner}/`.length);
     add((inPack === 'pack.json' ? (keys ? [...keys].flatMap((k) => named[k] ?? []) : Object.values(named).flat()) : named[inPack] ?? []).filter((t) => tests.includes(t)), `pack.json of ${owner} names it in tests`);

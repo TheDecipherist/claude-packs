@@ -85,7 +85,7 @@ export async function main(argv: readonly string[], env: Env, log: (line: string
   const git = { cwd: o.root, env };
   const base = o.base ? { ref: o.base, label: o.base } : defaultBase(o.root, env);
   const touched = changedFiles(o.root, base.ref, env);
-  // package.json and its lock are judged by what changed in them (KWB-462), and the field that decided is printed
+  // package.json and its lock are judged by what changed in them (KWB-464), and the field that decided is printed
   const reasons: string[] = [];
   const picked = new Set<string>();
   for (const f of touched) {

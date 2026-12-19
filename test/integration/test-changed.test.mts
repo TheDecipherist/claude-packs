@@ -106,7 +106,7 @@ test('the kit\'s own map: imports, names, the packs table, the preload', () => {
   const preload = [...choose(KIT, ['test/fresh-tmp.mts'], g).chosen.keys()];
   assert.ok(preload.includes('test/unit/fresh-tmp.test.mts'), 'the preload: its own test');
   assert.deepEqual(preload.filter((t) => !t.startsWith('test/integration/') && !/^test\/(?:unit\/fresh-tmp|repo-lint-suite)\.test\.mts$/.test(t)), [], 'the preload: no test outside the integration tier, its own and the repo lint');
-  // KWB-462: a change to the CHANGELOG reaches no test (the repo lint still reads it at a full run)
+  // KWB-464: a change to the CHANGELOG reaches no test (the repo lint still reads it at a full run)
   assert.equal(choose(KIT, ['CHANGELOG.md'], g).chosen.size, 0);
   // KWB-next (the audit run): a pack's rule, skill or check picks the conformance gate that reads every one of them
   assert.ok(pick('packs/reverse-engineering/rules/two-sources-before-naming.md').includes('pack-content'), 'a rule: the pack-content gate');
