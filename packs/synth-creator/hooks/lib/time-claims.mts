@@ -5,13 +5,14 @@
 // call in that worktree, a look older than a minute is asked again before it speaks (KWB-316), and an agent of a project whose
 // agents never commit is told to hand its work over (KWB-319).
 import { gitOut } from './git-run.mts';
+import { writesOf } from './writes.mts';
 import { minutesSince } from './time-look.mts';
 import type { MachineSnapshot } from './time-look.mts';
 import { LIMITS, readOnlyCommand } from './time-findings.mts';
 import type { TimeCfg } from './time-findings.mts';
 import { agentFinished, agentRunning, lastCommitMin, unsavedMin } from './time-state.mts';
 import type { GuardState, Place } from './time-state.mts';
-import type { HookEvent } from './types.d.mts';
+import type { Env, HookEvent } from './types.d.mts';
 
 export const CLAIM_LAPSE_MIN = 15;
 const WORKTREE = /(\/[^\s'"]*?\/\.claude\/worktrees\/([\w.-]+))/;
@@ -25,8 +26,10 @@ const worktreeAt = (path: string): { path: string; name: string } | null => {
   return m ? { path: m[1] ?? '', name: m[2] ?? '' } : null;
 };
 
-/** The worktree this call works in, or null: a file tool's file (a Read only looks), a command's leading `cd`, else its cwd. */
-export function workOf(event: HookEvent): Work | null {
+/** The worktree this call works in, or null: a file tool's file (a Read only looks), else the worktree its writes land in (`writesOf`: a
+ *  redirect, a `cp`, an inline program), else a leading `cd` into one for a command that is not a look. The session's starting folder
+ *  (the cwd) only says where a call looks: an agent that writes in another worktree is not working in the folder its session began in (KWB-461). */
+export function workOf(event: HookEvent, base: string, env: Env): Work | null {
   const input = event.tool_input ?? {};
   const tool = event.tool_name ?? '';
   if (FILE_WRITES.has(tool) || tool === 'Read') {
@@ -35,9 +38,15 @@ export function workOf(event: HookEvent): Work | null {
   }
   if (typeof input.command !== 'string') return null;   // a command is judged as one whatever the tool calls it, as before
   const command = input.command;
+  for (const w of writesOf(event, String(event.cwd ?? base), env)) {
+    const at = worktreeAt(w.path);
+    if (at) return { ...at, writes: true };
+  }
   const lead = /^\s*cd\s+["']?([^\s'";&|]+)/.exec(command)?.[1];
-  const at = (lead ? worktreeAt(lead) : null) ?? worktreeAt(String(event.cwd ?? ''));
-  return at ? { ...at, writes: !readOnlyCommand(command) } : null;
+  const led = lead ? worktreeAt(lead) : null;
+  if (led) return { ...led, writes: !readOnlyCommand(command) };
+  const at = worktreeAt(String(event.cwd ?? ''));
+  return at ? { ...at, writes: false } : null;
 }
 
 /** What step 3 needs from the call: the guard's memory, where it runs, its settings, the time, and the look (null in a selftest). */
@@ -102,13 +111,13 @@ function clocks(mine: string, sinceMin: number, c: StepContext): { unsaved: numb
 }
 
 /** Step 3 for one call: what is said, and the worktree whose git the next look should read (null when none is due). */
-export function worktreeStep(event: HookEvent, c: StepContext): { said: string[]; ask: string | null } {
+export function worktreeStep(event: HookEvent, c: StepContext): { said: string[]; ask: string | null; since?: number } {
   const who = event.agent_id ?? 'main';
   const said: string[] = [];
   if (who === 'main') return { said, ask: null };
   const session = event.session_id;
   (c.st.seen ??= {})[who] = c.now;   // when each agent last ran anything: a finished agent's claim lapses
-  const work = workOf(event);
+  const work = workOf(event, c.place.projectRoot, c.place.env);
   let mine = work ? claim(who, session, work, c, said) : c.st.wt?.[who] ?? null;
   if (session !== undefined) (c.st.session ??= {})[who] = session;
   if (mine && !c.st.wrote?.[who]?.[mine]) mine = null;   // a worktree the agent has only looked at says nothing
@@ -116,9 +125,10 @@ export function worktreeStep(event: HookEvent, c: StepContext): { said: string[]
   const st = c.st;
   let ask: string | null = null;
   if (c.real && c.now - (st.checked?.[mine] ?? 0) >= LIMITS.lookEveryS) { (st.checked ??= {})[mine] = c.now; ask = mine; }
-  if (c.real && !c.look) return { said, ask };
   const name = mine.split('/').pop() ?? '';
-  const sinceMin = (c.now - (st.firstIn?.[`${who} ${name}`] ?? c.now)) / 60;
+  const since = st.firstIn?.[`${who} ${name}`];
+  if (c.real && !c.look) return { said, ask, since };
+  const sinceMin = (c.now - (since ?? c.now)) / 60;
   const { unsaved, commit } = clocks(mine, sinceMin, c);
   const hand = c.cfg.agentsCommit === false;
   if (unsaved !== null && unsaved > LIMITS.save) {
@@ -131,5 +141,5 @@ export function worktreeStep(event: HookEvent, c: StepContext): { said: string[]
       `If you are waiting on something slow, find why it is slow; if the work moved, ${moved}`);
     if (s) said.push(s);
   }
-  return { said, ask };
+  return { said, ask, since };
 }

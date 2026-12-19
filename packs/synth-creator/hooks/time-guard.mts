@@ -106,7 +106,7 @@ export function run(event: HookEvent, opts: RunOptions): string[] {
   const who = event.agent_id ?? 'main';
   const three = worktreeStep(event, { st, place, cfg, now, commitMin: opts.commitMin ?? null, look, real: rows === null, sayOnce: (k, m) => sayOnce(k, m, now, st) });
   said.push(...three.said);
-  if (three.ask) { ask.worktrees.push(three.ask); lookDue = true; }
+  if (three.ask) { ask.worktrees.push(three.ask); if (three.since !== undefined) (ask.since ??= {})[three.ask] = three.since; lookDue = true; }
   // 4. the controller sees every worktree: a git status in each runs in its own process, never in the hook (KWB-24: a synth's
   // 125 worktrees took over a minute, the hook was killed at its timeout before it saved `scanned`, so every call scanned again)
   const controller = who === 'main' && !place.inWorktree; // a session working inside a worktree is not the controller (KWB-87)

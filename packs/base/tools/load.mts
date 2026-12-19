@@ -9,7 +9,7 @@
 // `main`'s arguments, never read inside it.
 import { execFileSync } from 'node:child_process';
 import { basename } from 'node:path';
-import { ask, free, inFlight, machineHost, take } from '../hooks/lib/governor.mts';
+import { ask, free, heldTicket, inFlight, machineHost, queueUp, take } from '../hooks/lib/governor.mts';
 import type { GovernorHost, JobKind } from '../hooks/lib/governor.mts';
 import { isKind } from '../hooks/lib/governor-store.mts';
 import { isMain } from '../hooks/lib/project.mts';
@@ -95,7 +95,10 @@ const VERBS = {
     const want = p.want ?? (p.words[0] === undefined ? undefined : Number(p.words[0]));
     if (want !== undefined && !(want >= 1)) { o.err(`load: take wants a number of cores (got "${p.words[0] ?? ''}")\n${USAGE}`); return 2; }
     const pid = p.pid ?? (caller.holder ?? sessionAbove)(caller.ppid);
-    const r = take(host, { kind: p.kind ?? 'other', want, priority: p.priority, project, pid });
+    const asked = { kind: p.kind ?? 'other', want, priority: p.priority, project, pid } as const;
+    const held = heldTicket(host, asked);
+    const r = take(host, { ...asked, ticket: held });
+    if (!r.ok && held === null) queueUp(host, asked);   // asked again, it keeps its place, and after the floor wait is granted the floor (KWB-460)
     if (r.ok) say(o, p.json, r.grant.line, r.grant); else say(o, p.json, r.answer.line, r.answer);
     return r.ok ? 0 : 1;
   },

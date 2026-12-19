@@ -35,7 +35,7 @@ export interface Answer {
   grant: number;
   settings: JobSettings;
   load: number;
-  /** Granted one core by the starvation floor (STARVE_MS), not by free load. */
+  /** Granted the floor (OUTSIDE_FLOOR) after FLOOR_WAIT_MS, not by free load. */
   starved: boolean;
   /** Granted more than the usual budget gives one build (governor-room.mts). */
   grown: boolean;
@@ -103,9 +103,18 @@ function leftAfter(free: number, waiting: readonly Waiter[], me: Place, ticket: 
   return { left: Math.max(0, free - held), ahead: ahead.length };
 }
 
-/** How long the first job in the queue waits under a load no kit job makes before it is granted one core anyway: the floor that keeps
- *  "at least 1 core, so none starves" true when the load is another project's ungoverned builds (supernova2_monitor W6.1, KWB-next). */
-export const STARVE_MS = 20 * 60_000;
+/** The floor a waiting job is granted after FLOOR_WAIT_MS when the load over the ceiling is not the kit's own (KWB-460, vsynthgt
+ *  KF-1662): a machine whose own background holds the load over the ceiling for hours would starve every build, so the job first in the
+ *  queue takes this many cores (fewer when the kit's own jobs leave fewer of the budget) whatever the outside load. */
+export const OUTSIDE_FLOOR = 2;
+
+/** The ticketed waiters ahead of `me` by queue order (a higher aged priority, or as high and waiting longer), whether or not they fit. */
+const inLineAhead = (waiting: readonly Waiter[], me: Place, ticket: string | null, now: number): number =>
+  waiting.filter((w) => {
+    if (w.id === ticket) return false;
+    const p = agedPriority(w.priority, w.since, now);
+    return p > me.priority || (p === me.priority && w.since < me.since);
+  }).length;
 
 /** How long the 1-minute load average takes to show a job just started. */
 export const LOAD_LAG_MS = 60_000;
@@ -145,12 +154,14 @@ export function answerOn(host: GovernorHost, state: GovernorState, request: Requ
   const most = Math.min(left, cap, Math.max(1, Math.floor(upTo)));
   const open = want === null ? (most >= floor ? most : 0) : want <= left ? want : 0;
   const grant = open === 0 && floor === 1 ? Math.min(cap, passing(state.jobs, want)) : open;
-  // the starvation floor: first in the queue, no kit job running to wait for, and waited STARVE_MS: one core
-  const starved = grant < 1 && used === 0 && ahead === 0 && ticket !== null && now - me.since >= STARVE_MS;
-  const given = starved ? 1 : grant;
+  // the outside-load floor: first in the queue (first come, first granted), waited FLOOR_WAIT_MS, budget left once the kit's own jobs are
+  // counted, and still refused: OUTSIDE_FLOOR cores (or what is left of the budget), whatever the load
+  const floored = Math.min(OUTSIDE_FLOOR, cap, budget.slots - used);
+  const starved = grant < 1 && ticket !== null && floored >= 1 && now - me.since >= FLOOR_WAIT_MS && inLineAhead(state.waiting, me, ticket, now) === 0;
+  const given = starved ? floored : grant;
   const go = given >= 1;
   // ask with no want: everything this priority may use now; with one: what it would be granted
-  const shown = starved ? 1 : go && (want !== null || grant > left) ? grant : Math.min(left, cap);
+  const shown = starved ? given : go && (want !== null || grant > left) ? grant : Math.min(left, cap);
   const settings = settingsFor(kind, Math.max(1, shown));
   const tail = `load ${round1(load)} of ${budget.cores}, ceiling ${budget.ceiling}, ${plural(state.jobs.length, 'job')} running; priority ${me.priority}`;
   const line = go

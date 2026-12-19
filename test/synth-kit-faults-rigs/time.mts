@@ -6,7 +6,7 @@ import { git } from '../fixtures/installs.mts';
 import { moduleIn } from '../synth-kit-faults-drivers.mts';
 
 const MINUTE_S = 60;
-type UnsavedMin = (wt: string, now: number, env: NodeJS.ProcessEnv) => number | null;
+type UnsavedMin = (wt: string, now: number, env: NodeJS.ProcessEnv, untrackedSince?: number) => number | null;
 
 /** A worktree committed now, then a file copied into it that keeps its source's mtime of `copiedAgoMin` minutes ago (as a kit
  *  update's copy does): the minutes the unsaved clock of the project's installed time-guard gives that worktree. */
@@ -22,6 +22,6 @@ export async function unsavedAfterCopy(dir: string, copiedAgoMin: number): Promi
   const now = Date.now() / 1000;
   const then = now - copiedAgoMin * MINUTE_S;
   utimesSync(copied, then, then);
-  const min = lib.unsavedMin(wt, now, process.env);
+  const min = lib.unsavedMin(wt, now, process.env, 0);
   return min === null ? null : Math.max(0, Math.round(min));   // whole minutes: a ctime a hair after `now` reads as 0, not -0.00002
 }

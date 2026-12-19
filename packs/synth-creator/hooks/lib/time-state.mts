@@ -61,8 +61,10 @@ export function lastCommitMin(cwd: string, now: number, env: Env): number | null
   return out ? (now - Number(out)) / 60 : null;
 }
 
-/** Minutes since the OLDEST change not yet committed in a worktree (build folders left out); null when it is clean. */
-export function unsavedMin(wt: string, now: number, env: Env): number | null {
+/** Minutes since the OLDEST change not yet committed in a worktree (build folders left out); null when it is clean. Tracked changes
+ *  always count. An untracked file counts only when it changed at or after `untrackedSince` (seconds since the epoch: when a session
+ *  first worked in the worktree), so what other branches left there is not work this session owes a save (KWB-461); omitted, none count. */
+export function unsavedMin(wt: string, now: number, env: Env, untrackedSince?: number): number | null {
   const r = gitRun(['--no-optional-locks', '-C', wt, 'status', '--porcelain', '--untracked-files=all'], { cwd: wt, env, timeoutMs: GIT_WAIT_MS });
   if (!r.ok) return null;
   let oldest: number | null = null;
@@ -71,7 +73,8 @@ export function unsavedMin(wt: string, now: number, env: Env): number | null {
     // a tool's cache folder (.cache/) is no work a commit would take: a clean worktree read as stalled for one (KWB-269)
     if (!f || /^(build|listen\/|screenshots\/)/.test(f) || f.includes('/build') || /(?:^|\/)\.cache\//.test(f)) continue;
     // ctime, when the file last changed on this disk: a copy keeps its source's mtime (KWB-317: a kit update's files read as 1,444 min unsaved)
-    try { const t = statSync(join(wt, f)).ctimeMs / 1000; oldest = oldest === null ? t : Math.min(oldest, t); } catch { /* gone */ }
+    const untracked = line.startsWith('??');
+    try { const t = statSync(join(wt, f)).ctimeMs / 1000; if (untracked && (untrackedSince === undefined || t < untrackedSince)) continue; oldest = oldest === null ? t : Math.min(oldest, t); } catch { /* gone */ }
   }
   return oldest === null ? null : (now - oldest) / 60;
 }

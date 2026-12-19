@@ -13,8 +13,10 @@
 //   grantWhenFree(host, request, onWait) -> the grant, once the queue reaches it (buildq and governed wait this way)
 //   grantWithin(host, request, giveUpMs, onWait) -> the grant, or null when it did not come in time (an agent's start)
 import { randomBytes } from 'node:crypto';
+import { appendFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { DEFAULT_WANT, type GovernorHost } from './governor-budget.mts';
-import { FADED_MS, STARVE_MS, answerOn, priorityOf, type Answer, type Request } from './governor-policy.mts';
+import { FADED_MS, FLOOR_WAIT_MS, answerOn, priorityOf, type Answer, type Request } from './governor-policy.mts';
 import { changeState, governorDir, liveState, napSync } from './governor-store.mts';
 import type { GovernorState, JobKind } from './governor-store.mts';
 import { settingsFor } from './governor-settings.mts';
@@ -46,6 +48,11 @@ export interface TakeRequest extends Request { pid: number; pgid?: number | null
 
 export type TakeResult = { ok: true; grant: Grant } | { ok: false; answer: Answer };
 
+/** The floor grants, one line each, beside the governor's state: the record that the ceiling was passed on purpose (KWB-460). */
+function logFloor(host: GovernorHost, text: string): void {
+  try { appendFileSync(join(dirOf(host), 'floor.log'), `${new Date(host.now()).toISOString()} ${text}\n`); } catch { /* the log never stops a grant */ }
+}
+
 /** Reserves slots under the lock: a want (cut to the priority's share) is granted whole or refused (the caller waits); no want takes
  *  what is free up to the priority's share and the kind's size. A granted ticket leaves the queue in the same write. */
 export function take(host: GovernorHost, request: TakeRequest): TakeResult {
@@ -59,7 +66,8 @@ export function take(host: GovernorHost, request: TakeRequest): TakeResult {
     const settings = settingsFor(answer.kind, answer.grant);
     const line = `granted ${id}: ${answer.grant} cores at priority ${answer.priority} (${settings.words}); free it with \`load free ${id}\``
       + ` (freed by itself when pid ${request.pid} ends)`
-      + (answer.starved ? `; starved: first in the queue ${Math.round(STARVE_MS / 60_000)} min under a load no kit job makes, so one core anyway` : '');
+      + (answer.starved ? `; floor: first in the queue ${Math.round(FLOOR_WAIT_MS / 60_000)} min under a load over the ceiling that no kit job makes, so ${answer.grant} cores anyway` : '');
+    if (answer.starved) logFloor(host, `${answer.kind} ${id} pid ${request.pid} project ${request.project ?? ''}: ${answer.grant} cores; ${answer.line}`);
     return { ok: true, grant: { id, kind: answer.kind, slots: answer.grant, priority: answer.priority, pid: request.pid, settings, line } };
   });
 }
@@ -88,6 +96,11 @@ export function queueUp(host: GovernorHost, request: Request & { pid: number }):
     return id;
   });
 }
+
+/** The ticket a caller already holds in the queue (its pid, kind and project), or null: `load take` is a command asked again from the
+ *  same session, so it finds its place by who it is, not by a ticket it cannot keep between calls (KWB-460). */
+export const heldTicket = (host: GovernorHost, who: { pid: number; kind?: JobKind; project?: string }): string | null =>
+  liveState(dirOf(host), host.alive).waiting.find((w) => w.pid === who.pid && w.kind === (who.kind ?? 'other') && w.project === (who.project ?? ''))?.id ?? null;
 
 /** Leaves the queue without a grant (the job gave up). */
 export const leaveQueue = (host: GovernorHost, ticket: string): boolean => free(host, ticket);
