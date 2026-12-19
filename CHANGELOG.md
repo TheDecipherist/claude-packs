@@ -1,5 +1,8 @@
 # Changelog
 
+## 2.0.5 (2026-12-19)
+
+- **An `rm` after a `cd` is refused, with the way out.** An agent wrote `cd a && ... ; cd b && rm -f out/scratch/x/*` in one command. Claude Code cannot follow the directory change, so it stopped to ask "Dangerous rm operation" while the user was away, and no permission rule silences that prompt. `shell-traps` (global) now refuses a command that changes directory and removes a relative path or a glob, and says to give `rm` an absolute path in a call of its own, or to run the new base tool `node .claude/tools/clear-scratch.mjs <dir>`. That tool empties a folder only inside the project's scratch folder (`out/scratch`, or the layout's `scratch`), refuses the project root, anything outside it and a link that leads out, and removes links as links. `git rm` and an `rm` with no directory change pass. The kit does not manage the permissions allow list, so the tool needs no entry there (KWB-453).
 ## 2.0.4 (2026-12-18)
 
 - **The synth section is corrected.** The Bandwarp pictures are rendered again from its current code, and the Sub 37 is no longer called the least far along, which it is not. Nothing a project installs has changed.
