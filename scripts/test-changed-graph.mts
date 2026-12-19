@@ -99,14 +99,16 @@ export function choose(root: string, changed: readonly string[], g: Graph = grap
     for (const [t, why] of pathTests(root, c, g.files, (f) => importersOf(f, g.importers), manifest[c] ?? null)) { add(t, why); hit = true; }
     // a hook is run by its own test and proved by its selftest, never imported: what a test names of it is not a test of it (d-7)
     const byContent = HOOK.test(c) ? [] : tests;
-    for (const t of byContent) if (t !== c && seen.has(t) && usesChanged(t)) {
+    // a file that is new is imported by nothing yet: a test that "reaches" it did so through a folder a helper builds paths from, which
+    // names no file it checks (KWB-462: a new tool reached the 105 hook tests through hook-rig's folder)
+    for (const t of status[c] === 'A' ? [] : byContent) if (t !== c && seen.has(t) && usesChanged(t)) {
       const chain: string[] = [];
       for (let f = seen.get(t); f; f = seen.get(f)) chain.push(f);
       add(t, chain.length > 1 ? `reaches ${c} through ${chain.slice(0, -1).join(' → ')}` : `reaches ${c}`); hit = true;
     }
     const base = c.split('/').pop() ?? '';
     for (const t of byContent) {
-      if (seen.has(t)) continue; // already reached by import
+      if (seen.has(t) && status[c] !== 'A') continue; // already reached by import
       // a named FILE covers it; a folder a test builds a path from (`packs/`, `${KIT}/packs/base/`) covers nothing by itself (KWB-166)
       const named = [...textOf(t).matchAll(/['"`]((?:\.\.\/)?(?:packs|lib|bin|global|profiles|prompts|scripts|test|\.claude)\/[^'"`$]*)(.)/g)]
         .filter((m) => m[2] !== '$' && !(m[1] ?? '').endsWith('/') && /\.[\w]+$/.test(m[1] ?? ''))
