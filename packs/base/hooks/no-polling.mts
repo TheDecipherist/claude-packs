@@ -1,7 +1,7 @@
 // no-polling (PreToolUse, Bash; KWB-204): waiting in a sleep loop is refused in every project. The law is base's
 // (long-work-in-the-background, work-inside-the-project); the refusal lived only in one configuration's build guard, so the kit's own
 // install refused nothing, and two agents waited on their tests in `until ...; do sleep N; done` loops writing to /tmp.
-// Refused: a while/until loop that sleeps, a sleep over 5 seconds, `tail -f`. Allowed: `sleep 2`, a loop with no sleep, and text
+// Refused: a while/until loop that sleeps, a sleep over 5 seconds (`tail -f` is ends-by-itself's since KWB-447, where a timer allows it). Allowed: `sleep 2`, a loop with no sleep, and text
 // that only mentions them (a quoted string, a heredoc body).
 import { fileURLToPath } from 'node:url';
 import { isMain, runAsHook } from './lib/hook-log.mts';
@@ -41,7 +41,7 @@ export function selftest(): number {
     ['while true with sleep on its own line', sh('while true; do\n  sleep 15\ndone'), 2],
     ['a seq loop that sleeps', sh('for i in $(seq 1 55); do grep -q x f && break; sleep 20; done'), 2],
     ['a long sleep', sh('sleep 180'), 2],
-    ['tail -f', sh('timeout 585 tail -f build/x.log'), 2],
+    ['tail -f is ends-by-itself\'s (KWB-447)', sh('tail -f build/x.log'), 0],
     ['the refusal says what to do instead', runHook(hookFile, dir, bashOf('sleep 99', dir)).stderr.includes('run_in_background') ? 1 : 0, 1],
     ['a plain short sleep', sh('sleep 2 && ls'), 0],
     ['a loop with no sleep', sh('for f in a b; do echo "$f"; done'), 0],
@@ -49,10 +49,8 @@ export function selftest(): number {
     ['a heredoc body that merely contains them', sh("cat > f.sh <<'EOF'\nwhile true; do sleep 9; done\nEOF"), 0],
     ['a blocking wait on a process (tail --pid) passes (KWB-210)', sh('tail --pid=12345 -f /dev/null'), 0],
     ['the same wait with the pid in a variable (KWB-434)', sh('P=$(pgrep -f build); tail --pid=$P -f /dev/null'), 0],
-    ['a pid in a variable on a log is still tail -f', sh('tail --pid=$P -f build/x.log'), 2],
     ['caffeinate -w on a process passes', sh('caffeinate -w 12345'), 0],
     ['wait on a process passes', sh('wait 12345'), 0],
-    ['tail --pid on a file is still tail -f', sh('tail --pid=12345 -f build/x.log'), 2],
     ['a loop that sleeps while a process lives still refuses', sh('while kill -0 12345; do sleep 1; done'), 2],
     ['tail of a number of lines', sh('tail -n 20 build/x.log'), 0],
     ['a judge writes no file (the write trap)', writtenSince(dir, before).join(','), ''],

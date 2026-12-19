@@ -10,9 +10,10 @@
     "writing",
     "hook-proof"
   ],
-  "updated": "2026-12-19T02:06:14.222Z",
-  "kitCommit": "11d56ab8f9083d55050995a1030f77ce59bc7c4e",
+  "updated": "2026-12-19T08:21:25.270Z",
+  "kitCommit": "f2a253cc13c9709dbeaace9e4366f4a135da8612",
   "files": {
+    ".claude/rules/a-command-that-never-ends-has-a-timer.md": "d9969ef9eeb1b87fc6d428691e4210be3d592da6c47f908ec0fc737f84664d18",
     ".claude/rules/a-control-is-seen-to-fire.md": "49d6cab630a695000d57cd9e5ae161189b8226fd1d37ca0589224bf7c43294d2",
     ".claude/rules/a-gate-measures-the-real-thing.md": "df368aa42cb0d3e7933f83f1a591c0d89ea8d9588b494f4c194b590b704310e3",
     ".claude/rules/agents-held.md": "586ba41d9f5b6e0ba3d7ee33d023c761133b9175bb2e5cbde82eac1308e5474e",
@@ -62,6 +63,7 @@
     ".claude/hooks/brief-guard.mjs": "c9b7f5da5d0c1943fb486b668cbac9f3cc29e0e2d27e2ac6c5c5ba9a16f59744",
     ".claude/hooks/code-shape.mjs": "170bf25355648776da3830d11e9ade8b9b9670461b17e7416b3b75351fdde32e",
     ".claude/hooks/dispatch-once.mjs": "80cf0f80a070e00321c187e76a6cae8ece344b3a0188d3b4841e4f4311d3e6f6",
+    ".claude/hooks/ends-by-itself.mjs": "74bdce35447ee64efd640babea049366d0fa4ead5517a0de5bcb7053a6e557ab",
     ".claude/hooks/file-size-guard.mjs": "f8d1e631086378b13aee274e633c192e13d67831492ae4fde14cbc054170b519",
     ".claude/hooks/folder-law.mjs": "180707dc1636c2592c2224970a100b842e1ce05fe54b9449b91d0ca099a3c28c",
     ".claude/hooks/git-guard.mjs": "1b9a0d78b3b45610ab51af3e8e01c19c606a216d82add07494d46fc5e033a927",
@@ -155,9 +157,10 @@
     ".claude/hooks/lib/making-concepts.mjs": "07e1b263311a97dd60f44880b9e6ebda32bf65173b105721d86a26a7af3ecbed",
     ".claude/hooks/lib/merge-out.mjs": "083c32b0b48331da9e440fc0c594e03870ac45d7bcff6784f76ec095694f8026",
     ".claude/hooks/lib/near-copies.mjs": "7d5cd3c380e7fa4480aa6ed59f0a7dd27b2bb5b5acc7d5d5f6f69f40a6cf781e",
+    ".claude/hooks/lib/never-ends.mjs": "987fcd4e43673621368cc1267db43e954d2ffe2ea2338c195dac322c8f8a9453",
     ".claude/hooks/lib/once-only-selftest.mjs": "3d524641f7dc9dd3ce64a3df7cb1579f3454c46850c98403ecee57f1bd2495c6",
     ".claude/hooks/lib/own-processes.mjs": "8ddf3adb28ce3266f860a2bc73c14291cfbf8a8d0ae3be21abdfb4b76364ac5e",
-    ".claude/hooks/lib/polling.mjs": "1db13dd5fac699295716eedc0d91a2d4cbb6841b930d512d504c1f07bf365058",
+    ".claude/hooks/lib/polling.mjs": "6177923238ae1034fb9c8605f2a870e513339ef40cb4874eb3c93a41ed32175b",
     ".claude/hooks/lib/print-key.mjs": "384e22070b6d0d6cd0c7bd5e6f8298d052535ff3112687bfd03b4e130e2c2390",
     ".claude/hooks/lib/program-named.mjs": "06a1bdc4f722bb9460921d97bc1289cce7da85c43325d0084f93e3c1b58d14ff",
     ".claude/hooks/lib/program-read.mjs": "4287769b8129186acbef7a4adda0c52d8487922012ecef898472b05baa3e58fe",
@@ -230,7 +233,7 @@
     ".claude/hooks/making-check.mjs": "42887c99426aa97508e944c3555eb826b7df5af370613db2622ed1b54dc06a73",
     ".claude/hooks/making.mjs": "ab88d5c65353cca699cffb9c3577c2d9c8e2816c5e66f43c596fa43d97e699dd",
     ".claude/hooks/no-find.mjs": "23913c1eec22598315400984d65fee029ef104ad37b673bcf62d1666b1c9cb2e",
-    ".claude/hooks/no-polling.mjs": "e9e7b55d6e6422262e139c37280a7ae7ee18840e3b93232b9b5ee7341ea848dc",
+    ".claude/hooks/no-polling.mjs": "1a4b74c78a33fecadd6f07f0b9d07e0b2288bd75a4ef233f2883c4b01bf8c0e4",
     ".claude/hooks/no-zsh-only.mjs": "22978563c12589c08eb80127dfffa8d2dce5425749d084b6de520843a3f4867b",
     ".claude/hooks/once-only-index.mjs": "5a8e837b436f264e4c9f97dd9c267a629e32a9d37677c4748b91dc1f40aa2f17",
     ".claude/hooks/once-only.mjs": "fba4e77d587f5c9c094e1c45c53326ad4fbd1de052caa735967df379a40681e1",
@@ -406,6 +409,6 @@
     ".claude/checks/void-needs-catch.json": "12b4b35a57eb7ef30a3caf58b05963598cf6707cb8675a322e3b770a4e555bed",
     ".claude/checks/zod-string-needs-max.json": "ab9f77c1e21580f1267428719b0559e88e249f5e556a6f21d6ff287651f5213a",
     ".claude/checks/zod-v4-formats.json": "f166bdec2daec4cb077ce26e790918069483245aad361ac11031bf1c2cb9894f",
-    ".claude/hooks/hooks.json": "7b6207c0573728cd56aab3aec33d6657d42689b687f95f814367ade3cf14eae2"
+    ".claude/hooks/hooks.json": "48766135f2e8933521977534f3250d043aba8e4e4631efe7e5406974983d279f"
   }
 }

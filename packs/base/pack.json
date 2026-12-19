@@ -193,6 +193,8 @@
     "hooks/lsp-ready.mts": ["test/hooks/base/lsp-ready.test.mts"],
     "hooks/lib/lsp.mts": ["test/hooks/base/lsp-ready.test.mts", "test/unit/lib/lsp-cli.test.mts"],
     "hooks/no-polling.mts": ["test/hooks/base/no-polling.test.mts"],
+    "hooks/ends-by-itself.mts": ["test/hooks/base/ends-by-itself.test.mts"],
+    "hooks/lib/never-ends.mts": ["test/hooks/base/ends-by-itself.test.mts"],
     "hooks/once-only-index.mts": ["test/hooks/base/once-only-index.test.mts"],
     "hooks/once-only.mts": ["test/hooks/base/once-only-index.test.mts", "test/hooks/base/once-only.test.mts"],
     "hooks/placement-law.mts": ["test/hooks/base/placement-law.test.mts"],
@@ -582,6 +584,13 @@
           },
           {
             "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/ends-by-itself.mjs\"",
+            "role": "judge",
+            "order": 66,
+            "timeout": 10
+          },
+          {
+            "type": "command",
             "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/rules-reach-the-shell.mjs\"",
             "role": "judge",
             "order": 70,
@@ -847,6 +856,7 @@
     "hooks/agent-ledger.mjs",
     "hooks/no-find.mjs",
     "hooks/no-polling.mjs",
+    "hooks/ends-by-itself.mjs",
     "hooks/rules-reach-the-shell.mjs",
     "hooks/stay-inside.mjs",
     "hooks/library-first.mjs",

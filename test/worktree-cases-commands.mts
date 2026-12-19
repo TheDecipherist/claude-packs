@@ -17,6 +17,7 @@ import { worktreeCase as MAKING_CHECK } from '../packs/base/hooks/making-check.m
 import { worktreeCase as GOVERNOR_ROUTE } from '../packs/base/hooks/governor-route.mts';
 import { worktreeCase as MAKING_CHECK_COUNT } from '../packs/base/hooks/making-check-count.mts';
 import { worktreeCase as NO_FIND } from '../packs/base/hooks/no-find.mts';
+import { worktreeCase as ENDS_BY_ITSELF } from '../packs/base/hooks/ends-by-itself.mts';
 import { worktreeCase as NO_POLLING } from '../packs/base/hooks/no-polling.mts';
 import { worktreeCase as RULES_REACH_THE_SHELL } from '../packs/base/hooks/rules-reach-the-shell.mts';
 import { worktreeCase as NO_ZSH_ONLY } from '../packs/base/hooks/no-zsh-only.mts';
@@ -84,6 +85,7 @@ export const COMMAND_CASES: Record<string, CheckoutCase> = {
   'wsl-home.mjs': caseFrom('wsl-home.mjs', WSL_HOME),
   'stay-inside.mjs': caseFrom('stay-inside.mjs', STAY_INSIDE),
   'no-polling.mjs': caseFrom('no-polling.mjs', NO_POLLING),
+  'ends-by-itself.mjs': caseFrom('ends-by-itself.mjs', ENDS_BY_ITSELF),
   'rules-reach-the-shell.mjs': caseFrom('rules-reach-the-shell.mjs', RULES_REACH_THE_SHELL),
   'no-zsh-only.mjs': caseFrom('no-zsh-only.mjs', NO_ZSH_ONLY),
   'ledger-ids.mjs': caseFrom('ledger-ids.mjs', LEDGER_IDS),

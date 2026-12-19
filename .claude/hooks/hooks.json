@@ -281,6 +281,16 @@
     "role": "judge"
   },
   {
+    "hook": "ends-by-itself",
+    "events": [
+      "PreToolUse"
+    ],
+    "matcher": "Bash",
+    "timeout": 10,
+    "order": 66,
+    "role": "judge"
+  },
+  {
     "hook": "rules-reach-the-shell",
     "events": [
       "PreToolUse"

@@ -110,10 +110,10 @@ There is nothing to set up. `init` and `update` put the right binary in your cac
 ### Everything added since 1.8.2
 
 <!-- generated:new-since:start -->
-New since 1.8.2: 24 hooks, 71 rules, 6 lesson checks, 62 skills, and 1 pack (`admiral`).
+New since 1.8.2: 25 hooks, 72 rules, 6 lesson checks, 62 skills, and 1 pack (`admiral`).
 
 <details>
-<summary><b>24 new hooks</b></summary>
+<summary><b>25 new hooks</b></summary>
 
 **audio-core**
 
@@ -129,7 +129,8 @@ New since 1.8.2: 24 hooks, 71 rules, 6 lesson checks, 62 skills, and 1 pack (`ad
 - `agent-ledger`: Logs every agent's model, brief, run time and tokens in `.claude/logs/agents.jsonl`; refuses nothing
 - `governor-route`: Puts a heavy command (a build, a test run, a fuzzer, an install, the soak) through `governed`, which waits for the load governor's grant and runs it with the cores it was granted; holds a governor slot for each agent started
 - `kit-fresh`: Says when the project runs a kit older than npm's, with the update command, and holds a run with nobody there until it is updated; in the kit's own repo, names newer work and refuses a commit until it is merged; offline, says what it could not check
-- `no-polling`: Refuses a `while` or `until` loop that sleeps, a sleep over 5 seconds and `tail -f`: a long job runs in the background with its output in a file in the project
+- `no-polling`: Refuses a `while` or `until` loop that sleeps and a sleep over 5 seconds: a long job runs in the background with its output in a file in the project
+- `ends-by-itself`: Refuses a command that never ends by itself and has no timer, in the foreground or as a background job and wherever it runs: `tail -f`, `journalctl -f`, `docker logs -f`, `watch`, `yes`, `ping` with no count, `less +F`, `sleep infinity`, a dev server or a watch mode. `timeout N` in front, or the end a tool gives itself (`tail --pid`, `ping -c`), lets it pass
 - `rules-reach-the-shell`: Gives a rule scoped by `paths:` to a session that reads or writes its files through the shell, once per session, and logs it, since Claude Code's own path matching for Bash is not dependable; refuses nothing
 - `no-zsh-only`: Refuses a zsh-only parameter expansion (`${(f)...}`, `${=VAR}`), which Claude Code's safety check cannot parse and stops for the user's approval on, stalling an unattended run; names the portable form
 - `ledger-ids`: Refuses a `git commit` or `git merge` that leaves one ledger ID (`bugs.md`, `workflow-bugs.md`) on two rows: a merge reviving a stale row, two branches on one number
@@ -154,7 +155,7 @@ New since 1.8.2: 24 hooks, 71 rules, 6 lesson checks, 62 skills, and 1 pack (`ad
 </details>
 
 <details>
-<summary><b>71 new rules</b></summary>
+<summary><b>72 new rules</b></summary>
 
 **audio-core**
 
@@ -186,6 +187,7 @@ New since 1.8.2: 24 hooks, 71 rules, 6 lesson checks, 62 skills, and 1 pack (`ad
 
 **base**
 
+- `a-command-that-never-ends-has-a-timer`: A command that does not end by itself carries a timer
 - `a-gate-measures-the-real-thing`: A gate opens, names and counts what it measures, so it cannot pass on nothing
 - `agent-model`: Every agent names its model, and Opus names its reason
 - `ask-the-language-server`: A definition or a caller is asked of the language server, not searched for as text
@@ -858,7 +860,7 @@ Anything used more than once is one template, and it is tested once. `test-the-t
 | `admiral` | Driving a Claude Code session on another machine through AdmiralMCP: the channel set up and proved, one instruction per message, its events read as data, both sessions kept in step. | 0 | 0 | 0 | 1 |
 | `ai` | Code that calls a model: SHA-256 boundaries on untrusted input, explicit keys, model ids from config. | 2 | 4 | 0 | 0 |
 | `audio-core` | Any JUCE synth or effect: realtime safety, DSP quality, state, parameters, performance. | 75 | 12 | 5 | 12 |
-| `base` | Universal engineering every configuration gets: the git laws, the line limit, the folder and placement laws, the shape law (shape-law, brief-guard, making, making-check), once-only, lesson checks, secrets-guard and the untrusted-content boundary. | 39 | 10 | 43 | 20 |
+| `base` | Universal engineering every configuration gets: the git laws, the line limit, the folder and placement laws, the shape law (shape-law, brief-guard, making, making-check), once-only, lesson checks, secrets-guard and the untrusted-content boundary. | 40 | 10 | 44 | 20 |
 | `ci` | CI: every language in the repo is built and tested, actions and tools are pinned, and permissions are stated. | 2 | 2 | 0 | 0 |
 | `content-site` | Sites that publish: blogs, docs and marketing pages. | 4 | 3 | 0 | 1 |
 | `cpp` | Any C++ project: what is repeated becomes a template, in the forms C++ has for it (a factory, a shared header, a table and a loop, a class template), gates and probes share one reader, and the library does the finding. | 12 | 14 | 1 | 2 |
@@ -1062,7 +1064,8 @@ Each is `npx @thedecipherist/claude-packs <command>`, or `npx --no-install @thed
 | `kit-fresh` | Bash, Session start | Says when the project runs a kit older than npm's, with the update command, and holds a run with nobody there until it is updated; in the kit's own repo, names newer work and refuses a commit until it is merged; offline, says what it could not check |
 | `suite-once` | Bash | Refuses the whole test suite unless the user's prompt asks for a full run |
 | `no-find` | Bash | Refuses `find`, `bfs`, `fd`, `locate` and `mdfind` unless the user's prompt asks for one: every location is named in the order and the layout |
-| `no-polling` | Bash | Refuses a `while` or `until` loop that sleeps, a sleep over 5 seconds and `tail -f`: a long job runs in the background with its output in a file in the project |
+| `no-polling` | Bash | Refuses a `while` or `until` loop that sleeps and a sleep over 5 seconds: a long job runs in the background with its output in a file in the project |
+| `ends-by-itself` | Bash | Refuses a command that never ends by itself and has no timer, in the foreground or as a background job and wherever it runs: `tail -f`, `journalctl -f`, `docker logs -f`, `watch`, `yes`, `ping` with no count, `less +F`, `sleep infinity`, a dev server or a watch mode. `timeout N` in front, or the end a tool gives itself (`tail --pid`, `ping -c`), lets it pass |
 | `rules-reach-the-shell` | Bash | Gives a rule scoped by `paths:` to a session that reads or writes its files through the shell, once per session, and logs it, since Claude Code's own path matching for Bash is not dependable; refuses nothing |
 | `no-zsh-only` | Bash | Refuses a zsh-only parameter expansion (`${(f)...}`, `${=VAR}`), which Claude Code's safety check cannot parse and stops for the user's approval on, stalling an unattended run; names the portable form |
 | `repo-litter` | Bash | Refuses `git add` of a big file, a working screenshot in the root, or a debug dump |
