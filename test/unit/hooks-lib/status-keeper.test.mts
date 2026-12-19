@@ -135,3 +135,13 @@ test('the red dot compares the live version, not the one read at start', async (
   assert.match(line, /claude-packs 2\.0\.10/);
   assert.doesNotMatch(line, /●/);
 });
+
+// KWB-463: starting git is a blocking fork (90 ms on a loaded machine); the line must not pay for it, or `hook-proxy status` (50 ms wait) prints the TypeScript line.
+test('a slow-to-start git ask is never inside the render', async () => {
+  const { keeper, env } = keeperFor('2.0.0', { askGit: () => { const until = Date.now() + 120; while (Date.now() < until) { /* a fork that blocks */ } return Promise.resolve(null); } });
+  await new Promise((done) => setTimeout(done, 300));   // the drawing module is loaded
+  const began = performance.now();
+  await keeper.render(SESSION, env, T0);   // the first render asks git
+  const took = performance.now() - began;
+  assert.ok(took < 50, `the render took ${took.toFixed(0)} ms`);
+});

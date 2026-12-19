@@ -88,10 +88,13 @@ export class StatusKeeper {
     this.git.set(cwd, kept);
     if (!kept.busy && now - kept.at >= GIT_MS) {
       kept.busy = true;
-      void (this.o.askGit ?? gitStatus)(cwd).then(async (text) => {
-        const bar = await this.bar;
-        if (text !== null) kept.state = bar.parseStatusV2(text);
-      }).catch(() => undefined).finally(() => { kept.busy = false; kept.at = Date.now(); });
+      // KWB-463: starting git is a blocking fork (90 ms on a loaded Mac), so it starts after this render's reply is written, never before it
+      setImmediate(() => {
+        void (this.o.askGit ?? gitStatus)(cwd).then(async (text) => {
+          const bar = await this.bar;
+          if (text !== null) kept.state = bar.parseStatusV2(text);
+        }).catch(() => undefined).finally(() => { kept.busy = false; kept.at = Date.now(); });
+      });
     }
     return kept.state;
   }
