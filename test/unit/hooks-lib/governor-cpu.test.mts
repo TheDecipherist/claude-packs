@@ -43,9 +43,9 @@ test('a host that cannot sample the CPU keeps the old reading, the load average'
   assert.equal(ask(machine(2, undefined), { kind: 'build', want: 4 }).go, true);
 });
 
-test('the kit\'s own jobs still count: busy 5 with 10 slots held leaves none of the budget', () => {
+test('the kit\'s own jobs still count: busy 5 with 8 cores held leaves none of the room', () => {
   const host = machine(15, 5);
-  assert.equal(take(host, { kind: 'build', want: 10, priority: 1, pid: 1 }).ok, true);
+  assert.equal(take(host, { kind: 'build', want: 8, priority: 1, pid: 1 }).ok, true);
   assert.equal(ask(host, { kind: 'build', want: 4 }).go, false);
 });
 
@@ -53,6 +53,6 @@ test('pressure and busyFrom: the busy cores are the share of non-idle time betwe
   const t = (idle: number, total: number): { idle: number; total: number } => ({ idle, total });
   assert.equal(busyFrom(t(0, 0), t(75, 100), 18), 18 * 0.25);
   assert.equal(busyFrom(t(5, 5), t(5, 5), 18), null, 'no time passed: no reading');
-  assert.deepEqual(pressure(machine(15, 5)), { load: 5, busy: 5, brake: false });
-  assert.deepEqual(pressure(machine(15, undefined)), { load: 15, busy: null, brake: false });
+  assert.deepEqual(pressure(machine(15, 5)), { load: 5, average: 15, busy: 5, brake: false });
+  assert.deepEqual(pressure(machine(15, undefined)), { load: 15, average: 15, busy: null, brake: false });
 });

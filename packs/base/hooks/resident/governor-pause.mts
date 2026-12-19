@@ -9,6 +9,7 @@
 import { join } from 'node:path';
 import { inFlight, pauseOrder, resumeOrder, setPaused } from '../lib/governor.mts';
 import type { GovernorHost, Job } from '../lib/governor.mts';
+import { pressure } from '../lib/governor-cpu.mts';
 import { ceilingNow } from '../lib/governor-room.mts';
 import { governorDir } from '../lib/governor-store.mts';
 import { isRecord, readJson, writeJson } from '../lib/json.mts';
@@ -58,7 +59,7 @@ export class Pauser {
     const { host } = this.o;
     const now = host.now();
     if (!this.lease(now)) return;
-    const load = host.load();
+    const load = pressure(host).load;   // busy cores, the load average only over twice the cores (KWB-462)
     const jobs = inFlight(host).jobs;
     const ceiling = ceilingNow(host, jobs);
     this.nameLongPauses(jobs, now);
