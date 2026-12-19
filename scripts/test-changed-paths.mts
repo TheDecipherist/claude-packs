@@ -33,7 +33,7 @@ const INTEGRATION_HELPER = /^test\/(?:kit-cli|fresh-tmp)\.m[jt]s$|^test\/fixture
 const manifestOf = (root: string, pack: string): PackFields | null => readJson<PackFields>(join(root, 'packs', pack, 'pack.json'));
 
 /** The tests a changed file reaches by its path and its pack's manifest. `files` is every file of the repo. */
-export function pathTests(root: string, changed: string, files: readonly string[], reachers: Reachers): PathPick[] {
+export function pathTests(root: string, changed: string, files: readonly string[], reachers: Reachers, keys: ReadonlySet<string> | null = null): PathPick[] {
   const tests = files.filter((f) => TEST.test(f));
   const picks: PathPick[] = [];
   const add = (found: readonly string[], why: string): void => { for (const t of found) if (t !== changed) picks.push([t, why]); };
@@ -52,10 +52,11 @@ export function pathTests(root: string, changed: string, files: readonly string[
   if (INTEGRATION_HELPER.test(changed)) add(tests.filter((t) => t.startsWith('test/integration/')), `path: ${changed} builds what the integration tier runs on`);
   const owner = /^packs\/([\w-]+)\//.exec(changed)?.[1];
   if (owner) {
-    // `tests` is a map from each code file of the pack (its path inside the pack) to its test files; a change to pack.json itself reaches them all
+    // `tests` is a map from each code file of the pack (its path inside the pack) to its test files; a change to pack.json itself reaches
+    // those of the keys that changed (`keys`, KWB-464), or all of them when it cannot say which
     const named = testsOf(manifestOf(root, owner) ?? {});
     const inPack = changed.slice(`packs/${owner}/`.length);
-    add((inPack === 'pack.json' ? Object.values(named).flat() : named[inPack] ?? []).filter((t) => tests.includes(t)), `pack.json of ${owner} names it in tests`);
+    add((inPack === 'pack.json' ? (keys ? [...keys].flatMap((k) => named[k] ?? []) : Object.values(named).flat()) : named[inPack] ?? []).filter((t) => tests.includes(t)), `pack.json of ${owner} names it in tests`);
     for (const f of files) {
       const dependent = /^packs\/([\w-]+)\/pack\.json$/.exec(f)?.[1];
       if (dependent && stringsOf(manifestOf(root, dependent)?.requires).includes(owner)) {

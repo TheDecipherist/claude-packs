@@ -15,7 +15,8 @@
 //   - the table (test-changed-table.mts), for what no import or name shows: pack files reach a project only through an install.
 // Every run uses the fresh-tmp preload (running without it was KWB-2's cause). The graph and the choice are in
 // test-changed-graph.mts, the hook proving in test-changed-hooks.mts.
-import { basename, dirname, resolve } from 'node:path';
+import { existsSync } from 'node:fs';
+import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { coreBudget, projectLayout } from '../packs/base/hooks/lib/core-budget.mts';
 import { gitOut, gitLines, gitRun } from '../packs/base/hooks/lib/git-run.mts';
@@ -24,9 +25,11 @@ import { trunkRef } from '../packs/base/hooks/lib/trunk.mts';
 import type { Env } from '../packs/base/hooks/lib/types.d.mts';
 import { changedNames } from './changed-functions.mts';
 import { choose, graph } from './test-changed-graph.mts';
+import { manifestKeys, packageReach } from './test-changed-package.mts';
 import { proveHooks, selftestsOf } from './test-changed-hooks.mts';
 import { TABLE } from './test-changed-table.mts';
 import { runTests } from './run-tests.mts';
+import { buildIsStale } from './stale-build.mts';
 
 export { changedNames, choose, graph, proveHooks, selftestsOf, TABLE };
 
@@ -49,13 +52,6 @@ export function changedFiles(root: string, base: string, env: Env): string[] {
   const untracked = gitLines(['ls-files', '--others', '--exclude-standard'], { cwd: root, env }).join('\n');
   return [...new Set(`${diff.stdout}\n${untracked}`.split('\n').map((l) => l.trim()).filter(Boolean))]
     .filter((f) => !f.startsWith('.claude/worktrees/') && f !== '.claude-packs-lock' && !f.startsWith('node_modules/')).sort();
-}
-
-// A manifest whose only change is its version lines: a release's bump, which no test depends on (KWB-41: it chose every test).
-export function versionBumpOnly(root: string, base: string, file: string, env: Env): boolean {
-  if (!/(^|\/)package(-lock)?\.json$/.test(file)) return false;
-  const lines = (gitOut(['diff', '-U0', base, '--', file], { cwd: root, env }) ?? '').split('\n').filter((l) => /^[+-]/.test(l) && !/^(\+\+\+|---)/.test(l));
-  return lines.length > 0 && lines.every((l) => /^[+-]\s*"version":/.test(l));
 }
 
 function defaultBase(root: string, env: Env): { ref: string; label: string } {
@@ -88,18 +84,32 @@ export async function main(argv: readonly string[], env: Env, log: (line: string
   const o = optionsOf(argv);
   if (!o) { console.error('usage: test-changed.mjs [--base <ref>] [--dry-run] [--root <repo>]'); return 2; }
   const git = { cwd: o.root, env };
+  if (buildIsStale(resolve(dirname(SELF), '..'), env)) {   // the kit this script lives in, whatever repo --root names
+    log('test:changed: the emitted .mjs files are older than their .mts sources (the checkout moved without a build): the picker and the tests would run an old build. Run `npm run build` first.');
+    return 2;
+  }
   const base = o.base ? { ref: o.base, label: o.base } : defaultBase(o.root, env);
   const touched = changedFiles(o.root, base.ref, env);
-  const bumped = touched.filter((f) => versionBumpOnly(o.root, base.ref, f, env));
-  const changed = touched.filter((f) => !bumped.includes(f));
+  // package.json and its lock are judged by what changed in them (KWB-464), and the field that decided is printed
+  const reasons: string[] = [];
+  const picked = new Set<string>();
+  for (const f of touched) {
+    const reach = packageReach(o.root, base.ref, f, env);
+    if (reach) reasons.push(`${f}: ${reach.kind === 'none' ? 'reaches no test' : reach.kind === 'all' ? 'reaches every test' : 'reaches script tests'}: ${reach.why}`);
+    if (!reach || reach.kind === 'all') picked.add(f);
+    for (const s of reach?.files ?? []) if (existsSync(join(o.root, s))) picked.add(s);
+  }
+  const changed = [...picked].sort();
   const status = changeStatus(o.root, base.ref, env);
   const fnNames: Record<string, ReadonlySet<string>> = {};
   for (const c of changed) { const names = changedNames(o.root, base.ref, c, env); if (names !== null) fnNames[c] = names; }
-  const { chosen, uncovered, tests } = choose(o.root, changed, undefined, status, fnNames);
+  const manifest: Record<string, ReadonlySet<string> | null> = {};
+  for (const c of changed) if (/^packs\/[\w-]+\/pack\.json$/.test(c)) manifest[c] = manifestKeys(o.root, base.ref, c, env);
+  const { chosen, uncovered, tests } = choose(o.root, changed, undefined, status, fnNames, manifest);
   const proofs = selftestsOf(o.root, changed);
   log(`test:changed: base ${base.label} (${gitOut(['rev-parse', '--short', base.ref], git) ?? ''}), ${changed.length} changed file(s)`);
   for (const c of changed) log(`  ${c}`);
-  if (bumped.length) log(`version bump only: ${bumped.join(', ')} (no test reads a version)`);
+  for (const r of reasons) log(r);
   log(`chose ${chosen.size} of ${tests.length} test files:`);
   for (const [t, why] of chosen) {
     const more = why.length > 3 ? `\n    (+${why.length - 3} more)` : '';
