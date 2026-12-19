@@ -1,4 +1,4 @@
-// The pure parts of `npm run ship` (KWB-453): the last release tag, the CHANGELOG draft a ship writes from the commits since it, the
+// The pure parts of `npm run ship` (KWB-454): the last release tag, the CHANGELOG draft a ship writes from the commits since it, the
 // command line, and which steps of a ship are still to do. No git, npm or GitHub: judged in test/unit/ship.test.mts.
 import { KINDS, type Kind } from './release-version.mts';
 

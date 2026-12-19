@@ -1,4 +1,4 @@
-// `npm run ship` (KWB-453): the last tag, the CHANGELOG draft, the steps a stopped ship skips, the command line, and the tokens read
+// `npm run ship` (KWB-454): the last tag, the CHANGELOG draft, the steps a stopped ship skips, the command line, and the tokens read
 // by name from an env file. Judged here without git, npm or GitHub; the release's own steps are judged in release.test.mts.
 import { readFileSync } from 'node:fs';
 import { assert, test } from '../kit-cli.mts';

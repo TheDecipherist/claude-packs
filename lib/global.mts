@@ -39,6 +39,7 @@ export const FILES: readonly (readonly [from: string, to: string])[] = [
   // what the three global hooks share (global/hooks/lib/global-hook.mts): version-pin-guard reads it beside itself, the other two from hooks/lib
   ['hooks/lib/global-hook.mjs', 'hooks/claude-packs/lib/global-hook.mjs'],
   ['hooks/lib/global-hook.mjs', 'hooks/lib/global-hook.mjs'],
+  ['../packs/base/hooks/lib/shell-lex.mjs', 'hooks/lib/shell-lex.mjs'],   // shell-traps reads a command through it (KWB-453)
   ['hooks/lib/manifest-pins.mjs', 'hooks/claude-packs/lib/manifest-pins.mjs'],   // version-pin-guard's readers of a dependency file and of an install command, split out (W4)
   ['hooks/lib/command-pins.mjs', 'hooks/claude-packs/lib/command-pins.mjs'],
   ['hooks/shell-traps.mjs', 'hooks/shell-traps.mjs'],

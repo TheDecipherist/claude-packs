@@ -1,4 +1,4 @@
-// What `npm run ship` reads from the machine's ~/.env, by name and only into the environment of the commands it runs (KWB-453):
+// What `npm run ship` reads from the machine's ~/.env, by name and only into the environment of the commands it runs (KWB-454):
 // the GitHub token (as GH_TOKEN, which the release's git and gh calls use) and the npm token (named by an npmrc line that reads
 // the variable, in a temporary userconfig). No value is written to a file, a log or a message.
 import { mkdtempSync, rmSync } from 'node:fs';

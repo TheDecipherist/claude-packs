@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// `npm run ship [-- --minor|--major] [--dry-run]` (KWB-453): a kit change ends merged to main, version bumped, pushed to GitHub and
+// `npm run ship [-- --minor|--major] [--dry-run]` (KWB-454): a kit change ends merged to main, version bumped, pushed to GitHub and
 // published to npm, in one command (the user's decision of 2026-12-19, the standing yes to publish the kit after each change).
 // It is the release (scripts/release.mts and its steps, never copied) with what comes before and after it:
 //   a clean tree and the kit lock; origin/main merged into the branch (never a rebase; a conflict stops it, loudly); the CHANGELOG

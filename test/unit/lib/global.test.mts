@@ -14,11 +14,11 @@ test('FILES installs the shell readers the global hooks read through, and every 
     assert.ok(FILES.some(([from, to]) => from === `../packs/base/hooks/lib/${f}.mjs` && to === `hooks/claude-packs/lib/${f}.mjs`), f);
   }
   // the global hooks' own helpers (W4): what they share, installed beside each hook that reads it
-  for (const [from, to] of [['hooks/lib/global-hook.mjs', 'hooks/claude-packs/lib/global-hook.mjs'], ['hooks/lib/global-hook.mjs', 'hooks/lib/global-hook.mjs'],
+  for (const [from, to] of [['hooks/lib/global-hook.mjs', 'hooks/claude-packs/lib/global-hook.mjs'], ['hooks/lib/global-hook.mjs', 'hooks/lib/global-hook.mjs'], ['../packs/base/hooks/lib/shell-lex.mjs', 'hooks/lib/shell-lex.mjs'],
     ['hooks/lib/manifest-pins.mjs', 'hooks/claude-packs/lib/manifest-pins.mjs'], ['hooks/lib/command-pins.mjs', 'hooks/claude-packs/lib/command-pins.mjs']]) {
     assert.ok(FILES.some(([f, t]) => f === from && t === to), `${from} to ${to}`);
   }
-  assert.equal(FILES.length, 21);   // shell-loops joined the shell readers (KWB-331), script-writes (KWB-431)
+  assert.equal(FILES.length, 22);   // shell-loops joined the shell readers (KWB-331), script-writes (KWB-431), shell-lex beside shell-traps (KWB-453)
 });
 
 test('the claude-packs-publish skill is installed, names npm run ship, and is removed with the rest', () => {
