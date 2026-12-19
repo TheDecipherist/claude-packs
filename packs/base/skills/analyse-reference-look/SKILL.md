@@ -30,10 +30,10 @@ Always do:
    Read `depth-measure.md` (beside this file) now: each side first, then per side or pooled for each kind and theme, decided from the reference and written down before anything is fitted; a reading no token can make held out by name; dark surfaces sampled at named spots.
 6. **Surfaces:** gradients across a face, textures, and how the light falls over the whole.
 7. **Type:** font, size, weight and letter spacing of every text style, and how they relate. The typeface is a stated item and a scored choice: render each candidate in the reference's own words, score it against them, and record the scores and the licence. When the real face is not to be had, say so.
-8. **Components:** each kind's parts (for a dial: track, value arc, pointer, ticks, cap; for a field: border, label, value, hint), where its label and value sit, and any shape's real ends: a band's end may be slanted or square, and the eye gets it wrong.
+8. **Components:** each kind's parts (for a dial: track, value arc, pointer, ticks, cap; for a field: border, label, value, hint), where its label and value sit, and any shape's real ends (slanted or square).
 9. **Spacing:** the gaps between elements and rows, and the dividers.
 10. **Unclear:** what the picture leaves open, or shows damaged: decide from the object, and say so.
-11. **Census:** every element the picture shows, one row each: icons, badges, displays, drawn diagrams, captions, inset sections, type names (a typed control shows its type's name, never its number). One gate passed 80 of 80 measures with most of these missing (KWB-376). Add the elements a house law requires even where the picture omits them, each a census row marked as required: an edit layer's patch display has previous and next arrows and opens the presets page on a click (`patch-display-steps-and-opens`, KWB-453). Draw them anyway, and list each in the report's `waivers` as a house law.
+11. **Census:** every element the picture shows, one row each: icons, badges, displays, drawn diagrams, captions, inset sections, type names (a typed control shows its type's name, never its number). One gate passed 80 of 80 with most missing (KWB-376). A house law's elements the picture omits (patch-display arrows, `patch-display-steps-and-opens`) are rows: draw them, list in `waivers`.
 
 Then write the gate:
 
