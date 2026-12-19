@@ -1,12 +1,17 @@
 # Changelog
 
-## 2.0.8 (2026-12-19)
+## 2.0.9 (unreleased: work/2.0.7-ship-script)
 
+- **Faults named:** KWB-443, KWB-444, KWB-445, KWB-446, KWB-447, KWB-448, KWB-449, KWB-452, KWB-453, KWB-454, KWB-455.
+- **An `rm` after a `cd` is refused, with the way out.** An agent wrote `cd a && ... ; cd b && rm -f out/scratch/x/*` in one command. Claude Code cannot follow the directory change, so it stopped to ask "Dangerous rm operation" while the user was away, and no permission rule silences that prompt. `shell-traps` (global) now refuses a command that changes directory and removes a relative path or a glob, and says to give `rm` an absolute path in a call of its own, or to run the new base tool `node .claude/tools/clear-scratch.mjs <dir>`. That tool empties a folder only inside the project's scratch folder (`out/scratch`, or the layout's `scratch`), refuses the project root, anything outside it and a link that leads out, and removes links as links. `git rm` and an `rm` with no directory change pass. The kit does not manage the permissions allow list, so the tool needs no entry there (KWB-453).
 - **An edit layer's patch display has previous and next arrows, and a click on it opens the presets page.** An edit layer was built from mock-ups with its main patch display and no arrows, and a click on the display did nothing; it was found only in the finished app. The new rule `patch-display-steps-and-opens` (audio-core) asks for both, with one shared load for the browser and the arrows, proof through the real editor, and two planted faults. `design-the-edit-layer` asks for the arrows in the mock-up prompt and corrects a mock-up that lacks them, and `analyse-reference-look` lists them as a house-law census row the picture may omit, drawn anyway and listed in the waivers. No lesson check holds it: what the display is and what its arrows load is the project's own meaning. Nothing is switched on by `update`; the rule and the two skills arrive with it (KWB-454).
 
-## 2.0.5 (2026-12-19)
-
-- **An `rm` after a `cd` is refused, with the way out.** An agent wrote `cd a && ... ; cd b && rm -f out/scratch/x/*` in one command. Claude Code cannot follow the directory change, so it stopped to ask "Dangerous rm operation" while the user was away, and no permission rule silences that prompt. `shell-traps` (global) now refuses a command that changes directory and removes a relative path or a glob, and says to give `rm` an absolute path in a call of its own, or to run the new base tool `node .claude/tools/clear-scratch.mjs <dir>`. That tool empties a folder only inside the project's scratch folder (`out/scratch`, or the layout's `scratch`), refuses the project root, anything outside it and a link that leads out, and removes links as links. `git rm` and an `rm` with no directory change pass. The kit does not manage the permissions allow list, so the tool needs no entry there (KWB-453).
+- KWB-455: the ship takes an unpublished version on main into its release
+- Resolve the merge of origin/main: the conflict markers out of CHANGELOG.md and workflow-bugs.md, the ship's ...
+- KWB-448, KWB-449 gate fixes
+- KWB-447 closed with its fix and gate: ends-by-itself, 1523 of 1524 changed-tests green, the one red
+- KWB-443, KWB-444, KWB-445 closed with their fixes and gates; KWB-446 logged: two hook-proxy tests
+- library-first: its worktree case in the every-hook worktree test, and the contract's payload inside the ...
 
 ## 2.0.4 (2026-12-18)
 
