@@ -106,12 +106,18 @@ test('a wrong word says how to use it and exits 2', () => {
   assert.match(load(fresh('load-usage-'), '0', 'grab').stderr, /^usage: load ask/);
 });
 
+/** What an answer costs beyond starting a process on this machine right now: the median of the asks less the median of a bare `sh -c :`
+ *  measured beside each ask. Load makes both slower by the same amount, so load alone cannot fail the 50 ms; a real slowdown (the daemon
+ *  gone, the tool slower) still adds to the answer and fails it. On origin/main before and after start-project, run at the same moment
+ *  at load 31, the same test read p50 130.0 and 134.6 ms: the old absolute bound failed on load, not on a change (KWB-457). */
+export const overControl = (asks: readonly number[], controls: readonly number[]): number => percentile(asks, 50) - percentile(controls, 50);
+
 /** Asks end to end through the Go client: the picker, the binary, the daemon's socket, the tool's answer, as an agent asks. */
 const ASKS_END_TO_END = 100;
 const target = hostTarget();
 const proxySkip = target !== null && existsSync(shippedBinary(KIT, target)) ? false : 'no proxy binary is built here (Go is not on PATH)';
 
-test('hook-proxy load ask answers in under 50 ms end to end, p50 of 100 asks through the picker and the daemon', { skip: proxySkip, timeout: 300_000 }, async () => {
+test('hook-proxy load ask answers in under 50 ms over a bare process start, end to end, p50 of 100 asks through the picker and the daemon', { skip: proxySkip, timeout: 300_000 }, async () => {
   const r = proxyRig('load-proxy-');
   const governor = fresh('load-proxy-gov-');
   const env = { ...r.env, CLAUDE_PACKS_GOVERNOR_DIR: governor, CLAUDE_PACKS_GOVERNOR_CORES: '18', CLAUDE_PACKS_GOVERNOR_LOAD: '9.2' };
@@ -120,21 +126,32 @@ test('hook-proxy load ask answers in under 50 ms end to end, p50 of 100 asks thr
     fire(r, JSON.stringify({ session_id: 's', cwd: r.project, hook_event_name: 'PreToolUse', tool_name: 'Bash', tool_input: { command: 'ls' } }));
     await until('a daemon is listening', () => pidOf(r) > 0);
     const times: number[] = [];
+    const controls: number[] = [];
     let last: Spawned | null = null;
     for (let i = 0; i < ASKS_END_TO_END; i += 1) {
       const began = performance.now();
       last = spawnSync('sh', [picker, 'load', 'ask', '--for', 'test'], { env, cwd: r.project, encoding: 'utf8' });
       times.push(performance.now() - began);
+      const control = performance.now();
+      spawnSync('sh', ['-c', ':'], { env, cwd: r.project });
+      controls.push(performance.now() - control);
     }
     assert.equal(last?.status, 0, last?.stderr);
     assert.match(last?.stdout ?? '', /^you may use 3 cores now \(tests: CLAUDE_PACKS_TEST_CORES=3; .*load 9\.2 of 18, ceiling 13/);
-    const line = `load ask end to end: p50 ${percentile(times, 50).toFixed(1)} p95 ${percentile(times, 95).toFixed(1)} max ${Math.max(...times).toFixed(1)} ms over ${ASKS_END_TO_END}`;
+    const line = `load ask end to end: p50 ${percentile(times, 50).toFixed(1)} p95 ${percentile(times, 95).toFixed(1)} max ${Math.max(...times).toFixed(1)} ms over ${ASKS_END_TO_END}; a bare process starts in p50 ${percentile(controls, 50).toFixed(1)} ms, the answer adds ${overControl(times, controls).toFixed(1)}`;
     console.log(line);
-    assert.ok(percentile(times, 50) < ANSWER_MS, line);
+    assert.ok(overControl(times, controls) < ANSWER_MS, line);
     const wait = spawnSync('sh', [picker, 'load', 'ask', '--for', 'test'], { env: { ...env, CLAUDE_PACKS_GOVERNOR_LOAD: '14.1' }, cwd: r.project, encoding: 'utf8' });
     assert.equal(wait.status, 1, 'wait under a planted load over the ceiling exits 1 through the client too');
     assert.match(wait.stdout, /^wait: load 14\.1 over the ceiling 13/);
   } finally { stopDaemon(r); }
+});
+
+test('the end to end bound is relative to a bare process start: load alone passes it, a real slowdown fails it (KWB-457)', () => {
+  const asks = Array.from({ length: 100 }, (_, i) => 130 + (i % 7));
+  const control = Array.from({ length: 100 }, (_, i) => 128 + (i % 5));
+  assert.ok(overControl(asks, control) < ANSWER_MS, 'a machine at load 31: both slow, the answer adds little');
+  assert.ok(overControl(asks.map((t) => t + 80), control) >= ANSWER_MS, 'an answer 80 ms slower than its bare start fails, however loaded the machine is');
 });
 
 test('hook-proxy load ask with no daemon answers through the TypeScript tool, the same answer', { skip: proxySkip }, () => {
