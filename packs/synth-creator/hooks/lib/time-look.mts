@@ -16,7 +16,9 @@ import { lastCommitMin, unsavedMin } from './time-state.mts';
 import type { Place } from './time-state.mts';
 
 /** What a look is asked: the guard's values, the session whose processes count as its own, and the worktrees to read. */
-export interface LookAsk { cfg: TimeCfg; sessionPid: number; worktrees: string[] }
+export interface LookAsk { cfg: TimeCfg; sessionPid: number; worktrees: string[];
+  /** Worktree -> when a session first worked in it: untracked files older than that are another branch's leftovers (KWB-461). */
+  since?: Record<string, number> }
 
 /** What a look found; `at` is when, in seconds since the epoch. `unsaved` and `commit` are the times (seconds since the epoch) of a
  *  worktree's oldest uncommitted change and last commit, null when it has none: a look of one agent keeps what another's found. */
@@ -38,7 +40,7 @@ export function takeLook(place: Place, ask: LookAsk, now: number): number {
   const unsaved: MachineSnapshot['unsaved'] = { ...before?.unsaved };
   const commit: MachineSnapshot['commit'] = { ...before?.commit };
   for (const wt of ask.worktrees) {
-    unsaved[wt] = asTime(unsavedMin(wt, now, place.env), now);
+    unsaved[wt] = asTime(unsavedMin(wt, now, place.env, ask.since?.[wt]), now);
     commit[wt] = asTime(lastCommitMin(wt, now, place.env), now);
   }
   try { mkdirSync(place.stateDir, { recursive: true }); writeJson(lookFile(place), { at: now, findings, unsaved, commit } satisfies MachineSnapshot); } catch { /* next time */ }

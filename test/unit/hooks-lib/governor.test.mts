@@ -2,13 +2,15 @@
 // runs on a planted host (its own folder, cores, load, clock and live pids), so no test reads the machine's real load or another
 // session's jobs.
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { put, scratchDir } from '../../../packs/base/hooks/lib/files.mts';
 import { AGING_EVERY_MS, ask, budgetOf, free, inFlight, pauseOrder, queueUp, resumeOrder, setPaused, take } from '../../../packs/base/hooks/lib/governor.mts';
 import type { GovernorHost, Job, TakeResult } from '../../../packs/base/hooks/lib/governor.mts';
 import { MATH_THREADS, settingsFor } from '../../../packs/base/hooks/lib/governor-settings.mts';
-import { FLOOR_WAIT_MS, LOAD_LAG_MS, STARVE_MS } from '../../../packs/base/hooks/lib/governor-policy.mts';
+import { FLOOR_WAIT_MS, LOAD_LAG_MS, OUTSIDE_FLOOR } from '../../../packs/base/hooks/lib/governor-policy.mts';
+import { runLoad } from '../../../packs/base/tools/load.mts';
 import { changeState } from '../../../packs/base/hooks/lib/governor-store.mts';
 
 const START_MS = 1_000_000;
@@ -237,21 +239,46 @@ test('a lock left by a dead holder is broken, and the change goes through', () =
   assert.equal(changeState(dir, host.alive, () => 'changed'), 'changed');
 });
 
-// KWB-next (2026-11-22, supernova2_monitor W6.1): another project's ungoverned builds (an older kit's buildq) held the load at 40 to 71 on 18
-// cores for hours with no kit job running; a one-package go build waited over 100 minutes and never started, though the policy promises
-// "at least 1 core, so none starves"
-test('a job first in the queue, waiting STARVE_MS under a load the kit\'s jobs do not make, is granted one core; before that, and with a kit job running, it waits', () => {
+// KWB-next (2026-11-22, supernova2_monitor W6.1) and KWB-460 (vsynthgt KF-1662): a machine's own background (a backup agent, device
+// management, Spotlight, a VM helper) held the load near 15 over a ceiling of 13 on 18 cores for over an hour with no kit job running, and no
+// build in four worktrees started. After FLOOR_WAIT_MS the job first in the queue is granted OUTSIDE_FLOOR cores whatever the outside load.
+test('under outside load over the ceiling, the job first in the queue waits FLOOR_WAIT_MS, then is granted the floor, said and logged; before that it waits', () => {
   const host = planted(40);
   const t = queueUp(host, { kind: 'build', want: 4, pid: 701 });
-  host.at(STARVE_MS - 1);
-  assert.equal(take(host, { kind: 'build', want: 4, pid: 701, ticket: t }).ok, false, 'before STARVE_MS it waits');
-  host.at(STARVE_MS);
-  const r = take(host, { kind: 'build', want: 4, pid: 701, ticket: t });
-  assert.equal(granted(r).slots, 1, 'one core, not its four');
-  assert.match(r.ok ? r.grant.line : '', /starved/);
+  host.at(FLOOR_WAIT_MS - 1);
+  assert.equal(take(host, { kind: 'build', want: 4, pid: 701, ticket: t }).ok, false, 'before the wait it waits');
+  host.at(FLOOR_WAIT_MS);
+  const r = take(host, { kind: 'build', want: 4, pid: 701, ticket: t, project: 'p' });
+  assert.equal(granted(r).slots, OUTSIDE_FLOOR, 'the floor, not its four');
+  assert.match(r.ok ? r.grant.line : '', /floor: first in the queue 2 min/);
+  assert.match(readFileSync(join(String(host.env['CLAUDE_PACKS_GOVERNOR_DIR']), 'floor.log'), 'utf8'), /build g[0-9a-f]+ pid 701 project p: 2 cores/);
+});
+
+test('the floor keeps the queue fair: the second to wait gets it only after the first has taken its own; the kit\'s own jobs still count against the budget', () => {
+  const host = planted(40);
+  const first = queueUp(host, { kind: 'build', want: 4, pid: 711 });
+  host.at(1000);
+  const second = queueUp(host, { kind: 'build', want: 4, pid: 712 });
+  host.at(FLOOR_WAIT_MS + 1000);
+  assert.equal(take(host, { kind: 'build', want: 4, pid: 712, ticket: second }).ok, false, 'first come, first granted');
+  assert.equal(granted(take(host, { kind: 'build', want: 4, pid: 711, ticket: first })).slots, OUTSIDE_FLOOR);
+  assert.equal(granted(take(host, { kind: 'build', want: 4, pid: 712, ticket: second })).slots, OUTSIDE_FLOOR);
   const busy = planted(0);
   granted(take(busy, { kind: 'build', want: 10, priority: 1, pid: 801 }));   // every slot held by a kit job
-  const w = queueUp(busy, { kind: 'test', want: 1, pid: 802 });
-  busy.at(STARVE_MS * 2);
-  assert.equal(take(busy, { kind: 'test', want: 1, pid: 802, ticket: w }).ok, false, 'a kit job running: its end frees the slot');
+  const w = queueUp(busy, { kind: 'build', want: 4, pid: 802 });
+  busy.at(FLOOR_WAIT_MS * 3);
+  assert.equal(take(busy, { kind: 'build', want: 4, pid: 802, ticket: w }).ok, false, 'a kit job holds the whole budget: its end frees the slots');
+});
+
+test('`load take` asked again from one session keeps its place in the queue, and after the wait is granted the floor under outside load', () => {
+  const host = planted(40);
+  const caller = { env: host.env, cwd: process.cwd(), ppid: 1 };
+  const out = (): { out: (l: string) => void; err: (l: string) => void } => ({ out: () => undefined, err: () => undefined });
+  assert.equal(runLoad(['take', '--for', 'build', '--pid', '721'], caller, host, out()), 1);
+  assert.equal(inFlight(host).waiting.length, 1);
+  assert.equal(runLoad(['take', '--for', 'build', '--pid', '721'], caller, host, out()), 1, 'asked again at once: still waits, one ticket');
+  assert.equal(inFlight(host).waiting.length, 1);
+  host.at(FLOOR_WAIT_MS);
+  assert.equal(runLoad(['take', '--for', 'build', '--pid', '721'], caller, host, out()), 0);
+  assert.equal(inFlight(host).jobs[0]?.slots, OUTSIDE_FLOOR);
 });

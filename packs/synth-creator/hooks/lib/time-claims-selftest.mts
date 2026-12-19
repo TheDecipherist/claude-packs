@@ -67,7 +67,7 @@ export function extraRows(rows: VerdictRow[], dir: string, call: Call): void {
   put(copied, 'x\n');
   const now = Date.now() / 1000;
   utimesSync(copied, now - 1444 * MINUTE_S, now - 1444 * MINUTE_S);
-  rows.push(['KWB-317: a file copied in just now, keeping a day-old mtime, is unsaved for minutes, not a day', Math.round(unsavedMin(repo, now, process.env) ?? -1) < 5, true]);
+  rows.push(['KWB-317: a file copied in just now, keeping a day-old mtime, is unsaved for minutes, not a day', Math.round(unsavedMin(repo, now, process.env, 0) ?? -1) < 5, true]);
   // KWB-387: an agent stopped with its session keeps no claim; a live agent of the same session still does, and the advice names the trunk
   const asIn = (session: string, who: string, command: string): HookEvent => ({ ...post(who, { command }), session_id: session });
   const owned: GuardState = {};
@@ -79,4 +79,20 @@ export function extraRows(rows: VerdictRow[], dir: string, call: Call): void {
   git(trunkRepo, 'init', '-q', '-b', 'work/2.0.0-release');
   const advice = call(asIn('S1', 'live3', `cd ${wt('dead')} && make`), at({ owner: { dead: 'dead1' }, session: { dead1: 'S1' }, seen: { dead1: T0 } }, T0 + 60, { place: placeOf(trunkRepo, {}) })).join(' ');
   rows.push(["KWB-387: the advice starts the agent's worktree from the repo's trunk, the branch its main checkout is on", /worktrees\/<yours> work\/2\.0\.0-release\)/.test(advice), true]);
+  // KWB-461: an agent is registered by the worktree its writes land in, never by the folder its session started in
+  const began: GuardState = {};
+  call({ ...post('start1', { command: `printf x > ${wt('moved')}/a.txt` }), cwd: wt('began') }, at(began, T0));
+  told("KWB-461: a worktree is not used by another agent when that agent only began its session there and wrote in another",
+    call(post('other1', { file_path: `${wt('began')}/b.cpp` }, 'Write'), at(began, T0 + 60)), false);
+  told('KWB-461: the worktree its writes landed in is still its own: a second agent writing there is told',
+    call(post('other2', { file_path: `${wt('moved')}/c.cpp` }, 'Write'), at(began, T0 + 90)), true);
+  // KWB-461: untracked files another branch left are no work this session owes a save; its own are
+  const left = scratchProject({ 'a.txt': 'one\n' });
+  git(left, 'init', '-q', '-b', 'main');
+  git(left, 'add', 'a.txt');
+  git(left, 'commit', '-q', '-m', 'base');
+  put(join(left, 'leftover.md'), 'x\n');
+  const later = Date.now() / 1000 + 600;
+  rows.push(['KWB-461: a worktree whose only change is an untracked leftover is clean', unsavedMin(left, later, process.env) === null, true]);
+  rows.push(['KWB-461: an untracked file written since the session first worked there is unsaved', unsavedMin(left, later, process.env, Date.now() / 1000 - 60) !== null, true]);
 }
