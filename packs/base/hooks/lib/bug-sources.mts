@@ -14,8 +14,8 @@ import { gitOut, gitRun } from './git-run.mts';
 import { parseJson, readJson, toJson } from './json.mts';
 import { linkedKit } from './kit-fresh-linked.mts';
 import { KIT } from './kit-version.mts';
+import type { Env } from './types.d.mts';
 
-type Env = Readonly<Record<string, string | undefined>>;
 const LOGS: readonly [string, BugEntry['kind']][] = [['bugs.md', 'bug'], ['workflow-bugs.md', 'workflow']];
 
 /** The kit's own names and the commit its KWB rows were closed in, read from the kit checkout at `head`. */

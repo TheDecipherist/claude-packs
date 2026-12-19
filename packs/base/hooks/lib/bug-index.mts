@@ -14,9 +14,8 @@ import { corpusOf, noiseOf, thresholdOf, tokensOf } from './bug-text.mts';
 import type { Corpus } from './bug-text.mts';
 import { gitRun } from './git-run.mts';
 import { readJson } from './json.mts';
-import type { Layout, Lock } from './types.d.mts';
+import type { Env, Layout, Lock } from './types.d.mts';
 
-type Env = Readonly<Record<string, string | undefined>>;
 
 /** An entry as the index holds it: resolved prevention, and the projects that logged the same words. */
 export interface Resolved extends BugEntry { prevention: string; also: string[] }
@@ -34,10 +33,10 @@ const namesPattern = (ids: readonly string[]): RegExp | null => (ids.length
   ? new RegExp(`(?<![\\w-])(?:${[...ids].sort((a, b) => b.length - a.length).map((i) => i.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')})(?![\\w-])`) : null);
 
 /** The roots whose projects are indexed: `bugIndex.roots` of the layout (paths from the project), else the folder the project sits in. */
-export function rootsOf(root: string, layout: Layout): string[] {
+export function rootsOf(root: string, layout: Layout, env: Env): string[] {
   const set = (layout as unknown as Record<string, { roots?: unknown } | undefined>)['bugIndex']?.roots;
   const given = Array.isArray(set) ? set.filter((r): r is string => typeof r === 'string') : [];
-  return (given.length ? given : ['..']).map((r) => resolve(root, r.replace(/^~(?=\/)/, process.env.HOME ?? '~')));
+  return (given.length ? given : ['..']).map((r) => resolve(root, r.replace(/^~(?=\/)/, env.HOME ?? '~')));
 }
 
 function resolveOne(e: BugEntry, kit: KitInfo | null, kwb: ReadonlyMap<string, string>, names: RegExp | null): string {
@@ -74,7 +73,7 @@ export function resolved(files: Record<string, { entries: BugEntry[] }>, kit: Ki
 }
 
 export function loadIndex(root: string, layout: Layout, env: Env): BugIndex {
-  const { cache } = refresh(rootsOf(root, layout), root, env);
+  const { cache } = refresh(rootsOf(root, layout, env), root, env);
   const entries = resolved(cache.files, cache.kit);
   const docs = entries.map((e) => e.toks.split(' ').filter(Boolean));
   const noise = noiseOf(docs);

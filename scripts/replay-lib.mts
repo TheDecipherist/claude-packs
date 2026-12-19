@@ -3,8 +3,15 @@
 // kind, and the command a project's settings run for an event. Never another project: the scratch is made under the folder given.
 import { spawnSync } from 'node:child_process';
 import { chmodSync, mkdirSync, readFileSync, readdirSync, symlinkSync, writeFileSync } from 'node:fs';
+import { rmSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { parseJson, readJson, toJson, writeJson } from '../packs/base/hooks/lib/json.mts';
+
+/** The end of a run: its facts written where `--out` says (nowhere when it names none), and its scratch folder removed. */
+export function finishRun(out: string, facts: unknown, root: string): void {
+  if (out) writeFileSync(resolve(out), `${toJson(facts, { pretty: true })}\n`);
+  rmSync(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
+}
 
 export const KIT = resolve(import.meta.dirname, '..');
 /** The command line the scratch is installed with: this tree's, or another version's (REPLAY_CLI, a path to its `bin/claude-packs.mjs`) to measure it the same way. */

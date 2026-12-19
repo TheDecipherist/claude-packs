@@ -13,8 +13,7 @@ import { join, resolve } from 'node:path';
 import { performance } from 'node:perf_hooks';
 import { put, readText, scratchDir } from '../packs/base/hooks/lib/files.mts';
 import { napSync } from '../packs/base/hooks/lib/governor-store.mts';
-import { toJson } from '../packs/base/hooks/lib/json.mts';
-import { CLI, git, sh } from './replay-lib.mts';
+import { CLI, finishRun, git, sh } from './replay-lib.mts';
 
 const arg = (name: string, fallback: string): string => { const i = process.argv.indexOf(`--${name}`); return i < 0 ? fallback : process.argv[i + 1] ?? fallback; };
 const PROJECT = resolve(arg('project', ''));
@@ -112,9 +111,7 @@ function main(): void {
   const all = Object.fromEntries(sides.map((s) => [s.name, Object.fromEntries([...s.s].map(([step, v]) => [step, v.map(tenth)]))]));
   const sources = git(PROJECT, 'ls-files', '*.cpp', '*.mm', '*.c').split('\n').filter(Boolean).length;
   const facts = { label: arg('label', 'a synth'), sources, release, rounds, cores: cpus().length, load: { low: tenth(Math.min(...loads)), high: tenth(Math.max(...loads)) }, rows, all };
-  const out = arg('out', '');
-  if (out) put(resolve(out), `${toJson(facts, { pretty: true })}\n`);
-  rmSync(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
+  finishRun(arg('out', ''), facts, root);
 }
 
 main();

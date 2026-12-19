@@ -11,7 +11,9 @@ const run = (dir: string, env: Record<string, string>, ...args: string[]) =>
 
 test('stats, query and export run over a planted world', () => {
   const w = plantWorld('old');
-  assert.match(run(w.dir, w.env, 'stats').stdout, /entries: 18 .*\nprevention: kit 14, open 4|threshold: 0\.45/s);
+  const stats = run(w.dir, w.env, 'stats').stdout;
+  assert.match(stats, /entries: 12 /);
+  assert.match(stats, /threshold: 0\.45/);
   const q = run(w.dir, w.env, 'query', REPEAT_TASK).stdout;
   assert.match(q, /vsynthgt\/KF-1611/);
   assert.match(run(w.dir, w.env, 'query', 'the weather today is mild').stdout, /nothing scores past 0\.45/);

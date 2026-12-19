@@ -5,9 +5,8 @@ import { join } from 'node:path';
 import { kitState } from './bug-index.mts';
 import type { Match } from './bug-index.mts';
 import { readJson } from './json.mts';
-import type { Lock } from './types.d.mts';
+import type { Env, Lock } from './types.d.mts';
 
-type Env = Readonly<Record<string, string | undefined>>;
 const UPDATE = '`npx --no-install @thedecipherist/claude-packs update` on a branch';
 
 /** One match as a line, and the instruction it carries. */

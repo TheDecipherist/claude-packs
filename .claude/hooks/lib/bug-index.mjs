@@ -18,10 +18,10 @@ const NONE = /\b(no code fault|not a (?:code )?fault|no fault|working as designe
 const namesPattern = (ids) => (ids.length
     ? new RegExp(`(?<![\\w-])(?:${[...ids].sort((a, b) => b.length - a.length).map((i) => i.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')})(?![\\w-])`) : null);
 /** The roots whose projects are indexed: `bugIndex.roots` of the layout (paths from the project), else the folder the project sits in. */
-export function rootsOf(root, layout) {
+export function rootsOf(root, layout, env) {
     const set = layout['bugIndex']?.roots;
     const given = Array.isArray(set) ? set.filter((r) => typeof r === 'string') : [];
-    return (given.length ? given : ['..']).map((r) => resolve(root, r.replace(/^~(?=\/)/, process.env.HOME ?? '~')));
+    return (given.length ? given : ['..']).map((r) => resolve(root, r.replace(/^~(?=\/)/, env.HOME ?? '~')));
 }
 function resolveOne(e, kit, kwb, names) {
     const sha = (id) => kit?.commits[id] ?? 'unknown';
@@ -66,7 +66,7 @@ export function resolved(files, kit) {
     return [...byToks.values()].sort((a, b) => (a.project + a.id < b.project + b.id ? -1 : 1));
 }
 export function loadIndex(root, layout, env) {
-    const { cache } = refresh(rootsOf(root, layout), root, env);
+    const { cache } = refresh(rootsOf(root, layout, env), root, env);
     const entries = resolved(cache.files, cache.kit);
     const docs = entries.map((e) => e.toks.split(' ').filter(Boolean));
     const noise = noiseOf(docs);

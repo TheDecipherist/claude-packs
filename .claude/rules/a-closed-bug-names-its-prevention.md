@@ -18,3 +18,6 @@ Never do:
 - Move a bug to Fixed or `[closed ...]` with no `Prevention:`: the check `a-closed-bug-names-its-prevention` refuses the write.
 - Write `Prevention: kit:` for a fix that is only in this project, or `project:` for one that would recur in other builds.
 </constraints>
+
+## Check
+The check `a-closed-bug-names-its-prevention` refuses a write that adds a closed or Fixed entry (`[closed ...]`, `[fixed ...]`, `**Fixed**`) to `bugs.md` or `workflow-bugs.md` with no `Prevention:` of `kit:`, `project:` or `none:`. `learn-as-you-go` reads the field, and the index of past bugs (`docs/bug-index.md`) answers from it.

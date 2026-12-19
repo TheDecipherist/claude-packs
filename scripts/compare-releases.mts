@@ -5,14 +5,14 @@
 // `--jobs synth` plays whole jobs instead (scripts/synth-jobs.mts): a DSP module, a panel page, each the sum of its calls' hooks.
 // The release comes from npm. Each side's first rounds (WARM) are played and left out: they start the resident runner.
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, rmSync } from 'node:fs';
+import { mkdirSync } from 'node:fs';
 import { loadavg } from 'node:os';
-import { join, resolve } from 'node:path';
+import { join } from 'node:path';
 import { performance } from 'node:perf_hooks';
-import { put, scratchDir } from '../packs/base/hooks/lib/files.mts';
+import { scratchDir } from '../packs/base/hooks/lib/files.mts';
 import { readJson, toJson } from '../packs/base/hooks/lib/json.mts';
 import { SYNTH_JOBS, doCall, inputOf, setStage, type Job } from './synth-jobs.mts';
-import { CLI, KIT, git, makeScratch, payloadOf, settingsCommandOf, sh, type Fixture } from './replay-lib.mts';
+import { CLI, KIT, finishRun, git, makeScratch, payloadOf, settingsCommandOf, sh, type Fixture } from './replay-lib.mts';
 
 const arg = (name: string, fallback: string): string => { const i = process.argv.indexOf(`--${name}`); return i < 0 ? fallback : process.argv[i + 1] ?? fallback; };
 const WARM = 3;
@@ -120,9 +120,7 @@ function main(): void {
   const version = readJson<{ version: string }>(join(KIT, 'package.json'))?.version;
   const facts = { release, against: version, config, rounds, remoteLagMs: LAG_MS, load: { low: round(Math.min(...loads)), high: round(Math.max(...loads)) }, rows, exits: { old: Object.fromEntries(old.exits), now: Object.fromEntries(now.exits) } };
   console.log(toJson(facts.exits), toJson(facts.load));
-  const out = arg('out', '');
-  if (out) put(resolve(out), `${toJson(facts, { pretty: true })}\n`);
-  rmSync(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
+  finishRun(arg('out', ''), facts, root);
 }
 
 main();
