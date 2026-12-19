@@ -1,5 +1,15 @@
 # Changelog
 
+## 2.0.5 (unreleased: work/2.0.7-ship-script)
+
+- **Faults named:** KWB-443, KWB-444, KWB-445, KWB-446, KWB-447, KWB-448, KWB-449, KWB-452, KWB-453.
+- KWB-453: the ship's CHANGELOG draft leaves out work-in-progress and logged-before-the-fix commits
+- KWB-453: npm run ship
+- KWB-448, KWB-449 gate fixes
+- KWB-447 closed with its fix and gate: ends-by-itself, 1523 of 1524 changed-tests green, the one red
+- KWB-443, KWB-444, KWB-445 closed with their fixes and gates; KWB-446 logged: two hook-proxy tests
+- library-first: its worktree case in the every-hook worktree test, and the contract's payload inside the ...
+
 ## 2.0.4 (2026-12-18)
 
 - **The synth section is corrected.** The Bandwarp pictures are rendered again from its current code, and the Sub 37 is no longer called the least far along, which it is not. Nothing a project installs has changed.
