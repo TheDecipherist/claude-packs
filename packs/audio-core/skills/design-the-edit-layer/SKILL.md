@@ -18,10 +18,11 @@ Always do:
 7. **Anchor the style on an approved image.** Once one mock-up is approved, attach it as the style reference to every later prompt ("copy its visual style exactly; only layout and controls differ; the image wins"), and attach a crop of any part that must not drift (the top bar). Keep the references in `design/reference/`, never in git.
 8. **Check every image against the census.** Control by control: present, once, right range, right section, right label; list what is missing, doubled or wrong, fix the prompt's wording for each slip, and record each design choice in `docs/editor/decisions.md` with an anchor. A tabbed card shows one tab per image, so generate one image per tab state that must be checked.
 9. **Displays follow their laws.** Every display carries its scale, its drag points and, where it fits, a morph point (`displays-carry-their-scale`), an expand icon (`display-expands-to-a-layer`), and the echo where the user chose (`display-echo`).
+10. **The patch display always has its arrows.** Every edit layer's main patch display (the LCD naming the current patch) carries previous and next arrows beside it and opens the presets tab on a click (`patch-display-steps-and-opens`). Put it in the census, ask for the arrows in the top-bar prompt (previous on the left of the display, next on the right, the display between them), and treat a mock-up without them as wrong: it is corrected before it is approved, never built as drawn. Prove it through the real editor with its planted faults (`arrow does nothing`, `display click opens nothing`).
 
 Never do:
 - Write a prompt from memory of the machine, or before the census exists.
 - Let identical instances be drawn differently, or let a control appear twice.
 - Fill a card with its section colour, or describe a part's content without its arrangement.
-- Ask the user to remember any of steps 1 to 9: they are the default.
+- Ask the user to remember any of steps 1 to 10: they are the default.
 </constraints>
