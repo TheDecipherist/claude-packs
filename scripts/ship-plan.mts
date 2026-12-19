@@ -2,7 +2,7 @@
 // command line, and which steps of a ship are still to do. No git, npm or GitHub: judged in test/unit/ship.test.mts.
 import { KINDS, type Kind } from './release-version.mts';
 
-export interface ShipOptions { root: string; kind: Kind; dryRun: boolean; date: string }
+export interface ShipOptions { root: string; kind: Kind; dryRun: boolean; date: string; projects: boolean }
 
 /** The highest plain vX.Y.Z tag, or null when there is none. */
 export function lastTag(tags: readonly string[]): string | null {
@@ -95,13 +95,13 @@ export function shipTodo(s: ShipState): ShipStepId[] {
 
 /** The ship's command line, or why it gives none. */
 export function parseShipArgs(argv: readonly string[], root: string, now: Date): ShipOptions | string {
-  const rest = argv.filter((a) => a !== '--dry-run');
+  const rest = argv.filter((a) => a !== '--dry-run' && a !== '--no-projects');
   const named = rest.filter((a) => a.startsWith('--') && a !== '--root' && rest[rest.indexOf(a) - 1] !== '--root');
   const kinds = named.map((a) => a.slice(2)).filter((k): k is Kind => (KINDS as readonly string[]).includes(k));
   const unknown = named.filter((a) => !(KINDS as readonly string[]).includes(a.slice(2)));
-  if (unknown.length > 0) return `unknown option ${unknown.join(' ')}: usage: npm run ship -- [--minor|--major] [--dry-run] [--root <dir>]`;
+  if (unknown.length > 0) return `unknown option ${unknown.join(' ')}: usage: npm run ship -- [--minor|--major] [--dry-run] [--no-projects] [--root <dir>]`;
   if (kinds.length > 1) return `one kind of release, not ${kinds.join(' and ')}`;
   const at = argv.indexOf('--root');
   if (at !== -1 && !argv[at + 1]) return '--root needs a folder';
-  return { root: at === -1 ? root : argv[at + 1] ?? root, kind: kinds[0] ?? 'patch', dryRun: argv.includes('--dry-run'), date: now.toISOString().slice(0, 10) };
+  return { root: at === -1 ? root : argv[at + 1] ?? root, kind: kinds[0] ?? 'patch', dryRun: argv.includes('--dry-run'), date: now.toISOString().slice(0, 10), projects: !argv.includes('--no-projects') };
 }

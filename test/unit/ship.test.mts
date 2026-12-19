@@ -58,12 +58,17 @@ test('a stopped ship skips what is done: the merge when main is in, the draft wh
 
 test('the command line: patch by default, one kind at most, --dry-run and --root, anything else refused', () => {
   const now = new Date('2026-12-19T10:00:00Z');
-  assert.deepEqual(parseShipArgs([], '/kit', now), { root: '/kit', kind: 'patch', dryRun: false, date: '2026-12-19' });
-  assert.deepEqual(parseShipArgs(['--minor', '--dry-run'], '/kit', now), { root: '/kit', kind: 'minor', dryRun: true, date: '2026-12-19' });
+  assert.deepEqual(parseShipArgs([], '/kit', now), { root: '/kit', kind: 'patch', dryRun: false, date: '2026-12-19', projects: true });
+  assert.deepEqual(parseShipArgs(['--minor', '--dry-run'], '/kit', now), { root: '/kit', kind: 'minor', dryRun: true, date: '2026-12-19', projects: true });
   assert.equal((parseShipArgs(['--major', '--root', '/x'], '/kit', now) as { root: string }).root, '/x');
   assert.match(String(parseShipArgs(['--minor', '--major'], '/kit', now)), /one kind/);
   assert.match(String(parseShipArgs(['--force'], '/kit', now)), /unknown option --force/);
   assert.match(String(parseShipArgs(['--root'], '/kit', now)), /--root needs a folder/);
+});
+
+test('--no-projects leaves the projects alone, and is no unknown option', () => {
+  const now = new Date('2026-12-19T10:00:00Z');
+  assert.equal((parseShipArgs(['--no-projects'], '/kit', now) as { projects: boolean }).projects, false);
 });
 
 test('the gate builds, checks and runs the tests the changes reach against the last release tag, and keeps its output in a file', () => {

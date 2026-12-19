@@ -39,3 +39,9 @@ export function shipEnv(base: Env, envFile = join(homedir(), '.env')): { env: En
   const env: Env = { ...base, ...(github ? { GH_TOKEN: github } : {}), ...(npm ? { [names.npm]: npm } : {}), NPM_CONFIG_USERCONFIG: userconfig };
   return { env, missing, done: () => rmSync(dir, { recursive: true, force: true }) };
 }
+
+/** Every token the env file holds, for the projects whose remotes belong to another account: by name, handed to one git call at a time. */
+export function tokensIn(base: Env, envFile = join(homedir(), '.env')): Env {
+  const file = parseEnvFile(readText(envFile) ?? '');
+  return Object.fromEntries(Object.entries({ ...file, ...base }).filter(([k, v]) => /_TOKEN$/.test(k) && typeof v === 'string' && v !== ''));
+}
