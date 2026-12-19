@@ -6,6 +6,7 @@ import { join } from 'node:path';
 import { CLI, KIT, assert, fresh, spawnSync, test } from '../kit-cli.mts';
 import { percentile } from '../../lib/hook-budget.mts';
 import { hostTarget, shippedBinary } from '../../lib/proxy-binary.mts';
+import { overControl } from '../fixtures/over-control.mts';
 import { stopDaemon, until } from '../fixtures/proxy-rig.mts';
 import { fire, pidOf, proxyRig } from './proxy-fire-rig.mts';
 import type { Spawned } from '../kit-cli.mts';
@@ -105,12 +106,6 @@ test('a wrong word says how to use it and exits 2', () => {
   assert.equal(load(fresh('load-usage-'), '0', 'ask', '--for', 'lunch').status, 2);
   assert.match(load(fresh('load-usage-'), '0', 'grab').stderr, /^usage: load ask/);
 });
-
-/** What an answer costs beyond starting a process on this machine right now: the median of the asks less the median of a bare `sh -c :`
- *  measured beside each ask. Load makes both slower by the same amount, so load alone cannot fail the 50 ms; a real slowdown (the daemon
- *  gone, the tool slower) still adds to the answer and fails it. On origin/main before and after start-project, run at the same moment
- *  at load 31, the same test read p50 130.0 and 134.6 ms: the old absolute bound failed on load, not on a change (KWB-457). */
-export const overControl = (asks: readonly number[], controls: readonly number[]): number => percentile(asks, 50) - percentile(controls, 50);
 
 /** Asks end to end through the Go client: the picker, the binary, the daemon's socket, the tool's answer, as an agent asks. */
 const ASKS_END_TO_END = 100;
