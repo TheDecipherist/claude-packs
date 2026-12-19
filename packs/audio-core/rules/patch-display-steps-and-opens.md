@@ -6,7 +6,7 @@ paths:
 
 # The edit layer's patch display has previous and next arrows, and a click on it opens the presets page
 
-An edit layer was designed from AI mock-ups and built with its main patch display (the LCD naming the current patch) and nothing beside it: no way to step to the next patch, and a click on the display did nothing. The mock-ups never drew arrows, so no census listed them, and the gap was found only in the finished app (KWB-453). Stepping through patches and getting to the bank are the two things a player does at that display.
+An edit layer was designed from AI mock-ups and built with its main patch display (the LCD naming the current patch) and nothing beside it: no way to step to the next patch, and a click on the display did nothing. The mock-ups never drew arrows, so no census listed them, and the gap was found only in the finished app (KWB-454). Stepping through patches and getting to the bank are the two things a player does at that display.
 
 <constraints>
 Always do:
