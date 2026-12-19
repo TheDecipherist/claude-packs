@@ -1,23 +1,8 @@
 # Changelog
 
-<<<<<<< HEAD
-## 2.0.6 (unreleased: work/2.0.7-ship-script)
-
-- **Faults named:** KWB-443, KWB-444, KWB-445, KWB-446, KWB-447, KWB-448, KWB-449, KWB-452, KWB-453.
-- KWB-453: the global FILES test counts shell-lex beside shell-traps
-- KWB-453: the ship's gate gives quiet-test the whole command
-- KWB-453: the ship's CHANGELOG draft leaves out work-in-progress and logged-before-the-fix commits
-- KWB-453: npm run ship
-- KWB-453: shell-traps refuses an rm of a relative path or glob in a command that changes directory; the base ...
-- KWB-448, KWB-449 gate fixes
-- KWB-447 closed with its fix and gate: ends-by-itself, 1523 of 1524 changed-tests green, the one red
-- KWB-443, KWB-444, KWB-445 closed with their fixes and gates; KWB-446 logged: two hook-proxy tests
-- library-first: its worktree case in the every-hook worktree test, and the contract's payload inside the ...
-=======
 ## 2.0.8 (2026-12-19)
 
 - **An edit layer's patch display has previous and next arrows, and a click on it opens the presets page.** An edit layer was built from mock-ups with its main patch display and no arrows, and a click on the display did nothing; it was found only in the finished app. The new rule `patch-display-steps-and-opens` (audio-core) asks for both, with one shared load for the browser and the arrows, proof through the real editor, and two planted faults. `design-the-edit-layer` asks for the arrows in the mock-up prompt and corrects a mock-up that lacks them, and `analyse-reference-look` lists them as a house-law census row the picture may omit, drawn anyway and listed in the waivers. No lesson check holds it: what the display is and what its arrows load is the project's own meaning. Nothing is switched on by `update`; the rule and the two skills arrive with it (KWB-454).
->>>>>>> origin/main
 
 ## 2.0.5 (2026-12-19)
 
