@@ -17,17 +17,17 @@ import { languageOf } from './languages.mts';
 
 const LIBRARY = '~/projects/reference-library/toolchain/emulators/<FAMILY>/';
 
-const PROGRAM = '(?:prog|program|programs|steps?|instrs?|instructions?|insns?|opcodes?|microcode|ucode|band|listing)';
-const RUN_LOOP = new RegExp(`\\b(?:for|foreach|while)\\b[^\\n]*\\b(?:${PROGRAM}|(?:self\\.|this\\.|cpu\\.|m\\.)?(?:pc|ip|program_counter))\\b`);
+const PROGRAM = '(?:prog|program|programs|instrs?|instructions?|insns?|opcodes?|microcode|ucode|band)';
+const RUN_LOOP = new RegExp(`\\b(?:for|foreach)\\b[^\\n]*\\b${PROGRAM}\\b|\\bwhile\\b[^\\n]*\\b(?:${PROGRAM}|(?:self\\.|this\\.|cpu\\.|m\\.)?(?:pc|ip|program_counter))\\b`);
 // a loop that counts instructions and fetches at the pc in its body (`while count < limit: op = cache_get(pc) or compile(pc)`)
 const FETCH_LOOP = /\bwhile\b[^\n]*\n(?:[^\n]*\n){0,3}?[^\n]*\b(?:fetch\w*|(?:get|read)_?(?:op|insn|instr|word))\b[^\n]*\bpc\b|\bwhile\b[^\n]*\n(?:[^\n]*\n){0,3}?[^\n]*\w*(?:cache_get|fetch)\w*\s*\(\s*(?:\w+\.)?pc\b/;
 const RUN_FUNCTION = /\b(?:def|function|void|bool|int|auto)\s+(?:\w+::)?(?:step|one_step|single_step|run_program|execute|exec_insn|exec_instruction|fetch_decode|run_cpu|run_machine)\s*\(/;
 const OPCODE_WORD = '(?:op|opc|opcode|insn|instr|inst|ctrl|cw)\\w*|\\w*\\.(?:word|op|opcode|insn)\\b|word';
 const DISPATCH_SWITCH = new RegExp(`(?:switch\\s*\\(|\\bmatch\\s+)[^\\n)]*\\b(?:${OPCODE_WORD})`);
-const DISPATCH_TABLE = /\b(?:OPS|OPCODES|OPCODE_TABLE|HANDLERS|DISPATCH|ops|handlers|dispatch|optable)(?:\[|\.get\()/;
-const DISPATCH_TEST = new RegExp(`\\b(?:if|elif|else if)\\b[^\\n]*\\b(?:${OPCODE_WORD})\\s*(?:==|===|in\\b)`, 'g');
+const DISPATCH_TABLE = /\b(?:OPS|OPCODES|OPCODE_TABLE|HANDLERS|DISPATCH|optable)\[|\b(?:ops|handlers|dispatch|table)(?:\[|\.get\()\s*(?:\w+\.)*(?:word|op|opcode|opc|insn|instr|key)\b/;
+const DISPATCH_TEST = /\b(?:if|elif|else if)\b[^\n]*\b(?:opcode|opc|insn|instr|inst|word)\s*(?:==|===|in\b)/g;
 const FIELD = new RegExp(`\\(\\s*(?:\\w+\\.)?\\w*(?:op|insn|instr|inst|word)\\w*\\s*>>\\s*\\d+\\s*\\)\\s*&\\s*0x[0-9a-f]+`, 'gi');
-const STATE = ['regs?|registers?', 'acc|accumulator', 'pc|ip|program_counter', 'flags?|carry', 'cycles?', 'mem|memory|ram', 'stack'];
+const STATE = ['regs|registers?|reg_file', 'acc|accumulator', 'pc|ip|program_counter', 'flags?|carry', 'cycles?', 'mem|memory|ram', 'stack'];
 
 /** The parts of an emulator that a file's code shows; null unless all three are there. */
 export function emulatorShape(rel: string, text: string): string[] | null {
@@ -36,7 +36,7 @@ export function emulatorShape(rel: string, text: string): string[] | null {
   const code = lang.blank(text);
   const run = RUN_LOOP.test(code) || FETCH_LOOP.test(code) ? 'a run loop over a program' : RUN_FUNCTION.test(code) ? 'a step or execute function' : null;
   const dispatch = DISPATCH_SWITCH.test(code) ? 'a switch on an opcode' : DISPATCH_TABLE.test(code) ? 'a table indexed by an opcode'
-    : (code.match(DISPATCH_TEST)?.length ?? 0) >= 3 ? 'an if-chain on an opcode' : (code.match(FIELD)?.length ?? 0) >= 2 ? 'opcode fields shifted and masked' : null;
+    : (code.match(DISPATCH_TEST)?.length ?? 0) >= 4 ? 'an if-chain on an opcode' : (code.match(FIELD)?.length ?? 0) >= 2 ? 'opcode fields shifted and masked' : null;
   const state = STATE.filter((s) => new RegExp(`\\b(?:${s})\\b`).test(code));
   if (!run || !dispatch || state.length < 2) return null;
   return [run, dispatch, `machine state (${state.map((s) => s.split('|')[0]).join(', ')})`];
