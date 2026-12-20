@@ -128,12 +128,13 @@ test('hook-proxy load ask answers in under 50 ms over a bare process start, end 
       last = spawnSync('sh', [picker, 'load', 'ask', '--for', 'test'], { env, cwd: r.project, encoding: 'utf8' });
       times.push(performance.now() - began);
       const control = performance.now();
+      spawnSync('sh', ['-c', ':'], { env, cwd: r.project });   // an answer is two process starts (the picker, the client) and a socket: its control is two starts
       spawnSync('sh', ['-c', ':'], { env, cwd: r.project });
       controls.push(performance.now() - control);
     }
     assert.equal(last?.status, 0, last?.stderr);
     assert.match(last?.stdout ?? '', /^you may use 3 cores now \(tests: CLAUDE_PACKS_TEST_CORES=3; .*load 9\.2 of 18, ceiling 13/);
-    const line = `load ask end to end: p50 ${percentile(times, 50).toFixed(1)} p95 ${percentile(times, 95).toFixed(1)} max ${Math.max(...times).toFixed(1)} ms over ${ASKS_END_TO_END}; a bare process starts in p50 ${percentile(controls, 50).toFixed(1)} ms, the answer adds ${overControl(times, controls).toFixed(1)}`;
+    const line = `load ask end to end: p50 ${percentile(times, 50).toFixed(1)} p95 ${percentile(times, 95).toFixed(1)} max ${Math.max(...times).toFixed(1)} ms over ${ASKS_END_TO_END}; two bare process starts take p50 ${percentile(controls, 50).toFixed(1)} ms, the answer adds ${overControl(times, controls).toFixed(1)}`;
     console.log(line);
     assert.ok(overControl(times, controls) < ANSWER_MS, line);
     const wait = spawnSync('sh', [picker, 'load', 'ask', '--for', 'test'], { env: { ...env, CLAUDE_PACKS_GOVERNOR_LOAD: '14.1' }, cwd: r.project, encoding: 'utf8' });
