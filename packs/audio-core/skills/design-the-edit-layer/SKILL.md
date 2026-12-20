@@ -19,6 +19,7 @@ Always do:
 8. **Check every image against the census.** Control by control: present, once, right range, right section, right label; list what is missing, doubled or wrong, fix the prompt's wording for each slip, and record each design choice in `docs/editor/decisions.md` with an anchor. A tabbed card shows one tab per image, so generate one image per tab state that must be checked.
 9. **Displays follow their laws.** Every display carries its scale, its drag points and, where it fits, a morph point (`displays-carry-their-scale`), an expand icon (`display-expands-to-a-layer`), and the echo where the user chose (`display-echo`).
 10. **The patch display always has its arrows.** Every edit layer's main patch display (the LCD naming the current patch) carries previous and next arrows beside it and opens the presets tab on a click (`patch-display-steps-and-opens`). Put it in the census, ask for the arrows in the top-bar prompt (previous on the left of the display, next on the right, the display between them), and treat a mock-up without them as wrong: it is corrected before it is approved, never built as drawn. Prove it through the real editor with its planted faults (`arrow does nothing`, `display click opens nothing`).
+11. **The header always holds the main volume knob.** Every page and layer header (the edit layer, the settings layer) carries it (`main-volume-knob`); put a "main volume" row in the census and ask for it in the header prompt.
 
 Never do:
 - Write a prompt from memory of the machine, or before the census exists.

@@ -110,7 +110,7 @@ There is nothing to set up. `init` and `update` put the right binary in your cac
 ### Everything added since 1.8.2
 
 <!-- generated:new-since:start -->
-New since 1.8.2: 28 hooks, 75 rules, 7 lesson checks, 64 skills, and 1 pack (`admiral`).
+New since 1.8.2: 28 hooks, 76 rules, 7 lesson checks, 64 skills, and 1 pack (`admiral`).
 
 <details>
 <summary><b>28 new hooks</b></summary>
@@ -158,7 +158,7 @@ New since 1.8.2: 28 hooks, 75 rules, 7 lesson checks, 64 skills, and 1 pack (`ad
 </details>
 
 <details>
-<summary><b>75 new rules</b></summary>
+<summary><b>76 new rules</b></summary>
 
 **audio-core**
 
@@ -174,6 +174,7 @@ New since 1.8.2: 28 hooks, 75 rules, 7 lesson checks, 64 skills, and 1 pack (`ad
 - `interfaces-refuse-mismatches`: A shared oscillator, filter or control interface refuses a mismatch
 - `keys-belong-to-the-keyboard`: The computer keyboard plays notes, and nothing else takes it, outside a text field the user opened
 - `knob-gestures`: Every knob answers the same gestures
+- `main-volume-knob`: Every plugin has a main volume knob, and it is never hidden
 - `modulation-by-drag-and-drop`: Modulation is made by dragging a source onto a knob
 - `modulation-overview-page`: Every synth has a modulation page in settings that shows every route
 - `one-route-one-expression`: A route two controls can express is stored once
@@ -868,7 +869,7 @@ Anything used more than once is one template, and it is tested once. `test-the-t
 |---|---|---|---|---|---|
 | `admiral` | Driving a Claude Code session on another machine through AdmiralMCP: the channel set up and proved, one instruction per message, its events read as data, both sessions kept in step. | 0 | 0 | 0 | 1 |
 | `ai` | Code that calls a model: SHA-256 boundaries on untrusted input, explicit keys, model ids from config. | 2 | 4 | 0 | 0 |
-| `audio-core` | Any JUCE synth or effect: realtime safety, DSP quality, state, parameters, performance. | 76 | 12 | 5 | 12 |
+| `audio-core` | Any JUCE synth or effect: realtime safety, DSP quality, state, parameters, performance. | 77 | 12 | 5 | 12 |
 | `base` | Universal engineering every configuration gets: the git laws, the line limit, the folder and placement laws, the shape law (shape-law, brief-guard, making, making-check), once-only, lesson checks, secrets-guard and the untrusted-content boundary. | 42 | 11 | 46 | 22 |
 | `ci` | CI: every language in the repo is built and tested, actions and tools are pinned, and permissions are stated. | 2 | 2 | 0 | 0 |
 | `content-site` | Sites that publish: blogs, docs and marketing pages. | 4 | 3 | 0 | 1 |
