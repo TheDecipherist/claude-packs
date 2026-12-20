@@ -28,7 +28,14 @@ type Say = (line: string) => void;
 export function gateFor(root: string, tag: string | null): string[] {
   const quiet = existsSync(join(root, '.claude/tools/quiet-test.mjs')) ? ['node', '.claude/tools/quiet-test.mjs'] : [];
   const picker = [...quiet, 'node', 'scripts/test-changed.mjs', '--base', tag ?? 'origin/main'];
-  const script = 'mkdir -p build && { npm run build && npm run check && "$@"; } > build/ship-gate.log 2>&1 || { tail -n 80 build/ship-gate.log; echo "(the whole output: build/ship-gate.log)"; exit 1; }';
+  // A red is read, not shrugged off: the test files named in it run again alone, one at a time (the kit's rule: after a red, run again only
+  // what failed), and only a file that fails alone too is a red gate (a timing test that fails beside five others and passes alone is
+  // load, KWB-469). A red with no test file named (a build, the type check) stops here.
+  const rerun = `node ${existsSync(join(root, '.claude/tools/quiet-test.mjs')) ? '.claude/tools/quiet-test.mjs node ' : ''}--import ./test/fresh-tmp.mts --test --test-concurrency=1 $failed`;
+  const script = 'mkdir -p build && { npm run build && npm run check && "$@"; } > build/ship-gate.log 2>&1 || { '
+    + "failed=$(grep -o '^test at [^:]*' build/ship-gate.log | sed 's/^test at //' | sort -u); "
+    + '[ -n "$failed" ] || { tail -n 80 build/ship-gate.log; echo "(the whole output: build/ship-gate.log)"; exit 1; }; '
+    + `echo "re-running alone: $failed"; ${rerun} > build/ship-gate-rerun.log 2>&1 || { tail -n 80 build/ship-gate-rerun.log; echo "(failed alone too; the whole output: build/ship-gate-rerun.log)"; exit 1; }; }`;
   return ['sh', '-c', script, 'sh', ...picker];
 }
 

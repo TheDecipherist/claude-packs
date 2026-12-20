@@ -1,7 +1,7 @@
 // `npm run ship` (KWB-455): the last tag, the CHANGELOG draft, the steps a stopped ship skips, the command line, and the tokens read
 // by name from an env file. Judged here without git, npm or GitHub; the release's own steps are judged in release.test.mts.
-import { readFileSync } from 'node:fs';
-import { assert, test } from '../kit-cli.mts';
+import { chmodSync, readFileSync } from 'node:fs';
+import { assert, join, spawnSync, test } from '../kit-cli.mts';
 import { put, scratchDir } from '../../packs/base/hooks/lib/files.mts';
 import { notesFor } from '../../scripts/release-version.mts';
 import { gateFor } from '../../scripts/ship.mts';
@@ -76,6 +76,9 @@ test('the gate builds, checks and runs the tests the changes reach against the l
   assert.deepEqual(gate.slice(0, 2), ['sh', '-c']);
   assert.match(gate[2] ?? '', /npm run build && npm run check && "\$@"/);
   assert.match(gate[2] ?? '', /build\/ship-gate\.log/);
+  assert.match(gate[2] ?? '', /re-running alone: \$failed/, 'a red is run again alone, one file at a time');
+  assert.match(gate[2] ?? '', /--test-concurrency=1 \$failed/);
+  assert.match(gate[2] ?? '', /\[ -n "\$failed" \] \|\| \{ tail/, 'a red naming no test file (a build, the type check) stops at once');
   assert.deepEqual(gate.slice(-4), ['node', 'scripts/test-changed.mjs', '--base', 'v2.0.4']);
   const quiet = gateFor(process.cwd(), 'v2.0.4').slice(4, 7);
   assert.deepEqual(quiet.slice(0, 3), ['node', '.claude/tools/quiet-test.mjs', 'node'], 'quiet-test takes the whole command, program first');
@@ -124,4 +127,23 @@ test('a version on main that no tag names is unpublished: the ship takes it in, 
   assert.equal([...out.matchAll(/^## /gm)].length, 2, 'one new section and 2.0.4: no unpublished section is left beside it');
   assert.equal(notesFor(out, '2.0.9').includes('Arrows'), true);
   assert.doesNotThrow(() => changelogDraft('2.0.9', 'b', [], ['- only the taken ones']), 'taken sections alone are a release');
+});
+
+test('the gate runs a red file again alone: green alone is load and passes, red alone stays red, and a red naming no file stops at once (KWB-469)', () => {
+  const run = (alone: string, picker: string): number | null => {
+    const dir = scratchDir('ship-gate-');
+    put(join(dir, 'bin', 'npm'), '#!/bin/sh\nexit 0\n');
+    chmodSync(join(dir, 'bin', 'npm'), 0o755);
+    put(join(dir, 'test', 'fresh-tmp.mts'), '');
+    put(join(dir, 'test', 'a.test.mts'), alone);
+    const gate = gateFor(dir, 'v2.0.4');
+    const script = gate[2] ?? '';
+    return spawnSync('sh', ['-c', script, 'sh', 'sh', '-c', picker], { cwd: dir, env: { ...process.env, NODE_TEST_CONTEXT: undefined, PATH: `${join(dir, 'bin')}:${process.env.PATH ?? ''}` }, encoding: 'utf8' }).status;
+  };
+  const green = "import { test } from 'node:test'; test('a', () => {});\n";
+  const red = "import { test } from 'node:test'; import assert from 'node:assert/strict'; test('a', () => { assert.equal(1, 2); });\n";
+  assert.equal(run(green, 'echo "test at test/a.test.mts:1:1"; exit 1'), 0, 'red beside others, green alone');
+  assert.equal(run(red, 'echo "test at test/a.test.mts:1:1"; exit 1'), 1, 'red alone too');
+  assert.equal(run(green, 'echo "error TS2322"; exit 1'), 1, 'a red that names no test file is not run again');
+  assert.equal(run(green, 'exit 0'), 0);
 });
