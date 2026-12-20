@@ -49,13 +49,13 @@ export function routesOf(t: ReadTable, id: string): Route[] {
   return [...own, ...shared.map((r) => ({ ...r, from: id }))];
 }
 
-/** Where each page leads, "back" resolved to every page that routes into it. */
-export function edges(t: ReadTable): Map<string, string[]> {
+/** Where each page leads, "back" resolved to every page that routes into it (left out when `withBack` is false: a way forward only). */
+export function edges(t: ReadTable, withBack = true): Map<string, string[]> {
   const out = new Map<string, string[]>([...t.pages.keys()].map((id) => [id, []]));
   const into = new Map<string, Set<string>>([...t.pages.keys()].map((id) => [id, new Set()]));
   const all = [...t.pages.keys()].flatMap((id) => routesOf(t, id));
   for (const r of all) if (r.to !== BACK) into.get(r.to)?.add(r.from);
-  for (const r of all) out.get(r.from)?.push(...(r.to === BACK ? [...(into.get(r.from) ?? [])] : t.pages.has(r.to) ? [r.to] : []));
+  for (const r of all) out.get(r.from)?.push(...(r.to === BACK ? (withBack ? [...(into.get(r.from) ?? [])] : []) : t.pages.has(r.to) ? [r.to] : []));
   return out;
 }
 
@@ -88,7 +88,8 @@ const LAWS: Readonly<Record<string, (t: ReadTable) => string[]>> = {
   },
   unreached: (t) => {
     if (!t.pages.has(t.start)) return [];
-    const out = edges(t);
+    // KWB-471: "back" never reaches a page, it only returns to one already reached; with `* -> overlay` every page routes into the overlay, so its back would "reach" them all.
+    const out = edges(t, false);
     const seen = reached(t.start, (id) => out.get(id));
     return [...t.pages.keys()].filter((id) => !seen.has(id)).map((id) => `"${id}" is reached by no route from "${t.start}"`);
   },

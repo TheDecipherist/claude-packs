@@ -2,8 +2,10 @@
 // is within the budget (KWB-264: one build's CPU gate printed NOT met at 87 to 92 % of the deadline on one core, against the 50 %
 // budget, and nothing stopped the stages that followed it; the user heard it as a crunch in a host). A project may set in
 // layout.json:
-//   "cpu": { "code": ["src/audio/**", ...], "report": "build/evidence/cpu.json", "budget": 0.5 }
-// code defaults to the layout's audio, engines and dsp folders; report and budget to the values shown. The report is what the
+//   "cpu": { "code": ["src/audio/**", ...], "report": "build/evidence/**/cpu*.json", "budget": 0.5 }
+// code defaults to the layout's audio, engines and dsp folders; report and budget to the values shown. The report is a path, a
+// glob or a list of them (KWB-472: build/evidence is write-once, so each run writes a new file); the gate reads the file
+// on the branch whose own "code" is the audio code's key now, never the newest by time. It is what the
 // project's CPU benchmark writes (cpu-worst-case-per-block), committed on the branch:
 //   { "code": "<node .claude/hooks/cpu-gate.mjs --key>", "verdict": "pass" | "fail", "worst": <the worst block's share of its
 //     deadline, 0..>, "threads": <how many threads render the voices>, "case": "<what was played, the rate and block size>" }
@@ -23,8 +25,8 @@ import { parseJson } from './lib/json.mts';
 import { readLayout } from './lib/layout.mts';
 import { checkoutRoot, claudeRoot } from './lib/project.mts';
 import type { WorktreeCase } from './lib/selftest.mts';
-import { faultOf, gateOf } from './lib/cpu-report.mts';
-import type { CpuGate, Report } from './lib/cpu-report.mts';
+import { chooseReport, faultOf, gateOf } from './lib/cpu-report.mts';
+import type { CpuGate, Found, Report } from './lib/cpu-report.mts';
 import type { Env, Hook, HookContext, HookEvent } from './lib/types.d.mts';
 import { pass, refuse } from './lib/verdict.mts';
 
@@ -39,8 +41,11 @@ function landing(event: HookEvent, ctx: HookContext): ReturnType<Hook> {
     if (!gate.code.length) continue;
     const changed = (git(root, ctx.env, 'diff', '--name-only', `HEAD...${ref}`) ?? '').split('\n').filter(Boolean);
     if (!changed.some((path) => matchesAny(path, gate.code))) continue;
-    const text = git(root, ctx.env, 'show', `${ref}:${gate.report}`);
-    const no = text === null ? `no CPU report at ${gate.report} on ${ref}` : faultOf(parseJson<Report>(text), gate, keyOf(root, ctx.env, gate, ref));
+    const names = (git(root, ctx.env, 'ls-tree', '-r', '--name-only', ref) ?? '').split('\n').filter((n) => matchesAny(n, gate.report));
+    const found = names.map((path): Found => ({ path, report: parseJson<Report>(git(root, ctx.env, 'show', `${ref}:${path}`) ?? '') }));
+    const key = keyOf(root, ctx.env, gate, ref);
+    const pick = chooseReport(found, gate, key);
+    const no = pick === null ? `no CPU report at ${gate.report.join(' or ')} on ${ref}` : faultOf(pick.report, gate, key, pick.path);
     if (no) why.push(`  ${ref}: ${no}`);
   }
   if (!why.length) return pass;

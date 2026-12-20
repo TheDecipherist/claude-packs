@@ -1,7 +1,7 @@
 // cpu-gate's selftest, kept apart so the hook stays small: a real repo with a trunk and branches that change audio code. The
 // landing is refused with no report, a stale one, a failing one, and one over the budget on one core (whose reason names the
 // worker pool); it passes with a fresh report within the budget; a branch that changed no audio code lands; a merge of the
-// trunk itself is no landing (KWB-264).
+// trunk itself is no landing (KWB-264). A fresh report in a new file beside a stale one passes (KWB-472).
 import { toJson } from './json.mts';
 import { commitFiles, git, runHook, scratchProject, verdicts } from './selftest.mts';
 
@@ -32,6 +32,10 @@ export function selftest(hook: string): number {
   commit('within the budget', { [REPORT]: report(0.31, 4) });
   git(dir, 'switch', '-q', '-c', 'work/voices-stale', 'work/voices-pass');
   commit('voices changed after the report', { 'src/audio/Voices.cpp': 'v3\n' });
+  // KWB-472: build/evidence is write-once, so a fresh run is a new file beside the old report; the gate reads the one whose code key is now
+  git(dir, 'switch', '-q', '-c', 'work/voices-new-file', 'work/voices-pass');
+  commit('voices changed again', { 'src/audio/Voices.cpp': 'v4\n' });
+  commit('a new report beside the stale one', { 'build/evidence/W2/cpu-run2.json': report(0.33, 4) });
   git(dir, 'update-ref', 'refs/remotes/origin/main', 'main');
   git(dir, 'switch', '-q', 'main');
   const over = land('work/voices-over');
@@ -43,6 +47,7 @@ export function selftest(hook: string): number {
     ['a "pass" verdict whose worst block is over the budget', land('work/voices-lies').status, 2],
     ['a stale report: its code key is not that of the current code', land('work/voices-stale').status, 2],
     ['a fresh report within the budget', land('work/voices-pass').status, 0],
+    ['a fresh report in a new file beside a stale one (write-once evidence)', land('work/voices-new-file').status, 0],
     ['a branch that changed no audio code', land('work/editor').status, 0],
     ['merging the trunk itself is no landing', land('origin/main').status, 0],
   ]);
