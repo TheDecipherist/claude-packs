@@ -1,6 +1,6 @@
 # Changelog
 
-## 2.0.14 (unreleased: work/2.0.7-ship-script)
+## 2.0.14 (2026-12-20)
 
 - **Faults named:** KWB-443, KWB-444, KWB-445, KWB-446, KWB-447, KWB-448, KWB-449, KWB-452, KWB-453, KWB-454, KWB-455, KWB-456, KWB-457, KWB-458, KWB-459, KWB-460, KWB-461, KWB-462, KWB-463, KWB-464, KWB-465, KWB-466, KWB-467.
 - **An `rm` after a `cd` is refused, with the way out.** An agent wrote `cd a && ... ; cd b && rm -f out/scratch/x/*` in one command. Claude Code cannot follow the directory change, so it stopped to ask "Dangerous rm operation" while the user was away, and no permission rule silences that prompt. `shell-traps` (global) now refuses a command that changes directory and removes a relative path or a glob, and says to give `rm` an absolute path in a call of its own, or to run the new base tool `node .claude/tools/clear-scratch.mjs <dir>`. That tool empties a folder only inside the project's scratch folder (`out/scratch`, or the layout's `scratch`), refuses the project root, anything outside it and a link that leads out, and removes links as links. `git rm` and an `rm` with no directory change pass. The kit does not manage the permissions allow list, so the tool needs no entry there (KWB-453).
