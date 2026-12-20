@@ -1,6 +1,6 @@
 # Changelog
 
-## 2.0.19 (unreleased: work/2.0.19-maker-mark)
+## 2.0.19 (2026-12-20)
 
 - **Faults named:** KWB-482.
 - KWB-482: rule maker-mark-top-right, census row and prompt line
