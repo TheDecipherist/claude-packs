@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.0.15 (unreleased: work/2.0.15-four-faults)
+
+- **Faults named:** KWB-470, KWB-471, KWB-473.
+- KWB-470 to KWB-473 closed with their prevention
+- KWB-470, KWB-471, KWB-473: ledger paths keep a backtick in the name, route reachability ignores back, logs ...
+- WIP KWB-470..473: log the four faults; route-judge unreached without back; cpu-gate reads the report for the ...
+
 ## 2.0.14 (2026-12-20)
 
 - **Faults named:** KWB-443, KWB-444, KWB-445, KWB-446, KWB-447, KWB-448, KWB-449, KWB-452, KWB-453, KWB-454, KWB-455, KWB-456, KWB-457, KWB-458, KWB-459, KWB-460, KWB-461, KWB-462, KWB-463, KWB-464, KWB-465, KWB-466, KWB-467.
