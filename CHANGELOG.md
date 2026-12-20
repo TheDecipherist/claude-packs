@@ -1,6 +1,6 @@
 # Changelog
 
-## 2.0.15 (unreleased: work/2.0.15-four-faults)
+## 2.0.15 (2026-12-20)
 
 - **Faults named:** KWB-470, KWB-471, KWB-473.
 - KWB-470 to KWB-473 closed with their prevention
