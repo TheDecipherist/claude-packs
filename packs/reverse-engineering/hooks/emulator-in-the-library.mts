@@ -68,7 +68,7 @@ export function selftest(): number {
     ['a file layout.json guards.emulator.allow names', file('tools/wsp_probe.py', sample.WSP_MACHINE), 0],
     ['a rig that imports a library emulator and drives it', file('tools/sh4_rig.py', sample.LIBRARY_RIG), 0],
     ['a MIDI parser\'s switch on status bytes', file('tools/midi_parser.cpp', sample.MIDI_PARSER), 0],
-    ['a DSP block\'s per-sample loop', file('tests/comb.cpp', sample.DSP_BLOCK), 0],
+    ['a DSP block\'s per-sample loop', file('tests/comb.cpp', sample.COMB_BLOCK), 0],
     ['a UI state machine', file('tools/ui_state.mjs', sample.UI_STATE), 0],
     ['KWB-475: a brief to extend the WSP machine in tools/', brief(sample.BRIEF_RED), 2],
     ['KWB-475: a brief to write an SH-4 interpreter under tools/', brief(sample.BRIEF_RED_2), 2],

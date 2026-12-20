@@ -71,8 +71,8 @@ export const MIDI_PARSER = `void Parser::feed(uint8_t byte) {
 }
 `;
 
-/** A DSP block: a per-sample loop with an accumulator and a delay memory. */
-export const DSP_BLOCK = `void Comb::process(float* out, const float* in, int n) {
+/** A signal-processing block: a per-sample loop with an accumulator and a delay memory. */
+export const COMB_BLOCK = `void Comb::process(float* out, const float* in, int n) {
   for (int i = 0; i < n; ++i) {
     float acc = in[i] + feedback * mem[pos];
     mem[pos] = acc;

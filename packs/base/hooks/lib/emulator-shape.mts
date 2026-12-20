@@ -1,4 +1,4 @@
-// emulator-shape: what a CPU or DSP core looks like in source, and what a brief for one says (KWB-474, KWB-475; vsynthgt KF-1704).
+// emulator-shape: what a CPU or signal-processor core looks like in source, and what a brief for one says (KWB-474, KWB-475; vsynthgt KF-1704).
 // The rule house-tools-live-in-the-library says an emulator is written once, in the reference library's toolchain/emulators/, never in
 // one project. The `disassembler-in-the-library` check reads the word "disassembler" in a comment, so the WSP machine (seven Python
 // files in a project's tools/, grown round by round) was never refused. An emulator is recognised by its three parts together, on code
@@ -7,7 +7,7 @@
 //   a dispatch on an opcode or a field of the word: a switch or match on it, a table indexed by it (`OPS[op]`, `ops.get(st.word)`),
 //     an if-chain of three or more tests of it, or two shifted-and-masked fields;
 //   machine state: two of registers, accumulator, program counter, flags, cycle count, memory.
-// Any one or two of them is ordinary code: a MIDI parser switches on status bytes with no program to run, a DSP block loops over
+// Any one or two of them is ordinary code: a MIDI parser switches on status bytes with no program to run, a filter block loops over
 // samples, a UI state machine switches on its state, and a project's rig that imports a library emulator drives it (`cpu.step()`) with
 // no dispatch of its own.
 //   emulatorShape(rel, text) -> null | the parts found          inProjectTools(rel) -> whether the path is a project's own tools or tests
@@ -51,14 +51,14 @@ export const inProjectTools = (rel: string): boolean => OWN.test(rel) && !SKIP.t
 /** What the refusal says. */
 export function emulatorRefusal(rel: string, parts: readonly string[]): string {
   return `${rel} is an emulator or interpreter (${parts.join('; ')}), written inside the project. Rule house-tools-live-in-the-library: ` +
-    `a CPU or DSP core is written once, in the reference library at ${LIBRARY} (a README whose first line names its families; ` +
+    `a CPU or signal-processor core is written once, in the reference library at ${LIBRARY} (a README whose first line names its families; ` +
     '`claude-packs toolchain` and the re-toolchain skill list what is there). Keep in the project only the machine\'s own memory map, ' +
     'peripherals and the rig that imports the library\'s core and drives it. A file that is not an emulator is named in layout.json ' +
     'guards.emulator.allow (a glob).\n';
 }
 
 const BUILD = '(?:writ(?:e|ing)|build(?:ing)?|creat(?:e|ing)|implement(?:ing)?|extend(?:ing)?|grow(?:ing)?|add(?:ing)?\\s+(?:to|a|an)|port(?:ing)?|develop(?:ing)?|continu(?:e|ing)|refin(?:e|ing)|new)';
-const THING = '(?:interpreter|emulator|simulator|cpu core|dsp core|virtual machine|\\w*machine|\\w+ core)';
+const THING = '(?:interpreter|emulator|simulator|cpu core|processor core|virtual machine|\\w*machine|\\w+ core)';
 const PROJECT_PATH = /(?:^|[\s`'"(])(?:\.\/)?(?:[\w.-]+\/)*(?:tools|tests?|scripts|bench)\/[\w./*-]*/;
 const DRIVES = /\b(?:rig|harness|drives?|driving|imports?)\b/i;
 const IN_LIBRARY = /toolchain\/emulators|reference[- ]library/i;
@@ -78,5 +78,5 @@ export function emulatorBrief(prompt: string): string | null {
 /** What the refusal of a brief says. */
 export const briefRefusal = (sentence: string): string =>
   `this brief asks for an emulator or interpreter to be built or extended under a project path ("${sentence}"). Rule house-tools-live-in-the-library: ` +
-  `a CPU or DSP core is written once, in the reference library at ${LIBRARY}, never in a project's tools or tests. Brief it to write or extend the core there ` +
+  `a CPU or signal-processor core is written once, in the reference library at ${LIBRARY}, never in a project's tools or tests. Brief it to write or extend the core there ` +
   '(its README names the families), and the project\'s part to be the rig that imports it and drives it.\n';

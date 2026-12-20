@@ -29,7 +29,7 @@ test('a planted brief and a planted file are refused through the installed hook,
 
 test('the shape: each emulator is red, each ordinary file passes, and no one part alone is enough', () => {
   for (const [rel, text] of [['a.py', sample.WSP_MACHINE], ['b.py', sample.SH4_INTERPRETER], ['c.cpp', sample.CPP_CORE]] as const) assert.ok(emulatorShape(rel, text), rel);
-  for (const [rel, text] of [['a.py', sample.LIBRARY_RIG], ['b.cpp', sample.MIDI_PARSER], ['c.cpp', sample.DSP_BLOCK], ['d.mjs', sample.UI_STATE]] as const) assert.equal(emulatorShape(rel, text), null, rel);
+  for (const [rel, text] of [['a.py', sample.LIBRARY_RIG], ['b.cpp', sample.MIDI_PARSER], ['c.cpp', sample.COMB_BLOCK], ['d.mjs', sample.UI_STATE]] as const) assert.equal(emulatorShape(rel, text), null, rel);
   assert.equal(emulatorShape('e.py', 'for st in prog:\n    pass\n'), null, 'a loop alone');
   assert.equal(emulatorShape('f.py', 'x = OPS[op]\n'), null, 'a table alone');
   assert.equal(emulatorShape('g.txt', sample.WSP_MACHINE), null, 'not a code file');

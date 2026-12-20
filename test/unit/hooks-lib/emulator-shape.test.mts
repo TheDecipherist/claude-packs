@@ -11,7 +11,7 @@ test('the planted emulators are read, in Python and C++', () => {
 });
 
 test('ordinary code with one part or two is not one', () => {
-  for (const text of [sample.LIBRARY_RIG, sample.MIDI_PARSER, sample.DSP_BLOCK, sample.UI_STATE]) assert.equal(emulatorShape('tools/x.py', text), null);
+  for (const text of [sample.LIBRARY_RIG, sample.MIDI_PARSER, sample.COMB_BLOCK, sample.UI_STATE]) assert.equal(emulatorShape('tools/x.py', text), null);
 });
 
 test('only a project\'s own tools, tests, scripts and bench are judged', () => {
