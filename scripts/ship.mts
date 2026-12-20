@@ -21,6 +21,8 @@ import { shipEnv, tokensIn } from './ship-env.mts';
 import { updateProjects } from './ship-projects.mts';
 
 const KIT = fileURLToPath(new URL('..', import.meta.url));
+/** The kit's one way to start its tests (scripts/run-tests.mts: the preload, files that run alone, no nested test context). */
+const RUN_TESTS = fileURLToPath(new URL('./run-tests.mjs', import.meta.url));
 type Say = (line: string) => void;
 
 /** The gate: build, the type check, then the tests the changes reach against the last release tag, all output kept in a file whose
@@ -31,7 +33,7 @@ export function gateFor(root: string, tag: string | null): string[] {
   // A red is read, not shrugged off: the test files named in it run again alone, one at a time (the kit's rule: after a red, run again only
   // what failed), and only a file that fails alone too is a red gate (a timing test that fails beside five others and passes alone is
   // load, KWB-469). A red with no test file named (a build, the type check) stops here.
-  const rerun = `node ${existsSync(join(root, '.claude/tools/quiet-test.mjs')) ? '.claude/tools/quiet-test.mjs node ' : ''}--import ./test/fresh-tmp.mts --test --test-concurrency=1 $failed`;
+  const rerun = `CLAUDE_PACKS_TEST_CORES=1 node ${existsSync(join(root, '.claude/tools/quiet-test.mjs')) ? '.claude/tools/quiet-test.mjs node ' : ''}${RUN_TESTS} $failed`;
   const script = 'mkdir -p build && { npm run build && npm run check && "$@"; } > build/ship-gate.log 2>&1 || { '
     + "failed=$(grep -o '^test at [^:]*' build/ship-gate.log | sed 's/^test at //' | sort -u); "
     + '[ -n "$failed" ] || { tail -n 80 build/ship-gate.log; echo "(the whole output: build/ship-gate.log)"; exit 1; }; '

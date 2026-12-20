@@ -77,7 +77,7 @@ test('the gate builds, checks and runs the tests the changes reach against the l
   assert.match(gate[2] ?? '', /npm run build && npm run check && "\$@"/);
   assert.match(gate[2] ?? '', /build\/ship-gate\.log/);
   assert.match(gate[2] ?? '', /re-running alone: \$failed/, 'a red is run again alone, one file at a time');
-  assert.match(gate[2] ?? '', /--test-concurrency=1 \$failed/);
+  assert.match(gate[2] ?? '', /CLAUDE_PACKS_TEST_CORES=1 node \S*run-tests\.mjs \$failed/, 'through the kit\'s one way to start tests, one file at a time');
   assert.match(gate[2] ?? '', /\[ -n "\$failed" \] \|\| \{ tail/, 'a red naming no test file (a build, the type check) stops at once');
   assert.deepEqual(gate.slice(-4), ['node', 'scripts/test-changed.mjs', '--base', 'v2.0.4']);
   const quiet = gateFor(process.cwd(), 'v2.0.4').slice(4, 7);
@@ -130,20 +130,20 @@ test('a version on main that no tag names is unpublished: the ship takes it in, 
 });
 
 test('the gate runs a red file again alone: green alone is load and passes, red alone stays red, and a red naming no file stops at once (KWB-469)', () => {
-  const run = (alone: string, picker: string): number | null => {
+  const run = (alone: string, named: boolean, picker = ''): number | null => {
     const dir = scratchDir('ship-gate-');
     put(join(dir, 'bin', 'npm'), '#!/bin/sh\nexit 0\n');
     chmodSync(join(dir, 'bin', 'npm'), 0o755);
-    put(join(dir, 'test', 'fresh-tmp.mts'), '');
     put(join(dir, 'test', 'a.test.mts'), alone);
     const gate = gateFor(dir, 'v2.0.4');
     const script = gate[2] ?? '';
-    return spawnSync('sh', ['-c', script, 'sh', 'sh', '-c', picker], { cwd: dir, env: { ...process.env, NODE_TEST_CONTEXT: undefined, PATH: `${join(dir, 'bin')}:${process.env.PATH ?? ''}` }, encoding: 'utf8' }).status;
+    const said = picker === '' ? `echo "test at ${join(dir, 'test', 'a.test.mts')}:1:1"; exit 1` : picker;
+    return spawnSync('sh', ['-c', script, 'sh', 'sh', '-c', said], { cwd: dir, env: { ...process.env, NODE_TEST_CONTEXT: undefined, PATH: `${join(dir, 'bin')}:${process.env.PATH ?? ''}` }, encoding: 'utf8' }).status;
   };
   const green = "import { test } from 'node:test'; test('a', () => {});\n";
   const red = "import { test } from 'node:test'; import assert from 'node:assert/strict'; test('a', () => { assert.equal(1, 2); });\n";
-  assert.equal(run(green, 'echo "test at test/a.test.mts:1:1"; exit 1'), 0, 'red beside others, green alone');
-  assert.equal(run(red, 'echo "test at test/a.test.mts:1:1"; exit 1'), 1, 'red alone too');
-  assert.equal(run(green, 'echo "error TS2322"; exit 1'), 1, 'a red that names no test file is not run again');
-  assert.equal(run(green, 'exit 0'), 0);
+  assert.equal(run(green, true), 0, 'red beside others, green alone');
+  assert.equal(run(red, true), 1, 'red alone too');
+  assert.equal(run(green, false, 'echo "error TS2322"; exit 1'), 1, 'a red that names no test file is not run again');
+  assert.equal(run(green, false, 'exit 0'), 0);
 });
