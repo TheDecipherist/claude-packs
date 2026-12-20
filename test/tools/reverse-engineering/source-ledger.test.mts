@@ -85,3 +85,12 @@ test('a duplicate written down in the ledger with its hash is known, and the has
   writeFileSync(join(dir, 'other.md'), '| [x] | nothing about it |\n');
   assert.equal(spawnSync('node', [TOOL, '--hash', folder, '--ledger', join(dir, 'other.md')], { encoding: 'utf8' }).status, 1);
 });
+
+test('a file whose own name holds a backtick is listed by its path, in a code span or not (KWB-470)', () => {
+  const dir = project();
+  for (const name of ['SPEAKIN`LD M.p02', 'TWO`LD.p02', 'RAW`LD.p02']) writeFileSync(join(dir, 'sources', name), 'p');
+  ledger(dir, ['| [x] | `../sources/sheets/sheet-01.png` | Sheet 1 | circuits/01-cpu.md |', '| [x] | ../sources/sheets/sheet-02.png | Sheet 2 | circuits/01-cpu.md |', '| [x] | ../sources/manual.pdf | Manual | circuits/01-cpu.md |',
+    '| [x] | `../sources/SPEAKIN`LD M.p02` | patch | circuits/01-cpu.md |', '| [x] | `` ../sources/TWO`LD.p02 `` | patch | circuits/01-cpu.md |', '| [x] | ../sources/RAW`LD.p02 | patch | circuits/01-cpu.md |']);
+  const done = check(dir);
+  assert.equal(done.status, 0, done.stdout);
+});

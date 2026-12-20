@@ -1,9 +1,11 @@
 // kit.mts: the project's own claude-packs, found from any folder of the project, a worktree under .claude/worktrees included (KWB-359).
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
 import { chmodSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { put, scratchDir } from '../../../packs/base/hooks/lib/files.mts';
+import { fileURLToPath } from 'node:url';
 import { kitBin, wrongKit } from '../../../packs/base/tools/kit.mts';
 
 test('a worktree under .claude/worktrees finds the main checkout\'s claude-packs, and a folder with none above it finds nothing', () => {
@@ -70,4 +72,17 @@ test('a project with no lock, and no installed package, is not judged', () => {
   const dir = scratchDir('kit-nolock-');
   put(join(dir, 'node_modules/.bin/claude-packs'), '#!/bin/sh\n');
   assert.equal(wrongKit(join(dir, 'node_modules/.bin/claude-packs'), dir, ['logs']), null);
+});
+
+// KWB-473 (vsynthgt KF-1673): a worktree branched before a kit update keeps the old lock; `logs` (read, mark) touches only logs and must still run
+test('logs runs under a kit that differs from the lock, with a warning; any other command is refused', () => {
+  const { project } = projectWithKit('2.0.14', '2.0.4');
+  const run = (...args: string[]) => spawnSync(process.execPath, [fileURLToPath(new URL('../../../packs/base/tools/kit.mts', import.meta.url)), ...args], { cwd: project, encoding: 'utf8' });
+  const logs = run('logs', 'mark', 'd5f61dc3', 'wrong', 'why');
+  assert.equal(logs.status, 0, logs.stderr);
+  assert.match(logs.stdout, /kit ran/);
+  assert.match(logs.stderr, /holds @thedecipherist\/claude-packs 2\.0\.14.*2\.0\.4.*Running `logs` anyway/s);
+  const doctor = run('doctor');
+  assert.equal(doctor.status, 2);
+  assert.doesNotMatch(doctor.stdout, /kit ran/);
 });

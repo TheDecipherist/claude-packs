@@ -79,3 +79,12 @@ test('instrument-shell installs the route tool, its rule and the layer law, and 
   assert.equal(self.status, 0, self.stderr);
   assert.match(readFileSync(join(dir, '.claude/rules/menu-is-one-route-table.md'), 'utf8'), /route-table\.mjs check/);
 });
+
+test('a page nothing opens is unreached even where a MODE button opens an overlay from every page (KWB-471)', () => {
+  const table = structuredClone(CLEAN);
+  table.inputs = [...(table.inputs ?? []), 'MODE'];
+  table.pages.push({ id: 'mode-menu', kind: 'pulldown', branch: 'Play' }, { id: 'orphan', kind: 'screen', branch: 'Play' });
+  table.routes.push({ from: '*', input: 'MODE', to: 'mode-menu' });
+  const unreached = judge(table).filter((f) => f.law === 'unreached').map((f) => f.what);
+  assert.deepEqual(unreached, ['"orphan" is reached by no route from "home"'], 'mode-menu\'s back returns, it never reaches');
+});

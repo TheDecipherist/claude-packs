@@ -17,14 +17,21 @@ const PLACEHOLDER = '<!-- image -->';
 /** One ledger row: ticked or not, the file's path, and the evidence it names. */
 export interface LedgerRow { done: boolean; path: string; evidence: string[] }
 
+/** A cell's text: inside its code span when it has one (one pair of delimiting backticks, or a longer run), else as written. A backtick inside a file name stays (KWB-470). */
+export function cellText(cell: string): string {
+  const span = /^(`+)(.+)\1$/s.exec(cell);
+  const inside = span?.[2];
+  return inside === undefined ? cell : (span?.[1] ?? '').length > 1 ? inside.trim() : inside;
+}
+
 export function rowsOf(text: string): LedgerRow[] {
   const rows: LedgerRow[] = [];
   for (const line of text.split('\n')) {
     const cells = line.split('|').map((cell) => cell.trim());
     const tick = /^\[( |x|X)\]$/.exec(cells[1] ?? '');
     if (!tick) continue;
-    const evidence = (cells[4] ?? '').split(',').map((item) => item.replace(/`/g, '').trim()).filter(Boolean);
-    rows.push({ done: (tick[1] ?? '').toLowerCase() === 'x', path: (cells[2] ?? '').replace(/`/g, ''), evidence });
+    const evidence = (cells[4] ?? '').split(',').map((item) => cellText(item.trim())).filter(Boolean);
+    rows.push({ done: (tick[1] ?? '').toLowerCase() === 'x', path: cellText(cells[2] ?? ''), evidence });
   }
   return rows;
 }
