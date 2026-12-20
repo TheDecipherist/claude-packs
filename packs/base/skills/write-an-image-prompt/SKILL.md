@@ -1,0 +1,30 @@
+---
+name: write-an-image-prompt
+description: Use when writing or revising a prompt for an AI image model: a mock-up, a page or edit-layer picture, an icon, or a reference picture.
+---
+
+# Write an image prompt (one job: a prompt that makes the model print what is asked, and nothing else)
+
+An image model paraphrases, invents and blends unless every part of the prompt is exact. Each rule below came from a picture that came back wrong ("OPPER" for a label, a working name printed as a title, a ramp where solid blocks were meant).
+
+<constraints>
+Always do:
+1. **Quote every text.** Each text the picture should show (a label, a name, a value, a title) is written in double quotes. Say in the prompt: "text in double quotes is printed exactly as written, and no other text appears anywhere."
+2. **Attach exactly ONE reference image.** Name it above the prompt. Everything else the model should copy from another source is said in words.
+3. **Measure colours, never guess.** Take each colour from the reference by script: the median of a small box, set against the picture's own white and black. Name each element's colour. Where the real object has solid colour blocks, say so: "every button of a block is the same colour, no gradient". A phrase such as "runs through" makes the model blend a ramp.
+4. **Count and arrange in capitals, exactly.** "EXACTLY THREE", "on ONE line", "ONCE", "EXACTLY FOUR COLUMNS". List each group's members in order. Say what must NOT appear: "NO dropdowns", "NO line under the tabs", "NO other arrows".
+5. **Keep real elements real.** A famous or real element keeps its real names and its real job. Never relabel it to do another job (a tone-category strip relabelled as waves said the wrong thing).
+6. **Write from a census.** Build the prompt from a list of what the picture must hold (for an edit layer, the census of `design-the-edit-layer`). Use placeholder names only, never a factory sound's name.
+7. **Save before showing.** Write the prompt to the project first (`docs/editor/prompts/<page>.md`, or the project's design docs), marked `<!-- audience: outside -->`. Keep every version, the newest first; mark each superseded one with the user's note that superseded it. Record each taste decision with the user's own words.
+8. **Check every picture that comes back** against the census, element by element. List its slips and carry them into the next version as corrections. A slip the build will not copy is a waiver, not a new prompt.
+9. **Show the whole prompt** to the user in one fenced block, with the one reference image to attach named above it.
+
+Never do:
+- Leave a label, a name or a value unquoted, or write a text the picture should not show.
+- Attach a second image, or describe a look in words while also attaching it.
+- Send a prompt the user has not seen, or one not yet saved in the project.
+- Write a new prompt for a slip the build does not copy.
+</constraints>
+
+## Output
+The path of the saved prompt, the one reference image to attach, and the prompt in one fenced block.
