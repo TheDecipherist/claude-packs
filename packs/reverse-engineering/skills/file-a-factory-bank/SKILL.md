@@ -7,6 +7,8 @@ description: Use when a factory bank, a sysex dump of presets, a patch library o
 
 A factory bank is another maker's presets: its bytes and its names stay out of every repository, and what leaves it is counts and ranges (`reference-presets-are-statistics-only`). The law is `factory-banks-are-records`.
 
+Check the library's open branches and worktrees too (`chip-search` reads them and says NOT ON MAIN; by hand: `git -C <library> worktree list`, `git -C <library> branch --no-merged main`): a hit there is landed on main before it is used or duplicated, never converted or written again (KWB-477).
+
 <constraints>
 Always do:
 1. Hash the file (`shasum -a 256`) and look for it before anything else: `grep -rl <sha256> <library>/banks` finds a record that names it, and the archive may hold it already under another machine (one bank shipped by a keyboard and its rack version is one file).

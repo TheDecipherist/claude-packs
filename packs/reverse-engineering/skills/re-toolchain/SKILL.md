@@ -7,6 +7,8 @@ description: Use when a work order or a reverse engineering of firmware starts, 
 
 A run that meets a missing tool hours in either stops or improvises: one order said "Ghidra for the H8 code" and Ghidra had no H8 module; the same order told the run to write a DSP disassembler blind, while the house collection had one. This step finds, for every processor the firmware runs on, a disassembler, an emulator, a Ghidra module and the maker's manuals, before the run, and the pre-flight refuses to start until each is settled.
 
+Check the library's open branches and worktrees too (`chip-search` reads them and says NOT ON MAIN; by hand: `git -C <library> worktree list`, `git -C <library> branch --no-merged main`): a hit there is landed on main before it is used or duplicated, never converted or written again (KWB-477).
+
 <constraints>
 Always do:
 1. **Name every processor** the firmware runs on: the host CPU, any sub CPU, every DSP and effects processor, from the proved answer of `identify-the-cpu`, the archive's recon, the reference library (`chip-search`), the manuals and the board photos (`boards-from-photos`). Write them on the order's install block line `processors: H8/300H, DSP56300`.

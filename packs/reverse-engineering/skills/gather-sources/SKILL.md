@@ -6,6 +6,8 @@ description: Use when starting work on a machine, or before disassembling anythi
 # Gather the sources in the right order (one job: read what exists before reading code)
 
 <constraints>
+
+Check the library's open branches and worktrees too (`chip-search` reads them and says NOT ON MAIN; by hand: `git -C <library> worktree list`, `git -C <library> branch --no-merged main`): a hit there is landed on main before it is used or duplicated, never converted or written again (KWB-477).
 Always do:
 1. Read the folder: text files, filenames, the shape of the dump set. Look the machine up in the archive first, and hash every file (`node .claude/tools/source-ledger.mjs --hash <folders>`) against what is held and against the siblings' folders, before planning: a dump may be one image under two names, or a sibling's. Search the ROM's part number before the machine (one mask ROM was the key assigner of three machines). Write the inheritance down with the hashes.
 2. Read the owner's manual (`pdf-to-md`) for what the machine calls things, and search the image for those names (`names-first`). This is the fastest step there is: do it before everything below.

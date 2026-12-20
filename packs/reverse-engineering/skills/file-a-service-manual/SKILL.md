@@ -7,6 +7,8 @@ description: Use when a service manual, service notes, a schematic set or a part
 
 The library (`~/projects/reference-library`, or `REFERENCE_LIBRARY`) holds each chip once, for every machine that uses it, and each machine's circuits once. A run that reads a second machine's manual reads only what the first left unread. The law is `chips-are-filed-once`; `library-first` refuses a copy kept in a project and a chip filed again.
 
+Check the library's open branches and worktrees too (`chip-search` reads them and says NOT ON MAIN; by hand: `git -C <library> worktree list`, `git -C <library> branch --no-merged main`): a hit there is landed on main before it is used or duplicated, never converted or written again (KWB-477).
+
 <constraints>
 Always do:
 1. Look the machine and the file up first (`chip-search`): `node .claude/tools/chip-search.mjs --model <model>` and `--brand <brand>`. A manual the library holds already (same name, page count and SHA-256 against its `archive.json`) is not converted again; another edition is a new source, named by its edition.
