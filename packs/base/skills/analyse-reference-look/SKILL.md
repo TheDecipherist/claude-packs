@@ -3,7 +3,7 @@ name: analyse-reference-look
 description: Use when a page, a screen, an editor or a layer is to be built or rebuilt from a reference picture, a mock-up or an existing screenshot, before any of it is drawn. Also /analyse-reference-look.
 ---
 
-# Analyse a reference picture into numbers (one job: turn a picture into measures and a gate that holds the build to them)
+# Analyse a reference picture into numbers (one job: a picture into measures and a gate)
 
 Where the project has the rule `straight-on-and-aligned` (an editor drawn from a photograph of hardware), read it first. Write one analysis file per reference, in the design reference folder, or in `design/analysis/` if that folder is git-ignored. Measure by script, never by eye.
 

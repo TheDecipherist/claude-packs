@@ -23,7 +23,7 @@ test('KF-1, KF-37: the queue runs the command and ends with its status, never a 
   const dir = unit();
   const tool = join(dir, '.claude/tools/buildq.mjs');
   const governor = join(dir, 'governor');   // W8.8: the queue's slots are the governor's
-  const env = { ...process.env, CLAUDE_PACKS_GOVERNOR_DIR: governor, CLAUDE_PACKS_GOVERNOR_CORES: '4', CLAUDE_PACKS_GOVERNOR_LOAD: '0' };
+  const env = { ...process.env, CLAUDE_PACKS_GOVERNOR_DIR: governor, XDG_CONFIG_HOME: `${governor}-config`, CLAUDE_PACKS_GOVERNOR_CORES: '4', CLAUDE_PACKS_GOVERNOR_LOAD: '0' };
   assert.equal(spawnSync('node', [tool, 'bash', '-c', 'exit 7'], { env, encoding: 'utf8' }).status, 7);
   assert.equal(spawnSync('node', [tool, 'true'], { env, encoding: 'utf8' }).status, 0);
   assert.match(spawnSync('node', [tool, '--status'], { env, encoding: 'utf8' }).stdout, /0 of 2 slots/);
