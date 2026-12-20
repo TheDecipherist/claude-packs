@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.0.16 (unreleased: work/2.0.16-emulators)
+
+- **Faults named:** KWB-474, KWB-475, KWB-476.
+- KWB-474 to KWB-476: closed in the log
+- KWB-474: emulator-shape tightened by the measurement on 11,505 tools and tests files
+- KWB-474, KWB-475: emulator-in-the-library hook refuses an emulator or interpreter written in a project's tools ...
+- KWB-476: git-guard's Stop names the unmerged branches of the reference library and guards.git.linked
+
 ## 2.0.15 (2026-12-20)
 
 - **Faults named:** KWB-470, KWB-471, KWB-473.
