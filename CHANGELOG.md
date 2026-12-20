@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.0.20 (unreleased: work/2.0.20-maker-mark-line)
+
+- **Faults named:** KWB-483.
+- KWB-483: the maker's mark is one line after the synth's name, in its lettering; the rule is ...
+
 ## 2.0.19 (2026-12-20)
 
 - **Faults named:** KWB-482.
