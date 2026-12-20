@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.0.17 (unreleased: work/2.0.17-library-open-work)
+
+- **Faults named:** KWB-477, KWB-478, KWB-479.
+- KWB-477 to KWB-479: counts and the pin
+- KWB-478, KWB-479: the write-an-image-prompt skill
+- KWB-478: design-the-edit-layer step 6 puts every shown text in double quotes
+- KWB-477: chip-search also reads the library's worktrees and unmerged branches and says NOT ON MAIN; six skills ...
+
 ## 2.0.16 (2026-12-20)
 
 - **Faults named:** KWB-474, KWB-475, KWB-476.
