@@ -1,6 +1,6 @@
 # Changelog
 
-## 2.0.17 (unreleased: work/2.0.17-library-open-work)
+## 2.0.17 (2026-12-20)
 
 - **Faults named:** KWB-477, KWB-478, KWB-479.
 - KWB-477 to KWB-479: counts and the pin
