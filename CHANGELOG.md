@@ -1,6 +1,6 @@
 # Changelog
 
-## 2.0.16 (unreleased: work/2.0.16-emulators)
+## 2.0.16 (2026-12-20)
 
 - **Faults named:** KWB-474, KWB-475, KWB-476.
 - KWB-474 to KWB-476: closed in the log
