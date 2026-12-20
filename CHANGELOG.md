@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.0.18 (unreleased: work/2.0.18-main-volume)
+
+- **Faults named:** KWB-481.
+- KWB-481: rule main-volume-knob, census row and prompt line
+
 ## 2.0.17 (2026-12-20)
 
 - **Faults named:** KWB-477, KWB-478, KWB-479.
