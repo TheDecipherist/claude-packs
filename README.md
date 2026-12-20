@@ -110,7 +110,7 @@ There is nothing to set up. `init` and `update` put the right binary in your cac
 ### Everything added since 1.8.2
 
 <!-- generated:new-since:start -->
-New since 1.8.2: 28 hooks, 75 rules, 7 lesson checks, 63 skills, and 1 pack (`admiral`).
+New since 1.8.2: 28 hooks, 75 rules, 7 lesson checks, 64 skills, and 1 pack (`admiral`).
 
 <details>
 <summary><b>28 new hooks</b></summary>
@@ -295,7 +295,7 @@ New since 1.8.2: 28 hooks, 75 rules, 7 lesson checks, 63 skills, and 1 pack (`ad
 </details>
 
 <details>
-<summary><b>63 new skills</b></summary>
+<summary><b>64 new skills</b></summary>
 
 **admiral**
 
@@ -316,6 +316,7 @@ New since 1.8.2: 28 hooks, 75 rules, 7 lesson checks, 63 skills, and 1 pack (`ad
 - `learn-as-you-go`: Use when a bug or fault was just logged and the hook says it looks like a repeat of an earlier entry, when a mistake repeats, or before closing a bug that needs a prevention
 - `load`: Use when about to start a test run, a build, a fuzzer, an install or an agent, or a wave of agents, or when the machine is slow, the load is high, or a brief says to ask before a heavy command
 - `workflow-bugs`: Use when something in the way the work is done goes wrong (an agent, a brief, a hook, the build queue, a test run, a tool), before fixing it
+- `write-an-image-prompt`: Use when writing or revising a prompt for an AI image model
 
 **gpu-painter**
 
@@ -868,7 +869,7 @@ Anything used more than once is one template, and it is tested once. `test-the-t
 | `admiral` | Driving a Claude Code session on another machine through AdmiralMCP: the channel set up and proved, one instruction per message, its events read as data, both sessions kept in step. | 0 | 0 | 0 | 1 |
 | `ai` | Code that calls a model: SHA-256 boundaries on untrusted input, explicit keys, model ids from config. | 2 | 4 | 0 | 0 |
 | `audio-core` | Any JUCE synth or effect: realtime safety, DSP quality, state, parameters, performance. | 76 | 12 | 5 | 12 |
-| `base` | Universal engineering every configuration gets: the git laws, the line limit, the folder and placement laws, the shape law (shape-law, brief-guard, making, making-check), once-only, lesson checks, secrets-guard and the untrusted-content boundary. | 42 | 11 | 46 | 21 |
+| `base` | Universal engineering every configuration gets: the git laws, the line limit, the folder and placement laws, the shape law (shape-law, brief-guard, making, making-check), once-only, lesson checks, secrets-guard and the untrusted-content boundary. | 42 | 11 | 46 | 22 |
 | `ci` | CI: every language in the repo is built and tested, actions and tools are pinned, and permissions are stated. | 2 | 2 | 0 | 0 |
 | `content-site` | Sites that publish: blogs, docs and marketing pages. | 4 | 3 | 0 | 1 |
 | `cpp` | Any C++ project: what is repeated becomes a template, in the forms C++ has for it (a factory, a shared header, a table and a loop, a class template), gates and probes share one reader, and the library does the finding. | 12 | 14 | 1 | 2 |
