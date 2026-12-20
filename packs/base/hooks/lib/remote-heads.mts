@@ -68,6 +68,8 @@ export interface GitGuards extends HeadsOptions {
   stopCacheMs?: number;
   /** How long the end of a session waits on GitHub before it says "not checked", in ms (1,000 by default). */
   stopLiveMs?: number;
+  /** Repos besides the reference library whose unmerged branches the end of a session names (`~/`, absolute, or relative to the project; KWB-476). */
+  linked?: readonly string[];
 }
 
 export interface HeadsFound { url: string; heads: Map<string, string>; cached: boolean }

@@ -11,6 +11,7 @@
    "browser-guard": "Refuses to start a browser for a natively drawn app; its pictures come from the app itself, drawn off-screen",
    "catalog-entry-exists": "Refuses to tick a step that names a reverse-engineered module until the module has its catalog entry",
    "app-proof": "Refuses to tick, finish or land a synth step that changed the app until fresh proofs exist from the app the user opens",
+   "emulator-in-the-library": "Refuses an emulator or interpreter written in a project's tools or tests, and a brief that asks for one there; the reference library holds it",
    "fault-logged": "Sends a turn back once when its reply admits a fault that no bug log entry records"
  }
 }

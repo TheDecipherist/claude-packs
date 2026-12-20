@@ -110,10 +110,10 @@ There is nothing to set up. `init` and `update` put the right binary in your cac
 ### Everything added since 1.8.2
 
 <!-- generated:new-since:start -->
-New since 1.8.2: 27 hooks, 75 rules, 7 lesson checks, 63 skills, and 1 pack (`admiral`).
+New since 1.8.2: 28 hooks, 75 rules, 7 lesson checks, 63 skills, and 1 pack (`admiral`).
 
 <details>
-<summary><b>27 new hooks</b></summary>
+<summary><b>28 new hooks</b></summary>
 
 **audio-core**
 
@@ -147,6 +147,7 @@ New since 1.8.2: 27 hooks, 75 rules, 7 lesson checks, 63 skills, and 1 pack (`ad
 
 **reverse-engineering**
 
+- `emulator-in-the-library`: Refuses an emulator or interpreter written in a project's tools or tests, and a brief that asks for one there; the reference library holds it
 - `catalog-entry-exists`: Refuses to tick a step that names a reverse-engineered module until the module has its catalog entry
 
 **synth-creator**
@@ -643,7 +644,7 @@ The kit is strict about what counts as proof:
 Every project with the kit shows, under the prompt, what is working and where it is:
 
 ```
-claude-packs 2.0.15 | opus md | CTX 41% (1.0M) | 5h 38% | 7d 81%
+claude-packs 2.0.16 | opus md | CTX 41% (1.0M) | 5h 38% | 7d 81%
 ⎇ work/panel ✱3 ↑1↓0 | Edit src/ui/Panel.cpp | $ npm run test:changed
 BANDWARP               ███████████░░░░░░░░░  55%  34 of 76 items left · W3b The cluster · 4 agents  ⚙ 30 proc · 3.6 cpu · 1.8G ram
 ```
@@ -890,7 +891,7 @@ Anything used more than once is one template, and it is tested once. `test-the-t
 | `postgres` | PostgreSQL: migrations that never stop traffic, values always bound, types that say what they hold, and no database wiped by mistake. | 5 | 10 | 1 | 1 |
 | `python` | Python projects: what is repeated becomes a template in the forms Python has for it, errors are handled where they can be, resources are closed, subprocess and network calls are safe. | 1 | 11 | 0 | 1 |
 | `react` | React: a failed request says so, a slow response never overwrites a newer one, effects are not used for derived state, and controls have names. | 2 | 6 | 0 | 0 |
-| `reverse-engineering` | Rebuilding a machine from its firmware, manuals and sound banks: two sources before naming anything, every law carries its source, a negative names what was scanned, every term of a sum is accounted for, and firmware stays out of git. | 16 | 5 | 2 | 43 |
+| `reverse-engineering` | Rebuilding a machine from its firmware, manuals and sound banks: two sources before naming anything, every law carries its source, a negative names what was scanned, every term of a sum is accounted for, and firmware stays out of git. | 16 | 5 | 3 | 43 |
 | `rust` | Rust: errors returned, unsafe proved, async never blocks, clippy as the gate. | 5 | 9 | 0 | 3 |
 | `shell` | Shell scripts: strict mode, quoted arguments, shared functions in one sourced file, tables and loops, and programs kept out of heredocs. | 2 | 9 | 0 | 1 |
 | `shell-hooks` | Shell and Node hooks for Claude Code: portable, anchored, quoted, one prelude, JSON by a tool. | 1 | 4 | 0 | 0 |
@@ -1094,7 +1095,7 @@ Each is `npx @thedecipherist/claude-packs <command>`, or `npx --no-install @thed
 | `wsl-home` | Session start | Under WSL, says when the project is on a Windows drive (`/mnt/c`), where everything runs far slower, with the command that moves it to the WSL home; silent everywhere else |
 <!-- generated:base-hooks:end -->
 
-Packs add their own: `realtime-guard`, `param-id-lock`, `cpu-gate`, `release-lock` and `settings-layer` (`audio-core`; every plugin has a settings layer with the standard settings, and its standalone no JUCE Options button), `compile-cache` (`cpp`), `stack-guard` (`full-stack`), `schemas-only` (`zod`), `firmware-out-of-git` and the opt-in `catalog-entry-exists` (`reverse-engineering`), `db-wipe-guard` (`postgres`), `browser-guard` (`gpu-painter`), `no-shipped-images` (`stellix`), and the `synth-creator` set: `build-guard`, `time-guard`, `spec-lock`, `frozen-files`, `protect-vendor`, `stage-guard`, `chart-first`, `app-proof`, and the opt-in `build-sweep`, `idle-wake`, `user-asks` and `fault-logged`.
+Packs add their own: `realtime-guard`, `param-id-lock`, `cpu-gate`, `release-lock` and `settings-layer` (`audio-core`; every plugin has a settings layer with the standard settings, and its standalone no JUCE Options button), `compile-cache` (`cpp`), `stack-guard` (`full-stack`), `schemas-only` (`zod`), `firmware-out-of-git`, `emulator-in-the-library` (an emulator or interpreter written in a project, or briefed for one there, is refused; the library holds it) and the opt-in `catalog-entry-exists` (`reverse-engineering`), `db-wipe-guard` (`postgres`), `browser-guard` (`gpu-painter`), `no-shipped-images` (`stellix`), and the `synth-creator` set: `build-guard`, `time-guard`, `spec-lock`, `frozen-files`, `protect-vendor`, `stage-guard`, `chart-first`, `app-proof`, and the opt-in `build-sweep`, `idle-wake`, `user-asks` and `fault-logged`.
 
 Every hook is timed to `.claude/hooks.log`, and `doctor` holds each event and each hook to a budget (a Bash call's hooks 100 ms at the median, one hook 10 ms, with a higher limit for the few that read more). Nothing is ever cleared: a log past 1 MB moves to `.claude/logs/` under a dated name (`"guards": { "logs": { "maxKb": 1024 } }`). A hook that crashes refuses that one call and says so, `doctor` is red for it, and the `hook-proof` pack holds hooks to exit 2. All the hooks of an event run in the resident runner, or in one Node process through `run-hooks.mjs` where it is not running.
 

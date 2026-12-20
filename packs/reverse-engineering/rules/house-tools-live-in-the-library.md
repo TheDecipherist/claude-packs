@@ -18,9 +18,10 @@ Always do:
 
 Never do:
 - Write a disassembler in a project's `tools/`; `disassembler-in-the-library` refuses it.
+- Write or extend an emulator or interpreter (a CPU or DSP core: a run loop over decoded instruction words, a dispatch on the opcode, registers and memory) in a project's `tools/` or `tests/`, or brief an agent to; `emulator-in-the-library` refuses the file and the brief (KWB-474, KWB-475). The project's part is the rig that imports the library's core and drives it.
 - Copy a third-party emulator's or disassembler's code into the library or a project: run it as a separate tool, and list it in `toolchain/third-party.md`.
 - Port one. Nothing is ported: MAME's `unidasm` runs only as a black-box reference program.
 </constraints>
 
 ## Check
-Lesson check: `disassembler-in-the-library`.
+Lesson check: `disassembler-in-the-library`. Hook: `emulator-in-the-library` (a project switches it on with `"enable": ["hooks/emulator-in-the-library.mjs"]`; `guards.emulator.allow` names a file that only looks like a core). At the end of a session git-guard also names the unmerged branches of the reference library and of `guards.git.linked`, so a finished core on a library branch is landed (KWB-476).
