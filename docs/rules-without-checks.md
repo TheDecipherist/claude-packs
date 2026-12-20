@@ -15,7 +15,7 @@ the rule saying so. A rule here is a candidate only if someone finds a pattern t
 - **fastify:** `tests-use-inject`
 - **gpu-painter:** `gpu-antialiasing`, `gpu-blend-order`, `gpu-bloom`, `gpu-frame-budget`, `gpu-frame-pacing-and-power`, `gpu-golden-images`, `gpu-hdr-and-tonemap`, `gpu-picking-on-cpu`, `gpu-text-atlas`, `gpu-travellers-from-snapshot`, `hover-every-pressable`
 - **http-api:** `adapters-one-db-gateway`, `handlers-own-the-work`, `health-and-correlation`, `routes-are-thin`
-- **instrument-shell:** `a-scope-is-honest`, `build-stamp-on-the-panel`, `caps-are-one-limit`, `effects-have-an-audition-source`, `fold-keeps-every-route`, `hidden-under-a-layer-is-idle`, `menu-is-one-route-table`, `one-owner-of-the-notes`, `patch-inspector`, `quiet-announces-itself`, `render-the-extremes`, `selection-never-dangles`, `window-opens-from-the-display`
+- **instrument-shell:** `a-scope-is-honest`, `build-stamp-on-the-panel`, `caps-are-one-limit`, `effects-have-an-audition-source`, `fold-keeps-every-route`, `hidden-under-a-layer-is-idle`, `maker-mark-top-right`, `menu-is-one-route-table`, `one-owner-of-the-notes`, `patch-inspector`, `quiet-announces-itself`, `render-the-extremes`, `selection-never-dangles`, `window-opens-from-the-display`
 - **js-ts:** `files-under-300-lines`, `guard-clauses-over-nesting`, `named-constants-not-magic-numbers`, `no-floating-promises`, `no-param-mutation`, `one-logger`, `parallel-independent-awaits`, `small-functions`, `typed-exports`, `zod-at-route-boundaries`
 - **midi:** `arp-follows-the-machine`, `imports-count-every-loss`, `nrpn-and-packed-values`, `sync-is-a-mode`
 - **postgres:** `postgres-one-pool-per-process`

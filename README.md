@@ -110,7 +110,7 @@ There is nothing to set up. `init` and `update` put the right binary in your cac
 ### Everything added since 1.8.2
 
 <!-- generated:new-since:start -->
-New since 1.8.2: 28 hooks, 76 rules, 7 lesson checks, 64 skills, and 1 pack (`admiral`).
+New since 1.8.2: 28 hooks, 77 rules, 7 lesson checks, 64 skills, and 1 pack (`admiral`).
 
 <details>
 <summary><b>28 new hooks</b></summary>
@@ -158,7 +158,7 @@ New since 1.8.2: 28 hooks, 76 rules, 7 lesson checks, 64 skills, and 1 pack (`ad
 </details>
 
 <details>
-<summary><b>76 new rules</b></summary>
+<summary><b>77 new rules</b></summary>
 
 **audio-core**
 
@@ -220,6 +220,7 @@ New since 1.8.2: 28 hooks, 76 rules, 7 lesson checks, 64 skills, and 1 pack (`ad
 - `build-stamp-on-the-panel`: Every plugin shows which build it is, on its panel
 - `caps-are-one-limit`: A pool's cap, its grid and its counter type are one number, and overflow is refused aloud
 - `effects-have-an-audition-source`: An effects unit can be heard with no DAW: it carries its own audition source
+- `maker-mark-top-right`: Every synth's panel and full-window layers carry the maker's mark at the top right
 - `one-owner-of-the-notes`: One owner holds the notes: exclusion between note sources lives in the state
 - `patch-inspector`: A patch inspector shows the stored, live and previous value of every parameter
 - `selection-never-dangles`: A selection clears when what it points at is deleted or reshaped
@@ -884,7 +885,7 @@ Anything used more than once is one template, and it is tested once. `test-the-t
 | `host-agent` | Software that runs as root on machines it does not own: updates are verified, secrets stay off the command line, system files are replaced atomically, and generated config is escaped. | 1 | 7 | 0 | 0 |
 | `html-ui` | Server-rendered HTML (template strings, views): every value escaped, no inline style or script, safe links. | 2 | 5 | 0 | 0 |
 | `http-api` | Any HTTP server, in any framework: every route ties a record to its caller, guards fail closed, input is validated, secrets are compared and stored safely, and what a route returns gives nothing away. | 9 | 31 | 0 | 2 |
-| `instrument-shell` | Instruments: quiet states explain themselves, sessions stay loadable, a collapsed panel keeps every route, and what is painted is what is hit. | 14 | 1 | 0 | 4 |
+| `instrument-shell` | Instruments: quiet states explain themselves, sessions stay loadable, a collapsed panel keeps every route, and what is painted is what is hit. | 15 | 1 | 0 | 4 |
 | `js-ts` | JavaScript and TypeScript: strict types, no any, errors never swallowed, every promise handled, process lifecycle, schemas as the one source of truth, JSON only through one helper. | 28 | 36 | 0 | 0 |
 | `midi` | MIDI that is right on the wire and in the audio: clock is a pulse stream, sync is a mode, and a program can be several sysex records that round-trip byte for byte. | 7 | 9 | 0 | 5 |
 | `mongo` | MongoDB with the native driver: one client, one gateway, aggregation reads, bulkWrite writes, safe deletes. | 6 | 18 | 0 | 0 |
