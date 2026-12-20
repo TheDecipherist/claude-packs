@@ -220,7 +220,7 @@ New since 1.8.2: 28 hooks, 77 rules, 7 lesson checks, 64 skills, and 1 pack (`ad
 - `build-stamp-on-the-panel`: Every plugin shows which build it is, on its panel
 - `caps-are-one-limit`: A pool's cap, its grid and its counter type are one number, and overflow is refused aloud
 - `effects-have-an-audition-source`: An effects unit can be heard with no DAW: it carries its own audition source
-- `maker-mark-top-right`: Every synth's panel and full-window layers carry the maker's mark at the top right
+- `maker-mark-after-the-name`: Every synth's panel and full-window layers carry the maker's mark on one line after the synth's name
 - `one-owner-of-the-notes`: One owner holds the notes: exclusion between note sources lives in the state
 - `patch-inspector`: A patch inspector shows the stored, live and previous value of every parameter
 - `selection-never-dangles`: A selection clears when what it points at is deleted or reshaped
