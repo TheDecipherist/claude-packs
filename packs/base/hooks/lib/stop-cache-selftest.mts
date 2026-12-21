@@ -14,6 +14,9 @@ import type { VerdictRow } from './types.d.mts';
 
 const sleep = (s: number): void => { spawnSync('sleep', [String(s)]); };
 
+/** How long the slow GitHub takes: far past the one-second cap, so a loaded machine's slow hook start cannot lose the race (KWB-484). */
+const SLOW_GITHUB_S = 20;
+
 /** A GIT_EXEC_PATH folder whose git-upload-pack answers after `seconds` and then writes `<root>/slow-done`: a GitHub that is slow. */
 function slowGitHub(root: string, seconds: number): string {
   const real = spawnSync('git', ['--exec-path'], { encoding: 'utf8' }).stdout.trim();
@@ -51,12 +54,14 @@ export function stopCacheCases(hookFile: string): VerdictRow[] {
   rmSync(kept, { force: true }); // the clean look of before: what is kept after this is the refresh's
   put(join(dir, '.claude/layout.json'), toJson({ folders: {}, guards: { git: { house: true } } })); // from here a Stop gives GitHub the default second
   const was = process.env['GIT_EXEC_PATH'];
-  process.env['GIT_EXEC_PATH'] = slowGitHub(top, 3);
+  // the slow GitHub answers long after the cap, so the race holds on a loaded machine too: at load 20 a hook's own start takes
+  // seconds, and a 3 s GitHub could answer before the one-second cap was even armed (KWB-484)
+  process.env['GIT_EXEC_PATH'] = slowGitHub(top, SLOW_GITHUB_S);
   const slow = stop();
   const waited = existsSync(join(top, 'slow-done')); // judged by the slow GitHub's own end, not by a wall clock a loaded machine stretches
-  cases.push(['GitHub answers in 3 s: Stop goes ahead, with the "not checked" note', slow.status === 0 && /GitHub was not checked/.test(slow.stdout), true]);
+  cases.push([`GitHub answers in ${SLOW_GITHUB_S} s: Stop goes ahead, with the "not checked" note`, slow.status === 0 && /GitHub was not checked/.test(slow.stdout), true]);
   cases.push(['it did not wait out the slow GitHub: the cap (a second) answered before GitHub did', waited, false]);
-  for (let i = 0; i < 80 && !existsSync(kept); i++) sleep(0.25);
+  for (let i = 0; i < (SLOW_GITHUB_S + 20) * 4 && !existsSync(kept); i++) sleep(0.25); // the refresh waits on the slow GitHub too
   cases.push(['the detached refresh took the look and kept it for the next Stop', existsSync(kept), true]);
   rmSync(join(top, 'slow-done'), { force: true });
   const warm = stop();
