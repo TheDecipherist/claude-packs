@@ -3,7 +3,7 @@
 // key), one that needs the network while nothing changed (the cache), one that waits on a slow GitHub past its second (the cap),
 // one that never warms the cache for the next Stop (the detached refresh), one that keeps a look across a push it saw (forget).
 // A selftest module is left out of the repo lint's no-process gates (d-20): it runs as a process.
-import { chmodSync, existsSync, mkdirSync, readdirSync, renameSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, mkdirSync, readdirSync, renameSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { put } from './files.mts';
@@ -14,13 +14,15 @@ import type { VerdictRow } from './types.d.mts';
 
 const sleep = (s: number): void => { spawnSync('sleep', [String(s)]); };
 
-/** A GIT_EXEC_PATH folder whose git-upload-pack answers after `seconds` and then writes `<root>/slow-done`: a GitHub that is slow. */
-function slowGitHub(root: string, seconds: number): string {
+/** A GIT_EXEC_PATH folder whose git-upload-pack holds its answer until `<root>/release` exists (a minute at most), then writes
+ *  `<root>/slow-done`: a GitHub that is slow for exactly as long as the test says, whatever the machine's load (KWB-484). */
+function slowGitHub(root: string): string {
   const real = spawnSync('git', ['--exec-path'], { encoding: 'utf8' }).stdout.trim();
   const shim = join(root, 'slow-exec');
   mkdirSync(shim);
   for (const f of readdirSync(real)) if (f !== 'git-upload-pack') symlinkSync(join(real, f), join(shim, f));
-  writeFileSync(join(shim, 'git-upload-pack'), `#!/bin/sh\nsleep ${seconds}\ntouch "${join(root, 'slow-done')}"\nexec "${real}/git-upload-pack" "$@"\n`);
+  const release = join(root, 'release');
+  writeFileSync(join(shim, 'git-upload-pack'), `#!/bin/sh\ni=0\nwhile [ ! -e "${release}" ] && [ $i -lt 600 ]; do sleep 0.1; i=$((i+1)); done\ntouch "${join(root, 'slow-done')}"\nexec "${real}/git-upload-pack" "$@"\n`);
   chmodSync(join(shim, 'git-upload-pack'), 0o755);
   return shim;
 }
@@ -51,16 +53,14 @@ export function stopCacheCases(hookFile: string): VerdictRow[] {
   rmSync(kept, { force: true }); // the clean look of before: what is kept after this is the refresh's
   put(join(dir, '.claude/layout.json'), toJson({ folders: {}, guards: { git: { house: true } } })); // from here a Stop gives GitHub the default second
   const was = process.env['GIT_EXEC_PATH'];
-  process.env['GIT_EXEC_PATH'] = slowGitHub(top, 6);
+  process.env['GIT_EXEC_PATH'] = slowGitHub(top);
   const slow = stop();
-  const returnedAt = Date.now();
-  // judged by order, not by any clock a loaded machine stretches (KWB-484): the Stop waited only if the slow GitHub had ended
-  // before the Stop returned. On a loaded machine the hook's own start can take longer than the slow GitHub's whole answer, so
-  // the end marker existing afterwards says nothing; its time against the Stop's return does.
-  const done = join(top, 'slow-done');
-  const waited = existsSync(done) && statSync(done).mtimeMs <= returnedAt;
-  cases.push(['GitHub answers in 6 s: Stop goes ahead, with the "not checked" note', slow.status === 0 && /GitHub was not checked/.test(slow.stdout), true]);
+  // judged by a gate, not by any clock (KWB-484): the slow GitHub cannot answer until the test releases it, so if the Stop had
+  // waited for it, the Stop could not have returned yet; a timed GitHub lost this race on a loaded machine (load 20)
+  const waited = existsSync(join(top, 'slow-done'));
+  cases.push(['GitHub holds its answer: Stop goes ahead, with the "not checked" note', slow.status === 0 && /GitHub was not checked/.test(slow.stdout), true]);
   cases.push(['it did not wait out the slow GitHub: the cap (a second) answered before GitHub did', waited, false]);
+  writeFileSync(join(top, 'release'), ''); // now GitHub answers, and the detached refresh can take its look
   for (let i = 0; i < 240 && !existsSync(kept); i++) sleep(0.25); // up to a minute: the refresh waits on the slow GitHub too
   cases.push(['the detached refresh took the look and kept it for the next Stop', existsSync(kept), true]);
   rmSync(join(top, 'slow-done'), { force: true });
