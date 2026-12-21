@@ -72,6 +72,6 @@ export function stopCacheCases(hookFile: string): VerdictRow[] {
   const sawPush = runAt(hookFile, { hook_event_name: 'PreToolUse', tool_name: 'Bash', tool_input: { command: 'git push origin main' } });
   cases.push(['a push the hook saw passes its laws', sawPush.status, 0]);
   cases.push(['and drops the kept look (a push by URL moves no ref)', existsSync(kept), false]);
-  rmSync(top, { recursive: true, force: true });
+  rmSync(top, { recursive: true, force: true, maxRetries: 20, retryDelay: 250 }); // a detached refresh may still be writing in it (KWB-486)
   return cases;
 }

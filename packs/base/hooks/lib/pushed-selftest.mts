@@ -87,7 +87,7 @@ export function pushedCases(hookFile: string): VerdictRow[] {
   put(join(dir, '.claude/layout.json'), toJson({ folders: {} }));
   cases.push(['house laws off: an unpushed commit is not judged', bash(C).status, 0]);
   cases.push(['house laws off: Stop is not judged', stop().status, 0]);
-  rmSync(top, { recursive: true, force: true });
+  rmSync(top, { recursive: true, force: true, maxRetries: 20, retryDelay: 250 }); // a detached refresh may still be writing in it (KWB-486)
   return cases;
 }
 
@@ -124,7 +124,7 @@ export function ownerCases(hookFile: string): VerdictRow[] {
   push('main', 'work/x');
   const s4 = stop();
   cases.push(['everything pushed: Stop passes, nothing told', s4.status === 0 && told(s4) === '', true]);
-  rmSync(top, { recursive: true, force: true });
+  rmSync(top, { recursive: true, force: true, maxRetries: 20, retryDelay: 250 }); // a detached refresh may still be writing in it (KWB-486)
   return cases;
 }
 
@@ -157,6 +157,6 @@ export function offlineCases(hookFile: string): VerdictRow[] {
   renameSync(hub, away);
   cases.push(['pushed by name, GitHub away: the tracking ref clears the commit', bash(C).status, 0]);
   renameSync(away, hub);
-  rmSync(top, { recursive: true, force: true });
+  rmSync(top, { recursive: true, force: true, maxRetries: 20, retryDelay: 250 }); // a detached refresh may still be writing in it (KWB-486)
   return cases;
 }
