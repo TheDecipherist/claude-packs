@@ -3,7 +3,7 @@
 // key), one that needs the network while nothing changed (the cache), one that waits on a slow GitHub past its second (the cap),
 // one that never warms the cache for the next Stop (the detached refresh), one that keeps a look across a push it saw (forget).
 // A selftest module is left out of the repo lint's no-process gates (d-20): it runs as a process.
-import { chmodSync, existsSync, mkdirSync, readdirSync, renameSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, mkdirSync, readdirSync, renameSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { put } from './files.mts';
@@ -13,9 +13,6 @@ import type { HookRun } from './selftest.mts';
 import type { VerdictRow } from './types.d.mts';
 
 const sleep = (s: number): void => { spawnSync('sleep', [String(s)]); };
-
-/** How long the slow GitHub takes: far past the one-second cap, so a loaded machine's slow hook start cannot lose the race (KWB-484). */
-const SLOW_GITHUB_S = 20;
 
 /** A GIT_EXEC_PATH folder whose git-upload-pack answers after `seconds` and then writes `<root>/slow-done`: a GitHub that is slow. */
 function slowGitHub(root: string, seconds: number): string {
@@ -54,14 +51,17 @@ export function stopCacheCases(hookFile: string): VerdictRow[] {
   rmSync(kept, { force: true }); // the clean look of before: what is kept after this is the refresh's
   put(join(dir, '.claude/layout.json'), toJson({ folders: {}, guards: { git: { house: true } } })); // from here a Stop gives GitHub the default second
   const was = process.env['GIT_EXEC_PATH'];
-  // the slow GitHub answers long after the cap, so the race holds on a loaded machine too: at load 20 a hook's own start takes
-  // seconds, and a 3 s GitHub could answer before the one-second cap was even armed (KWB-484)
-  process.env['GIT_EXEC_PATH'] = slowGitHub(top, SLOW_GITHUB_S);
+  process.env['GIT_EXEC_PATH'] = slowGitHub(top, 6);
   const slow = stop();
-  const waited = existsSync(join(top, 'slow-done')); // judged by the slow GitHub's own end, not by a wall clock a loaded machine stretches
-  cases.push([`GitHub answers in ${SLOW_GITHUB_S} s: Stop goes ahead, with the "not checked" note`, slow.status === 0 && /GitHub was not checked/.test(slow.stdout), true]);
+  const returnedAt = Date.now();
+  // judged by order, not by any clock a loaded machine stretches (KWB-484): the Stop waited only if the slow GitHub had ended
+  // before the Stop returned. On a loaded machine the hook's own start can take longer than the slow GitHub's whole answer, so
+  // the end marker existing afterwards says nothing; its time against the Stop's return does.
+  const done = join(top, 'slow-done');
+  const waited = existsSync(done) && statSync(done).mtimeMs <= returnedAt;
+  cases.push(['GitHub answers in 6 s: Stop goes ahead, with the "not checked" note', slow.status === 0 && /GitHub was not checked/.test(slow.stdout), true]);
   cases.push(['it did not wait out the slow GitHub: the cap (a second) answered before GitHub did', waited, false]);
-  for (let i = 0; i < (SLOW_GITHUB_S + 20) * 4 && !existsSync(kept); i++) sleep(0.25); // the refresh waits on the slow GitHub too
+  for (let i = 0; i < 240 && !existsSync(kept); i++) sleep(0.25); // up to a minute: the refresh waits on the slow GitHub too
   cases.push(['the detached refresh took the look and kept it for the next Stop', existsSync(kept), true]);
   rmSync(join(top, 'slow-done'), { force: true });
   const warm = stop();
