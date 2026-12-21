@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.0.21 (unreleased: work/2.0.21-selftest-load)
+
+- **Faults named:** KWB-88, KWB-484, KWB-485.
+- KWB-484: git-guard's slow-GitHub case judged by order
+
 ## 2.0.20 (2026-12-20)
 
 - **Faults named:** KWB-483.
