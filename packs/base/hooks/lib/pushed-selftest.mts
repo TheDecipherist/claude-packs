@@ -59,7 +59,9 @@ export function pushedCases(hookFile: string): VerdictRow[] {
   git(dir, 'switch', '-q', '-c', 'work/y');
   const s1 = stop();
   cases.push(['Stop with a branch ahead and one missing: refused', s1.status, 2]);
-  cases.push(["a branch checked out in another session's worktree is that session's, not this one's (KWB-88)", /work\/w/.test(s1.stderr), false]);
+  // the branch name exactly: since KWB-476 the Stop also names the reference library's unmerged branches, and one called
+  // work/wsp-r52 matched a bare /work\/w/ on a machine that had it (KWB-485)
+  cases.push(["a branch checked out in another session's worktree is that session's, not this one's (KWB-88)", /work\/w(?![\w./-])/.test(s1.stderr), false]);
   cases.push(['an SSH remote is pushed as itself, whatever the owner (KWB-88)', pushCommand('git@github.com:Any/app.git', ['work/x'], {}), 'git push git@github.com:Any/app.git work/x']);
   cases.push(['the Stop refusal lists both with the push', /work\/x.*1 commit/.test(s1.stderr) && /work\/y.*not on/.test(s1.stderr) && /git push https:\/\/x-access-token:\$PERSONAL_GITHUB_TOKEN@\S+ work\/x work\/y/.test(s1.stderr), true]);
   cases.push(['the Stop refusal never offers deleting a branch', /branch -[dD]|--delete|delete the branch/.test(s1.stderr), false]);
