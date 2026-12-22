@@ -116,6 +116,11 @@
     "padding": 0,
     "refreshInterval": 1
   },
+  "enabledPlugins": {
+    "kit-typescript-lsp@claude-packs-kit": true,
+    "typescript-lsp@claude-plugins-official": false,
+    "gopls-lsp@claude-plugins-official": true
+  },
   "extraKnownMarketplaces": {
     "claude-packs-kit": {
       "source": {
@@ -123,9 +128,5 @@
         "path": "./"
       }
     }
-  },
-  "enabledPlugins": {
-    "kit-typescript-lsp@claude-packs-kit": true,
-    "typescript-lsp@claude-plugins-official": false
   }
 }
