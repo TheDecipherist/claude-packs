@@ -1,6 +1,6 @@
 # Changelog
 
-## 2.1.0 (unreleased: work/2.1.0-toolchain)
+## 2.1.0 (2026-12-22)
 
 - **Faults named:** KWB-487.
 - KWB-487: a machine is never left without Go and language servers. `init` and `update` now run `machine install`: Go's latest stable release from go.dev into `~/.local/go` (SHA-256 checked, no sudo; an older Go elsewhere stays), one marked PATH block in every shell profile and in bash's and zsh's login and interactive files, the language servers' plugins and programs, and proofs that run each one (new login and interactive shells from a bare PATH find every program and the go installed first; Go builds a module; the hook proxy passes its selftest). `machine` alone says what this machine lacks.
