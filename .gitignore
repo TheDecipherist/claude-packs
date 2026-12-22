@@ -28,3 +28,5 @@ packs/base/hooks/bin/*/
 out/scratch/
 # scratch of runs and probes: never kept, never linted (KWB-429)
 out/
+
+temp/

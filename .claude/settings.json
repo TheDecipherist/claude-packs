@@ -38,8 +38,8 @@
         "hooks": [
           {
             "type": "command",
-            "command": "sh \"$CLAUDE_PROJECT_DIR/.claude/hooks/bin/hook-proxy\" 55",
-            "timeout": 55
+            "command": "sh \"$CLAUDE_PROJECT_DIR/.claude/hooks/bin/hook-proxy\" 60",
+            "timeout": 60
           }
         ]
       },
@@ -116,6 +116,11 @@
     "padding": 0,
     "refreshInterval": 1
   },
+  "enabledPlugins": {
+    "kit-typescript-lsp@claude-packs-kit": true,
+    "typescript-lsp@claude-plugins-official": false,
+    "gopls-lsp@claude-plugins-official": true
+  },
   "extraKnownMarketplaces": {
     "claude-packs-kit": {
       "source": {
@@ -123,9 +128,5 @@
         "path": "./"
       }
     }
-  },
-  "enabledPlugins": {
-    "kit-typescript-lsp@claude-packs-kit": true,
-    "typescript-lsp@claude-plugins-official": false
   }
 }
