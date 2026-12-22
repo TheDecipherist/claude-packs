@@ -12,6 +12,7 @@ import { worktreeCase as INSIDE_THE_PROJECT } from '../packs/base/hooks/inside-t
 import { worktreeCase as STAY_INSIDE } from '../packs/base/hooks/stay-inside.mts';
 import { worktreeCase as LOOK_GATE } from '../packs/base/hooks/look-gate.mts';
 import { worktreeCase as LSP_READY } from '../packs/base/hooks/lsp-ready.mts';
+import { worktreeCase as TOOLCHAIN_READY } from '../packs/base/hooks/toolchain-ready.mts';
 import { worktreeCase as WSL_HOME } from '../packs/base/hooks/wsl-home.mts';
 import { worktreeCase as MAKING_CHECK } from '../packs/base/hooks/making-check.mts';
 import { worktreeCase as GOVERNOR_ROUTE } from '../packs/base/hooks/governor-route.mts';
@@ -84,6 +85,7 @@ export const COMMAND_CASES: Record<string, CheckoutCase> = {
   // a hook moved onto the contract (W4) exports its own worktree case as data, beside its selftest
   'no-find.mjs': caseFrom('no-find.mjs', NO_FIND),
   'lsp-ready.mjs': caseFrom('lsp-ready.mjs', LSP_READY),
+  'toolchain-ready.mjs': caseFrom('toolchain-ready.mjs', TOOLCHAIN_READY),
   'wsl-home.mjs': caseFrom('wsl-home.mjs', WSL_HOME),
   'stay-inside.mjs': caseFrom('stay-inside.mjs', STAY_INSIDE),
   'no-polling.mjs': caseFrom('no-polling.mjs', NO_POLLING),

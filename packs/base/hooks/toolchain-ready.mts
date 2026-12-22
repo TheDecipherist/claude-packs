@@ -6,16 +6,15 @@
 // wants none of it names hooks/toolchain-ready.mjs in layout.json "disable"; CLAUDE_PACKS_MACHINE=off in the environment Claude Code
 // starts in (the kit's tests, a build machine) turns it off as well. What is looked for: lib/machine.mts.
 import { chmodSync } from 'node:fs';
-import { delimiter, join } from 'node:path';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ensureDir, put, scratchDir } from './lib/files.mts';
 import { gitLines } from './lib/git-run.mts';
 import { isMain, runAsHook } from './lib/hook-log.mts';
 import { readJson, toJson, writeJson } from './lib/json.mts';
-import { holds } from './lib/lsp.mts';
 import { machineGaps, SUPPORTED } from './lib/machine.mts';
 import { claudeRoot } from './lib/project.mts';
-import { bashOf, git, runHook, scratchProject, snapshot, verdicts, writeOf, writtenSince } from './lib/selftest.mts';
+import { bashOf, git, pathWithout, runHook, scratchProject, snapshot, verdicts, writeOf, writtenSince } from './lib/selftest.mts';
 import type { WorktreeCase } from './lib/selftest.mts';
 import type { Env, Hook } from './lib/types.d.mts';
 import { pass, refuse } from './lib/verdict.mts';
@@ -57,9 +56,6 @@ export const worktreeCase: WorktreeCase = {
   steps: [{ label: 'a write in the worktree', event: { ...writeOf('{wt}/notes.txt', 'x\n'), cwd: '{wt}' }, want: 0 }],
 };
 
-/** This machine's PATH without any folder that holds one of `programs`, so the selftest says they are missing wherever it runs. */
-const pathLacking = (...programs: string[]): string =>
-  (process.env['PATH'] ?? '').split(delimiter).filter((d) => !programs.some((p) => holds(d, p))).join(delimiter);
 const runnableFile = (file: string): void => { put(file, '#!/bin/sh\necho go version go1.99.0\n'); chmodSync(file, 0o755); };
 
 export function selftest(): number {
@@ -70,7 +66,7 @@ export function selftest(): number {
   git(dir, 'init', '-q');
   const plain = scratchProject({ 'notes.md': 'x\n' });
   git(plain, 'init', '-q');
-  const env: Env = { HOME: home, CLAUDE_CONFIG_DIR: config, PATH: pathLacking('go', 'gopls'), GOBIN: '', GOPATH: '', GOROOT: '', CLAUDE_PACKS_MACHINE: '' };
+  const env: Env = { HOME: home, CLAUDE_CONFIG_DIR: config, PATH: pathWithout('go', 'gopls'), GOBIN: '', GOPATH: '', GOROOT: '', CLAUDE_PACKS_MACHINE: '' };
   const call = (where: string, payload: object, session = 's1', more: Env = {}) =>
     runHook(hookFile, where, { hook_event_name: 'PreToolUse', session_id: session, cwd: where, ...payload }, [], { ...env, ...more });
   const write = (where = dir, session = 's1') => call(where, writeOf(join(where, 'a.txt')), session);

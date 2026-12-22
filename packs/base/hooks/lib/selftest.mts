@@ -82,9 +82,9 @@ export const runHook = (hook: string, dir: string, payload: unknown, args: reado
   return { status: r.status, stdout: r.stdout ?? '', stderr: r.stderr ?? '' };
 };
 
-/** This machine's PATH without the folders that hold a program, so a selftest can say it is missing wherever it runs. */
-export const pathWithout = (binary: string): string => (process.env['PATH'] ?? '').split(delimiter)
-  .filter((d) => ![binary, `${binary}.exe`, `${binary}.cmd`].some((n) => existsSync(join(d, n)))).join(delimiter);
+/** This machine's PATH without the folders that hold any of these programs, so a selftest can say they are missing wherever it runs. */
+export const pathWithout = (...binaries: string[]): string => (process.env['PATH'] ?? '').split(delimiter)
+  .filter((d) => !binaries.some((b) => [b, `${b}.exe`, `${b}.cmd`].some((n) => existsSync(join(d, n))))).join(delimiter);
 
 export const writeOf = (file_path: string, content = '// new\n') => ({ tool_name: 'Write', tool_input: { file_path, content } });
 export const editOf = (file_path: string, old_string = 'a', new_string = 'b') => ({ tool_name: 'Edit', tool_input: { file_path, old_string, new_string } });
