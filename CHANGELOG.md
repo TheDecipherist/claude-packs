@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.1.0 (unreleased: work/2.1.0-toolchain)
+
+- **Faults named:** KWB-487.
+- KWB-487: a machine is never left without Go and language servers. `init` and `update` now run `machine install`: Go's latest stable release from go.dev into `~/.local/go` (SHA-256 checked, no sudo; an older Go elsewhere stays), one marked PATH block in every shell profile and in bash's and zsh's login and interactive files, the language servers' plugins and programs, and proofs that run each one (new login and interactive shells from a bare PATH find every program and the go installed first; Go builds a module; the hook proxy passes its selftest). `machine` alone says what this machine lacks.
+- New base hook `toolchain-ready`: refuses every write and command, but the install itself, while the machine lacks Go or a server the project's languages need; reads pass. It is `onByDefault`, so `update` switches it on in existing projects too, against the usual rule that a new law waits for "enable": the user asked for it everywhere, because a session on a machine without Go noted it and worked on. `"disable": ["hooks/toolchain-ready.mjs"]` turns it off for a project; `CLAUDE_PACKS_MACHINE=off` in Claude Code's environment (a build machine, the kit's tests) leaves the machine alone.
+- The rule `ask-the-language-server`: installing the kit is the user's yes to installing the servers' programs; a server that needs `sudo` is the user's to type.
+- The kit's own install brought level with the packs (27 files earlier releases changed, and the new hook).
+
 ## 2.0.21 (2026-12-22)
 
 - **Faults named:** KWB-88, KWB-484, KWB-485.
