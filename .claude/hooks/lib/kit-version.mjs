@@ -5,6 +5,7 @@
 //   packageVersion(dir)    node_modules/@thedecipherist/claude-packs/package.json's version under dir, or null
 //   lockVersion(dir)       .claude/claude-packs.lock.json's "kit" under dir, or null
 //   runningKit(dir)        the first of the two
+import { statSync } from 'node:fs';
 import { join } from 'node:path';
 import { readJson } from './json.mjs';
 export const KIT = '@thedecipherist/claude-packs';
@@ -19,3 +20,19 @@ export const lockVersion = (dir) => {
     return typeof v === 'string' ? v : null;
 };
 export const runningKit = (dir) => packageVersion(dir) ?? lockVersion(dir);
+const PACKAGE_AT = (dir) => join(dir, 'node_modules', '@thedecipherist', 'claude-packs', 'package.json');
+/** The files `kitVersion` (tools/statusline) reads for an install folder and a project folder, so a caller can tell when one moved. */
+export const versionFiles = (install, project) => [
+    PACKAGE_AT(install), ...(project ? [PACKAGE_AT(project), join(project, 'package.json'), join(project, '.claude', 'claude-packs.lock.json')] : []),
+    join(install, '.claude', 'claude-packs.lock.json'), join(install, '..', 'package.json'),
+];
+/** A key of the files' stat (mtime, inode, size, each one's absence): the stat follows a link, so a repointed link changes it too. */
+export const statKey = (files) => files.map((file) => {
+    try {
+        const s = statSync(file);
+        return `${s.mtimeMs}:${s.ino}:${s.size}`;
+    }
+    catch {
+        return '-';
+    }
+}).join('|');

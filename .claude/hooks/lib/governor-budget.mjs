@@ -7,6 +7,7 @@ import { availableParallelism, homedir, loadavg } from 'node:os';
 import { join } from 'node:path';
 import { alive } from './daemon-find.mjs';
 import { isRecord, readJson } from './json.mjs';
+import { sampleBusy } from './governor-cpu.mjs';
 /** The budget's default share of the cores, the load ceiling's, and the share nothing may pass. */
 export const BUDGET_SHARE = 0.6;
 export const CEILING_SHARE = 0.7;
@@ -19,6 +20,8 @@ export const DEFAULT_WANT = { test: 3, build: 4, fuzz: 3, agent: 1, install: 2, 
 export function machineHost(env) {
     const plantedCores = Number(env['CLAUDE_PACKS_GOVERNOR_CORES']);
     const plantedLoad = env['CLAUDE_PACKS_GOVERNOR_LOAD'];
+    const plantedBusy = env['CLAUDE_PACKS_GOVERNOR_BUSY']; // a test's busy cores
+    const planted = plantedCores >= 1 || (plantedLoad !== undefined && plantedLoad !== '') || plantedBusy !== undefined;
     const plantedNow = Number(env['CLAUDE_PACKS_GOVERNOR_NOW']); // a selftest's clock, in ms (the busy window's calm)
     return {
         env,
@@ -26,6 +29,7 @@ export function machineHost(env) {
         cores: plantedCores >= 1 ? Math.floor(plantedCores) : availableParallelism(),
         load: () => (plantedLoad !== undefined && plantedLoad !== '' ? Number(plantedLoad) : loadavg()[0] ?? 0),
         now: plantedNow >= 1 ? () => plantedNow : Date.now,
+        ...(plantedBusy !== undefined && plantedBusy !== '' ? { busy: () => Number(plantedBusy) } : planted ? {} : { busy: () => sampleBusy() }),
         alive,
     };
 }

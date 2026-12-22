@@ -5,6 +5,7 @@
 // (KWB-157). The state of a session (the last list, how often it was sent) is kept in `stateDir`, the caller's TMPDIR.
 //   stopVerdict(root, env, cfg, session, { lag, stateDir }) -> { code, stdout?, stderr? }
 import { join } from 'node:path';
+import { unmergedNote } from './linked-repos.mjs';
 import { readJson, toJson, writeJson } from './json.mjs';
 import { NEVER_DELETE, pushCommand } from './push-form.mjs';
 import { failed } from './remote-heads.mjs';
@@ -23,6 +24,10 @@ export function stopVerdict(root, env, cfg = {}, session = 'session', { lag = ()
         notes.push(`git-guard: the main checkout's trunk was not compared with the remote's: ${behind.error} (KWB-96).`);
     if (behind?.warn)
         notes.push(`git-guard: ${behind.warn}`);
+    // KWB-476: the linked repos' unmerged branches, said once a session unless the list changes; never a refusal (they are not this repo's)
+    const linked = unmergedNote(root, env, cfg) ?? undefined;
+    if (linked && linked !== st.linked)
+        notes.push(linked);
     const tell = owner && list.length ? hereOnly(list) : undefined;
     if (tell && tell !== st.told)
         notes.push(tell);
@@ -39,12 +44,12 @@ export function stopVerdict(root, env, cfg = {}, session = 'session', { lag = ()
         parts.push(behind.refuse);
     const said = notes.length ? toJson({ systemMessage: notes.join('\n') }) : undefined;
     if (!parts.length) {
-        writeJson(file, { told: tell });
+        writeJson(file, { told: tell, linked });
         return said === undefined ? { code: 0 } : { code: 0, stdout: said };
     }
     const text = parts.join('\n');
     const count = st.text === text ? (st.count ?? 0) + 1 : 1;
-    writeJson(file, { text, count, told: tell });
+    writeJson(file, { text, count, told: tell, linked });
     if (count > MAX_SENDS)
         return { code: 0, stdout: toJson({ systemMessage: [`git-guard refused the end of this session ${MAX_SENDS} times; it ends here for you to decide.\n${text}`, ...notes].join('\n') }) };
     return { code: 2, stderr: `git-guard: ${[text, ...notes].join('\n')}\n` };

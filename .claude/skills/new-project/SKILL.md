@@ -9,6 +9,7 @@ A file can only be judged where the layout knows it. `folder-law` keeps new sour
 
 <constraints>
 Always do:
+0. To start a project that does not exist yet from an agent session, run `node .claude/tools/start-project.mjs <name> [--sources <dir>]` in the current project: it makes `<name>` beside it, a git repo with a `.gitignore`, moves the sources folder into `sources/`, and installs the newest published kit (`--packs a,b` or `--like <project>` names the packs, `--no-kit` skips it). `stay-inside` refuses every other write to a folder that is no project yet.
 1. For a new project, run `new <name>`: the house files, a git repo on a work branch, and the kit installed. Name its kind with `--config <name>`; `configs` lists them.
 2. For a repo with code in it, run `suggest`, then `init --auto`. The install adds the top-level folders your source is in to `.claude/layout.json`, and says which.
 3. Read the install's last lines, then run `doctor --strict`. It fails on a source file no rule covers and a rule that matches nothing. Fix those now, while they are few.

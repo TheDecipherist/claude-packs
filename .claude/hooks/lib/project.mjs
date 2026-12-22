@@ -4,9 +4,18 @@
 // Nothing here reads the process (typescript order W3.3, d-19): every function takes the project's root, and the folder a
 // relative path is measured from where it matters, from its caller (the event's own, never this process's).
 import { existsSync, readFileSync, realpathSync, statSync } from 'node:fs';
-import { dirname, isAbsolute, relative, resolve } from 'node:path';
+import { dirname, isAbsolute, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { slash } from './files.mjs';
+/** The root of the git repository a path lies in (its nearest folder holding .git), or null when it lies in none. */
+export function repoOf(path) {
+    for (let dir = dirname(resolve(path));; dir = dirname(dir)) {
+        if (existsSync(join(dir, '.git')))
+            return dir;
+        if (dirname(dir) === dir)
+            return null;
+    }
+}
 /** A path's real folder (links resolved), or its resolved self when it does not exist. */
 export const real = (p) => { try {
     return realpathSync(p);

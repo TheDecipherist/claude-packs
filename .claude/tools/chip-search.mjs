@@ -3,12 +3,14 @@
 // and the cluster answers; its files otherwise); this tool finds the library and hands the question over, so the kit carries
 // no database driver.
 //   node .claude/tools/chip-search.mjs "dual JFET op amp" | --part MC6809 | --similar TL072 [--kind K] [--brand B] [--model M]
+// Then it reads the library's other worktrees and unmerged branches for the same words (library-open-work.mts, KWB-477).
 // The library is REFERENCE_LIBRARY, else ~/projects/reference-library. Exit 4 when there is none here, with how to get it.
 import { spawnSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { isMain } from '../hooks/lib/hook-log.mjs';
+import { openWork, said, termsOf } from './library-open-work.mjs';
 /** Where the library is on this machine, or null. */
 export function libraryDir(env = process.env, home = homedir()) {
     const dir = env.REFERENCE_LIBRARY || join(home, 'projects', 'reference-library');
@@ -21,6 +23,10 @@ export function main(args, env = process.env) {
         return 4;
     }
     const run = spawnSync(process.execPath, [join(dir, 'tools', 'search.mjs'), ...args], { stdio: 'inherit', env });
+    // KWB-477: the library's main is not all of it: every worktree and every unmerged branch is read too, and a hit there is said not to be on main
+    const open = openWork(dir, termsOf(args), env);
+    if (open)
+        process.stdout.write(said(open));
     return run.status ?? 1;
 }
 if (isMain(import.meta.url))

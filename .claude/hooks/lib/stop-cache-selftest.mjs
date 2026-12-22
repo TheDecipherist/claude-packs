@@ -10,15 +10,17 @@ import { put } from './files.mjs';
 import { hubRepo } from './hub-rig.mjs';
 import { toJson } from './json.mjs';
 const sleep = (s) => { spawnSync('sleep', [String(s)]); };
-/** A GIT_EXEC_PATH folder whose git-upload-pack answers after `seconds` and then writes `<root>/slow-done`: a GitHub that is slow. */
-function slowGitHub(root, seconds) {
+/** A GIT_EXEC_PATH folder whose git-upload-pack holds its answer until `<root>/release` exists (a minute at most), then writes
+ *  `<root>/slow-done`: a GitHub that is slow for exactly as long as the test says, whatever the machine's load (KWB-484). */
+function slowGitHub(root) {
     const real = spawnSync('git', ['--exec-path'], { encoding: 'utf8' }).stdout.trim();
     const shim = join(root, 'slow-exec');
     mkdirSync(shim);
     for (const f of readdirSync(real))
         if (f !== 'git-upload-pack')
             symlinkSync(join(real, f), join(shim, f));
-    writeFileSync(join(shim, 'git-upload-pack'), `#!/bin/sh\nsleep ${seconds}\ntouch "${join(root, 'slow-done')}"\nexec "${real}/git-upload-pack" "$@"\n`);
+    const release = join(root, 'release');
+    writeFileSync(join(shim, 'git-upload-pack'), `#!/bin/sh\ni=0\nwhile [ ! -e "${release}" ] && [ $i -lt 600 ]; do sleep 0.1; i=$((i+1)); done\ntouch "${join(root, 'slow-done')}"\nexec "${real}/git-upload-pack" "$@"\n`);
     chmodSync(join(shim, 'git-upload-pack'), 0o755);
     return shim;
 }
@@ -47,13 +49,16 @@ export function stopCacheCases(hookFile) {
     rmSync(kept, { force: true }); // the clean look of before: what is kept after this is the refresh's
     put(join(dir, '.claude/layout.json'), toJson({ folders: {}, guards: { git: { house: true } } })); // from here a Stop gives GitHub the default second
     const was = process.env['GIT_EXEC_PATH'];
-    process.env['GIT_EXEC_PATH'] = slowGitHub(top, 3);
+    process.env['GIT_EXEC_PATH'] = slowGitHub(top);
     const slow = stop();
-    const waited = existsSync(join(top, 'slow-done')); // judged by the slow GitHub's own end, not by a wall clock a loaded machine stretches
-    cases.push(['GitHub answers in 3 s: Stop goes ahead, with the "not checked" note', slow.status === 0 && /GitHub was not checked/.test(slow.stdout), true]);
+    // judged by a gate, not by any clock (KWB-484): the slow GitHub cannot answer until the test releases it, so if the Stop had
+    // waited for it, the Stop could not have returned yet; a timed GitHub lost this race on a loaded machine (load 20)
+    const waited = existsSync(join(top, 'slow-done'));
+    cases.push(['GitHub holds its answer: Stop goes ahead, with the "not checked" note', slow.status === 0 && /GitHub was not checked/.test(slow.stdout), true]);
     cases.push(['it did not wait out the slow GitHub: the cap (a second) answered before GitHub did', waited, false]);
-    for (let i = 0; i < 80 && !existsSync(kept); i++)
-        sleep(0.25);
+    writeFileSync(join(top, 'release'), ''); // now GitHub answers, and the detached refresh can take its look
+    for (let i = 0; i < 240 && !existsSync(kept); i++)
+        sleep(0.25); // up to a minute: the refresh waits on the slow GitHub too
     cases.push(['the detached refresh took the look and kept it for the next Stop', existsSync(kept), true]);
     rmSync(join(top, 'slow-done'), { force: true });
     const warm = stop();
@@ -67,6 +72,6 @@ export function stopCacheCases(hookFile) {
     const sawPush = runAt(hookFile, { hook_event_name: 'PreToolUse', tool_name: 'Bash', tool_input: { command: 'git push origin main' } });
     cases.push(['a push the hook saw passes its laws', sawPush.status, 0]);
     cases.push(['and drops the kept look (a push by URL moves no ref)', existsSync(kept), false]);
-    rmSync(top, { recursive: true, force: true });
+    rmSync(top, { recursive: true, force: true, maxRetries: 20, retryDelay: 250 }); // a detached refresh may still be writing in it (KWB-486)
     return cases;
 }

@@ -11,6 +11,16 @@
     "role": "recorder"
   },
   {
+    "hook": "toolchain-ready",
+    "events": [
+      "PreToolUse"
+    ],
+    "matcher": "Write|Edit|MultiEdit|NotebookEdit|Bash",
+    "timeout": 10,
+    "order": 3,
+    "role": "judge"
+  },
+  {
     "hook": "stay-inside",
     "events": [
       "PreToolUse"

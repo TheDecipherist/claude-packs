@@ -7,6 +7,8 @@ description: Use when a PDF has to be read or searched, when converting a PDF to
 
 Use docling, not `pdftotext` or a hand-written extractor, and no second read by default. It keeps tables as tables. A manual's graphs, drawings and schematics are pictures, though, and a Markdown file that only marks where they were has lost them. A service manual made of scanned sheets converts to almost nothing at all.
 
+Check the library's open branches and worktrees too (`chip-search` reads them and says NOT ON MAIN; by hand: `git -C <library> worktree list`, `git -C <library> branch --no-merged main`): a hit there is landed on main before it is used or duplicated, never converted or written again (KWB-477).
+
 <constraints>
 Always do:
 1. Check it is there: `docling --version`. If not, `pipx install docling` or `uv tool install docling`, and say the PDF is unread until that is done.

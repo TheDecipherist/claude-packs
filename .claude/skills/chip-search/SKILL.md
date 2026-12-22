@@ -7,6 +7,8 @@ description: Use when a chip, a processor, a part number, a data sheet or a manu
 
 The reference library holds the pages the kit's skills made from datasheets, service manuals and owner's manuals: a part used by ten instruments is converted and checked once. `chip-search` asks it. It searches Atlas when the library has a `MONGODB_URI` (its environment or its `.env`) and the cluster answers within 4 seconds, and its own files otherwise; every answer starts with `from: atlas` or `from: files`.
 
+Check the library's open branches and worktrees too (`chip-search` reads them and says NOT ON MAIN; by hand: `git -C <library> worktree list`, `git -C <library> branch --no-merged main`): a hit there is landed on main before it is used or duplicated, never converted or written again (KWB-477).
+
 <constraints>
 Always do:
 1. Before reading a datasheet or a manual, or planning a conversion, look the part or the machine up:

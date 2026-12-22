@@ -8,12 +8,12 @@ import { execFile } from 'node:child_process';
 import { join } from 'node:path';
 import { put } from '../lib/files.mjs';
 import { toJson } from '../lib/json.mjs';
+import { statKey, versionFiles } from '../lib/kit-version.mjs';
 import { KIT, cacheDir, parseVersion } from '../lib/kit-fresh-look.mjs';
 import { AgentBoard } from './agent-board.mjs';
-/** How old git's state or the RUNS rows get before they are drawn again; the version is read again this often too. */
+/** How old git's state or the RUNS rows get before they are drawn again. */
 export const GIT_MS = 4000;
 export const RUNS_MS = 2000;
-export const VERSION_MS = 60_000;
 /** npm's newest version is asked at most this often. */
 export const NPM_MS = 60 * 60_000;
 const NPM_TIMEOUT_MS = 8000;
@@ -28,6 +28,7 @@ export class StatusKeeper {
     o;
     bar;
     git = new Map();
+    /** The kit version, read again only when a file it comes from moved (KWB-462): never kept for a time. */
     version = null;
     runs = null;
     npmAt = 0;
@@ -69,11 +70,14 @@ export class StatusKeeper {
         this.git.set(cwd, kept);
         if (!kept.busy && now - kept.at >= GIT_MS) {
             kept.busy = true;
-            void (this.o.askGit ?? gitStatus)(cwd).then(async (text) => {
-                const bar = await this.bar;
-                if (text !== null)
-                    kept.state = bar.parseStatusV2(text);
-            }).catch(() => undefined).finally(() => { kept.busy = false; kept.at = Date.now(); });
+            // KWB-463: starting git is a blocking fork (90 ms on a loaded Mac), so it starts after this render's reply is written, never before it
+            setImmediate(() => {
+                void (this.o.askGit ?? gitStatus)(cwd).then(async (text) => {
+                    const bar = await this.bar;
+                    if (text !== null)
+                        kept.state = bar.parseStatusV2(text);
+                }).catch(() => undefined).finally(() => { kept.busy = false; kept.at = Date.now(); });
+            });
         }
         return kept.state;
     }
@@ -81,8 +85,10 @@ export class StatusKeeper {
     async render(raw, env, now = Date.now()) {
         const bar = await this.bar;
         const project = this.o.project;
-        if (this.version === null || now - this.version.at >= VERSION_MS)
-            this.version = { at: now, value: bar.kitVersion(join(project, '.claude', 'tools'), project) };
+        const toolDir = join(project, '.claude', 'tools');
+        const key = statKey(versionFiles(join(toolDir, '..', '..'), project));
+        if (this.version === null || this.version.key !== key)
+            this.version = { key, value: bar.kitVersion(toolDir, project) };
         const usageOf = this.o.usageOf;
         const refreshRuns = this.o.refreshRuns !== false;
         const lines = bar.statusBar(raw, {

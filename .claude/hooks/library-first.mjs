@@ -15,11 +15,10 @@ import { join, relative, resolve } from 'node:path';
 import { contextOf, isMain, runAsHook } from './lib/hook-log.mjs';
 import { toJson } from './lib/json.mjs';
 import { filedAs, isBank, isLibrary, libraryKindOf, partFolderOf, saysDistinct } from './lib/library-paths.mjs';
-import { insideProject } from './lib/project.mjs';
+import { insideProject, repoOf } from './lib/project.mjs';
 import { git, scratchProject, verdicts } from './lib/selftest.mjs';
 import { shellWrites } from './lib/shell-writes.mjs';
 import { pass, refuse } from './lib/verdict.mjs';
-import { repoOf } from './stay-inside.mjs';
 const WRITERS = new Set(['Write', 'Edit', 'MultiEdit', 'NotebookEdit']);
 /** Every file the call writes, with its new text where it can be known. */
 function writesOf(event, cwd, env) {

@@ -9,7 +9,7 @@
 // `main`'s arguments, never read inside it.
 import { execFileSync } from 'node:child_process';
 import { basename } from 'node:path';
-import { ask, free, inFlight, machineHost, take } from '../hooks/lib/governor.mjs';
+import { ask, free, heldTicket, inFlight, machineHost, queueUp, take } from '../hooks/lib/governor.mjs';
 import { isKind } from '../hooks/lib/governor-store.mjs';
 import { isMain } from '../hooks/lib/project.mjs';
 const USAGE = 'usage: load ask [--for KIND] [--want N] [--priority P] [--json] | load take [N] --for KIND [--priority P] [--pid PID] [--json] | load free ID | load jobs [--json]';
@@ -83,7 +83,11 @@ const VERBS = {
             return 2;
         }
         const pid = p.pid ?? (caller.holder ?? sessionAbove)(caller.ppid);
-        const r = take(host, { kind: p.kind ?? 'other', want, priority: p.priority, project, pid });
+        const asked = { kind: p.kind ?? 'other', want, priority: p.priority, project, pid };
+        const held = heldTicket(host, asked);
+        const r = take(host, { ...asked, ticket: held });
+        if (!r.ok && held === null)
+            queueUp(host, asked); // asked again, it keeps its place, and after the floor wait is granted the floor (KWB-460)
         if (r.ok)
             say(o, p.json, r.grant.line, r.grant);
         else

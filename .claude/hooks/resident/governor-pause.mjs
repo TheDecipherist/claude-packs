@@ -8,6 +8,7 @@
 // folder (`pauser.json`: its pid and when it last acted), taken over when its holder is gone or has not renewed it for LEASE_MS.
 import { join } from 'node:path';
 import { inFlight, pauseOrder, resumeOrder, setPaused } from '../lib/governor.mjs';
+import { pressure } from '../lib/governor-cpu.mjs';
 import { ceilingNow } from '../lib/governor-room.mjs';
 import { governorDir } from '../lib/governor-store.mjs';
 import { isRecord, readJson, writeJson } from '../lib/json.mjs';
@@ -41,7 +42,7 @@ export class Pauser {
         const now = host.now();
         if (!this.lease(now))
             return;
-        const load = host.load();
+        const load = pressure(host).load; // busy cores, the load average only over twice the cores (KWB-466)
         const jobs = inFlight(host).jobs;
         const ceiling = ceilingNow(host, jobs);
         this.nameLongPauses(jobs, now);

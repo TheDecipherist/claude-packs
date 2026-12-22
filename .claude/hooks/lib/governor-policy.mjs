@@ -7,6 +7,7 @@
 //   pauseOrder(jobs) / resumeOrder(jobs) -> the order the watchdog pauses and resumes in
 import { DEFAULT_WANT, budgetOf } from './governor-budget.mjs';
 import { DEFAULT_PRIORITY } from './governor-store.mjs';
+import { loadWords, pressure } from './governor-cpu.mjs';
 import { passing, roomOf } from './governor-room.mjs';
 import { settingsFor } from './governor-settings.mjs';
 /** A waiting job's priority rises this much for every AGING_EVERY_MS it waits. */
@@ -55,9 +56,17 @@ function leftAfter(free, waiting, me, ticket, slots, now) {
     const held = ahead.reduce((sum, w) => sum + Math.min(w.want, priorityCap(agedPriority(w.priority, w.since, now), slots)), 0);
     return { left: Math.max(0, free - held), ahead: ahead.length };
 }
-/** How long the first job in the queue waits under a load no kit job makes before it is granted one core anyway: the floor that keeps
- *  "at least 1 core, so none starves" true when the load is another project's ungoverned builds (supernova2_monitor W6.1, KWB-next). */
-export const STARVE_MS = 20 * 60_000;
+/** The floor a waiting job is granted after FLOOR_WAIT_MS when the load over the ceiling is not the kit's own (KWB-460, vsynthgt
+ *  KF-1662): a machine whose own background holds the load over the ceiling for hours would starve every build, so the job first in the
+ *  queue takes this many cores (fewer when the kit's own jobs leave fewer of the budget) whatever the outside load. */
+export const OUTSIDE_FLOOR = 2;
+/** The ticketed waiters ahead of `me` by queue order (a higher aged priority, or as high and waiting longer), whether or not they fit. */
+const inLineAhead = (waiting, me, ticket, now) => waiting.filter((w) => {
+    if (w.id === ticket)
+        return false;
+    const p = agedPriority(w.priority, w.since, now);
+    return p > me.priority || (p === me.priority && w.since < me.since);
+}).length;
 /** How long the 1-minute load average takes to show a job just started. */
 export const LOAD_LAG_MS = 60_000;
 /** The slots of the running jobs started inside the load average's minute: load the average has not seen yet, so a burst of asks
@@ -78,7 +87,9 @@ export function answerOn(host, state, request, ticket) {
     const budget = room ? { ...usual, slots: room.slots, ceiling: room.slots } : usual;
     const upTo = Math.max(request.upTo ?? DEFAULT_WANT[kind], room?.cap ?? 0);
     const now = host.now();
-    const load = Math.max(0, host.load() - endedLoad(state.ended, now));
+    // the load: busy cores when the CPU can say (no lag, so no ended job to take off); else the load average less the jobs it still holds
+    const seen = pressure(host);
+    const load = Math.max(0, seen.busy !== null && !seen.brake ? seen.load : seen.load - endedLoad(state.ended, now));
     const used = state.jobs.reduce((sum, j) => sum + j.slots, 0);
     const free = Math.max(0, Math.min(budget.slots - used, Math.floor(budget.ceiling - load - unseenLoad(state.jobs, now))));
     const me = queuePlace(state.waiting, request, ticket, now);
@@ -89,22 +100,28 @@ export function answerOn(host, state, request, ticket) {
     const most = Math.min(left, cap, Math.max(1, Math.floor(upTo)));
     const open = want === null ? (most >= floor ? most : 0) : want <= left ? want : 0;
     const grant = open === 0 && floor === 1 ? Math.min(cap, passing(state.jobs, want)) : open;
-    // the starvation floor: first in the queue, no kit job running to wait for, and waited STARVE_MS: one core
-    const starved = grant < 1 && used === 0 && ahead === 0 && ticket !== null && now - me.since >= STARVE_MS;
-    const given = starved ? 1 : grant;
+    // the outside-load floor: first in the queue (first come, first granted), waited FLOOR_WAIT_MS, budget left once the kit's own jobs are
+    // counted, and still refused: OUTSIDE_FLOOR cores (or what is left of the budget), whatever the load
+    const floored = Math.min(OUTSIDE_FLOOR, cap, budget.slots - used);
+    const starved = grant < 1 && ticket !== null && floored >= 1 && now - me.since >= FLOOR_WAIT_MS && inLineAhead(state.waiting, me, ticket, now) === 0;
+    const given = starved ? floored : grant;
     const go = given >= 1;
     // ask with no want: everything this priority may use now; with one: what it would be granted
-    const shown = starved ? 1 : go && (want !== null || grant > left) ? grant : Math.min(left, cap);
+    const shown = starved ? given : go && (want !== null || grant > left) ? grant : Math.min(left, cap);
     const settings = settingsFor(kind, Math.max(1, shown));
-    const tail = `load ${round1(load)} of ${budget.cores}, ceiling ${budget.ceiling}, ${plural(state.jobs.length, 'job')} running; priority ${me.priority}`;
+    const tail = `${loadWords(seen, budget.cores)}, ceiling ${budget.ceiling}, ${plural(state.jobs.length, 'job')} running; priority ${me.priority}`;
     const line = go
         ? `you may use ${shown} cores now (${settings.words}); ${tail}`
-        : `wait: ${waitReason({ budget, load, used, free, want: want ?? (floor > 1 ? floor : null), ahead, left })}; ${plural(left, 'core')} free; ${waitUntil(state.jobs, ahead)}; priority ${me.priority}`;
+        : `wait: ${waitReason({ seen, budget, load, used, free, want: want ?? (floor > 1 ? floor : null), ahead, left })}; ${plural(left, 'core')} free; ${waitUntil(state.jobs, ahead)}; priority ${me.priority}`;
     const paused = state.jobs.filter((j) => j.pausedAt !== null).length;
     return { go, kind, priority: me.priority, free, grant: go ? given : 0, settings, load, budget, used, running: state.jobs.length,
         queued: state.waiting.length, paused, starved, grown: room !== null && given > Math.floor(request.upTo ?? 0), line };
 }
-function waitReason({ budget, load, used, free, want, ahead, left }) {
+function waitReason({ seen, budget, load, used, free, want, ahead, left }) {
+    if (seen.brake)
+        return loadWords(seen, budget.cores);
+    if (seen.busy !== null && load >= budget.ceiling)
+        return `busy ${round1(load)} of ${budget.cores} cores, at the ceiling ${budget.ceiling}`;
     if (load >= budget.ceiling)
         return `load ${round1(load)} over the ceiling ${budget.ceiling}`;
     if (ahead > 0 && left < free)

@@ -14,6 +14,9 @@ const NOT_FOUND = 2;
 const KIT_NAME = KIT;
 // the commands that bring a project to a newer kit: a kit newer than the lock is what they are for
 const UPGRADES = new Set(['update', 'update-all']);
+// the commands that touch only the project's logs (read, mark, clear): a kit that differs from the lock is no reason to refuse them, since a refusal
+// found under the mismatch could otherwise never be judged (KWB-473, vsynthgt KF-1673)
+const LOGS_ONLY = new Set(['logs']);
 /** The kit's own checkout (or a worktree of it): its package.json names the kit, and its bin is the kit itself (KWB-367). */
 function ownBin(dir) {
     const pkg = join(dir, 'package.json');
@@ -70,7 +73,10 @@ function main(args) {
         return NOT_FOUND;
     }
     const wrong = wrongKit(bin, process.cwd(), args);
-    if (wrong !== null) {
+    if (wrong !== null && LOGS_ONLY.has(args[0] ?? '')) {
+        console.error(`${wrong.replace(', so this command did not run.', '.')} Running \`${args[0]}\` anyway: it touches only the logs.`);
+    }
+    else if (wrong !== null) {
         console.error(wrong);
         return NOT_FOUND;
     }
