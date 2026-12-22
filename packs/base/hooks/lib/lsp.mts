@@ -37,7 +37,7 @@ const nativeTypeScript = (projectDir: string): boolean =>
 
 const homeOf = (env: Env): string => env['HOME'] || homedir();
 /** Where `go install` writes: GOBIN, or `bin` under each GOPATH entry, which is `~/go` when unset. Go puts none of them on PATH. */
-const goBins = (env: Env): string[] => (env['GOBIN'] ? [env['GOBIN']] : (env['GOPATH'] || join(homeOf(env), 'go')).split(delimiter).filter(Boolean).map((d) => join(d, 'bin')));
+export const goBins = (env: Env): string[] => (env['GOBIN'] ? [env['GOBIN']] : (env['GOPATH'] || join(homeOf(env), 'go')).split(delimiter).filter(Boolean).map((d) => join(d, 'bin')));
 
 /** In order of choice: where two rows serve one language, either will do, and the first that fits the project is the one named. */
 export const SERVERS: readonly LspServer[] = [
@@ -88,21 +88,28 @@ function runnable(file: string): boolean {
 
 function hasBinary(binary: string, { projectDir, env }: LspWhere): boolean {
   if (binary.includes('/')) return runnable(join(projectDir, binary));
-  return (env['PATH'] ?? '').split(delimiter).filter(Boolean).some((dir) => holds(dir, binary));
+  return onPath(binary, env) !== null;
 }
-const holds = (dir: string, binary: string): boolean => (process.platform === 'win32' ? [`${binary}.exe`, `${binary}.cmd`] : [binary]).some((n) => runnable(join(dir, n)));
+/** The first folder on PATH that holds a runnable `binary`, or null. */
+export const onPath = (binary: string, env: Env): string | null => (env['PATH'] ?? '').split(delimiter).filter(Boolean).find((dir) => holds(dir, binary)) ?? null;
+export const holds = (dir: string, binary: string): boolean => (process.platform === 'win32' ? [`${binary}.exe`, `${binary}.cmd`] : [binary]).some((n) => runnable(join(dir, n)));
 /** The folder of its installer's own that holds the program, when PATH does not. */
 const landed = (server: LspServer, env: Env): string | null => server.lands?.(env).find((dir) => holds(dir, server.binary)) ?? null;
 
+/** Each language the project has enough of: its rows that fit the project, in order of choice, and how many files it has. */
+export function languagesOf(files: readonly string[], projectDir: string): { language: string; rows: LspServer[]; count: number }[] {
+  const own = files.filter((f) => !NOT_OWN.test(f));
+  return [...new Set(SERVERS.map((s) => s.language))].map((language) => {
+    const rows = SERVERS.filter((s) => s.language === language && (s.when?.(projectDir) ?? true));
+    return { language, rows, count: own.filter((f) => rows[0]?.files.test(f)).length };
+  }).filter((l) => l.count >= ENOUGH_FILES);
+}
+
 /** Each language the project has enough of with no working server on this machine: its first fitting row, and what that row lacks. */
 export function lspGaps(files: readonly string[], where: LspWhere): LspGap[] {
-  const own = files.filter((f) => !NOT_OWN.test(f));
   const installed = installedPlugins(where);
   const gaps: LspGap[] = [];
-  for (const language of new Set(SERVERS.map((s) => s.language))) {
-    const rows = SERVERS.filter((s) => s.language === language && (s.when?.(where.projectDir) ?? true));
-    const count = own.filter((f) => rows[0]?.files.test(f)).length;
-    if (count < ENOUGH_FILES) continue;
+  for (const { rows, count } of languagesOf(files, where.projectDir)) {
     const looked = rows.map((server) => ({ server, count, needsPlugin: !installed(server.plugin), needsBinary: !hasBinary(server.binary, where), offPath: landed(server, where.env),
       install: server.install.any ?? server.install[process.platform] ?? null }));
     const [first] = looked;
@@ -114,7 +121,7 @@ export function lspGaps(files: readonly string[], where: LspWhere): LspGap[] {
 const program = ({ server, install, offPath }: LspGap): string => (offPath !== null
   ? `${server.binary} on PATH: ${server.binary} is installed in ${offPath}, which is not on PATH. Add it in your shell's profile (export PATH="${offPath}:$PATH")`
   : `the program ${server.binary} (${install ?? `see the plugin's README for how to install it on ${process.platform}`})`);
-const lacks = (gap: LspGap): string => [gap.needsPlugin ? `the plugin ${gap.server.plugin}` : '', gap.needsBinary ? program(gap) : ''].filter(Boolean).join(' and ');
+export const lacks = (gap: LspGap): string => [gap.needsPlugin ? `the plugin ${gap.server.plugin}` : '', gap.needsBinary ? program(gap) : ''].filter(Boolean).join(' and ');
 /** `lsp install` has something to do for this gap: a plugin to add, or a program that is not on the machine at all. */
 export const installable = (gap: LspGap): boolean => gap.needsPlugin || (gap.needsBinary && gap.offPath === null);
 

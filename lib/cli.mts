@@ -19,9 +19,11 @@ import { worktreeCommand } from './kit-worktree.mts';
 import { daemonCommand } from './daemon-cli.mts';
 import { topCommand } from './top-cli.mts';
 import { logsCommand } from './logs.mts';
-import { lspAtInit, lspCommand } from './lsp-cli.mts';
+import { finish } from './install-finish.mts';
+import { lspCommand } from './lsp-cli.mts';
+import { machineCommand } from './machine-cli.mts';
 import { readLock } from './manifest.mts';
-import { ensureHouseFiles, newProject } from './new.mts';
+import { newProject } from './new.mts';
 import { dupScan } from './once-only-report.mts';
 import { listPacks } from './packs.mts';
 import type { CheckSpec } from './pack-template.mts';
@@ -101,19 +103,6 @@ function parse(command: string | undefined, argv: readonly string[]): Run {
 
 type Command = (run: Run) => number | Promise<number>;
 
-/** `init`'s house files, where missing (the base rules read them from the first turn), each named. */
-function houseFiles(dir: string): void {
-  const made = ensureHouseFiles(dir);
-  if (made.length) console.log(`  wrote ${made.join(', ')} (the house files the rules read; edit them as the project's own)`);
-}
-
-/** An install's last steps: the house files, the language servers' plugins, and doctor. */
-function finish(dir: string): Promise<number> {
-  houseFiles(dir);
-  lspAtInit(dir);
-  return doctor(dir, console.log, INSTALLING);
-}
-
 async function installAndCheck(run: Run, packs: readonly string[], config: string | null = null): Promise<number> {
   await sync(run.dir, packs, { force: run.force, mkdirs: true, seedLayout: run.seedLayout, config });
   if (isSynth(packs) && ensureShape(run.dir)) console.log(SHAPE_WRITTEN);
@@ -173,8 +162,7 @@ async function updateAll(run: Run): Promise<number> {
     console.log(`\n== ${d}`);
     try {
       await sync(d, lockPacks, { force: run.force, mkdirs: true });
-      houseFiles(d);
-      failed += await doctor(d, console.log, INSTALLING);
+      failed += await finish(d);
     } catch (e) {
       failed += 1;
       console.log(`  PROBLEM: ${e instanceof Error ? e.message : String(e)}`);
@@ -240,8 +228,7 @@ const COMMANDS: Record<string, Command> = {
   update: async (run) => {
     if (run.installed.length === 0) throw new Error('nothing installed here; run init first');
     await sync(run.dir, run.installed, { force: run.force, mkdirs: true, sources: run.fetched });
-    houseFiles(run.dir);
-    return doctor(run.dir, console.log, INSTALLING);
+    return finish(run.dir);
   },
   'update-all': updateAll,
   doctor: (run) => doctor(run.dir, console.log, { strict: run.strict, fresh: run.fresh }),
@@ -261,6 +248,7 @@ const COMMANDS: Record<string, Command> = {
   status: (run) => statusCommand(run.argv.includes('--dir') ? [...run.rest, '--dir', run.dir] : run.rest), // no --dir: every run on the machine
   suggest: (run) => { suggest(run.dir); return 0; },
   lsp: (run) => lspCommand(run.dir, run.rest[0]),
+  machine: (run) => machineCommand(run.dir, run.rest[0]),
   fix: async (run) => { await fixPlan(run.dir, { from: pathOf(run, '--from'), out: pathOf(run, '--out') }); return 0; },
   'new-pack': (run) => newPack(run.dir, run.rest[0], { repo: run.value['--repo'] ?? null, hook: run.hook }),
   'add-lesson-check': addLessonCheck,

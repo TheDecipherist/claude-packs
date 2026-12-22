@@ -24,7 +24,10 @@ Set up a project:
   config <name>      switch this project to another configuration; prints what changes first
                      --dry-run         print what would change and stop
   lsp [install]      the language servers this project's languages need, and what this machine lacks of them; install adds the
-                     plugins and their programs (init adds the plugins by itself)
+                     plugins and their programs
+  machine [install]  what this machine lacks for the project: Go (always) and a working language server per language;
+                     install gets Go's latest stable from go.dev into ~/.local/go, puts it on PATH in the shell profiles,
+                     installs the servers and proves each in a new shell (init and update run it)
   survey             print the prompt that makes Claude write docs/project.md for tailoring
 
 Keep it up to date:

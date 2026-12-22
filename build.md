@@ -11,6 +11,8 @@ Started 2026-11-04 (the kit had no build.md before 0.11.0; earlier steps are in 
 
 ## In progress
 
+- 2.1.0 toolchain (work/2.1.0-toolchain, from origin/main 75488b64), started 2026-12-22: KWB-487, a machine is never left without Go and language servers.
+  making: `lib/go-install.mts` (go.dev's latest stable into ~/.local/go, SHA-256 checked, PATH block in the shell profiles), `lib/machine-cli.mts` (`machine [install]`: Go, the language servers, each verified by running it in a new login shell), `init` and `update` run it, the hook `toolchain-ready` (refuses writes and commands while anything is missing), the rule `ask-the-language-server` changed; concepts: none (design/shape.json declares none); reuse: `lspGaps`/`SERVERS` in packs/base/hooks/lib/lsp.mts, `installPlugin` in lib/lsp-cli.mts, `scratchProject`/`runHook`/`verdicts` in packs/base/hooks/lib/selftest.mts.
 - 2.0.4 showcase-fixes (work/2.0.4-showcase-fixes, from origin/main 3282a9fa), started 2026-12-18: the Bandwarp pictures rendered again from its current sources, the Sub 37 text corrected.
   making: five pictures under docs/synths/bandwarp replaced, two README sentences, the CHANGELOG entry; concepts: none (design/shape.json declares none); reuse: the section and the render commands of 2.0.2.
 

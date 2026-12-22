@@ -11,16 +11,16 @@ import { kitCommand } from './kit-command.mts';
 import { filesOf } from './project-files.mts';
 
 /** Runs one command in the project and says whether it worked; a test hands in its own, so none installs anything. */
-export type RunCommand = (words: readonly string[] | string, dir: string) => boolean;
+export type RunCommand = (words: readonly string[] | string, dir: string, env?: Env) => boolean;
 const TIMEOUT = 5 * 60 * 1000;
-const runIt: RunCommand = (words, dir) => (typeof words === 'string'
-  ? spawnSync(words, { cwd: dir, shell: true, stdio: 'inherit', timeout: TIMEOUT })
-  : spawnSync(words[0] ?? '', words.slice(1), { cwd: dir, stdio: ['ignore', 'ignore', 'inherit'], timeout: TIMEOUT })).status === 0;
+const runIt: RunCommand = (words, dir, env = process.env) => (typeof words === 'string'
+  ? spawnSync(words, { cwd: dir, env, shell: true, stdio: 'inherit', timeout: TIMEOUT })
+  : spawnSync(words[0] ?? '', words.slice(1), { cwd: dir, env, stdio: ['ignore', 'ignore', 'inherit'], timeout: TIMEOUT })).status === 0;
 
 export interface LspOptions { log?: Logger; env?: Env; run?: RunCommand }
 
 /** The main checkout a worktree belongs to (a plugin installed for it serves the worktree too); the folder itself where it is no repo. */
-function mainOf(dir: string, env: Env): string {
+export function mainOf(dir: string, env: Env): string {
   const common = gitOut(['rev-parse', '--path-format=absolute', '--git-common-dir'], { cwd: dir, env });
   return common ? dirname(common) : dir;
 }
@@ -54,7 +54,7 @@ export function lspCommand(dir: string, sub: string | undefined, { log = console
       if (gap.needsPlugin) installPlugin(gap, dir, run, log);
       if (!gap.needsBinary || gap.install === null || gap.offPath !== null) continue;
       log(`  ${gap.server.language}: ${gap.install}`);
-      if (!run(gap.install, dir)) log(`  ${gap.server.language}: that command failed; ${gap.server.binary} is still missing`);
+      if (!run(gap.install, dir, env)) log(`  ${gap.server.language}: that command failed; ${gap.server.binary} is still missing`);
     }
   }
   const left = gapsOf(dir, env);

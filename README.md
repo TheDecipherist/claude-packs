@@ -110,10 +110,10 @@ There is nothing to set up. `init` and `update` put the right binary in your cac
 ### Everything added since 1.8.2
 
 <!-- generated:new-since:start -->
-New since 1.8.2: 28 hooks, 77 rules, 7 lesson checks, 64 skills, and 1 pack (`admiral`).
+New since 1.8.2: 29 hooks, 77 rules, 7 lesson checks, 64 skills, and 1 pack (`admiral`).
 
 <details>
-<summary><b>28 new hooks</b></summary>
+<summary><b>29 new hooks</b></summary>
 
 **audio-core**
 
@@ -122,6 +122,7 @@ New since 1.8.2: 28 hooks, 77 rules, 7 lesson checks, 64 skills, and 1 pack (`ad
 
 **base**
 
+- `toolchain-ready`: Refuses every write and command, but the install itself (`machine install`), while this machine lacks Go or a language server the project's languages need; reads still work
 - `stay-inside`: Stops the session (`continue: false`, the call denied) when a call writes outside the project and outside every other git repository: /tmp and loose folders are work that left the kit's laws; another project (the kit, the reference library) is updating it and passes
 - `library-first`: Refuses a chip page, a data sheet or a circuit report kept as a copy in a project, a chip filed again in the reference library under another maker's number or a package suffix (the library's own resolver answers), and a factory bank written into the library; a delete passes
 - `check-before-doing`: Before a task starts (a `making:` line written into `build.md`, an Agent brief), searches the same index and prints the closest past bugs with their fixes and prevention, and which the installed kit already holds or only a newer kit does; quiet when the step or brief already cites `checked: ...` or nothing scores past the threshold
@@ -871,7 +872,7 @@ Anything used more than once is one template, and it is tested once. `test-the-t
 | `admiral` | Driving a Claude Code session on another machine through AdmiralMCP: the channel set up and proved, one instruction per message, its events read as data, both sessions kept in step. | 0 | 0 | 0 | 1 |
 | `ai` | Code that calls a model: SHA-256 boundaries on untrusted input, explicit keys, model ids from config. | 2 | 4 | 0 | 0 |
 | `audio-core` | Any JUCE synth or effect: realtime safety, DSP quality, state, parameters, performance. | 77 | 12 | 5 | 12 |
-| `base` | Universal engineering every configuration gets: the git laws, the line limit, the folder and placement laws, the shape law (shape-law, brief-guard, making, making-check), once-only, lesson checks, secrets-guard and the untrusted-content boundary. | 42 | 11 | 46 | 22 |
+| `base` | Universal engineering every configuration gets: the git laws, the line limit, the folder and placement laws, the shape law (shape-law, brief-guard, making, making-check), once-only, lesson checks, secrets-guard and the untrusted-content boundary. | 42 | 11 | 47 | 22 |
 | `ci` | CI: every language in the repo is built and tested, actions and tools are pinned, and permissions are stated. | 2 | 2 | 0 | 0 |
 | `content-site` | Sites that publish: blogs, docs and marketing pages. | 4 | 3 | 0 | 1 |
 | `cpp` | Any C++ project: what is repeated becomes a template, in the forms C++ has for it (a factory, a shared header, a table and a loop, a class template), gates and probes share one reader, and the library does the finding. | 12 | 14 | 1 | 2 |
@@ -976,7 +977,8 @@ Each is `npx @thedecipherist/claude-packs <command>`, or `npx --no-install @thed
 | `list` | Show available packs |
 | `configs` | List the configurations: what each installs, its packs and its folder template |
 | `config <name>` | Switch this project to another configuration; prints what changes first |
-| `lsp [install]` | The language servers this project's languages need, and what this machine lacks of them; install adds the plugins and their programs (init adds the plugins by itself) |
+| `lsp [install]` | The language servers this project's languages need, and what this machine lacks of them; install adds the plugins and their programs |
+| `machine [install]` | What this machine lacks for the project: Go (always) and a working language server per language; install gets Go's latest stable from go.dev into ~/.local/go, puts it on PATH in the shell profiles, installs the servers and proves each in a new shell (init and update run it) |
 | `survey` | Print the prompt that makes Claude write docs/project.md for tailoring |
 
 ### Keep it up to date
@@ -1051,6 +1053,7 @@ Each is `npx @thedecipherist/claude-packs <command>`, or `npx --no-install @thed
 | Hook | When | What it does |
 |---|---|---|
 | `heartbeat` | Every call | Records what each agent did last and when, for the status line; refuses nothing |
+| `toolchain-ready` | Write, Bash | Refuses every write and command, but the install itself (`machine install`), while this machine lacks Go or a language server the project's languages need; reads still work |
 | `stay-inside` | Write, Bash | Stops the session (`continue: false`, the call denied) when a call writes outside the project and outside every other git repository: /tmp and loose folders are work that left the kit's laws; another project (the kit, the reference library) is updating it and passes |
 | `library-first` | Write, Bash | Refuses a chip page, a data sheet or a circuit report kept as a copy in a project, a chip filed again in the reference library under another maker's number or a package suffix (the library's own resolver answers), and a factory bank written into the library; a delete passes |
 | `check-before-doing` | Write, Bash, Agent | Before a task starts (a `making:` line written into `build.md`, an Agent brief), searches the same index and prints the closest past bugs with their fixes and prevention, and which the installed kit already holds or only a newer kit does; quiet when the step or brief already cites `checked: ...` or nothing scores past the threshold |
@@ -1157,7 +1160,7 @@ A hook or a check refuses work, so a new one should not surprise you in the midd
 
 - `init` and `add` bring every hook and check of the packs named, except the opt-in ones.
 - `update` holds back a hook or check that is new to the project until `.claude/layout.json` `"enable"` names it, as in `"enable": ["hooks/template-law.mjs"]`.
-- A short list in `base` comes on everywhere, because the rest leans on it: the recorders and notices, which refuse nothing (`rule-log`, `lsp-ready`, `wsl-home`), and a few guards such as `stay-inside`, `no-polling` and `ledger-ids`. They are `onByDefault` in `packs/base/pack.json`.
+- A short list in `base` comes on everywhere, because the rest leans on it: the recorders and notices, which refuse nothing (`rule-log`, `lsp-ready`, `wsl-home`), and a few guards such as `stay-inside`, `toolchain-ready`, `no-polling` and `ledger-ids`. They are `onByDefault` in `packs/base/pack.json`.
 - `update` prints what is switching on and what is held back before it changes anything. `"disable"` takes out any of them.
 
 ## Custom packs: share your own with your team
@@ -1194,7 +1197,7 @@ This project has no working language server for Go, so finding a definition or a
   Go (35 files): missing the plugin gopls-lsp@claude-plugins-official and the program gopls (go install golang.org/x/tools/gopls@latest)
 ```
 
-`init` installs the plugins by itself and leaves the programs to you, since those go on the whole machine. `CLAUDE_PACKS_LSP=off` stops it. The `lsp-ready` hook repeats the notice at each session start until every language has a server, so a teammate with a fresh clone is told too.
+`init` and `update` install all of it, with Go: `machine install`, which they run, gets Go's latest stable release from go.dev into `~/.local/go` (its SHA-256 checked, no sudo), puts Go's folders on PATH through one marked block in the shell profiles, installs the plugins and their programs, and proves each one: a new login shell and a new interactive one find every program by PATH alone, Go builds a module, and the hook proxy passes its selftest. `machine` alone says what this machine lacks. A machine that lacks something is held: the `toolchain-ready` hook refuses every write and command but the install until it is done, so a session cannot note "Go is missing" and work on without it. A program that needs `sudo` (clangd on Linux) is the user's to install. `CLAUDE_PACKS_MACHINE=off` in the environment Claude Code starts in (a build machine) leaves the machine alone and the hook off; a project turns the hook off with `"disable": ["hooks/toolchain-ready.mjs"]`.
 
 ## Fitting a real repo
 

@@ -58,6 +58,7 @@ if (existsSync(kitPackage)) {
 
 // `init` installs a language server's plugin through the user's own Claude Code: never from a test
 process.env.CLAUDE_PACKS_LSP ??= 'off';
+process.env.CLAUDE_PACKS_MACHINE ??= 'off';   // no test installs Go or a server on this machine, and toolchain-ready judges no test's call (KWB-487)
 
 // KWB-166: a test's install takes the hooks' selftests as proved by the gate (scripts/test-changed.mts proves the changed ones first);
 // a test whose subject is doctor's selftests runs them with CLAUDE_PACKS_SELFTESTS=run

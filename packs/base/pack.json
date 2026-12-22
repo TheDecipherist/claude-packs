@@ -195,6 +195,8 @@
     "hooks/wsl-home.mts": ["test/hooks/base/wsl-home.test.mts"],
     "hooks/lib/wsl.mts": ["test/hooks/base/wsl-home.test.mts"],
     "hooks/lsp-ready.mts": ["test/hooks/base/lsp-ready.test.mts"],
+    "hooks/toolchain-ready.mts": ["test/hooks/base/toolchain-ready.test.mts"],
+    "hooks/lib/machine.mts": ["test/hooks/base/toolchain-ready.test.mts", "test/unit/lib/machine-cli.test.mts"],
     "hooks/lib/lsp.mts": ["test/hooks/base/lsp-ready.test.mts", "test/unit/lib/lsp-cli.test.mts"],
     "hooks/no-polling.mts": ["test/hooks/base/no-polling.test.mts"],
     "hooks/ends-by-itself.mts": ["test/hooks/base/ends-by-itself.test.mts"],
@@ -402,6 +404,13 @@
       {
         "matcher": "Write|Edit|MultiEdit|NotebookEdit|Bash",
         "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/toolchain-ready.mjs\"",
+            "role": "judge",
+            "order": 3,
+            "timeout": 10
+          },
           {
             "type": "command",
             "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/stay-inside.mjs\"",
@@ -879,6 +888,7 @@
   },
   "onByDefault": [
     "hooks/lsp-ready.mjs",
+    "hooks/toolchain-ready.mjs",
     "hooks/wsl-home.mjs",
     "hooks/shape-law.mjs",
     "hooks/brief-guard.mjs",
