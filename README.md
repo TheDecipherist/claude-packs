@@ -110,7 +110,7 @@ There is nothing to set up. `init` and `update` put the right binary in your cac
 ### Everything added since 1.8.2
 
 <!-- generated:new-since:start -->
-New since 1.8.2: 29 hooks, 77 rules, 7 lesson checks, 64 skills, and 1 pack (`admiral`).
+New since 1.8.2: 29 hooks, 77 rules, 7 lesson checks, 65 skills, and 1 pack (`admiral`).
 
 <details>
 <summary><b>29 new hooks</b></summary>
@@ -298,7 +298,7 @@ New since 1.8.2: 29 hooks, 77 rules, 7 lesson checks, 64 skills, and 1 pack (`ad
 </details>
 
 <details>
-<summary><b>64 new skills</b></summary>
+<summary><b>65 new skills</b></summary>
 
 **admiral**
 
@@ -376,6 +376,7 @@ New since 1.8.2: 29 hooks, 77 rules, 7 lesson checks, 64 skills, and 1 pack (`ad
 
 - `bank-coverage`: Use when a bank is generated or finished, or when a control may never be varied across the bank's programs
 - `categorise-a-factory-bank`: Use when a decoded factory bank has no categories of its own, when its programs must be filed as Pad, Bass, Lead and so on, or when a bank's Other share is large
+- `compare-a-bank-on-the-unit`: Use when the user owns the real instrument and it is connected to this machine, and every voice of a bank has to be played on it and in the plug-in the same way, logged per voice and fixed by cause
 - `derive-preset-values`: Use when a bank's values are to be filled and the firmware may not hold them, when a decode shows 0 percent wet across a bank, or when values come from a manual's names and keywords
 - `generate-a-recipe`: Use when a new patch recipe for a kind of sound is to be generated from statistics of real patches, or when a generated bank sounds alike, repeats itself or drifts from what real patches do
 - `identify-a-parameter`: Use when a stored byte or a parameter's meaning is unknown and its audible effect is to be found by rendering, before it is named in a table
@@ -899,7 +900,7 @@ Anything used more than once is one template, and it is tested once. `test-the-t
 | `rust` | Rust: errors returned, unsafe proved, async never blocks, clippy as the gate. | 5 | 9 | 0 | 3 |
 | `shell` | Shell scripts: strict mode, quoted arguments, shared functions in one sourced file, tables and loops, and programs kept out of heredocs. | 2 | 9 | 0 | 1 |
 | `shell-hooks` | Shell and Node hooks for Claude Code: portable, anchored, quoted, one prelude, JSON by a tool. | 1 | 4 | 0 | 0 |
-| `sound-design` | Sound that is proved by measuring audio: algorithms are data, neutral is exact, the meter is suspected before the engine, and tests sit off the easy point. | 17 | 8 | 0 | 18 |
+| `sound-design` | Sound that is proved by measuring audio: algorithms are data, neutral is exact, the meter is suspected before the engine, and tests sit off the easy point. | 17 | 8 | 0 | 19 |
 | `stellix` | Stellix spec laws: the world, determinism, generated reset, no shipped images. | 5 | 5 | 1 | 0 |
 | `stored-text` | Text from a database reaches the page through one renderer: line endings normalised, markdown parsed, code highlighted, HTML sanitized. | 1 | 4 | 0 | 1 |
 | `synth-creator` | The synth-creator configuration's own laws, installed with it and never by another: the build queue (build-guard), the time watch, the spec lock, frozen fixes, read-only vendored code and copy trees, staging by name, the session watches (idle-wake, user-asks, build-sweep), and the rules and skill a synth build lives by. | 10 | 3 | 12 | 4 |
