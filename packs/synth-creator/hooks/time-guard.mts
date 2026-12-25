@@ -25,12 +25,12 @@ import { contextOf, isMain, runAsHook } from './lib/hook-log.mts';
 import { cutHeredocs } from './lib/shell-lex.mts';
 import { parseJson } from './lib/json.mts';
 import type { WorktreeCase } from './lib/selftest.mts';
-import { worktreeStep } from './lib/time-claims.mts';
+import { declareShared, worktreeStep } from './lib/time-claims.mts';
 import { DEFAULTS, LIMITS, machineFindings } from './lib/time-findings.mts';
 import type { Row, TimeCfg } from './lib/time-findings.mts';
 import { lookLater, readLook, takeLook } from './lib/time-look.mts';
 import type { LookAsk } from './lib/time-look.mts';
-import { lateOf, loadState, placeOf, readLate, saveState, scanLater, scanNow } from './lib/time-state.mts';
+import { lateNews, lateOf, loadState, placeOf, readLate, saveState, scanLater, scanNow } from './lib/time-state.mts';
 import type { GuardState, Late, Place } from './lib/time-state.mts';
 import type { Hook, HookEvent } from './lib/types.d.mts';
 import { pass, refuse } from './lib/verdict.mts';
@@ -75,6 +75,7 @@ export function run(event: HookEvent, opts: RunOptions): string[] {
   const said: string[] = [];
   const tid = typeof event['tool_use_id'] === 'string' ? event['tool_use_id'] : '';
   const input = event.tool_input ?? {};
+  declareShared(event, st, now);
   if (event.hook_event_name === 'PreToolUse') {
     const cmd = (event.tool_name === 'Bash' ? cutHeredocs(String(input.command ?? '')).text : '');   // a heredoc body is text, not a loop
     if (/until\s+!\s*pgrep\s+-[a-z]*f\s+(['"])(?!\[)/.test(cmd)) {
@@ -114,7 +115,7 @@ export function run(event: HookEvent, opts: RunOptions): string[] {
   // a worktree the project tells its lead to leave alone (guards.time.ignoreWorktrees, globs of names) is never told of (KWB-365)
   const told = (entry: string): boolean => !matchesAny(entry.split(' ')[0] ?? '', cfg.ignoreWorktrees ?? []);
   const tell = (all: readonly string[]): void => {
-    const list = all.filter(told);
+    const list = lateNews(all, st, now).filter(told);   // one worktree is said when new, not at every scan while it stays as it was (KWB-451)
     if (list.length) said.push(`worktrees holding work unsaved for more than ${LIMITS.save} min: ${list.join(', ')}. Ask their agents to save (${cfg.saveCommand}), or find why they stall`);
   };
   if (controller && (now - (st.scanned ?? 0) >= LIMITS.scan * 60 || scan !== null)) {

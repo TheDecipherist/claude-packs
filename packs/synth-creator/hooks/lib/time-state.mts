@@ -39,6 +39,8 @@ export interface GuardState {
   scanned?: number;
   lateTold?: number;
   lookTold?: number;                               // the last look (time-look.mts) whose findings were said
+  lateSeen?: Record<string, number>;               // worktree name -> when the controller was last told it holds unsaved work (KWB-451)
+  shared?: Record<string, number>;                 // worktree name -> when a brief declared it shared by design (KWB-450)
   [key: string]: unknown;
 }
 
@@ -107,6 +109,20 @@ export function agentFinished(aid: string, projectRoot: string): boolean {
 /** What the controller tells of worktrees holding work unsaved for long. */
 export const lateOf = (unsaved: Readonly<Record<string, number | null>>): string[] =>
   Object.entries(unsaved).filter((e): e is [string, number] => e[1] !== null && e[1] > LIMITS.save).map(([wt, u]) => `${wt.split('/').pop()} (${u.toFixed(0)} min)`);
+
+/** The controller's news from the scan's list (entries `name (N min)`): a worktree is told when it is new in the list, or again after
+ *  LIMITS.lateRepeat minutes; one that is still there, unchanged, is not said at every scan, and one that left the list and came back is new (KWB-451). */
+export function lateNews(list: readonly string[], st: GuardState, now: number): string[] {
+  const seen = (st.lateSeen ??= {});
+  const names = new Set(list.map((e) => e.split(' ')[0] ?? ''));
+  for (const name of Object.keys(seen)) if (!names.has(name)) delete seen[name];
+  return list.filter((e) => {
+    const name = e.split(' ')[0] ?? '';
+    if (now - (seen[name] ?? -Infinity) < LIMITS.lateRepeat * 60) return false;
+    seen[name] = now;
+    return true;
+  });
+}
 
 /** The scan itself, run by `--scan-worktrees` in a process of its own: every worktree's unsaved age into late.json. */
 export function scanNow(place: Place, now: number): number {
