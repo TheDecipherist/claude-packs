@@ -5,7 +5,7 @@
 
 <constraints>
 Always do:
-- Start anything over about two minutes as a background job with its output in a file; you are told when it ends. Do other work meanwhile.
+- Start anything over about two minutes as a background job with its output in a file; you are told when it ends. Do other work meanwhile: never in the working tree the run is using (no rebuild under a running gate), but in a second worktree, with the free agent slots filled by the ready steps (KWB-488).
 - When `time-guard` says something is slow, look at it now: find what is running, say so, and stop it if it is not needed.
 - Commit an agent's work when `time-guard` says it has gone unsaved.
 - Give every shell-out to a browser or renderer a deadline, and check the artefact it should have made before believing its error.
@@ -13,6 +13,7 @@ Always do:
 
 Never do:
 - Wait in a `sleep`, `until` or `pgrep` loop, or poll a job's output file.
+- Sit idle, or hold a ready fix or a finished agent's merge, for the length of your own run: take the next job to a second worktree.
 - Start a second copy of a job that is still running, or start it again without reading why the first one ended.
 - Treat a slow job as normal because the last one was slow too.
 </constraints>
