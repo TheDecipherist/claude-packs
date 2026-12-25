@@ -22,6 +22,9 @@ Always do:
 11. **Keep a capitalised negation away from every label and control.** The model prints what it reads near a label ("and NO lamp" came back as the text "NO" under four buttons). Say what a control is; put what must not appear once, in the closing hard rules, away from every label.
 12. **A plugin page's header always includes the main volume knob** (`main-volume-knob`): describe it as a knob in the header, with its quoted label.
 13. **Every page's prompt includes the maker's mark** (`maker-mark-after-the-name`): "by" and the maker's name, in quotes, on ONE line right after the product's own name at the top left, in the same lettering as that name, a little smaller.
+14. **Never chain pictures.** Attach one real reference; never a generated picture as the next prompt's reference: each round drifts the colours and habits (a page colour went from #282F3F to #181D29 over eight pictures, and borders grew round every box).
+15. **Pin what is not changing.** Every colour is a measured hex value, never "the same colours as the image"; say that colours, borders, spacing, fonts and sizes stay exactly as in the reference, and only what is named changes. Put forbidden things once at the end, away from labels.
+16. **Measure each returned picture** by script against the pinned hex values; a drift is a slip carried into the next version. Keep every version with its picture and the note that replaced it.
 
 Never do:
 - Leave a label, a name or a value unquoted, or write a text the picture should not show.
