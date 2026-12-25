@@ -38,5 +38,9 @@ test('the shape: each emulator is red, each ordinary file passes, and no one par
 test('a brief: building or extending under a project path is red; the library\'s folder, a rig and plain work pass', () => {
   assert.ok(emulatorBrief(sample.BRIEF_RED));
   assert.ok(emulatorBrief(sample.BRIEF_RED_2));
+  assert.ok(emulatorBrief('Build the SH-4 emulator in tools/sh4/ and run it on the dump.'));
+  assert.ok(emulatorBrief('Then build an emulator under tests/build/ for the chip.'), 'a real build verb next to a build folder stays red');
+  // KWB-501: `build` as a path segment is not the verb
+  for (const ok of [sample.BRIEF_PROBE_RUN, sample.BRIEF_PROBE_RUN_2]) assert.equal(emulatorBrief(ok), null, ok);
   for (const ok of [sample.BRIEF_LIBRARY, sample.BRIEF_RIG, sample.BRIEF_PLAIN, 'Run the sh4a emulator over tools/boot.bin and list the writes.']) assert.equal(emulatorBrief(ok), null, ok);
 });

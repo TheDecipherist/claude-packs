@@ -63,12 +63,13 @@ const PROJECT_PATH = /(?:^|[\s`'"(])(?:\.\/)?(?:[\w.-]+\/)*(?:tools|tests?|scrip
 const DRIVES = /\b(?:rig|harness|drives?|driving|imports?)\b/i;
 const IN_LIBRARY = /toolchain\/emulators|reference[- ]library/i;
 
-/** The sentence of a brief that asks for an interpreter or emulator to be built or extended under a project path, else null. A sentence that names the
+/** A BUILD word touching a `/` is a path segment (`.../build (it runs ...)`), never the verb (KWB-501).
+ *  The sentence of a brief that asks for an interpreter or emulator to be built or extended under a project path, else null. A sentence that names the
  *  library's toolchain/emulators/ or says a rig drives one is the right plan. */
 export function emulatorBrief(prompt: string): string | null {
   for (const raw of prompt.split(/(?<=[.!?:])\s+|\n+/)) {
     const sentence = raw.trim();
-    if (!new RegExp(`\\b${BUILD}\\b[^.\\n]{0,60}\\b${THING}\\b`, 'i').test(sentence) || !PROJECT_PATH.test(sentence)) continue;
+    if (!new RegExp(`(?<!/)\\b${BUILD}\\b(?!/)[^.\\n]{0,60}\\b${THING}\\b`, 'i').test(sentence) || !PROJECT_PATH.test(sentence)) continue;
     if (IN_LIBRARY.test(sentence) || DRIVES.test(sentence)) continue;
     return sentence.slice(0, 160);
   }
