@@ -139,10 +139,30 @@ export async function clonesAsked(root: string, writes: readonly DupWrite[], ask
 }
 
 // using lines, includes, imports and one-line constants name things: two files that open alike hold no logic to extract, and writing the names out is worse (KF-32).
-const DECLARATION = /^\s*(?:$|using\b|#\s*include\b|import\b|from\s+\S+\s+import\b|namespace\b|[{}]\s*$|(?:static\s+|inline\s+)*(?:constexpr|const)\b[^(){}]*=[^(){}]*;\s*$)/;
+// Nor does the set-up every Python test opens with: `sys.path` lines, a path built from `__file__`, and the module's leading docstring (KWB-492).
+const DECLARATION = /^\s*(?:$|using\b|#\s*include\b|import\b|from\s+\S+\s+import\b|namespace\b|[{}]\s*$|sys\.path\.(?:insert|append)\s*\(|\w+\s*=\s*[\w.]*(?:Path|dirname|abspath|realpath)\s*\(\s*__file__\b[^\n]*$|(?:static\s+|inline\s+)*(?:constexpr|const)\b[^(){}]*=[^(){}]*;\s*$)/;
 const MIN_LOGIC_LINES = 3;
-const holdsLogic = (text: string, { start, end }: { start: number; end: number }): boolean =>
-  text.split('\n').slice(start - 1, end).filter((l) => !DECLARATION.test(l)).length >= MIN_LOGIC_LINES;
+
+/** The 1-based lines of a Python file's leading docstring (after a shebang, blank lines and comments), or none. */
+function leadingDocstring(lines: readonly string[]): Set<number> {
+  const out = new Set<number>();
+  let i = 0;
+  while (i < lines.length && /^\s*(?:#.*)?$/.test(lines[i] ?? '')) i += 1;
+  const open = /^\s*[rRuU]?("""|\'\'\')/.exec(lines[i] ?? '');
+  if (!open) return out;
+  const q = open[1] ?? '"""';
+  for (let j = i; j < lines.length; j += 1) {
+    out.add(j + 1);
+    if ((lines[j] ?? '').slice(j === i ? open[0].length : 0).includes(q)) break;
+  }
+  return out;
+}
+
+const holdsLogic = (text: string, { start, end }: { start: number; end: number }): boolean => {
+  const all = text.split('\n');
+  const doc = leadingDocstring(all);
+  return all.slice(start - 1, end).filter((l, i) => !DECLARATION.test(l) && !doc.has(start + i)).length >= MIN_LOGIC_LINES;
+};
 
 /** jscpd confirms the candidates, on the files they name alone, with the writes put beside them as they will be. */
 function confirm(root: string, writes: readonly DupWrite[], maybe: readonly BlockClone[], { env, layout = {}, shape = null, ignore = [] }: JudgeOptions): { clones: BlockClone[]; error?: string } {

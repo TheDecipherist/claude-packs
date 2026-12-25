@@ -64,6 +64,10 @@ const WIDE: readonly Plant[] = [
   ['ctest --test-dir out/dev --print-labels', false], ["ctest --test-dir out/dev -N -R 'wide'", false],
   ['grep -c "" build/evidence/W9/voice-ctest-1.txt', false], ['git commit -m x -- a.cpp; tail -20 build/evidence/W8/x-ctest-y.txt', false],
   ['caffeinate -i -w 83687; echo ctest-ended', false], ['cd out/dev; ctest -j4', true], ['cd out/dev; ctest -N', false],
+  // KWB-502: targets that come through a variable this command defines are named; a variable it does not define names nothing
+  ['TARGETS="--target a --target b"; cmake --build out/b201 $TARGETS', false], ['export T="--target a"\ncmake --build out/b ${T} -j4', false],
+  ['T=--target\ncmake --build o $T x', false], ['cmake --build out/b201 $TARGETS', true], ['TARGETS=-j4; cmake --build out/b $TARGETS', true],
+  ['TARGETS="--target all"; cmake --build out/b $TARGETS', true], ['cmake --build out/b', true],
   ["ctest --test-dir out/dev -R '-N'", true],   // W10: the listing flag as a pattern's value is no listing
 ];
 // KWB-323: in a project with quiet-test, an agent's ctest run goes through it

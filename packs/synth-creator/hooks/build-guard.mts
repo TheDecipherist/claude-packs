@@ -26,6 +26,7 @@ import { readJson } from './lib/json.mts';
 import { ctestListing } from './lib/lists-only.mts';
 import { wrapperAdvice } from './lib/tool-advice.mts';
 import { blankQuotes, commandsIn, dropHeredocs } from './lib/shell-lex.mts';
+import { assignmentsIn, expandWords, hasUnresolved } from './lib/shell-vars.mts';
 import type { WorktreeCase } from './lib/selftest.mts';
 import type { Env, Hook, HookEvent } from './lib/types.d.mts';
 import { pass, refuse } from './lib/verdict.mts';
@@ -114,10 +115,14 @@ function testScope(test: readonly string[], cwd: string, through: readonly strin
 // A build of everything, or a test run with no -R or one matching more than 30 tests: judged on each command the line runs, its
 // program and its own arguments, from the folder every cd before it left (KWB-322). null when the scope is named.
 export function tooWide(cmd: string, cwd: string, countTests: (dir: string, pat: string) => number, quiet = false): string | null {
+  const vars = assignmentsIn(cmd);   // KWB-502: `--target` flags that come through a variable the command defines are read as written
   for (const run of runsOf(cmd, cwd)) {
     const exe = base(run.program[0] ?? '');
-    const args = run.program.slice(1);
-    if (buildsAll(exe, args, run.cwd)) return 'a build of every target is refused.';
+    const args = expandWords(run.program.slice(1), vars);
+    if (buildsAll(exe, args, run.cwd)) {
+      return hasUnresolved(args) ? 'a build of every target is refused (a variable this command does not define cannot be read: write the --target flags out, or define them in the same command).'
+        : 'a build of every target is refused.';
+    }
     const test = exe === 'ctest' && !ctestListing(args) ? args : exe === 'build.sh' && args[0] === 'test' ? args.slice(1) : null;
     const scope = test ? testScope(test, run.cwd, run.through, quiet && exe === 'ctest', countTests) : null;
     if (scope) return scope;

@@ -113,4 +113,7 @@ export const BRIEF_RED_2 = 'Write a new SH-4 interpreter under tools/sh4/ that r
 /** Briefs that are right: the core goes to the library; a project rig drives a library emulator. */
 export const BRIEF_LIBRARY = 'Extend the WSP machine in toolchain/emulators/wsp/ with the new rule set; the project keeps its rig in tools/gt_wsp_rig.py.';
 export const BRIEF_RIG = 'Write tools/gt_sh4_rig.py: a rig that imports the library\'s sh4a emulator and drives it over the boot code, then reports the writes.';
+/** KWB-501: a research brief that only RUNS a built probe; `build` is a path segment, not the verb. */
+export const BRIEF_PROBE_RUN = 'Run the probe in /w/.claude/worktrees/pc-meg/build (it runs the firmware on an emulator) with tests/meg_words_probe.cpp as the input and list the words.';
+export const BRIEF_PROBE_RUN_2 = 'Run build/an1x_meg_words over the dump; it is the emulator probe of tests/meg_words_probe.cpp and prints the words.';
 export const BRIEF_PLAIN = 'Find the delay-time table in tools/find_tables.py and add its three offsets to docs/firmware/delay.md.';
