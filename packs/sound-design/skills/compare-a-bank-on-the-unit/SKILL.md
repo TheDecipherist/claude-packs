@@ -18,6 +18,7 @@ Always do:
    - a peak limit ends the session at once, and that take is never played again; the next session carries on from the next case;
    - velocity, expression and hold times have ceilings;
    - one agent on the unit at a time.
+   - no session while the user is at the unit, unless the conversation asks for it (`no-unit-session-while-the-user-is-at-it`).
 4. Prove each meter on synthetic signals with absolute answers, and see it red on a planted fault, before it reads a real take. A meter is suspected before the plug-in is.
 5. A floor rule: a unit take whose held part is within 10 dB of the session's noise floor (the guard session's silence) is judged on level only, one sided; its other aspects read "under the floor", never a pass and never a fail.
 6. ONE level offset for the whole session (interface gain and volume knob): the median over all voices of plug-in minus unit on one fixed case. Remove that one constant.
