@@ -4,7 +4,7 @@ paths:
   - "placeholder"
 ---
 
-# Every page and layer has the same header: volume, octave, patch display, favourite and save, and the way to the other layer
+# Every page and layer has the same header, with volume, octave, patch display, FAV, SAVE and EDIT
 
 An edit layer's mock-up prompts were rewritten thirty times, each round finding another default the header lacked: no octave buttons, the favourite star in the tab strip, no save button, the maker's name typed into the picture (KWB-497). The header is decided once, here, and every prompt, census and build starts from it. The parts that have their own rule are named, not repeated.
 
