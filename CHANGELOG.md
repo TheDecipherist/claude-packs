@@ -1,5 +1,20 @@
 # Changelog
 
+## 2.1.1 (unreleased: work/2.1.2-open-items)
+
+- **Faults named:** KWB-409, KWB-415, KWB-430, KWB-450, KWB-451, KWB-488, KWB-489, KWB-490, KWB-491, KWB-492, KWB-493, KWB-497, KWB-498, KWB-499, KWB-500, KWB-501, KWB-502, KWB-503, KWB-504, KWB-505, KWB-511, KWB-512.
+- processor-ends-through-the-guard: states code false
+- Counts, README, site, manifest and the noop pin regenerated for the merged rules, skills, checks and hook ...
+- KWB-512: the review of every open row, branch and worktree
+- Close or part-close the open rows this release finishes
+- work-inside-the-project: scratch files go in out/scratch from the first write
+- KWB-505, 507, 508, 509, 510: one patch load behind every entry and a remembered place; guesses marked and ...
+- KWB-450, KWB-451: time-guard says an unchanged stalled worktree once
+- KF-49: output guard as every unit's last stage: rule, processBlock check, opt-in guard proof of app-proof
+- KWB-497: the header rule's title within the pack-content limit
+- Unit measuring
+- and 26 more commits.
+
 ## 2.1.0 (2026-12-22)
 
 - **Faults named:** KWB-487.
