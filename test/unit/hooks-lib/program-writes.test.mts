@@ -104,6 +104,10 @@ test('a literal only searched for names no file; a named path still does', () =>
   assert.deepEqual(writes("s=open('src/a.cpp').read()\nif 'b.h' not in s:\n    sub('src/a.cpp','x','y')"), []);
   assert.deepEqual(writes("s=open('src/a.cpp').read()\nif s.endswith('b.h'):\n    sub('src/a.cpp','x','y')"), []);
   assert.deepEqual(writes("s=open('src/a.cpp').read()\nif 'b.h' in s:\n    sub('src/c.h','x','y')"), ['/proj/src/c.h'], 'still guessed');
+  // KWB-504: where the file is there (an existing header in the project), the bare-word rule of KWB-430 lets it through; the search does not
+  const present = (): string | null => 'x';
+  const body = "s=open('src/a.cpp').read()\nif 'b.h' not in s:\n    sub('src/a.cpp','x','y')";
+  assert.deepEqual(programWrites({ lang: 'python', code: sub + body }, at, present).map((w) => w.path), []);
 });
 
 // KWB-312: a header was written through `p = '...'` and the program read as writing nothing.
