@@ -110,7 +110,7 @@ There is nothing to set up. `init` and `update` put the right binary in your cac
 ### Everything added since 1.8.2
 
 <!-- generated:new-since:start -->
-New since 1.8.2: 29 hooks, 77 rules, 7 lesson checks, 65 skills, and 1 pack (`admiral`).
+New since 1.8.2: 29 hooks, 81 rules, 8 lesson checks, 67 skills, and 1 pack (`admiral`).
 
 <details>
 <summary><b>29 new hooks</b></summary>
@@ -159,10 +159,11 @@ New since 1.8.2: 29 hooks, 77 rules, 7 lesson checks, 65 skills, and 1 pack (`ad
 </details>
 
 <details>
-<summary><b>77 new rules</b></summary>
+<summary><b>81 new rules</b></summary>
 
 **audio-core**
 
+- `a-control-that-does-nothing-is-dimmed`: A control that does nothing in the current patch is dimmed, and follows the patch at once
 - `asset-format-and-reader`: Changing an asset format is two changes: the files and the reader
 - `column-names`: Each functional block is a column, named at its foot
 - `curve-screen-drags`: A drag on a drawn curve uses one model and one time axis
@@ -179,6 +180,7 @@ New since 1.8.2: 29 hooks, 77 rules, 7 lesson checks, 65 skills, and 1 pack (`ad
 - `modulation-by-drag-and-drop`: Modulation is made by dragging a source onto a knob
 - `modulation-overview-page`: Every synth has a modulation page in settings that shows every route
 - `one-route-one-expression`: A route two controls can express is stored once
+- `output-guard-last-stage`: Every unit's last stage is an output guard that mutes a runaway, says so, and offers a way back
 - `pan-and-mix-equal-power`: On an original, pan and dry/wet are equal power
 - `panel-colour-safe`: On an original, no state shows by colour alone
 - `panel-icons`: The icons of a plugin panel use standard metaphors, one stroke weight, dim at rest
@@ -188,6 +190,7 @@ New since 1.8.2: 29 hooks, 77 rules, 7 lesson checks, 65 skills, and 1 pack (`ad
 - `release-lock`: At the first release, what a saved patch or a song depends on is locked, and only additions pass
 - `section-header-and-lamp`: A sub-section starts with a header bar, and its lamp is its kill switch
 - `signal-reads-left-to-right`: On an original, a panel's layout follows the signal
+- `the-header-is-the-same-on-every-page`: Every page and layer has the same header, with volume, octave, patch display, FAV, SAVE and EDIT
 - `ui-is-16-9-resizable`: The editor is designed on a 16:9 canvas and resizes at that fixed aspect
 - `voices-spread-over-cores`: A machine one core cannot hold renders its voices on a worker pool, inside the block
 
@@ -259,6 +262,7 @@ New since 1.8.2: 29 hooks, 77 rules, 7 lesson checks, 65 skills, and 1 pack (`ad
 - `measure-the-placement`: A feature gets the control travel its measured audibility earns
 - `measurements-are-cached-by-input`: A measuring tool does not repeat unchanged work
 - `model-the-mechanism`: Model the machine's own mechanism, not a generic stand-in
+- `no-unit-session-while-the-user-is-at-it`: No hardware session runs while the user is at the device, unless the conversation asks for it
 - `reference-presets-are-statistics-only`: Other makers' presets are read for aggregates only
 - `reset-before-apply`: The engine resets as the machine does, before every patch and at startup
 - `seeds-are-hashed`: A generator derives each item's seed by hashing the run seed with the item's index
@@ -271,7 +275,11 @@ New since 1.8.2: 29 hooks, 77 rules, 7 lesson checks, 65 skills, and 1 pack (`ad
 </details>
 
 <details>
-<summary><b>7 new lesson checks</b></summary>
+<summary><b>8 new lesson checks</b></summary>
+
+**audio-core**
+
+- `processor-ends-through-the-guard`: This processor defines processBlock and names no output guard
 
 **base**
 
@@ -298,7 +306,7 @@ New since 1.8.2: 29 hooks, 77 rules, 7 lesson checks, 65 skills, and 1 pack (`ad
 </details>
 
 <details>
-<summary><b>65 new skills</b></summary>
+<summary><b>67 new skills</b></summary>
 
 **admiral**
 
@@ -386,6 +394,8 @@ New since 1.8.2: 29 hooks, 77 rules, 7 lesson checks, 65 skills, and 1 pack (`ad
 - `measure-unison-detune`: Use when the detune of a unison or super saw stack is to be read from a render or a recording, or when a fitted detune comes out as zero
 - `prove-choices-differ`: Use when a choice control (a waveform, a mode, an algorithm or a curve selector) is added or its options change
 - `read-the-bank-for-a-missing-term`: Use when a rebuilt bank sounds dark, bright or alike though each probe passes, or when a stored byte that is zero at rest may hide a term the engine lacks
+- `set-the-level-for-a-unit-run`: Use when a unit is about to be recorded in a run, or the gain, volume or chain has changed
+- `set-up-a-unit-for-measuring`: Use when the user asks for a real hardware unit to be measured or recorded, or a run needs one, before the first take and again when the cables, ports, rate or interface settings change
 
 **synth-creator**
 
@@ -872,7 +882,7 @@ Anything used more than once is one template, and it is tested once. `test-the-t
 |---|---|---|---|---|---|
 | `admiral` | Driving a Claude Code session on another machine through AdmiralMCP: the channel set up and proved, one instruction per message, its events read as data, both sessions kept in step. | 0 | 0 | 0 | 1 |
 | `ai` | Code that calls a model: SHA-256 boundaries on untrusted input, explicit keys, model ids from config. | 2 | 4 | 0 | 0 |
-| `audio-core` | Any JUCE synth or effect: realtime safety, DSP quality, state, parameters, performance. | 77 | 12 | 5 | 12 |
+| `audio-core` | Any JUCE synth or effect: realtime safety, DSP quality, state, parameters, performance. | 80 | 13 | 5 | 12 |
 | `base` | Universal engineering every configuration gets: the git laws, the line limit, the folder and placement laws, the shape law (shape-law, brief-guard, making, making-check), once-only, lesson checks, secrets-guard and the untrusted-content boundary. | 42 | 11 | 47 | 22 |
 | `ci` | CI: every language in the repo is built and tested, actions and tools are pinned, and permissions are stated. | 2 | 2 | 0 | 0 |
 | `content-site` | Sites that publish: blogs, docs and marketing pages. | 4 | 3 | 0 | 1 |
@@ -900,7 +910,7 @@ Anything used more than once is one template, and it is tested once. `test-the-t
 | `rust` | Rust: errors returned, unsafe proved, async never blocks, clippy as the gate. | 5 | 9 | 0 | 3 |
 | `shell` | Shell scripts: strict mode, quoted arguments, shared functions in one sourced file, tables and loops, and programs kept out of heredocs. | 2 | 9 | 0 | 1 |
 | `shell-hooks` | Shell and Node hooks for Claude Code: portable, anchored, quoted, one prelude, JSON by a tool. | 1 | 4 | 0 | 0 |
-| `sound-design` | Sound that is proved by measuring audio: algorithms are data, neutral is exact, the meter is suspected before the engine, and tests sit off the easy point. | 17 | 8 | 0 | 19 |
+| `sound-design` | Sound that is proved by measuring audio: algorithms are data, neutral is exact, the meter is suspected before the engine, and tests sit off the easy point. | 18 | 8 | 0 | 21 |
 | `stellix` | Stellix spec laws: the world, determinism, generated reset, no shipped images. | 5 | 5 | 1 | 0 |
 | `stored-text` | Text from a database reaches the page through one renderer: line endings normalised, markdown parsed, code highlighted, HTML sanitized. | 1 | 4 | 0 | 1 |
 | `synth-creator` | The synth-creator configuration's own laws, installed with it and never by another: the build queue (build-guard), the time watch, the spec lock, frozen fixes, read-only vendored code and copy trees, staging by name, the session watches (idle-wake, user-asks, build-sweep), and the rules and skill a synth build lives by. | 10 | 3 | 12 | 4 |
