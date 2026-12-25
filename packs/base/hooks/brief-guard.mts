@@ -32,6 +32,7 @@ export function selftest(): number {
   const bare = scratchProject({});
   const before = snapshot(dir);   // the project as the judge finds it: the rows below must leave it as it is
   const agent = (prompt: string, at: string = dir): number | null => runHook(hookFile, at, { tool_name: 'Agent', tool_input: { description: 'build', prompt } }).status;
+  const fetcher = (prompt: string): number | null => runHook(hookFile, dir, { tool_name: 'Agent', tool_input: { subagent_type: 'web-fetch', description: 'read', prompt } }).status;
   const doc = (rel: string, text: string): number | null => runHook(hookFile, dir, writeOf(join(dir, rel), text)).status;
   return verdicts('brief-guard', [
     ['agent: "drive slot 2"', agent('Build the delay. Drive slot 2 and check it works.'), 2],
@@ -39,6 +40,9 @@ export function selftest(): number {
     ['agent: "the second slot"', agent('Wire the second slot.'), 2],
     ['agent: a declared constant read by name passes (the number rule\'s third form)', agent('Start in slot 1 (initSlot).'), 0],
     ['doc: the INIT line naming its declared constant passes', doc('docs/recipes.md', '**INIT** (the declared constant initSlot): one saw in slot 1.\n'), 0],
+    ['web-fetch agent: a part named by a caps word before the concept word reads an outside page (KWB-500)', fetcher('Read the MEG slot of the service manual at the URL.'), 0],
+    ['web-fetch agent: a number instance is still refused', fetcher('Read the page, then drive slot 2.'), 2],
+    ['other agent: the same caps word is still a role (KWB-500)', agent('Read the MEG slot of the service manual.'), 2],
     ['agent: a selector is still no excuse in a brief', agent('Use selectedSlot: drive slot 2.'), 2],
     ['agent: "seen in: slot 2, build for all slots"', agent('Fix the missing delay.\nseen in: slot 2, build for all slots'), 0],
     ['agent: quotes the manifest row (its reason names slot 1)', agent('The slot row: INIT plays one saw in slot 1. Build for every slot with slotId(i, field).'), 0],
