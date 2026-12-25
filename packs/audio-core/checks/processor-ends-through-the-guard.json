@@ -1,0 +1,24 @@
+{
+  "id": "processor-ends-through-the-guard",
+  "why": "This processor defines processBlock and names no output guard. A runaway filter, a NaN or a stuck loop then reaches the speakers: the limiter shapes a loud signal but does not stop one, and the NaN guard sees only filter state. End processBlock with the guard stage (guard.process (left, right, n)) after the limiter and every effect, or say where it lives with a comment `output-guard: in <file>`. That the guard is the LAST stage is held by the guard proof (planted NaN after the limiter), not by this pattern.",
+  "rule": ".claude/rules/output-guard-last-stage.md",
+  "globs": [
+    "**/*Processor.cpp"
+  ],
+  "exclude": [
+    "**/third_party/**",
+    "**/build/**",
+    "**/_deps/**",
+    "**/JUCE/**",
+    "**/tests/**",
+    "**/test/**"
+  ],
+  "mode": "needs",
+  "kind": "correctness",
+  "pattern": "\\w+\\s*::\\s*processBlock\\s*\\(",
+  "needs": [
+    "\\b\\w*[Gg]uard\\w*\\s*(?:\\.|->)\\s*process\\w*\\s*\\(|\\bOutputGuard\\b|output-guard:\\s*in\\b"
+  ],
+  "bad": "void SynthProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::MidiBuffer& midi)\n{\n    engine.render (buffer, midi);\n    limiter.process (buffer);\n}",
+  "good": "void SynthProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::MidiBuffer& midi)\n{\n    engine.render (buffer, midi);\n    limiter.process (buffer);\n    outputGuard.process (buffer.getWritePointer (0), buffer.getWritePointer (1), buffer.getNumSamples());\n}"
+}

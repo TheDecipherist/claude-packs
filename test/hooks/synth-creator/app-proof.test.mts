@@ -214,3 +214,33 @@ test('app-proof --key prints a proof\'s working key, which moves with its code a
   assert.equal(none.status, 1);
   assert.match(none.stderr, /app-proof: no proof named "nosuch" \(launched, controls, follows, voices, layers/);
 });
+
+// KF-49: the output guard's proof is opt-in, and each fault of its report is named.
+test('app-proof guard (KF-49): owed only where the layout asks, and each fault of its report is judged', () => {
+  assert.ok(!proofsOf(LAYOUT).some((p) => p.name === 'guard'), 'an existing project owes no guard proof until it asks');
+  assert.ok(!proofsOf({ ...LAYOUT, appProof: { guard: false } }).some((p) => p.name === 'guard'));
+  const asked = proofsOf({ ...LAYOUT, appProof: { guard: true } }).find((p) => p.name === 'guard');
+  assert.deepEqual(asked?.code, ['src/audio/**', 'src/dsp/**', 'src/app/**']);
+  assert.equal(asked?.report, 'build/evidence/app/guard.json');
+  const guard = asked as Proof;
+  const judge = (change: Record<string, unknown>): string => proofFault(guard, { code: 'k', ...PASSING['guard'], ...change }, 'k') ?? '';
+  const trips = PASSING['guard']?.['trips'] as Record<string, object>;
+  assert.equal(judge({}), '');
+  assert.match(judge({ limits: {} }), /states no limits/);
+  assert.match(judge({ legal: { peak_dbfs: 7, rms_dbfs: -14 } }), /loudest legal peak/);
+  assert.match(judge({ legal: { peak_dbfs: -6, rms_dbfs: -1 } }), /loudest legal level/);
+  assert.match(judge({ trips: { ...trips, nan: { ...trips['nan'], muted: false } } }), /nan trip did not mute/);
+  assert.match(judge({ trips: { ...trips, runaway: { ...trips['runaway'], fade_ms: 0 } } }), /runaway trip faded in 0 ms/);
+  assert.match(judge({ trips: { ...trips, runaway: { ...trips['runaway'], fade_ms: 400 } } }), /faded in 400 ms/);
+  assert.match(judge({ trips: { ...trips, nan: { ...trips['nan'], logged: false } } }), /nan trip was not logged/);
+  assert.match(judge({ trips: { ...trips, nan: { ...trips['nan'], banner: false } } }), /no banner/);
+  assert.match(judge({ trips: { ...trips, nan: { ...trips['nan'], audio_thread_clean: false } } }), /on the audio thread/);
+  assert.match(judge({ legal_sound: { tripped: true, bit_exact: true } }), /loudest legal sound tripped/);
+  assert.match(judge({ legal_sound: { tripped: false, bit_exact: false } }), /changed by the guard/);
+  assert.match(judge({ reset: { through: 'call', reopened: true } }), /through the window's peer/);
+  assert.match(judge({ reset: { through: 'peer', reopened: false } }), /did not come back/);
+  for (const p of ['nan-injected', 'runaway-noise', 'loud-legal-trips']) {
+    const seen = { ...(PASSING['guard']?.['plants'] as object), [p]: 'green' };
+    assert.match(judge({ plants: seen }), new RegExp(`not seen red on "${p}"`));
+  }
+});
