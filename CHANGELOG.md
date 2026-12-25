@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.1.2 (unreleased: work/2.1.2-stale-remote)
+
+- **Faults named:** KWB-513, KWB-514.
+- KWB-514, 516: a remote branch is read as the remote's own head
+- KWB-514, 515, 516 logged: the stale remote ref class, the look stop that is right, a refused call runs none of ...
+- KWB-513 closed: the registry served 2.1.1 about 17 minutes after the 202
+- KWB-513: the 2.1.1 publish answered 202 and the version is staged or processing; main, tag and GitHub release ...
+
 ## 2.1.1 (2026-12-25)
 
 - **Faults named:** KWB-409, KWB-415, KWB-430, KWB-450, KWB-451, KWB-488, KWB-489, KWB-490, KWB-491, KWB-492, KWB-493, KWB-497, KWB-498, KWB-499, KWB-500, KWB-501, KWB-502, KWB-503, KWB-504, KWB-505, KWB-511, KWB-512.
