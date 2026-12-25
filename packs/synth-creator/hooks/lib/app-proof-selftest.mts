@@ -56,6 +56,7 @@ export function selftest(hook: string): number {
   const before = snapshot(dir);
   const off = tick();
   const wrote = writtenSince(dir, before).filter((f) => !f.startsWith('.claude/')).join(',');
+  const guard = runGuard(dir, layout, prove, tick);
   return verdicts('app-proof', [
     ['KWB-377: a branch that changed only docs ticks its step', docsTick, 0],
     ['KWB-377: a tick on a branch that changed audio code, with no proofs', bareTick, 2],
@@ -80,6 +81,11 @@ export function selftest(hook: string): number {
     ['a landing whose branch carries fresh proofs', landedProved, 0],
     ['KWB-377: a landing whose branch changed UI code and carries no proof', landedBare, 2],
     ['a proof the layout turns off is not owed', off, 0],
+    ['KF-49: an audio change in a project that has not asked for the guard proof owes none', guard.optedOut, 0],
+    ['KF-49: an audio change with the guard proof asked for and no report', guard.none, 2],
+    ['KF-49: a guard report whose loud legal sound tripped', guard.legalTrips, 2],
+    ['KF-49: a guard report whose NaN plant was never seen red', guard.unplanted, 2],
+    ['KF-49: a passing guard report', guard.proved, 0],
     ['a judge writes no file (the write trap)', wrote, ''],
   ]);
 }
@@ -124,4 +130,24 @@ function runActs(dir: string, prove: Prove, tick: () => number | null): { none: 
   git(dir, 'add', '-A');
   git(dir, 'commit', '-qm', 'the acts proofs');
   return { none, unplanted, partial, proved };
+}
+
+/** G on its own branch (KF-49): opt-in; once asked for, an audio change owes a guard report that holds each trip, the legal sound and its plants. */
+function runGuard(dir: string, layout: object, prove: Prove, tick: () => number | null): { optedOut: number | null; none: number | null; legalTrips: number | null; unplanted: number | null; proved: number | null } {
+  git(dir, 'add', '-A');
+  git(dir, 'commit', '-qm', 'what the branch before left');
+  git(dir, 'switch', '-q', '-c', 'work/guard', 'main');
+  commitFiles(dir, 'the output stage change', { 'src/audio/Voice.cpp': 'v9\n' });
+  const only = { launched: false, controls: false, follows: false, voices: false, layers: false, acts: false };
+  put(join(dir, '.claude/layout.json'), toJson({ ...layout, appProof: only }));
+  const optedOut = tick();
+  put(join(dir, '.claude/layout.json'), toJson({ ...layout, appProof: { ...only, guard: true } }));
+  const none = tick();
+  prove('guard', { legal_sound: { tripped: true, bit_exact: true } });
+  const legalTrips = tick();
+  prove('guard', { plants: { ...(PASSING['guard']?.['plants'] as object), 'nan-injected': 'green' } });
+  const unplanted = tick();
+  prove('guard');
+  const proved = tick();
+  return { optedOut, none, legalTrips, unplanted, proved };
 }

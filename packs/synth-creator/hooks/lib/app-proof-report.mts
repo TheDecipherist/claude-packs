@@ -16,13 +16,15 @@
 //                 window unless the display holds less, and closing it gives the panel's size and limits back (KWB-379).
 //   acts     (F): every clickable element of the launched app (tab, choice control with its list open, pad, button, layer open and close) is
 //                 pressed through the window's peer and its resolved state change read; acted N of M is a floor that only rises (KWB-424).
+//   guard    (G): opt-in (appProof.guard true): the last stage mutes a NaN, a peak or a held runaway, logs and tells the user, and a loud legal sound passes (app-proof-guard.mts).
 //   launched also takes the unit's headline feature from the layout (`appProof.launched.feature`) and hears it in the app with its own transport (KWB-426);
 //   layers also needs each layer's way back by its own control, pressed through the peer (KWB-427).
 // Every report: { "code": "<node .claude/hooks/app-proof.mjs --key <name>>", "verdict": "pass" | "fail", "plants": { ... } }.
+import { guardFault, GUARD_PASSING } from './app-proof-guard.mts';
 import { layers as layersFault } from './app-proof-layers.mts';
 import type { Layout } from './types.d.mts';
 
-export const KINDS = ['launched', 'controls', 'follows', 'voices', 'layers', 'acts'] as const;
+export const KINDS = ['launched', 'controls', 'follows', 'voices', 'layers', 'acts', 'guard'] as const;
 export type ProofKind = typeof KINDS[number];
 /** A proof the project owes, its defaults settled. */
 export interface Proof { name: ProofKind; code: readonly string[]; report: string; sources: readonly string[]; layers: readonly string[]; feature?: string; kinds: readonly string[] }
@@ -36,9 +38,12 @@ const FOLDERS: Readonly<Record<ProofKind, readonly string[]>> = {
   voices: ['audio', 'engines'],
   layers: ['app', 'model', 'panel'],
   acts: [],
+  guard: ['audio', 'dsp', 'app'],
 };
 /** The proofs the editor's code reaches: what the app plays on launch, what follows a load, the layers it opens. */
 const EDITOR: ReadonlySet<ProofKind> = new Set(['launched', 'follows', 'layers', 'acts']);
+/** The proofs a project asks for by name (`"appProof": { "guard": true }`): a new law never switches on in a project that has not chosen it. */
+const OPT_IN: ReadonlySet<ProofKind> = new Set(['guard']);
 /** The load sources follows must cover unless the project names its own (a UI arrow or browser, a program change, a restored state). */
 export const SOURCES: readonly string[] = ['ui', 'program-change', 'state'];
 /** The full-window layers layers must cover unless the project names its own (the house EDIT and SETTINGS buttons). */
@@ -54,7 +59,7 @@ export function proofsOf(layout: Layout, editor: readonly string[] = []): Proof[
   const own = isObj(layout['appProof']) ? layout['appProof'] : {};
   const out: Proof[] = [];
   for (const name of KINDS) {
-    if (own[name] === false) continue;
+    if (own[name] === false || (OPT_IN.has(name) && !own[name])) continue;
     const set = isObj(own[name]) ? own[name] : {};
     const named = FOLDERS[name].map((f) => layout.folders?.[f]?.path).filter((p): p is string => !!p).map((p) => `${p.replace(/\/+$/, '')}/**`);
     const folders = EDITOR.has(name) ? [...new Set([...named, ...editor])] : named;
@@ -68,6 +73,7 @@ export function proofsOf(layout: Layout, editor: readonly string[] = []): Proof[
 
 /** A passing report of each proof, its key aside: the shape each gate writes, and what the selftest and the unit tests start from. */
 export const PASSING: Readonly<Record<string, Readonly<Record<string, unknown>>>> = {
+  guard: GUARD_PASSING,
   launched: {
     verdict: 'pass', holder: 'standalone', state: 'stored', env: [], content: 'factory', floor_dbfs: -60,
     key: { level_dbfs: -18, target: 'window', focus: 'none' }, midi: { level_dbfs: -16 },
@@ -237,7 +243,7 @@ function acts(r: Obj, proof: Proof, previous: Obj): string | null {
 }
 
 type Judge = (report: Obj, proof: Proof, previous: Obj) => string | null;
-const JUDGES: Readonly<Record<ProofKind, Judge>> = { launched, controls, follows, voices, layers, acts };
+const JUDGES: Readonly<Record<ProofKind, Judge>> = { launched, controls, follows, voices, layers, acts, guard: (r) => guardFault(r) };
 
 /** Why a proof's report does not let the step be ticked or land, or null. `previous` is the trunk's report, for a floor. */
 export function proofFault(proof: Proof, report: unknown, key: string, previous?: unknown): string | null {
