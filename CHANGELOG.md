@@ -1,6 +1,6 @@
 # Changelog
 
-## 2.1.1 (unreleased: work/2.1.2-open-items)
+## 2.1.1 (2026-12-25)
 
 - **Faults named:** KWB-409, KWB-415, KWB-430, KWB-450, KWB-451, KWB-488, KWB-489, KWB-490, KWB-491, KWB-492, KWB-493, KWB-497, KWB-498, KWB-499, KWB-500, KWB-501, KWB-502, KWB-503, KWB-504, KWB-505, KWB-511, KWB-512.
 - processor-ends-through-the-guard: states code false
