@@ -38,12 +38,15 @@ type Mark = readonly [command: string, env: HouseEnv];
 function trapCases(hookFile: string): VerdictRow[] {
   const dir = scratchProject({ 'a.txt': 'one\n' }, { folders: {}, concepts: {}, guards: { git: { house: true } } });
   const before = snapshot(dir);
-  const refused = runHook(hookFile, dir, bashOf('git add -A', dir)).status;
-  const token = runHook(hookFile, dir, bashOf('git push -u https://x-access-token:abc@github.com/a/b.git work/x', dir)).status;
+  const add = runHook(hookFile, dir, bashOf('git add -A', dir));
+  const push = runHook(hookFile, dir, bashOf('git push -u https://x-access-token:abc@github.com/a/b.git work/x', dir));
+  const refused = add.status;
+  const token = push.status;
   const stopped = runHook(hookFile, dir, { hook_event_name: 'Stop', cwd: dir, session_id: 'trap' }).status;
   return [
     ['a git add -A is refused through the runner', refused, 2],
     ['a token push -u is refused through the runner', token, 2],
+    ['a refused call says nothing in it ran, and what to redo (KWB-516)', /nothing in this call ran/i.test(add.stderr) && /nothing in this call ran/i.test(push.stderr), true],
     ['a Stop in a folder with no git says nothing to refuse', stopped, 0],
     ['a judge writes no file (the write trap)', writtenSince(dir, before).join(','), ''],
   ];

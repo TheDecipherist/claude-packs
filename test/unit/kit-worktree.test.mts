@@ -1,7 +1,7 @@
 // KWB-412: a worktree made by the kit has each look's git-ignored reference picture, linked to the main checkout's copy. bandwarp's W13
 // worktree had none (design/reference/*/*.png is ignored), so 24 look gates failed until an agent copied them from another worktree.
 import assert from 'node:assert/strict';
-import { existsSync, lstatSync, readlinkSync, realpathSync } from 'node:fs';
+import { existsSync, lstatSync, readlinkSync, realpathSync, renameSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { addWorktree, ignoredReferences, linkReferences, mainCheckout } from '../../lib/kit-worktree.mts';
@@ -51,4 +51,47 @@ test('worktree link fills a worktree made by hand, and a name outside the rule i
   git(dir, 'worktree', 'add', '-q', join(dir, '.claude/worktrees/hand'), '-b', 'work/hand', 'HEAD');
   assert.deepEqual(linkReferences(dir, join(dir, '.claude/worktrees/hand')), ['design/ref/a.png', 'design/ref/beside.png']);
   assert.throws(() => addWorktree(dir, '../out', 'work/out', 'HEAD'), /letters, digits, dots and dashes/);
+});
+
+// KWB-514 (KF-53): every push goes by URL and moves no local origin/<branch>, so `--from origin/<branch>` was the last fetch's head
+/** A repo whose origin is a bare repo beside it, pushed to by URL after the one fetch: origin/main is one commit behind the remote. */
+function staleOrigin(): { dir: string; hub: string; head: string } {
+  const dir = repo();
+  const hub = `${dir}.hub.git`;
+  git(dir, 'init', '-q', '--bare', '-b', 'main', hub);
+  git(dir, 'remote', 'add', 'origin', hub);
+  git(dir, 'push', '-q', 'origin', 'main');                          // origin/main = one
+  put(join(dir, 'two.txt'), 'two');
+  git(dir, 'add', 'two.txt');
+  git(dir, 'commit', '-q', '-m', 'two');
+  git(dir, 'push', '-q', hub, 'main');                               // by URL: origin/main stays at one
+  return { dir, hub, head: git(dir, 'rev-parse', 'HEAD').trim() };
+}
+
+test('the control: a plain worktree from a stale origin/<branch> starts on the old head', () => {
+  const { dir, head } = staleOrigin();
+  git(dir, 'worktree', 'add', '-q', join(dir, '.claude/worktrees/plain'), '-b', 'work/plain', 'origin/main');
+  assert.notEqual(git(join(dir, '.claude/worktrees/plain'), 'rev-parse', 'HEAD').trim(), head);
+});
+
+test('worktree add --from origin/<branch> starts on the remote\'s own head, and says the ref was behind', () => {
+  const { dir, head } = staleOrigin();
+  const { tree, fresh } = addWorktree(dir, 'fresh', 'work/fresh', 'origin/main');
+  assert.equal(git(tree, 'rev-parse', 'HEAD').trim(), head);
+  assert.equal(git(dir, 'rev-parse', 'origin/main').trim(), head);   // the ref is level now
+  assert.deepEqual(fresh && 'moved' in fresh ? [fresh.moved, fresh.sha] : null, [true, head]);
+  const level = addWorktree(dir, 'again', 'work/again', 'origin/main').fresh;
+  assert.deepEqual(level && 'moved' in level ? level.moved : null, false);   // level now: nothing fetched
+});
+
+test('worktree add --from a remote that does not answer starts from the local ref and says it could not check', () => {
+  const { dir, hub } = staleOrigin();
+  renameSync(hub, `${hub}.away`);
+  const { fresh } = addWorktree(dir, 'blind', 'work/blind', 'origin/main');
+  assert.equal(fresh !== null && 'error' in fresh, true);
+});
+
+test('a --from that is not a remote branch is not judged', () => {
+  const { dir } = staleOrigin();
+  assert.equal(addWorktree(dir, 'local', 'work/local', 'HEAD').fresh, null);
 });

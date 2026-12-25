@@ -100,6 +100,15 @@ export function tokenFor(tokenVar: string, env: GitEnv): string | null {
   return m?.[2] || null;
 }
 
+/** The environment that hands the token to one git call as an Authorization header (never a command line, a remote or a file); empty
+ *  for a URL that is not GitHub's or when no token is named. */
+export function authExtra(url: string, tokenVar: string, env: GitEnv): Record<string, string> {
+  const token = isGitHub(url) ? tokenFor(tokenVar, env) : null;
+  if (!token) return {};
+  const basic = Buffer.from(`x-access-token:${token}`).toString('base64');
+  return { GIT_CONFIG_COUNT: '2', GIT_CONFIG_KEY_0: 'http.extraHeader', GIT_CONFIG_VALUE_0: `Authorization: Basic ${basic}`, GIT_CONFIG_KEY_1: 'credential.helper', GIT_CONFIG_VALUE_1: '' };
+}
+
 export const isGitHub = (url: string | null): boolean => /^https:\/\/([^@/]+@)?github\.com\//.test(url ?? '');
 
 function cacheFile(cwd: string, env: GitEnv): string | null {
@@ -144,9 +153,7 @@ export function remoteHeads(cwd: string, env: GitEnv, remote: string, { tokenVar
   const hit = cache[url];
   const pushed = offline && hit && file ? Number(readText(join(dirname(file), PUSH_SEEN))) || 0 : 0;
   if (!live && hit?.heads && !(pushed > hit.time)) return { url, heads: new Map(Object.entries(hit.heads)), cached: true };
-  const token = isGitHub(url) ? tokenFor(tokenVar, env) : null;
-  const basic = token ? Buffer.from(`x-access-token:${token}`).toString('base64') : '';
-  const extra: Record<string, string> = token ? { GIT_CONFIG_COUNT: '2', GIT_CONFIG_KEY_0: 'http.extraHeader', GIT_CONFIG_VALUE_0: `Authorization: Basic ${basic}`, GIT_CONFIG_KEY_1: 'credential.helper', GIT_CONFIG_VALUE_1: '' } : {};
+  const extra = authExtra(url, tokenVar, env);
   const allowed = until === undefined ? GIT_TIMEOUT_MS : Math.max(50, Math.min(GIT_TIMEOUT_MS, until - Date.now()));
   const r = gitRun(['-c', 'protocol.version=0', 'ls-remote', '--heads', url], { ...gitAt(cwd, env, extra), timeoutMs: allowed });
   if (!r.ok) return { url, error: (r.status === null ? `no answer in ${allowed < 2000 ? `${(allowed / 1000).toFixed(1)}` : Math.round(allowed / 1000)} s` : r.stderr.trim().split('\n').pop()) || 'git failed' };

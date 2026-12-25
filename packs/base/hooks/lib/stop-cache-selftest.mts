@@ -9,6 +9,7 @@ import { spawnSync } from 'node:child_process';
 import { put } from './files.mts';
 import { hubRepo } from './hub-rig.mts';
 import { toJson } from './json.mts';
+import { git } from './selftest.mts';
 import type { HookRun } from './selftest.mts';
 import type { VerdictRow } from './types.d.mts';
 
@@ -64,6 +65,7 @@ export function stopCacheCases(hookFile: string): VerdictRow[] {
   for (let i = 0; i < 240 && !existsSync(kept); i++) sleep(0.25); // up to a minute: the refresh waits on the slow GitHub too
   cases.push(['the detached refresh took the look and kept it for the next Stop', existsSync(kept), true]);
   rmSync(join(top, 'slow-done'), { force: true });
+  rmSync(join(top, 'release'), { force: true }); // GitHub holds its answer again: the kept refusal is read against it once (KWB-514), and stands when it cannot answer in the second
   const warm = stop();
   const quick = !existsSync(join(top, 'slow-done')); // returned before the slow GitHub could end, so it did not ask it
   if (was === undefined) delete process.env['GIT_EXEC_PATH']; else process.env['GIT_EXEC_PATH'] = was;
@@ -72,6 +74,11 @@ export function stopCacheCases(hookFile: string): VerdictRow[] {
   const sawPush = runAt(hookFile, { hook_event_name: 'PreToolUse', tool_name: 'Bash', tool_input: { command: 'git push origin main' } });
   cases.push(['a push the hook saw passes its laws', sawPush.status, 0]);
   cases.push(['and drops the kept look (a push by URL moves no ref)', existsSync(kept), false]);
+  // KWB-514: a kept refusal is keyed on local refs, and a push by URL (the house's only push form) moves none
+  cases.push(['a commit GitHub lacks: refused, and the refusal is kept', stop().status === 2 && existsSync(kept), true]);
+  git(dir, 'push', '-q', hub, 'main'); // by URL, as the house pushes: no tracking ref moves, no push command seen by the hook
+  const byUrl = stop();
+  cases.push(['pushed by URL since the kept refusal: Stop reads GitHub and passes (the plant: the kept look served for 60 s)', byUrl.status, 0]);
   rmSync(top, { recursive: true, force: true, maxRetries: 20, retryDelay: 250 }); // a detached refresh may still be writing in it (KWB-486)
   return cases;
 }

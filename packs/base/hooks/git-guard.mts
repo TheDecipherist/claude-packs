@@ -99,6 +99,9 @@ function realEnv(env: NonNullable<GitEnv>): HouseEnv {
   };
 }
 
+/** A refused call is refused whole: the writes before the guarded command did not run either (KWB-516). */
+const NOTHING_RAN = 'Nothing in this call ran: redo the whole call, every write before the guarded command included.';
+
 const TOKEN_HELP = 'A token is used, never stored. Push with a one-shot credential helper that reads it from the environment:\n' +
   "  git -c credential.helper='!f() { echo username=x-access-token; echo password=$TOKEN; }; f' push -u origin <branch>\n" +
   'or push to the token URL without -u, then set the upstream by name:\n' +
@@ -129,7 +132,7 @@ export const hook: Hook = (event, ctx) => {
     return { code: v.code, stdout: v.stdout ?? '', stderr: v.stderr ?? '' };
   }
   const why = problem(command);
-  if (why) return refuse(`BLOCKED by git-guard: ${why}.\n${TOKEN_HELP}`);
+  if (why) return refuse(`BLOCKED by git-guard: ${why}.\n${TOKEN_HELP}${NOTHING_RAN}\n`);
   if (!cfg.house || !/git|gh |ghp_|github_pat_/.test(command)) return pass;
   const warnings: string[] = [];
   const real = realEnv(ctx.env);
@@ -141,7 +144,7 @@ export const hook: Hook = (event, ctx) => {
   const reason = house(command, event.cwd ?? ctx.cwd, env, cfg);
   if (!reason && (cfg.stopCacheMs ?? 1) > 0) landedLater(SELF, command, ctx.projectDir, ctx.env, pushDirs(command, event.cwd ?? ctx.cwd));
   const stdout = warnings.length ? toJson({ systemMessage: warnings.join('\n') }) : '';
-  return reason ? { ...refuse(`git-guard: ${reason}\n`), stdout } : { ...pass, stdout };
+  return reason ? { ...refuse(`git-guard: ${reason}\n${NOTHING_RAN}\n`), stdout } : { ...pass, stdout };
 };
 
 const TOKEN_URL = 'https://x-access-token:abc@github.com/a/b.git';

@@ -49,8 +49,11 @@ export interface StopLookOptions {
 export function stopLook(root: string, env: GitEnv, cfg: GitGuards, { lag, told, now, refresh }: StopLookOptions): StopLook {
   const slot = slotOf(root, cfg);
   const kept = hitFor(slot, cfg, now);
-  if (kept) return kept;
+  // a kept look that refuses is read against GitHub once before it is served: its key is local refs, and a push by URL moves none
+  // (KWB-514: a pushed branch refused as "ahead of GitHub" for the 60 s the look was kept); GitHub out of reach, the kept one stands
+  if (kept && !(Array.isArray(kept.found) && kept.found.length && !cfg.pushNeedsYes)) return kept;
   const look = lookNow(root, env, { ...cfg, until: now + (cfg.stopLiveMs ?? STOP_LIVE_MS) }, lag, told);
+  if (kept && (failed(look.found) || look.behind?.error)) return kept;
   keep(slot, cfg, look, now);
   if (failed(look.found) || look.behind?.error) refresh?.();
   return look;

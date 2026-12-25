@@ -5,6 +5,8 @@
 //   worktree link <name>                            each git-ignored file in a folder holding a look's reference picture, linked
 //                                                   to the main checkout's copy (a gate reads pictures beside its references too:
 //                                                   bandwarp's page looks read the panel pictures for their depth, KWB-413)
+// A `--from <remote>/<branch>` is the remote's own head, not the local tracking ref: every push goes by URL and moves no such ref, so a
+// worktree once started 294 commits behind (KWB-514). It asks the remote once and fetches into the ref when they differ.
 // A link points at the main checkout's file, so a picture the user replaces there is the one every worktree reads, and nothing is
 // copied that could go stale. A tracked picture comes with the checkout and is left alone.
 import { existsSync, lstatSync, mkdirSync, symlinkSync } from 'node:fs';
@@ -13,6 +15,9 @@ import { gitRun } from '../packs/base/hooks/lib/git-run.mts';
 import { readLayout } from '../packs/base/hooks/lib/layout.mts';
 import { referencesOf } from '../packs/base/hooks/lib/look-stop.mts';
 import { commonGitDir } from '../packs/base/hooks/lib/project.mts';
+import { freshRemoteRef } from '../packs/base/hooks/lib/remote-ref.mts';
+import type { RefFresh, RefStale } from '../packs/base/hooks/lib/remote-ref.mts';
+import type { HeadsOptions } from '../packs/base/hooks/lib/remote-heads.mts';
 import type { Logger } from '../packs/base/hooks/lib/types.d.mts';
 
 export const WORKTREES = join('.claude', 'worktrees');
@@ -47,14 +52,22 @@ export function linkReferences(main: string, tree: string): string[] {
   return made;
 }
 
-/** Makes .claude/worktrees/<name> on a new branch from `from` in the main checkout of `dir`, and links its references. */
-export function addWorktree(dir: string, name: string, branch: string, from: string): { tree: string; linked: string[] } {
+/** The layout's guards.git (the token's name, the repo), for the look at the remote. */
+function gitGuards(main: string): HeadsOptions {
+  const git = readLayout(main).guards?.['git'];
+  return typeof git === 'object' && git !== null ? git as HeadsOptions : {};
+}
+
+/** Makes .claude/worktrees/<name> on a new branch from `from` in the main checkout of `dir`, and links its references. A `from` that
+ *  names a remote's branch is first made level with the remote's own head (`fresh`: what was found; null when `from` is no such ref). */
+export function addWorktree(dir: string, name: string, branch: string, from: string): { tree: string; linked: string[]; fresh: RefFresh | RefStale | null } {
   if (!/^[\w.-]+$/.test(name)) throw new Error(`a worktree's name is letters, digits, dots and dashes: "${name}"`);
   const main = mainCheckout(dir);
   const tree = join(main, WORKTREES, name);
+  const fresh = freshRemoteRef(main, process.env, from, gitGuards(main));
   const made = gitRun(['worktree', 'add', tree, '-b', branch, from], { cwd: main, env: process.env, timeoutMs: 120_000 });
   if (made.status !== 0) throw new Error(`git worktree add failed: ${made.stderr.trim()}`);
-  return { tree, linked: linkReferences(main, tree) };
+  return { tree, linked: linkReferences(main, tree), fresh };
 }
 
 /** `worktree add|link`: what it made, one line each. */
@@ -65,17 +78,20 @@ export function worktreeCommand(dir: string, rest: readonly string[], value: Rea
   }
   let tree: string;
   let linked: string[];
+  let fresh: RefFresh | RefStale | null = null;
   if (verb === 'add') {
     const branch = value['--branch'];
     const from = value['--from'];
     if (!branch || !from) throw new Error('worktree add needs --branch <new branch> and --from <ref> (the fetched trunk, origin/<trunk>)');
-    ({ tree, linked } = addWorktree(dir, name, branch, from));
+    ({ tree, linked, fresh } = addWorktree(dir, name, branch, from));
   } else {
     const main = mainCheckout(dir);
     tree = join(main, WORKTREES, name);
     if (!existsSync(tree)) throw new Error(`no worktree at ${tree}`);
     linked = linkReferences(main, tree);
   }
+  if (fresh && 'error' in fresh) log(`warning: ${fresh.ref} could not be checked against the remote (${fresh.error}); the worktree starts from the local ref as it is`);
+  else if (fresh?.moved) log(`${fresh.ref} was behind the remote: fetched to ${fresh.sha.slice(0, 7)} before branching`);
   log(`${tree}: ${linked.length} git-ignored reference picture(s) linked to the main checkout`);
   for (const path of linked) log(`  ${path}`);
   return 0;
