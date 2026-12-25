@@ -18,6 +18,7 @@ import { toJson } from './json.mts';
 import { logRefusal } from './hook-log.mts';
 import { matchesAny } from './glob.mts';
 import { readLayout } from './layout.mts';
+import { blankCites, isValueEncoding } from './shape-cites.mts';
 import { blankLabelLists, blankPaths } from './shape-prose.mts';
 import { handLists } from './shape-lists.mts';
 import type { InstanceFinding } from './shape-lists.mts';
@@ -75,7 +76,8 @@ export function findInstanceLiterals(text: string | null | undefined, file: stri
   // a sense is blanked whatever its case: a screen draws "Program change", a manual "PROGRAM CHANGE" (supernova2_monitor W2.4, KWB-next)
   for (const c of concepts) body = blankSenseCoordinations(body, c.quotes);   // before each sense alone, which would cut the pair
   for (const c of concepts) for (const q of c.quotes) if (q) body = body.replace(new RegExp(escapeRegExp(q), 'gi'), (m) => ' '.repeat(m.length));
-  const lines = body.split('\n');
+  body = blankCites(body, file);   // a quoted refusal, a manual's words, a command's argument (KWB-490)
+  const lines = body.split('\n').map((l) => (isValueEncoding(l, file) ? ' '.repeat(l.length) : l));   // a register's value encoding (KWB-490)
   const shown = text.split('\n');
   const aliases = aliasesOf(body, shape);
   const out: InstanceFinding[] = [];

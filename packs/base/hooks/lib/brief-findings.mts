@@ -47,7 +47,9 @@ export function briefFindings(event: HookEvent, ctx: Pick<HookContext, 'projectD
     const shape = readShape(ctx.projectDir);
     if (!shape || shape.error) return null;
     const text = [event.tool_input?.description, event.tool_input?.prompt].filter((t): t is string => typeof t === 'string').join('\n');
-    const findings = find(shape)(text);
+    // a brief to the web-fetch agent reads an outside document: a role word in it ("the MEG chip") is a part's name, not a job (KWB-500)
+    const reads = event.tool_input?.subagent_type === 'web-fetch';
+    const findings = find(shape)(text).filter((f) => !(reads && f.why.startsWith('names it by a role')));
     return findings.length ? { where: 'the agent brief', findings, shape } : null;
   }
   for (const w of writesOf(event, event.cwd ?? ctx.cwd, ctx.env)) {
