@@ -20,6 +20,9 @@
     "tools/reset-census.mts": [
       "test/tools/sound-design/reset-census.test.mts"
     ],
+    "tools/unit-session.mts": [
+      "test/tools/sound-design/unit-session.test.mts"
+    ],
     "tools/vst3host/build.sh": [
       "test/hooks/sound-design/sound-design-pack.test.mts"
     ],

@@ -5,7 +5,7 @@ description: Use when an engine's sound has to be checked against the real instr
 
 # Compare with the real machine (one job: the same patch, set beside a recording of the real thing)
 
-A rebuild is judged against the machine, never against another emulation. A plugin everyone praises may not sound like the original at all, so a recording of the real unit outranks it. When the user's own unit is connected and every voice of a bank has to be played on it, use `compare-a-bank-on-the-unit` instead.
+A rebuild is judged against the machine, never against another emulation. A plugin everyone praises may not sound like the original at all, so a recording of the real unit outranks it. When the user's own unit is connected and every voice of a bank has to be played on it, use `compare-a-bank-on-the-unit` instead, and before any take from a connected unit run `set-up-a-unit-for-measuring` (line outputs never the headphone jack, line inputs never the DI jacks, no high-pass filter, 44.1 kHz and 24 bit read before every take).
 
 <constraints>
 Always do:

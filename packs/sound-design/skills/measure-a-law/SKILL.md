@@ -7,6 +7,7 @@ description: Use when fitting or checking a law against a machine or a reference
 
 <constraints>
 Always do:
+0. When the reference is a real unit you record, run `set-up-a-unit-for-measuring` and `set-the-level-for-a-unit-run` first: line outputs, no high-pass filter, the rate read before every take, headroom proved on the loudest sounds.
 1. Use a sine at the frequency being read. A filter slope read on a saw was off by 2.3 dB per octave.
 2. Write a filter's law in the units its procedure uses.
 3. Fix it with two anchors.
