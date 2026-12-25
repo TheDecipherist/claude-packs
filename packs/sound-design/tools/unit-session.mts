@@ -55,13 +55,13 @@ export function headerFaults(info: WavInfo | undefined, want: { rate: number; bi
 /** Whether a process is alive (signal 0 only asks). */
 function alive(pid: number): boolean { try { process.kill(pid, 0); return true; } catch (e) { return (e as NodeJS.ErrnoException).code === 'EPERM'; } }
 
-interface Lock { unit: string; pid: number; started: string }
+interface UnitLock { unit: string; pid: number; started: string }
 
 /** Take the unit's lock: refused while a live process holds it, a dead holder's lock cleared. Returns the refusal, or undefined. */
 export function acquire(dir: string, unit: string, pid: number, now: Date = new Date()): string | undefined {
   const file = join(dir, `${unit.replace(/[^\w.-]/g, '_')}.lock`);
   if (existsSync(file)) {
-    const held = parseJson<Lock>(readFileSync(file, 'utf8'));
+    const held = parseJson<UnitLock>(readFileSync(file, 'utf8'));
     if (held && held.pid !== pid && alive(held.pid)) return `${unit} is held by process ${held.pid} since ${held.started}: one controller of a unit at a time`;
   }
   mkdirSync(dir, { recursive: true });
@@ -73,7 +73,7 @@ export function acquire(dir: string, unit: string, pid: number, now: Date = new 
 export function release(dir: string, unit: string, pid: number): string | undefined {
   const file = join(dir, `${unit.replace(/[^\w.-]/g, '_')}.lock`);
   if (!existsSync(file)) return undefined;
-  const held = parseJson<Lock>(readFileSync(file, 'utf8'));
+  const held = parseJson<UnitLock>(readFileSync(file, 'utf8'));
   if (held && held.pid !== pid && alive(held.pid)) return `${unit} is held by process ${held.pid}, not ${pid}: not released`;
   unlinkSync(file);
   return undefined;
