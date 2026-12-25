@@ -1,6 +1,6 @@
 # Changelog
 
-## 2.1.2 (unreleased: work/2.1.2-stale-remote)
+## 2.1.2 (2026-12-25)
 
 - **Faults named:** KWB-513, KWB-514.
 - KWB-514, 516: a remote branch is read as the remote's own head
