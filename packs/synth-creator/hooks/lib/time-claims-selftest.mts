@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { git, put, scratchProject } from './selftest.mts';
 import type { RunOptions } from '../time-guard.mts';
 import { DEFAULTS, readOnlyCommand } from './time-findings.mts';
-import { placeOf, unsavedMin } from './time-state.mts';
+import { placeOf, readLate, scanNow, unsavedMin } from './time-state.mts';
 import type { GuardState } from './time-state.mts';
 import type { HookEvent, VerdictRow } from './types.d.mts';
 
@@ -95,4 +95,34 @@ export function extraRows(rows: VerdictRow[], dir: string, call: Call): void {
   const later = Date.now() / 1000 + 600;
   rows.push(['KWB-461: a worktree whose only change is an untracked leftover is clean', unsavedMin(left, later, process.env) === null, true]);
   rows.push(['KWB-461: an untracked file written since the session first worked there is unsaved', unsavedMin(left, later, process.env, Date.now() / 1000 - 60) !== null, true]);
+  // KWB-451: the controller is told of a stalled worktree once, not at every scan while it stays as it was; a new one is, and so is the old one after a long while
+  const fresh: GuardState = {};
+  const stalled = (extra: Record<string, number>, ageOfOne: number): Partial<RunOptions> => ({ worktrees: { [wt('W17S')]: ageOfOne, ...extra } });
+  told('KWB-451: the first scan of a stalled worktree is told', call(lead, at(fresh, T0, stalled({}, 1471))), true);
+  told('KWB-451: the same worktree at the next scan, 16 min on and unchanged, is not told again', call(lead, at(fresh, T0 + 16 * MINUTE_S, stalled({}, 1487))), false);
+  told('KWB-451: a second worktree new in the list is told', call(lead, at(fresh, T0 + 32 * MINUTE_S, stalled({ [wt('W18VC')]: 45 }, 1503))), true);
+  told('KWB-451: the first, still stalled after four hours, is told again', call(lead, at(fresh, T0 + 300 * MINUTE_S, stalled({}, 1771))), true);
+  // KWB-451: the scan counts tracked changes, never a worktree whose only change is an untracked file
+  const proj = scratchProject({ 'a.txt': 'one\n' });
+  const place = placeOf(proj, { ...process.env, TMPDIR: proj });
+  for (const [name, change] of [['W17S', 'tracked'], ['W17U', 'untracked']] as const) {
+    const dir = join(proj, '.claude/worktrees', name);
+    put(join(dir, 'a.txt'), 'one\n');
+    git(dir, 'init', '-q', '-b', 'main');
+    git(dir, 'add', 'a.txt');
+    git(dir, 'commit', '-q', '-m', 'base');
+    put(join(dir, change === 'tracked' ? 'a.txt' : 'frame.png'), 'two\n');
+  }
+  scanNow(place, Date.now() / 1000 + 40 * MINUTE_S);
+  const list = (readLate(place)?.list ?? []).join(' ');
+  rows.push(['KWB-451: the scan lists a worktree holding a tracked change unsaved for long', list.includes('W17S'), true]);
+  rows.push(['KWB-451: the scan leaves out a worktree whose only change is an untracked file', list.includes('W17U'), false]);
+  // KWB-450: a brief that declares a shared worktree lets several agents write in it; without the line the second is told
+  const brief = (text: string): HookEvent => ({ hook_event_name: 'PreToolUse', tool_name: 'Agent', tool_input: { prompt: text } });
+  const shared: GuardState = {};
+  call(brief('Work in the research worktree.\nshared worktree: .claude/worktrees/W18VC\nCommit by name.'), at(shared, T0));
+  call(post('r1', { file_path: `${wt('W18VC')}/a.md` }, 'Write'), at(shared, T0 + 10));
+  told('KWB-450: a second agent writing in a worktree its brief declares shared is not told it is used by another', call(post('r2', { file_path: `${wt('W18VC')}/b.md` }, 'Write'), at(shared, T0 + 20)), false);
+  call(post('r3', { file_path: `${wt('other')}/c.md` }, 'Write'), at(shared, T0 + 26));
+  told('KWB-450: a worktree with no declaration still tells the second agent', call(post('r4', { file_path: `${wt('other')}/d.md` }, 'Write'), at(shared, T0 + 30)), true);
 }

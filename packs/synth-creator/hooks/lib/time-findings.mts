@@ -26,7 +26,7 @@ export const DEFAULTS: TimeCfg = {
 /** The limits, in minutes unless the name says otherwise. */
 export const LIMITS = {
   slowCall: 10, exportMin: 5, chromeMax: 6, chromeMin: 5, build: 30, ctest: 45, probe: 20,
-  quiet: 60, save: 30, scan: 15, waitLoop: 60, repeat: 10, lookEveryS: 60,
+  quiet: 60, save: 30, scan: 15, lateRepeat: 240, waitLoop: 60, repeat: 10, lookEveryS: 60,
 } as const;
 
 const mins = (s: number): number => s / 60;

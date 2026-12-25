@@ -49,6 +49,19 @@ export function workOf(event: HookEvent, base: string, env: Env): Work | null {
   return at ? { ...at, writes: false } : null;
 }
 
+/** KWB-450: a brief the lead gives an agent may carry a line `shared worktree: <path or name>`: the lead put several agents in that one
+ *  worktree on purpose (each owns only its files and commits by name), so the guard does not call it used by another agent. Read from the
+ *  Agent call's prompt; without the line the claim check says what it always said. */
+export function declareShared(event: HookEvent, st: GuardState, now: number): void {
+  if (event.tool_name !== 'Agent' && event.tool_name !== 'Task') return;
+  const prompt = event.tool_input?.prompt;
+  if (typeof prompt !== 'string') return;
+  for (const m of prompt.matchAll(/^[ \t>*-]*shared worktree:[ \t]*`?([^\s`]+)/gim)) {
+    const name = /worktrees\/([\w.-]+)/.exec(m[1] ?? '')?.[1] ?? /^([\w.-]+)\/?$/.exec(m[1] ?? '')?.[1];
+    if (name) (st.shared ??= {})[name] = now;
+  }
+}
+
 /** What step 3 needs from the call: the guard's memory, where it runs, its settings, the time, and the look (null in a selftest). */
 export interface StepContext {
   st: GuardState; place: Place; cfg: TimeCfg; now: number;
@@ -81,7 +94,7 @@ function claim(who: string, session: string | undefined, work: Work, c: StepCont
   const owner = (st.owner ??= {});
   let prev = owner[work.name];
   if (prev && prev !== who && claimEnded(prev, session, c)) prev = undefined;
-  if (work.writes && prev && prev !== who) {
+  if (work.writes && prev && prev !== who && !st.shared?.[work.name]) {
     const s = c.sayOnce(`shared-${work.name}`, `the worktree .claude/worktrees/${work.name} is already used by another agent (${prev}). Each agent works only in its own: ` +
       `make yours (git worktree add --detach .claude/worktrees/<yours> ${trunkOf(c)}) and move your files there`);
     if (s) said.push(s);
