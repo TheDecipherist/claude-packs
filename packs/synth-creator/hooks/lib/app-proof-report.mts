@@ -22,12 +22,13 @@
 // Every report: { "code": "<node .claude/hooks/app-proof.mjs --key <name>>", "verdict": "pass" | "fail", "plants": { ... } }.
 import { guardFault, GUARD_PASSING } from './app-proof-guard.mts';
 import { layers as layersFault } from './app-proof-layers.mts';
+import { entriesFault, picturesFault, resetFault } from './app-proof-behaviour.mts';
 import type { Layout } from './types.d.mts';
 
 export const KINDS = ['launched', 'controls', 'follows', 'voices', 'layers', 'acts', 'guard'] as const;
 export type ProofKind = typeof KINDS[number];
 /** A proof the project owes, its defaults settled. */
-export interface Proof { name: ProofKind; code: readonly string[]; report: string; sources: readonly string[]; layers: readonly string[]; feature?: string; kinds: readonly string[] }
+export interface Proof { name: ProofKind; code: readonly string[]; report: string; sources: readonly string[]; layers: readonly string[]; feature?: string; kinds: readonly string[]; entries: boolean; pictures: boolean; reset: boolean }
 type Obj = Record<string, unknown>;
 
 /** The layout folders whose code each proof covers, when the project names none; the editor's own folders are added by what they are (the caller passes `uiGlobs(layout)` from lib/layout.mts). */
@@ -66,7 +67,7 @@ export function proofsOf(layout: Layout, editor: readonly string[] = []): Proof[
     const code = strings(set['code']) ?? folders;
     if (!code.length) continue;
     out.push({ name, code, report: typeof set['report'] === 'string' ? set['report'] : `build/evidence/app/${name}.json`, sources: strings(set['sources']) ?? SOURCES, layers: strings(set['layers']) ?? LAYERS,
-      kinds: strings(set['kinds']) ?? ACT_KINDS, ...(typeof set['feature'] === 'string' && set['feature'] ? { feature: set['feature'] } : {}) });
+      kinds: strings(set['kinds']) ?? ACT_KINDS, entries: set['entries'] === true, pictures: set['pictures'] === true, reset: set['reset'] === true, ...(typeof set['feature'] === 'string' && set['feature'] ? { feature: set['feature'] } : {}) });
   }
   return out;
 }
@@ -157,7 +158,7 @@ function launched(r: Obj, proof: Proof): string | null {
 
 const TAGGED = /^\s*\[[^\]]+\]\s*\S/;
 /** B: every control kind reaches the audio (KWB-373). */
-function controls(r: Obj, _proof: Proof, previous: Obj): string | null {
+function controls(r: Obj, proof: Proof, previous: Obj): string | null {
   const templates = isObj(r['templates']) ? Object.entries(r['templates']).map(([n, t]) => [n, isObj(t) ? t : {}] as const) : [];
   const deaf = templates.filter(([, t]) => t['fresh'] !== true).map(([n]) => n);
   const unheld = templates.filter(([, t]) => t['live'] === true && t['held'] !== true).map(([n]) => n);
@@ -176,6 +177,7 @@ function controls(r: Obj, _proof: Proof, previous: Obj): string | null {
     num(floor) && num(previous['floor']) && floor < previous['floor'] && `its floor fell from ${previous['floor']} to ${floor}: the floor only rises`,
     num(moved) && num(total) && untagged > 0 && `it moved ${moved} of ${total}, with ${untagged} without a tagged reason ("unmoved": { "<control>": "[gap] why" })`,
     plantFault(r, ['unhooked-control']),
+    resetFault(r, proof),
   );
 }
 
@@ -195,6 +197,8 @@ function follows(r: Obj, proof: Proof): string | null {
     absent.length > 0 && `it has no load from ${listed(absent)}`,
     stale.length > 0 && `after a load, a surface differs from a fresh open on that patch: ${stale.join('; ')}`,
     plantFault(r, ['unfollowed']),
+    entriesFault(r, proof),
+    picturesFault(r, proof),
   );
 }
 

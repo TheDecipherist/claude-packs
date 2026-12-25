@@ -13,7 +13,7 @@ INIT and never pressed a dropdown.
 <constraints>
 Always do:
 - Give every control (knob, slider, switch, segmented button, drag handle, and any on-screen object that holds a value) all of these, built once in the shared control piece:
-  1. Double click returns it to its parameter's default, the value INIT gives it.
+  1. Double click returns it to its parameter's default, the value INIT gives it: read from the parameter, never from the value the control was bound with or last loaded with (that goes back to the loaded patch, or to nothing when the control is rebound after each edit) (KWB-509).
   2. Fine drag with a modifier key (Shift on Mac and Windows) for small steps.
   3. The mouse wheel moves it by a fixed step.
   4. Its value is readable while it is moved, in the parameter's own value-to-text.
@@ -33,6 +33,8 @@ Always do:
 - Spring the pitch wheel back to centre on release, and leave the mod wheel where it was put.
 - Give each action its own feedback; a radio group never shows two lit cells; a click outside a menu only closes it, and never acts on what lies under it; buttons over a continuum write its one parameter.
 - Check a new or changed control against this list with the `new-panel-control` skill, and walk one control of each template through the real window in the behaviour gate.
+- Walk a double click on one control of each template in the behaviour gate: move it away from its default first, double click it through the peer, and require the parameter's default (INIT's value). Report it as `templates.<t>.reset: "default"` and see the plant `reset-to-bound-value` red (`app-proof`'s controls report, owed by `appProof.controls.reset`).
+- Make a drawn picture of a parameter (a routing diagram, a scene card, a knob drawn as a picture, a mode lamp) read that parameter: its resolved state is a function of the parameter's value, repainted when the value changes by any route (a control, a load, the host). A picture painted whatever the parameter says is a decoration, and a drawn control with no live parameter behind it is not a control (KWB-510). Prove it in the follows gate: change the parameter through its real input, read the picture's resolved state, and require it to change (`pictures: { <picture>: { parameter, changed: true } }`; plant `static-picture` seen red).
 - Walk one control of each template in the real window, on a loaded patch and not only on INIT: it moves its value and the sound or
   the picture, and a choice control opens its list. Prove the rest by a read, not a walk (`test-the-template-once`), plus one cheap pass of every control through its real input path, since a read cannot see one unhooked (twelve controls on one machine were each caught only by working them): a table check that every
   control is built from its template and its binding reaches a live parameter, which is what catches a control wired to nothing. The gate is red on a planted control that does nothing and on a planted dropdown
@@ -46,4 +48,5 @@ Always do:
 Never do:
 - Draw a control by hand on one page instead of using the shared piece.
 - Give one page a behaviour the others lack.
+- Draw a control, or a picture of a parameter's state, that is not wired to the parameter.
 </constraints>

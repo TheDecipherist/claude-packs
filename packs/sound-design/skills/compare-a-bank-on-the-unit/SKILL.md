@@ -21,6 +21,7 @@ Always do:
    - velocity, expression and hold times have ceilings;
    - one controller of the unit at a time, enforced: `node .claude/tools/unit-session.mjs lock <unit>` before the first message and `unlock` after the panic, a refusal naming the holder;
    - the sample rate read from the OS and the sources (device by name, channel map) checked before every take, the session stopped on a mismatch, never resampled.
+   - no session while the user is at the unit, unless the conversation asks for it (`no-unit-session-while-the-user-is-at-it`).
 4. Prove each meter on synthetic signals with absolute answers, and see it red on a planted fault, before it reads a real take. A meter is suspected before the plug-in is.
 5. A floor rule: a unit take whose held part is within 10 dB of the session's noise floor (the guard session's silence) is judged on level only, one sided; its other aspects read "under the floor", never a pass and never a fail.
 6. ONE level offset for the whole session (interface gain and volume knob): the median over all voices of plug-in minus unit on one fixed case. Remove that one constant.
