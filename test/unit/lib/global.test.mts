@@ -10,7 +10,7 @@ import { FILES, globalAdd, globalDoctor, globalRemove } from '../../../lib/globa
 const quiet = (): { log: (l: string) => void; said: string[] } => { const said: string[] = []; return { said, log: (l) => said.push(l) }; };
 
 test('FILES installs the shell readers the global hooks read through, and every source exists', () => {
-  for (const f of ['shell-writes', 'program-writes', 'program-read', 'command-prefix', 'shell-lex', 'files', 'json', 'shell-sed', 'program-named', 'project', 'shell-loops', 'script-writes']) {
+  for (const f of ['shell-writes', 'program-writes', 'program-read', 'command-prefix', 'shell-lex', 'files', 'json', 'shell-sed', 'program-named', 'project', 'shell-loops', 'script-writes', 'program-flow', 'program-sites']) {
     assert.ok(FILES.some(([from, to]) => from === `../packs/base/hooks/lib/${f}.mjs` && to === `hooks/claude-packs/lib/${f}.mjs`), f);
   }
   // the global hooks' own helpers (W4): what they share, installed beside each hook that reads it
@@ -18,7 +18,7 @@ test('FILES installs the shell readers the global hooks read through, and every 
     ['hooks/lib/manifest-pins.mjs', 'hooks/claude-packs/lib/manifest-pins.mjs'], ['hooks/lib/command-pins.mjs', 'hooks/claude-packs/lib/command-pins.mjs']]) {
     assert.ok(FILES.some(([f, t]) => f === from && t === to), `${from} to ${to}`);
   }
-  assert.equal(FILES.length, 22);   // shell-loops joined the shell readers (KWB-331), script-writes (KWB-431), shell-lex beside shell-traps (KWB-453)
+  assert.equal(FILES.length, 24);   // program-flow and program-sites (KWB-523), shell-loops joined the shell readers (KWB-331), script-writes (KWB-431), shell-lex beside shell-traps (KWB-453)
 });
 
 test('the claude-packs-publish skill is installed, names npm run ship, and is removed with the rest', () => {
