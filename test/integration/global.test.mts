@@ -125,3 +125,25 @@ test('version-pin-guard never reads a shell redirection as a package', () => {
   assert.match(r.stderr, /fastify \(unpinned\): no row/);
   assert.doesNotMatch(r.stderr, /2 &1|&1/);
 });
+
+// KWB-523: the install list in lib/global.mts missed program-flow.mjs, so version-pin-guard died with ERR_MODULE_NOT_FOUND.
+// Walk the imports of every installed hook and want each relative import to be there; a file the list drops is red here.
+test('every relative import of every installed global hook is installed too (KWB-523)', () => {
+  const home = tmp();
+  cli(home, 'add');
+  const claude = join(home, '.claude');
+  const missing: string[] = [];
+  const walk = (dir: string): void => {
+    for (const e of readdirSync(dir, { withFileTypes: true })) {
+      const f = join(dir, e.name);
+      if (e.isDirectory()) { walk(f); continue; }
+      if (!e.name.endsWith('.mjs')) continue;
+      for (const m of readFileSync(f, 'utf8').matchAll(/(?:from|import\()\s*['"](\.[^'"]+)['"]/g)) {
+        if (/-selftest\.mjs$/.test(m[1] ?? '')) continue;   // loaded only by --selftest, never by the hook
+        if (!existsSync(join(dir, m[1] ?? ''))) missing.push(`${f.slice(claude.length + 1)} -> ${m[1]}`);
+      }
+    }
+  };
+  walk(join(claude, 'hooks'));
+  assert.deepEqual(missing, []);
+});
