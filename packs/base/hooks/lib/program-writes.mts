@@ -19,6 +19,7 @@ import { closeOf, evaluate, scan, splitArgs, statements } from './program-read.m
 import type { EvalContext, Lang, Value } from './program-read.mts';
 import { isDir } from './files.mts';
 import { recordedLiterals } from './program-flow.mts';
+import { kw, modeOp, receiverBefore } from './program-sites.mts';
 import type { PathExpr } from './program-flow.mts';
 import { addNamedWrites, searchedLiterals } from './program-named.mts';
 import type { WriteOp } from './types.d.mts';
@@ -88,32 +89,6 @@ export function programOf(exe: string, args: readonly string[], stdin: string | 
   return stdin !== null && stdin !== undefined ? { lang, code: stdin, argv: argvOf(lang, '-', []) } : null;
 }
 
-// The receiver of a method call: the postfix expression that ends just before text[dot].
-function receiverBefore(text: string, dot: number): string {
-  let k = dot - 1;
-  while (k >= 0) {
-    const c = text[k] ?? '';
-    if (c === ')' || c === ']') {
-      const open = c === ')' ? '(' : '[';
-      let depth = 0;
-      for (; k >= 0; k -= 1) { if (text[k] === c) depth += 1; else if (text[k] === open && --depth === 0) break; }
-      k -= 1;
-    } else if (c === '\x02') k = text.lastIndexOf('\x01', k) - 1;
-    else if (/[\w$.]/.test(c)) k -= 1;
-    else break;
-  }
-  return text.slice(k + 1, dot);
-}
-
-type ModeOp = 'write' | 'append' | 'edit' | null;
-
-function modeOp(m: string | null): ModeOp {
-  if (m === null) return 'write';
-  if (/^\+?>>|a/.test(m)) return 'append';
-  if (/^\+</.test(m) || /r\+/.test(m)) return 'edit';
-  return /[wx>]|\+/.test(m) ? 'write' : null;
-}
-
 const SITES: Readonly<Record<Lang, RegExp>> = {
   python: /(?<![\w.])(?:io\.|codecs\.)?open\s*\(|\.(open|write_text|write_bytes|touch|unlink|rmdir)\s*\(|\bshutil\.(copy|copy2|copyfile|move|copytree|rmtree)\s*\(|\bos\.(remove|unlink|rename|replace)\s*\(/g,
   node: /\b(writeFileSync|writeFile|appendFileSync|appendFile|copyFileSync|copyFile|cpSync|renameSync|rmSync|unlinkSync|createWriteStream|truncateSync|openSync|outputFileSync)\s*\(|\bBun\.(write)\s*\(/g,
@@ -127,7 +102,6 @@ const DELETE = /^(rmtree|remove|unlink|rmdir|rmSync|unlinkSync|delete|rm|rm_f|rm
 const TREE = /^(copytree|cpSync)$/;
 const ASSIGN = /^(?:(?:const|let|var|my|our)\s+)?([$@%]?[A-Za-z_][\w.]*)\s*(\+?)=(?!=)\s*([\s\S]+)$/;
 
-const kw = (args: readonly string[], name: string): string | undefined => args.find((a) => new RegExp(`^${name}\\s*=`).test(a))?.replace(/^\w+\s*=\s*/, '');
 
 export function programWrites(
   { lang, code: src, argv }: Program,
