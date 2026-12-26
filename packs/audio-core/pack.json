@@ -6,6 +6,10 @@
   "fits": ["synth-creator"],
   "requires": [],
   "tests": {
+    "hooks/census-first.mts": ["test/hooks/audio-core/census-first.test.mts"],
+    "hooks/lib/census-first-selftest.mts": ["test/hooks/audio-core/census-first.test.mts"],
+    "hooks/lib/census-judge.mts": ["test/hooks/audio-core/census-first.test.mts"],
+    "hooks/lib/census-tables.mts": ["test/hooks/audio-core/census-first.test.mts"],
     "hooks/cpu-gate.mts": ["test/hooks/audio-core/cpu-gate.test.mts"],
     "hooks/lib/cpu-gate-selftest.mts": ["test/hooks/audio-core/cpu-gate.test.mts"],
     "hooks/lib/cpu-report.mts": ["test/hooks/audio-core/cpu-gate.test.mts"],
@@ -142,6 +146,13 @@
             "role": "judge",
             "order": 170,
             "timeout": 20
+          },
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/census-first.mjs\"",
+            "role": "judge",
+            "order": 180,
+            "timeout": 10
           }
         ]
       }

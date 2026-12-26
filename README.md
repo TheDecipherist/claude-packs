@@ -110,14 +110,15 @@ There is nothing to set up. `init` and `update` put the right binary in your cac
 ### Everything added since 1.8.2
 
 <!-- generated:new-since:start -->
-New since 1.8.2: 29 hooks, 81 rules, 8 lesson checks, 67 skills, and 1 pack (`admiral`).
+New since 1.8.2: 30 hooks, 82 rules, 8 lesson checks, 67 skills, and 1 pack (`admiral`).
 
 <details>
-<summary><b>29 new hooks</b></summary>
+<summary><b>30 new hooks</b></summary>
 
 **audio-core**
 
 - `cpu-gate`: Refuses to land a branch that changed audio code without a CPU report for that code, with its worst block inside the budget
+- `census-first`: Refuses an edit-layer image prompt until the census (every control, each with its manual page or firmware address) and the pages exist, every quoted label is a census row, and every row is on exactly one page
 - `release-lock`: Freezes what a saved patch or a DAW song depends on at the first release (ranges, choice order, program numbers); after that only additions pass
 
 **base**
@@ -159,12 +160,13 @@ New since 1.8.2: 29 hooks, 81 rules, 8 lesson checks, 67 skills, and 1 pack (`ad
 </details>
 
 <details>
-<summary><b>81 new rules</b></summary>
+<summary><b>82 new rules</b></summary>
 
 **audio-core**
 
 - `a-control-that-does-nothing-is-dimmed`: A control that does nothing in the current patch is dimmed, and follows the patch at once
 - `asset-format-and-reader`: Changing an asset format is two changes: the files and the reader
+- `census-before-the-prompt`: An edit-layer prompt is written from the machine's census: every control a row with its source, every printed label a row, every row on one page
 - `column-names`: Each functional block is a column, named at its foot
 - `curve-screen-drags`: A drag on a drawn curve uses one model and one time axis
 - `display-echo`: The primary display echoes every touched control
@@ -882,7 +884,7 @@ Anything used more than once is one template, and it is tested once. `test-the-t
 |---|---|---|---|---|---|
 | `admiral` | Driving a Claude Code session on another machine through AdmiralMCP: the channel set up and proved, one instruction per message, its events read as data, both sessions kept in step. | 0 | 0 | 0 | 1 |
 | `ai` | Code that calls a model: SHA-256 boundaries on untrusted input, explicit keys, model ids from config. | 2 | 4 | 0 | 0 |
-| `audio-core` | Any JUCE synth or effect: realtime safety, DSP quality, state, parameters, performance. | 80 | 13 | 5 | 12 |
+| `audio-core` | Any JUCE synth or effect: realtime safety, DSP quality, state, parameters, performance. | 81 | 13 | 6 | 12 |
 | `base` | Universal engineering every configuration gets: the git laws, the line limit, the folder and placement laws, the shape law (shape-law, brief-guard, making, making-check), once-only, lesson checks, secrets-guard and the untrusted-content boundary. | 42 | 11 | 47 | 22 |
 | `ci` | CI: every language in the repo is built and tested, actions and tools are pinned, and permissions are stated. | 2 | 2 | 0 | 0 |
 | `content-site` | Sites that publish: blogs, docs and marketing pages. | 4 | 3 | 0 | 1 |
