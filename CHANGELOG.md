@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.1.3 (unreleased: work/2.1.3-named-write)
+
+- **Faults named:** KWB-517.
+- KWB-517 closed: protect-vendor leaves out a path a script only lists
+- KWB-517: a path a script only lists is no write: program-flow reads which literals feed an unresolved write's ...
+- WIP KWB-517: program-flow first cut
+- KWB-517 logged: protect-vendor reads a path a script only lists as a write
+
 ## 2.1.2 (2026-12-25)
 
 - **Faults named:** KWB-513, KWB-514.
