@@ -128,5 +128,10 @@ test('a literal in a list the program records is no write; one that feeds the un
   assert.deepEqual(writes("target = base() + 'build/evidence/run.md'\nopen(target, 'w').write('x')"), ['/proj/build/evidence/run.md'], 'built into the path');
   assert.deepEqual(writes("paths = []\npaths.append('build/evidence/run.md')\nopen(paths[0], 'w').write('x')"), ['/proj/build/evidence/run.md'], 'put in a list the path comes from');
   assert.deepEqual(writes("def save(p):\n    open(p, 'w').write('x')\nsave('build/evidence/run.md')"), ['/proj/build/evidence/run.md'], 'a parameter takes any literal');
-  assert.deepEqual(writes("const_out = pick()\nlisted = ['build/evidence/run.md']\ndef save(p):\n    open(p, 'w').write('x')"), ['/proj/build/evidence/run.md'], 'an unfed parameter stays broad');
+  assert.deepEqual(writes("listed = ['build/evidence/run.md']\ndef save(p):\n    open(p, 'w').write('x')"), [], 'a function nothing calls feeds its parameter nothing');
+  // a name is read in its own function: another function's `out` is not this one's
+  const scoped = "def a():\n    out = ['build/evidence/run.md']\n    return out\ndef b():\n    out = pick()\n    open(out, 'w').write('x')";
+  assert.deepEqual(writes(scoped), []);
+  assert.deepEqual(writes("def a():\n    return 'build/evidence/run.md'\ndef b():\n    open(a(), 'w').write('x')"), ['/proj/build/evidence/run.md'], 'a function whose result is the path');
+  assert.deepEqual(writes("f = lambda: 'build/evidence/run.md'\nopen(f(), 'w').write('x')"), ['/proj/build/evidence/run.md'], 'a lambda stays opaque: every literal');
 });

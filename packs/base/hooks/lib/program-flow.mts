@@ -1,13 +1,25 @@
-// program-flow: which string literals of a program feed the path of a write the reader could not work out (KWB-517). A program that
-// writes to a path it cannot resolve makes every path-like literal a write (program-named.mts); a literal that only sits in a list
-// or a dict the program records (`'side_by_sides': ['build/evidence/a.md']`) feeds no write's path and is not one. A literal feeds a
-// path when it is in the path's expression, or in a statement that binds a name that expression uses (an assignment, a loop, a
-// `with ... as`, a method called on it). Where a name comes in from outside the program's own statements (a function's parameter,
-// a lambda's), the call that fills it could name any literal: the answer is null, every literal, as before.
+// program-flow: which string literals of a program are only recorded, not written (KWB-517). A program that writes to a path it
+// cannot resolve makes every path-like literal a write (program-named.mts); a literal that only sits in a list or a dict the program
+// builds (`'side_by_sides': ['build/evidence/a.md']`) and feeds no write's path is not one. A plain `k = 'a/b'` or a call's argument
+// stays a guess: it may be the path in disguise.
+// A literal feeds a path when it is in the path's expression, or in a statement that binds a name that expression uses (an assignment,
+// a loop, a `with ... as`, a statement that calls a method on it, as `paths.append(x)`), followed through the names it uses in turn.
+// A name is looked up in the function it is used in (by indentation, as Python scopes), then outward. A function's parameter is
+// filled by that function's calls; a function whose result is in the path feeds it what it returns; a lambda or an arrow is opaque:
+// the answer is null, every literal, as before.
 const LIT = /\x01(\d+)\x02/g;
 const CHAIN = /[A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*)*/g;
-const HEADER = /^(?:async\s+)?(?:def|function|sub)\b|\blambda\b|=>|\bfunction\b/;
+const DEF = /^(?:async\s+)?(?:def|function|sub)\s+([A-Za-z_$][\w$]*)\s*\(/;
+const OPAQUE = /\blambda\b|=>|\bfunction\b/;
 const BINDER = /^(?:for|foreach|with|async\s+(?:for|with))\b/;
+// words of the languages that are no name a value is bound to
+const KEYWORDS = new Set(('in for if else elif not and or is None True False return with as while def lambda import from try except finally raise yield await async class ' +
+  'pass break continue del global nonlocal assert new this null undefined true false let const var of typeof instanceof foreach do then end nil my our sub function unless until case switch').split(' '));
+
+const escape = (name: string): string => name.replace(/[$.]/g, '\\$&');
+
+/** An expression of a write's path, and the statement (its index) it stands in. */
+export interface PathExpr { expr: string; at: number }
 
 // the text before the first `=` outside brackets that is no comparison or arrow, and the text after it
 function splitAssign(s: string): [string, string] | null {
@@ -21,30 +33,94 @@ function splitAssign(s: string): [string, string] | null {
   return null;
 }
 
-const escape = (name: string): string => name.replace(/[$.]/g, '\\$&');
+// Each statement's function: the index of the `def` statement it is indented under, -1 at the top (code with no indentation is all top).
+function scopesOf(code: string, stmts: readonly string[]): number[] {
+  const open: Array<{ indent: number; def: number }> = [];
+  const out: number[] = [];
+  let from = 0;
+  stmts.forEach((s, i) => {
+    const at = code.indexOf(s, from);
+    from = at < 0 ? from : at + s.length;
+    const line = at < 0 ? '' : code.slice(code.lastIndexOf('\n', at - 1) + 1, at);
+    const indent = /^\s*$/.test(line) ? line.length : 0;
+    while (open.length && indent <= (open.at(-1)?.indent ?? -1)) open.pop();
+    out.push(open.at(-1)?.def ?? -1);
+    if (DEF.test(s)) open.push({ indent, def: i });
+  });
+  return out;
+}
 
 /** The indexes of the literals (written \x01n\x02 in the scanned code) that feed the given path expressions, or null for all of them. */
-export function feedingLiterals(stmts: readonly string[], exprs: readonly string[]): Set<number> | null {
+export function feedingLiterals(stmts: readonly string[], scopes: readonly number[], exprs: readonly PathExpr[]): Set<number> | null {
   const lits = new Set<number>();
   const seen = new Set<string>();
-  const queue = [...exprs];
-  for (let e = queue.pop(); e !== undefined; e = queue.pop()) {
-    for (const m of e.matchAll(LIT)) lits.add(Number(m[1]));
-    for (const m of e.matchAll(CHAIN)) {
+  const queue = exprs.map((x) => ({ expr: x.expr, scope: scopes[x.at] ?? -1 }));
+  const bound = (name: string, scope: number): number[] | null => {   // the statements binding `name` in this scope, or null where it is not bound here
+    const word = new RegExp(`(?<![\\w$.])${escape(name)}(?![\\w$])`);
+    const method = new RegExp(`^${escape(name)}(?:\\.[\\w$]+)*\\s*(?:\\[[^\\]]*\\]\\s*)*\\.\\w+\\s*\\(`);
+    const hits: number[] = [];
+    stmts.forEach((s, i) => {
+      if (scopes[i] !== scope || !word.test(s)) return;
+      const a = splitAssign(s);
+      if (DEF.exec(s)?.[1] === name || (!DEF.test(s) && ((a && word.test(a[0])) || BINDER.test(s) || method.test(s)))) hits.push(i);
+    });
+    // the parameters of the function this scope is
+    if (scope >= 0 && word.test(stmts[scope] ?? '')) hits.push(scope);
+    return hits.length ? hits : null;
+  };
+  for (let item = queue.pop(); item !== undefined; item = queue.pop()) {
+    for (const m of item.expr.matchAll(LIT)) lits.add(Number(m[1]));
+    for (const m of item.expr.matchAll(CHAIN)) {
       for (const name of new Set([m[0], m[0].split('.')[0] ?? m[0]])) {
-        if (seen.has(name)) continue;
-        seen.add(name);
-        const word = new RegExp(`(?<![\\w$.])${escape(name)}(?![\\w$])`);
-        const method = new RegExp(`(?<![\\w$.])${escape(name)}(?:\\.[\\w$]+)*\\s*(?:\\[[^\\]]*\\]\\s*)*\\.\\w+\\s*\\(`);
-        for (const s of stmts) {
-          if (!word.test(s)) continue;
-          if (new RegExp(`^(?:async\\s+)?(?:def|function|sub|class)\\s+${escape(name)}\\b`).test(s) || HEADER.test(s)) return null;
-          const a = splitAssign(s);
-          if (a && word.test(a[0])) queue.push(a[1]);
-          else if (BINDER.test(s) || method.test(s)) queue.push(s);
+        if (KEYWORDS.has(name)) continue;
+        for (let scope = item.scope; ; scope = scopes[scope] ?? -1) {
+          const key = `${scope}:${name}`;
+          const hits = bound(name, scope);
+          if (hits && !seen.has(key)) {
+            seen.add(key);
+            for (const i of hits) {
+              const s = stmts[i] ?? '';
+              const def = DEF.exec(s);
+              if (def?.[1] === name) queue.push(...stmts.flatMap((r, k) => (scopes[k] === i && /^return\b/.test(r) ? [{ expr: r, scope: i }] : [])));   // what the function returns
+              else if (def) queue.push(...stmts.flatMap((r, k) => (!DEF.test(r) && new RegExp(`(?<![\\w$.])${escape(def[1] ?? '')}\\s*\\(`).test(r) ? [{ expr: r, scope: scopes[k] ?? -1 }] : [])));   // its calls fill the parameter
+              else if (OPAQUE.test(s)) return null;
+              else {
+                const a = splitAssign(s);
+                queue.push({ expr: a && new RegExp(`(?<![\\w$.])${escape(name)}(?![\\w$])`).test(a[0]) ? a[1] : s, scope: scopes[i] ?? -1 });
+              }
+            }
+          }
+          if (hits || scope < 0) break;
         }
       }
     }
   }
   return lits;
+}
+
+/** The indexes of the literals that sit inside a list or a dict literal of the scanned code (a subscript is none). */
+function collected(code: string): Set<number> {
+  const inside = new Set<number>();
+  const stack: string[] = [];
+  for (let k = 0; k < code.length; k += 1) {
+    const c = code[k] ?? '';
+    if (c === '[') stack.push(/[\w$)\]\x02]\s*$/.test(code.slice(0, k)) ? 'index' : '[');
+    else if (c === '{') stack.push('{');
+    else if (c === '(') stack.push('(');
+    else if (')]}'.includes(c)) stack.pop();
+    else if (c === '\x01') {
+      const m = /^\x01(\d+)\x02/.exec(code.slice(k));
+      if (m && (stack.at(-1) === '[' || stack.at(-1) === '{')) inside.add(Number(m[1]));
+    }
+  }
+  return inside;
+}
+
+/** The literals a guess must leave out: those in a list or dict the program builds that feed none of the unresolved paths. */
+export function recordedLiterals(code: string, stmts: readonly string[], exprs: readonly PathExpr[]): Set<number> {
+  const feeding = feedingLiterals(stmts, scopesOf(code, stmts), exprs);
+  if (feeding === null) return new Set();
+  const listed = collected(code);
+  for (const i of feeding) listed.delete(i);
+  return listed;
 }

@@ -18,7 +18,8 @@ import { basename, join } from 'node:path';
 import { closeOf, evaluate, scan, splitArgs, statements } from './program-read.mts';
 import type { EvalContext, Lang, Value } from './program-read.mts';
 import { isDir } from './files.mts';
-import { feedingLiterals } from './program-flow.mts';
+import { recordedLiterals } from './program-flow.mts';
+import type { PathExpr } from './program-flow.mts';
 import { addNamedWrites, searchedLiterals } from './program-named.mts';
 import type { WriteOp } from './types.d.mts';
 
@@ -143,11 +144,12 @@ export function programWrites(
   const reads = new Set<string>();
   const ctx: EvalContext = { env, lits, lang, at, readText, reads, home, argv };
   const val = (e: string | null | undefined): Value | null => (e === undefined || e === null ? null : evaluate(e, ctx));
-  const unresolvedPaths: string[] = [];   // the expressions of the paths that did not resolve: what feeds them is what a guess may name (KWB-517)
+  let current = 0;   // the statement being read
+  const unresolvedPaths: PathExpr[] = [];   // the expressions of the paths that did not resolve: what feeds them is what a guess may name (KWB-517)
   const pathOf = (e: string | null | undefined): string | null => {
     const v = val(e);
     if (v && (v.t === 'str' || v.t === 'path') && v.v) return at(v.v);
-    if (e) unresolvedPaths.push(e);
+    if (e) unresolvedPaths.push({ expr: e, at: current });
     return null;
   };
   const textOf = (e: string | undefined): string | null => { const v = val(e); return !branchy && v && v.t === 'str' ? v.v : null; };
@@ -167,7 +169,8 @@ export function programWrites(
     return v?.t === 'str' ? v.v : null;
   };
 
-  for (const s of stmts) {
+  for (const [si, s] of stmts.entries()) {
+    current = si;
     for (const m of s.matchAll(SITES[lang])) {
       const name = m.slice(1).find(Boolean) ?? 'open';
       const index = m.index ?? 0;
@@ -257,6 +260,6 @@ export function programWrites(
     }
   }
   for (const rec of handles.values()) rec.site.content = rec.ok && rec.uses <= 1 ? rec.parts.join('') : null;
-  if (unresolved) addNamedWrites(out, lits, at, reads, readText, searchedLiterals(code), feedingLiterals(stmts, unresolvedPaths));
+  if (unresolved) addNamedWrites(out, lits, at, reads, readText, new Set([...searchedLiterals(code), ...recordedLiterals(code, stmts, unresolvedPaths)]));
   return out;
 }
