@@ -166,7 +166,7 @@ New since 1.8.2: 30 hooks, 82 rules, 8 lesson checks, 67 skills, and 1 pack (`ad
 
 - `a-control-that-does-nothing-is-dimmed`: A control that does nothing in the current patch is dimmed, and follows the patch at once
 - `asset-format-and-reader`: Changing an asset format is two changes: the files and the reader
-- `census-before-the-prompt`: An edit-layer prompt is written from the machine's census: every control a row with its source, every printed label a row, every row on one page
+- `census-before-the-prompt`: An edit-layer prompt prints only census text: sourced rows, every label a row, every row on one page
 - `column-names`: Each functional block is a column, named at its foot
 - `curve-screen-drags`: A drag on a drawn curve uses one model and one time axis
 - `display-echo`: The primary display echoes every touched control

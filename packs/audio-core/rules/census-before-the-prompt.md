@@ -2,7 +2,7 @@
 # hook: census-first.mjs
 ---
 
-# An edit-layer prompt is written from the machine's census: every control a row with its source, every printed label a row, every row on one page
+# An edit-layer prompt prints only census text: sourced rows, every label a row, every row on one page
 
 An edit-layer prompt written from the manual's page headings held about twenty of well over a hundred controls, no page tabs, and labels the manual does not print (KWB-522). The skill `design-the-edit-layer` asked for the census first; nothing enforced it.
 
