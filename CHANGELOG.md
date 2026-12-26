@@ -1,6 +1,6 @@
 # Changelog
 
-## 2.1.4 (unreleased: work/2.1.4-global-flow)
+## 2.1.4 (2026-12-26)
 
 - **Faults named:** KWB-518, KWB-521, KWB-522, KWB-523, KWB-524.
 - KWB-523: the FILES unit test lists program-flow and program-sites
