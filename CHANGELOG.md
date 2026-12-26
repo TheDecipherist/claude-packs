@@ -1,5 +1,19 @@
 # Changelog
 
+## 2.1.4 (unreleased: work/2.1.4-global-flow)
+
+- **Faults named:** KWB-518, KWB-521, KWB-522, KWB-523, KWB-524.
+- KWB-523: the FILES unit test lists program-flow and program-sites
+- KWB-523: global add carries program-flow and program-sites, closed; KWB-522 closed; KWB-524
+- KWB-523 wip: global add carries program-flow and program-sites; test walks every installed hook's imports
+- KWB-523: the row's time from the clock
+- KWB-522: the rule's title within 110 characters
+- KWB-522: census-first's unit test matches the refusal's quoted row name
+- KWB-522: census-first hook
+- KWB-522 from yamaha_an1x for cs6x: edit-layer prompts written with no census; a hook must refuse a prompt ...
+- KWB-521 from yamaha_an1x
+- KWB-518..520 from yamaha_an1x: emulator-in-the-library refused a read-only brief
+
 ## 2.1.3 (2026-12-26)
 
 - **Faults named:** KWB-517.
