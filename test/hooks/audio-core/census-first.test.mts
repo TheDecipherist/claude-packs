@@ -40,7 +40,7 @@ test('census-first: the faults of a set of files, in the skill\'s order', () => 
   assert.match(faultsOf(CENSUS, PAGES, 'Print "PEG DEPTH".\n', []).join('\n'), /PEG DEPTH \(line 1\)/);
   assert.deepEqual(faultsOf(CENSUS, PAGES, 'Print "PEG DEPTH".\n', ['peg  depth']), [], 'a declared exception, any case');
   assert.match(faultsOf(CENSUS, null, null, []).join('\n'), /pages\.md is missing/);
-  assert.match(faultsOf(CENSUS, PAGES.replace(', LEVEL', ''), null, []).join('\n'), /on no page \(1\): OSC > LEVEL/);
+  assert.match(faultsOf(CENSUS, PAGES.replace(', LEVEL', ''), null, []).join('\n'), /on no page \(1\): "OSC > LEVEL"/);
   assert.match(faultsOf(CENSUS, `${PAGES}| MORE | WAVE |\n`, null, []).join('\n'), /more than one page.*SOUND and MORE/);
   assert.match(faultsOf(CENSUS.replace('[DATA p.14]', ''), PAGES, null, []).join('\n'), /no source.*LEVEL/);
 });
