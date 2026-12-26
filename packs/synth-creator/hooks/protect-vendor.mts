@@ -189,6 +189,9 @@ const scriptFiles: Readonly<Record<string, string>> = {
   'tools/reread.py': "import json\nr = json.load(open('build/evidence/s1/run.txt'))\nopen('out/scratch/copy.json', 'w').write(str(r))\n",
   'tools/fixed.py': "open('build/evidence/s1/run.txt', 'w').write('x')\n",
   'out/scratch/run.sh': '#!/bin/sh\ncd "$(dirname "$0")/../.."\nEV=build/evidence/s1\necho x > $EV/run.txt\n',
+  // KWB-517: the report writer that lists an evidence path as a string, and the one that writes it through a loop
+  'tools/report.py': "import json\nout = pick_output()\ndoc = {'side_by_sides': ['build/evidence/s1/run.txt']}\nwith open(out, 'w') as f:\n    json.dump(doc, f)\n",
+  'tools/report_bad.py': "for name in ['build/evidence/s1/run.txt']:\n    open(name, 'w').write('x')\n",
   'out/scratch/fresh.sh': '#!/bin/sh\ncd "$(dirname "$0")/../.."\necho x > build/evidence/s2/new.txt\n',
 };
 
@@ -220,6 +223,8 @@ function buildOutputRows(hookFile: string): VerdictRow[] {
     ['a python script that names the evidence file itself (KWB-431)', b('python3 tools/fixed.py'), 2],
     ['an inline program given the evidence file as its argument (KWB-431)', b("python3 - build/evidence/s1/run.txt <<'E'\nimport sys\nopen(sys.argv[1], 'w').write('x')\nE"), 2],
     ['a script that only reads the evidence file', b('python3 tools/reread.py'), 0],
+    ['a script that lists the evidence path in a report and writes another file (KWB-517)', b('python3 tools/report.py'), 0],
+    ['a script that writes the evidence path from a loop over a list (KWB-517)', b('python3 tools/report_bad.py'), 2],
     ['a shell script that redirects onto the evidence file (KWB-431)', b('sh out/scratch/run.sh'), 2],
     ['a shell script that writes new evidence', b('sh out/scratch/fresh.sh'), 0],
     // KWB-115: a declared build output is the project's to clear; writing into it stays refused

@@ -17,7 +17,8 @@ export function searchedLiterals(code: string): Set<number> {
   return new Set([...code.matchAll(IN_TEST), ...code.matchAll(SEARCH_CALL)].map((m) => Number(m[1])));
 }
 
-/** The writes of unknown content for each path-like literal not already written or read, added to `out`. */
+/** The writes of unknown content for each path-like literal not already written or read, added to `out`. `feeding`: the literals that
+ *  feed the unresolved paths (program-flow.mts, KWB-517); null is every literal. */
 export function addNamedWrites(
   out: ProgramWrite[],
   lits: ReadonlyArray<string | null>,
@@ -25,10 +26,11 @@ export function addNamedWrites(
   reads: ReadonlySet<string>,
   readText: (path: string) => string | null = () => null,
   searched: ReadonlySet<number> = new Set(),
+  feeding: ReadonlySet<number> | null = null,
 ): void {
   const named = new Set(out.map((w) => w.path));
   for (const [i, l] of lits.entries()) {
-    if (l === null || searched.has(i) || l.length > MAX_LITERAL || !PATH_LIKE.test(l) || NOT_A_PATH.test(l) || !(l.includes('/') || HAS_EXTENSION.test(l))) continue;
+    if (l === null || searched.has(i) || (feeding !== null && !feeding.has(i)) || l.length > MAX_LITERAL || !PATH_LIKE.test(l) || NOT_A_PATH.test(l) || !(l.includes('/') || HAS_EXTENSION.test(l))) continue;
     const p = at(l);
     // a bare word (no folder in it) is a path only where the file is there: elsewhere it is text that merely contains a filename, say a
     // replace() pattern, and it names no new file (KWB-430)

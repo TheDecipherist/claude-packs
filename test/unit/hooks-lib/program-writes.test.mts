@@ -117,3 +117,16 @@ test('a path held in a variable is the file written, however it is opened', () =
   assert.deepEqual(writes("p='tests/a.h'\nwith open(p, 'w') as f:\n  f.write('x')"), ['/proj/tests/a.h']);
   assert.deepEqual(writes("from pathlib import Path\np=Path('tests/a.h')\np.write_text('x')"), ['/proj/tests/a.h']);
 });
+
+// KWB-517 (yamaha_an1x KF-29, KF-57): a path a report only lists is no write, where another write's own path cannot be resolved.
+test('a literal in a list the program records is no write; one that feeds the unresolved path still is', () => {
+  const writes = (code: string): string[] => programWrites({ lang: 'python', code }, at, none).map((w) => w.path);
+  const listed = "import json\nout = pick_output()\ndoc = {'side_by_sides': ['build/evidence/run.md']}\nwith open(out, 'w') as f:\n    json.dump(doc, f)";
+  assert.deepEqual(writes(listed), [], 'listed, not written');
+  assert.deepEqual(writes("(keep / 'a.md').write_text(x)\nsides = ['build/evidence/run.md']"), []);
+  assert.deepEqual(writes("for name in ['build/evidence/run.md']:\n    open(name, 'w').write('x')"), ['/proj/build/evidence/run.md'], 'a loop over it');
+  assert.deepEqual(writes("target = base() + 'build/evidence/run.md'\nopen(target, 'w').write('x')"), ['/proj/build/evidence/run.md'], 'built into the path');
+  assert.deepEqual(writes("paths = []\npaths.append('build/evidence/run.md')\nopen(paths[0], 'w').write('x')"), ['/proj/build/evidence/run.md'], 'put in a list the path comes from');
+  assert.deepEqual(writes("def save(p):\n    open(p, 'w').write('x')\nsave('build/evidence/run.md')"), ['/proj/build/evidence/run.md'], 'a parameter takes any literal');
+  assert.deepEqual(writes("const_out = pick()\nlisted = ['build/evidence/run.md']\ndef save(p):\n    open(p, 'w').write('x')"), ['/proj/build/evidence/run.md'], 'an unfed parameter stays broad');
+});

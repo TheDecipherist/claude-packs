@@ -18,6 +18,7 @@ import { basename, join } from 'node:path';
 import { closeOf, evaluate, scan, splitArgs, statements } from './program-read.mts';
 import type { EvalContext, Lang, Value } from './program-read.mts';
 import { isDir } from './files.mts';
+import { feedingLiterals } from './program-flow.mts';
 import { addNamedWrites, searchedLiterals } from './program-named.mts';
 import type { WriteOp } from './types.d.mts';
 
@@ -142,7 +143,13 @@ export function programWrites(
   const reads = new Set<string>();
   const ctx: EvalContext = { env, lits, lang, at, readText, reads, home, argv };
   const val = (e: string | null | undefined): Value | null => (e === undefined || e === null ? null : evaluate(e, ctx));
-  const pathOf = (e: string | null | undefined): string | null => { const v = val(e); return v && (v.t === 'str' || v.t === 'path') && v.v ? at(v.v) : null; };
+  const unresolvedPaths: string[] = [];   // the expressions of the paths that did not resolve: what feeds them is what a guess may name (KWB-517)
+  const pathOf = (e: string | null | undefined): string | null => {
+    const v = val(e);
+    if (v && (v.t === 'str' || v.t === 'path') && v.v) return at(v.v);
+    if (e) unresolvedPaths.push(e);
+    return null;
+  };
   const textOf = (e: string | undefined): string | null => { const v = val(e); return !branchy && v && v.t === 'str' ? v.v : null; };
   const out: ProgramWrite[] = [];
   const handles = new Map<string, Handle>();
@@ -250,6 +257,6 @@ export function programWrites(
     }
   }
   for (const rec of handles.values()) rec.site.content = rec.ok && rec.uses <= 1 ? rec.parts.join('') : null;
-  if (unresolved) addNamedWrites(out, lits, at, reads, readText, searchedLiterals(code));
+  if (unresolved) addNamedWrites(out, lits, at, reads, readText, searchedLiterals(code), feedingLiterals(stmts, unresolvedPaths));
   return out;
 }
