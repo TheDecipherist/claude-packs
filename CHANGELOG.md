@@ -1,6 +1,6 @@
 # Changelog
 
-## 2.1.3 (unreleased: work/2.1.3-named-write)
+## 2.1.3 (2026-12-26)
 
 - **Faults named:** KWB-517.
 - KWB-517 closed: protect-vendor leaves out a path a script only lists
