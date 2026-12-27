@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.1.12 (unreleased: work/2.1.11-kwb529-npm)
+
+- **Faults named:** KWB-529, KWB-530, KWB-531.
+- KWB-531: a unit that runs the machine's real firmware feeds it edits at its own panel's rate
+- KWB-530 logged: a firmware rebuild flooded its emulated firmware with edits faster than the unit's panel scan ...
+- KWB-529 found: npm's site renders no README for any new publish
+
 ## 2.1.11 (2026-12-27)
 
 - **Faults named:** KWB-530.
