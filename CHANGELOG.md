@@ -1,6 +1,6 @@
 # Changelog
 
-## 2.1.13 (unreleased: work/2.1.13-mockup-readme)
+## 2.1.13 (2026-12-27)
 
 - **Faults named:** KWB-529.
 - KWB-529: the mock-up studio section and its jump link back in the README, word for word
