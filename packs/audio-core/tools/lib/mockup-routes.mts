@@ -42,7 +42,7 @@ function faultsOf(s: Studio, model: Model, page: PageModel): { prompt: string; f
   const { text, pieces } = assemble(s.state.parts, page.name, { synth: s.state.synth, maker: s.state.maker });
   const faults = s.places.check ? projectChecks(s.root, s.places.check, page.name, text)
     : builtinChecks({ pieces, page, model, exempt: s.places.exempt, maxLabel: s.places.maxLabel, synth: s.state.synth });
-  return { prompt: text, faults };
+  return { prompt: text, faults: faults.filter((f) => !s.places.off.includes(f.check)) };
 }
 
 export function stateView(s: Studio): Reply {

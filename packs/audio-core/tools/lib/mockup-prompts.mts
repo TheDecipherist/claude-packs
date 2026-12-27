@@ -46,7 +46,7 @@ export function describe(c: Control): string {
     return shown ? `value box ${label} showing "${shown}"` : `value box ${label} showing its current setting`;
   }
   if (kind.startsWith('text')) return c.start ? `text field ${label} showing "${c.start}"` : `text field ${label}`;
-  return `${c.kind || 'control'} ${label}`;
+  return `${c.kind.replace(/\s*\(.*?\)/g, '').trim() || 'control'} ${label}`;
 }
 
 function sectionLine(s: Section): string {

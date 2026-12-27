@@ -60,8 +60,9 @@ export function builtinChecks(input: CheckInput): Fault[] {
   const invented = [...new Set(quotedLabels(all).map((q) => q.label).filter((l) => !ok.has(norm(l)) && !/^by\s+\S/i.test(l) && !VALUE.test(l)))];
   if (invented.length) add('invented-label', `printed words that are no census row, section, setting, tab or declared exception: ${invented.map((l) => `"${l}"`).join(', ')}`);
   const quoted = new Set(quotedLabels(all).map((q) => norm(q.label)));
+  const sections = new Set(input.page.sections.map((s) => norm(s.name)));
   for (const c of rowsOf(input.page)) {
-    if (c.label !== c.name && c.name.length > input.maxLabel && quoted.has(norm(c.name))) add('full-name', `"${c.name}" is printed whole: print its label "${c.label}"`);
+    if (c.label !== c.name && c.name.length > input.maxLabel && quoted.has(norm(c.name)) && !sections.has(norm(c.name))) add('full-name', `"${c.name}" is printed whole: print its label "${c.label}"`);
     if (c.label.length > input.maxLabel && quoted.has(norm(c.label))) add('label-length', `the label "${c.label}" is longer than ${input.maxLabel} characters: shorten it in the census`);
   }
   for (const p of input.pieces.filter(describing)) {

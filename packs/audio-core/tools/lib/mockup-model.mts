@@ -158,10 +158,10 @@ export function buildModel(input: ModelInput): Model {
 export const readText = (file: string): string | null => (existsSync(file) ? readFileSync(file, 'utf8') : null);
 
 /** Where a project keeps the files the model reads (layout.json "mockup" overrides each). */
-export interface Places { census: string; pages: string; shape: string; params: string; state: string; images: string; prompts: string; check: string | null; exempt: string[]; maxLabel: number }
+export interface Places { census: string; pages: string; shape: string; params: string; state: string; images: string; prompts: string; check: string | null; exempt: string[]; maxLabel: number; off: string[] }
 export const DEFAULT_PLACES: Places = {
   census: 'docs/editor/census.md', pages: 'docs/editor/pages.md', shape: 'design/shape.json', params: 'data/params.csv',
-  state: 'docs/editor/mockup.json', images: 'design/reference/mockup', prompts: 'docs/editor/prompts/mockup', check: null, exempt: [], maxLabel: 14,
+  state: 'docs/editor/mockup.json', images: 'design/reference/mockup', prompts: 'docs/editor/prompts/mockup', check: null, exempt: [], maxLabel: 14, off: [],
 };
 
 /** The model of the project at `root`, read from its files. */

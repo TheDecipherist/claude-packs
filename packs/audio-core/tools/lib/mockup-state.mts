@@ -62,6 +62,7 @@ export function placesOf(root: string): { places: Places; synth: string; maker: 
     check: typeof own['check'] === 'string' && own['check'] ? own['check'] : null,
     exempt: [own['exempt'], census['exempt']].flat().filter((x): x is string => typeof x === 'string'),
     maxLabel: typeof own['maxLabel'] === 'number' ? own['maxLabel'] : DEFAULT_PLACES.maxLabel,
+    off: [own['off']].flat().filter((x): x is string => typeof x === 'string'),
   };
   const name = text(own['synth'] ?? layout['name'], root.split('/').filter(Boolean).at(-1) ?? 'SYNTH');
   return { places, synth: name, maker: text(own['maker'] ?? process.env['SYNTH_MAKER'], 'THE MAKER') };

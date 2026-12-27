@@ -88,3 +88,12 @@ test('an edit-a-picture prompt names ONE section and keeps everything else pixel
   const loose = builtinChecks({ pieces: [{ part: 'edit', text: 'Make the page nicer.' }], page: page('VOICE SOUND'), model, exempt: [], maxLabel: 14, synth: 'TESTSYNTH', edit: true });
   assert.ok(loose.some((f) => f.check === 'edit-scope'));
 });
+
+test('a section and its one control may share a name, and a kind with a note in parentheses seeds no gloss (the CS6x probe)', () => {
+  const census = CENSUS.replace('| Level | LFO | knob | 0-127 | LFO LEVEL | 64 | [MAN p.50] |', '| Element LFO Wave | Element LFO Wave | choice | saw, tri, squ | WAVE | tri | [MAN p.50] |\n| Clip Meter | Element LFO Wave | meter (read-only) | 0-127 | METER | 0 | [MAN p.50] |');
+  const m = buildModel({ census, pages: PAGES.replace('| VOICE COMMON | LFO > Level |', '| VOICE COMMON | Element LFO Wave: Element LFO Wave; Clip Meter |'), shape: null, params: null });
+  const parts = seedParts(m, VARS, '2026-12-26T00:00:00Z');
+  savePart(parts, null, 'style', 'colours #C4C4C7', 'c', '2026-12-26T00:01:00Z');
+  const common = m.pages.find((p) => p.name === 'VOICE COMMON') ?? assert.fail('no page');
+  assert.deepEqual(builtinChecks({ pieces: assemble(parts, 'VOICE COMMON', VARS).pieces, page: common, model: m, exempt: [], maxLabel: 14, synth: 'TESTSYNTH' }), []);
+});
