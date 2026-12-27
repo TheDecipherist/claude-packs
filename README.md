@@ -22,7 +22,18 @@ The measurements, how the Go proxy works and everything added since 1.8.2: [What
 
 ## Synths built with claude-packs
 
-Six of my own instruments and effects, each built by Claude Code inside a project the kit was installed in. Every picture is drawn by the plugin's own code, not a mock-up. Some are still in development, and their repos are private for now. Most open on the machine's own front panel, and an Edit layer on top of it shows every parameter on pages.
+Seven of my own instruments and effects, each built by Claude Code inside a project the kit was installed in. Every picture is drawn by the plugin's own code, not a mock-up. Some are still in development, and their repos are private for now. Most open on the machine's own front panel, and an Edit layer on top of it shows every parameter on pages.
+
+### AN1x
+
+The Yamaha AN1x, from 1997. This one runs the synth's own OS 1.04 firmware. The H8/300H CPU and the two YSS236 tone chips run on cores I wrote for my reference library, and the effects chip is rebuilt from what the firmware sends it. None of Yamaha's ROM ships with it: the plugin loads the firmware image of an AN1x you own. My own AN1x is wired to the same Mac, so Claude Code records the real unit and the plugin playing the same notes and logs every difference, patch by patch. The Edit layer has eight pages, with the control matrix, the free EG, a 3D view of the scene morph and a 16-step sequencer.
+
+<p align="center"><img src="https://raw.githubusercontent.com/TheDecipherist/claude-packs/main/docs/synths/an1x/panel.webp" alt="AN1x: the front panel drawn in code, with the knob bank, the display, the program buttons, the edit matrix and the keyboard" width="100%"></p>
+
+| | |
+|---|---|
+| <img src="https://raw.githubusercontent.com/TheDecipherist/claude-packs/main/docs/synths/an1x/edit-sound.webp" alt="AN1x Edit layer, SOUND: both VCOs, sync and FM, the filter and envelope graphs, the scene morph in 3D, the LFOs, mixer, VCF and VCA"> | <img src="https://raw.githubusercontent.com/TheDecipherist/claude-packs/main/docs/synths/an1x/edit-modulation.webp" alt="AN1x Edit layer, MODULATION: the sixteen routes of the control matrix per scene, the common matrix and the route in the display"> |
+| <img src="https://raw.githubusercontent.com/TheDecipherist/claude-packs/main/docs/synths/an1x/edit-effects.webp" alt="AN1x Edit layer, EFFECTS: the variation effect, the EQ, delay and reverb, the dry:wet per scene and the routing"> | <img src="https://raw.githubusercontent.com/TheDecipherist/claude-packs/main/docs/synths/an1x/edit-arp.webp" alt="AN1x Edit layer, ARP/SEQ: the arpeggiator, the play effect, the sequence settings and the sixteen steps of the step sequencer"> |
 
 ### Matrix-12
 
