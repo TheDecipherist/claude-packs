@@ -6,7 +6,7 @@
 
 [![npm version](https://img.shields.io/npm/v/@thedecipherist/claude-packs)](https://www.npmjs.com/package/@thedecipherist/claude-packs) [View on npm](https://www.npmjs.com/package/@thedecipherist/claude-packs) | [GitHub](https://github.com/TheDecipherist/claude-packs) | [Releases](https://github.com/TheDecipherist/claude-packs/releases)
 
-**Jump to:** [Getting started](#getting-started) | [Start here](#start-here) | [The full guide](#the-full-guide) | [What's new](#whats-new-in-20) | [Synths built with it](#synths-built-with-claude-packs) | [The mock-up studio](#featured-the-mock-up-studio) | [What's inside](#whats-inside)
+**Jump to:** [Getting started](#getting-started) | [Start here](#start-here) | [The full guide](#the-full-guide) | [What's new](#whats-new-in-20) | [Synths built with it](#synths-built-with-claude-packs) | [What's inside](#whats-inside)
 
 AI coding agents make the same small mistakes again and again, and every fix costs a turn and tokens. claude-packs installs guardrails into a project's `.claude/` folder: **rules** that tell Claude Code how this kind of project is done, and **hooks** that refuse a bad write before it reaches the disk.
 
@@ -88,12 +88,6 @@ The Moog Sub 37, built from its OS 1.1.0 firmware. Where the owner's manual and 
 <p align="center"><img src="https://raw.githubusercontent.com/TheDecipherist/claude-packs/main/docs/synths/sub37/panel.webp" alt="Sub 37: the front panel with the arpeggiator, two modulation buses, oscillators, mixer, filter and envelopes" width="100%"></p>
 
 The names of the machines belong to their makers. None of these projects is affiliated with or endorsed by Oberheim, Roland, Novation, Source Audio or Moog.
-
-## Featured: the mock-up studio
-
-An image model draws an editor page for a synth, and it gets small things wrong. A label is spelled another way, a row grows an extra knob, a control the machine really has is missing. The mock-up studio is a small web page that runs on your own machine and keeps that in check. It reads the synth project's own census (every control the machine has) and its page plan, writes the image prompt for each editor page from them, checks the prompt, and generates the picture through the OpenArt MCP.
-
-How to set it up, what you see, how a click reaches OpenArt and what is saved where: [The mock-up studio](https://github.com/TheDecipherist/claude-packs/blob/main/docs/mockup-studio.md).
 
 ## Getting started
 
