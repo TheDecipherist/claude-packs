@@ -1,6 +1,6 @@
 # Rules
 
-Part of the [claude-packs README](../README.md). Written by `node scripts/counts.mts` from the packs: 356 rules in 39 packs.
+Part of the [claude-packs README](../README.md). Written by `node scripts/counts.mts` from the packs: 357 rules in 39 packs.
 
 **ai**
 
@@ -414,6 +414,7 @@ Part of the [claude-packs README](../README.md). Written by `node scripts/counts
 - `debug-by-measurement`: Debug by measuring, one hypothesis at a time
 - `docs-are-current`: The generated machine documents are current, or the build fails
 - `done-means-fresh-evidence`: "Done" means evidence from this turn
+- `edits-paced-like-the-panel`: A unit that runs the machine's real firmware feeds it edits at its own panel's rate: newest only, in time
 - `hooks-and-gates`: Hooks, gates and tools: each seen red, each fault logged
 - `long-work-in-the-background`: Long work runs in the background, and a warning about time is acted on
 - `the-launched-app-proves-the-step`: A step that touches sound or UI is proved on the app the user opens, by six gates every synth has

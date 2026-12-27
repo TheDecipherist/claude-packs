@@ -24,7 +24,7 @@ the rule saying so. A rule here is a candidate only if someone finds a pattern t
 - **shell:** `kill-only-your-own`
 - **sound-design:** `algorithms-are-data`, `counter-oscillators-quantise`, `full-matrix-first`, `gate-both-faults`, `generator-owns-its-output`, `measure-the-placement`, `measurements-are-cached-by-input`, `model-the-mechanism`, `no-unit-session-while-the-user-is-at-it`, `reference-presets-are-statistics-only`, `seeds-are-hashed`, `unreachable-is-said`, `waveforms-and-octaves`
 - **stellix:** `stellix-reset-generated`, `world-continuous-collision`
-- **synth-creator:** `copy-trees-read-only`, `debug-by-measurement`, `docs-are-current`, `done-means-fresh-evidence`, `hooks-and-gates`
+- **synth-creator:** `copy-trees-read-only`, `debug-by-measurement`, `docs-are-current`, `done-means-fresh-evidence`, `edits-paced-like-the-panel`, `hooks-and-gates`
 - **ui-craft:** `page-holds-its-frame`, `page-proved-rendered`, `screen-answers-one-question`, `survives-real-data`, `type-space-colour`, `url-holds-the-state`
 - **web:** `tailwind-v4`
 - **writing:** `cut-the-padding`, `direct-voice`, `no-cargo-cult`, `no-scaffolding`, `write-from-your-own-corner`

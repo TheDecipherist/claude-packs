@@ -98,7 +98,7 @@ There is nothing to set up. `init` and `update` put the right binary in your cac
 ### Everything added since 1.8.2
 
 <!-- generated:new-since:start -->
-New since 1.8.2: 30 hooks, 82 rules, 8 lesson checks, 68 skills, and 1 pack (`admiral`).
+New since 1.8.2: 30 hooks, 83 rules, 8 lesson checks, 68 skills, and 1 pack (`admiral`).
 
 <details>
 <summary><b>30 new hooks</b></summary>
@@ -148,7 +148,7 @@ New since 1.8.2: 30 hooks, 82 rules, 8 lesson checks, 68 skills, and 1 pack (`ad
 </details>
 
 <details>
-<summary><b>82 new rules</b></summary>
+<summary><b>83 new rules</b></summary>
 
 **audio-core**
 
@@ -260,6 +260,7 @@ New since 1.8.2: 30 hooks, 82 rules, 8 lesson checks, 68 skills, and 1 pack (`ad
 **synth-creator**
 
 - `docs-are-current`: The generated machine documents are current, or the build fails
+- `edits-paced-like-the-panel`: A unit that runs the machine's real firmware feeds it edits at its own panel's rate: newest only, in time
 - `the-launched-app-proves-the-step`: A step that touches sound or UI is proved on the app the user opens, by six gates every synth has
 
 </details>
