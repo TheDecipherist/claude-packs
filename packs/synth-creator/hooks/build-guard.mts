@@ -23,7 +23,9 @@ import type { BuildLaws } from './lib/build-guard-selftest.mts';
 import { COMMAND_TOOLS, whatRuns } from './lib/commands.mts';
 import { isMain, runAsHook } from './lib/hook-log.mts';
 import { readJson } from './lib/json.mts';
+import { askedForFull } from './lib/full-run.mts';
 import { ctestListing } from './lib/lists-only.mts';
+import { lastPrompt } from './lib/turn.mts';
 import { wrapperAdvice } from './lib/tool-advice.mts';
 import { blankQuotes, commandsIn, dropHeredocs } from './lib/shell-lex.mts';
 import { assignmentsIn, expandWords, hasUnresolved } from './lib/shell-vars.mts';
@@ -149,8 +151,10 @@ export const hook: Hook = (event, ctx) => {
   if (event.tool_name !== 'Bash') return pass;
   const cmd = String(event.tool_input?.command ?? '');
   const aid = event.agent_id;
-  // AN AGENT BUILDS AND TESTS ONLY WHAT ITS CHANGE NEEDS (one agent ran all 425 tests on 1 core)
-  if (aid) {
+  // EVERY SESSION BUILDS AND TESTS ONLY WHAT ITS CHANGE NEEDS (one agent ran all 425 tests on 1 core); the lead too, unless the
+  // user's prompt this turn asks for a full run (KWB-535: a lead built all 26,016 steps to gate a landing that needed a handful)
+  const fullAsked = !aid && askedForFull(event.transcript_path ? lastPrompt(event.transcript_path) : '');
+  if (!fullAsked) {
     const quiet = existsSync(join(ctx.projectDir, '.claude', 'tools', 'quiet-test.mjs'));
     const scope = tooWide(cmd, event.cwd ?? ctx.cwd, (dir, pat) => ctestCount(dir, pat, ctx.env), quiet);
     if (scope) {
@@ -173,8 +177,9 @@ export const hook: Hook = (event, ctx) => {
 /** A build outside the queue is refused from a worktree; the same through buildq is not. */
 export const worktreeCase: WorktreeCase = {
   steps: [
-    { label: 'a build outside the queue', event: { tool_name: 'Bash', tool_input: { command: 'cd {wt} && cmake --build build -j8' } }, want: 2 },
-    { label: 'the same through buildq', event: { tool_name: 'Bash', tool_input: { command: 'cd {wt} && buildq cmake --build build -j8' } }, want: 0 },
+    { label: 'a build outside the queue', event: { tool_name: 'Bash', tool_input: { command: 'cd {wt} && cmake --build build --target X -j8' } }, want: 2 },
+    // a target named: the lead's build of every target is refused too since KWB-535
+    { label: 'the same through buildq', event: { tool_name: 'Bash', tool_input: { command: 'cd {wt} && buildq cmake --build build --target X -j8' } }, want: 0 },
   ],
 };
 

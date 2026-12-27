@@ -2,7 +2,7 @@
 // The hook hands in its own laws (importing it here would be a cycle: it imports this file to run its selftest).
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
-import { bashOf, put, runHook, scratchProject, snapshot, verdicts, writtenSince } from './selftest.mts';
+import { bashOf, promptFile, put, runHook, scratchProject, snapshot, verdicts, writtenSince } from './selftest.mts';
 import type { VerdictRow } from './types.d.mts';
 
 /** The laws of build-guard.mts, as its selftest plants them. */
@@ -102,7 +102,8 @@ function adviceRows(hookFile: string): VerdictRow[] {
   return [
     ...row('a project with buildq', buildq, 'go test ./...', 'node .claude/tools/buildq.mjs go test', 'governed.mjs'),
     ...row('a project with only governed (a test)', governed, 'go test ./...', 'node .claude/tools/governed.mjs --for test -- go test', 'buildq.mjs'),
-    ...row('a project with only governed (a build)', governed, 'cmake --build build', '--for build -- cmake --build', 'buildq.mjs'),
+    // a target named, so the scope law (which judges the lead too since KWB-535) leaves the advice to be read
+    ...row('a project with only governed (a build)', governed, 'cmake --build build --target X', '--for build -- cmake --build', 'buildq.mjs'),
     ...row('a project with neither', {}, 'go test ./...', "the project's own", 'buildq.mjs'),
   ];
 }
@@ -110,8 +111,14 @@ function adviceRows(hookFile: string): VerdictRow[] {
 export function selftest(hookFile: string, laws: BuildLaws): number {
   const dir = scratchProject();
   put(join(dir, 'build/.keep'), '');
+  // the turn's prompts (suite-once's form), written before the snapshot so the write trap judges only the hook
+  const full = promptFile(dir, 'full', 'something looks truly off, run the full suite');
+  const land = promptFile(dir, 'land', 'land the branch');
   const before = snapshot(dir);
   const sh = (command: string): number | null => runHook(hookFile, dir, bashOf(command, dir)).status;
+  // the lead's command with the turn's prompt: the prompt decides whether a full run was asked for
+  const leadAsked = (command: string, transcript: string): number | null =>
+    runHook(hookFile, dir, { ...bashOf(command, dir), transcript_path: transcript }).status;
   return verdicts('build-guard', [
     ...plantedRows('offending', laws.offending, OFFENDING),
     ...plantedRows('launchesApp', laws.launchesApp, LAUNCHES),
@@ -119,6 +126,13 @@ export function selftest(hookFile: string, laws: BuildLaws): number {
     ...plantedRows('tooWide with quiet-test', (cmd) => laws.tooWide(cmd, dir, () => 4, true), QUIET),
     ['a build outside the queue is refused through the runner', sh('cmake --build build --target X -j8'), 2],
     ['the same through buildq passes', sh('buildq cmake --build build --target X -j8'), 0],
+    // KWB-535: the lead is judged too: its build of every target, through the queue, was let through (26,016 steps to gate a landing)
+    ["the lead's build of every target through buildq is refused (KWB-535)", sh('buildq cmake --build build -j8'), 2],
+    ["the lead's test run of everything through buildq is refused (KWB-535)", sh('buildq ctest --test-dir build -j3'), 2],
+    ['the same with the user asking for a full run that turn passes (KWB-535)', leadAsked('buildq cmake --build build -j8', full), 0],
+    ['a landing prompt is no full run (KWB-535)', leadAsked('buildq cmake --build build -j8', land), 2],
+    ['an agent is refused even when the user asked for a full run (KWB-535)',
+      runHook(hookFile, dir, { ...bashOf('buildq cmake --build build -j8', dir), transcript_path: full, agent_id: 'a1' }).status, 2],
     ...adviceRows(hookFile),
     ['a judge writes no file (the write trap)', writtenSince(dir, before).join(','), ''],
   ]);
