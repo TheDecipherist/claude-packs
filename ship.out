@@ -1,0 +1,16 @@
+
+> @thedecipherist/claude-packs@2.1.6 ship
+> node scripts/ship.mjs
+
+ship @thedecipherist/claude-packs 2.1.6 -> 2.1.7 (patch) from work/2.1.7-readme-mockup; last release v2.1.6
+wrote the CHANGELOG draft for 2.1.7
+release @thedecipherist/claude-packs 2.1.6 -> 2.1.7 (patch)
+running: the gate: the tests the changes reach, against the trunk
+  
+done: the gate: the tests the changes reach, against the trunk in 51.8 s
+running: bump the version to 2.1.7 (package.json and the lockfile)
+done: bump the version to 2.1.7 (package.json and the lockfile) in 0.4 s
+running: date the CHANGELOG heading of 2.1.7
+done: date the CHANGELOG heading of 2.1.7 in 0.1 s
+running: the generators (counts, README, versions, manifest)
+  wrote /Users/tim.clausen/projects/claude-packs/.claude/worktrees/readme-mockup/packs/manifest-2.0.0.json and 2 document(s), README.md, planner/README.md
