@@ -7,8 +7,8 @@ import { isDir, readText } from '../packs/base/hooks/lib/files.mts';
 import { readJson } from '../packs/base/hooks/lib/json.mts';
 import { hooksOf, packNames } from './counts-facts.mts';
 
-const KINDS = { hooks: 'hooks', rules: 'rules', checks: 'lesson checks', skills: 'skills' } as const;
-type Kind = keyof typeof KINDS;
+export const KINDS = { hooks: 'hooks', rules: 'rules', checks: 'lesson checks', skills: 'skills' } as const;
+export type Kind = keyof typeof KINDS;
 const KIND_NAMES = Object.keys(KINDS) as Kind[];
 /** What a release shipped, by bare name, and the one line for each new hook outside base (base's is in the README's hook table). */
 interface Shipped extends Record<Kind | 'packs', readonly string[]> { version: string; describe: Readonly<Record<string, string>> }
@@ -31,20 +31,27 @@ const ITEMS: Readonly<Record<Kind, (at: Place) => Omit<NewItem, 'pack'>[]>> = {
     .map((name) => ({ name, what: descriptionOf(readText(join(dir, name, 'SKILL.md')) ?? '') })),
 };
 
-const byPack = (items: readonly NewItem[]): string[] => [...new Set(items.map((i) => i.pack))]
+/** Every item of a kind across the packs, each with its pack and its one line (the catalogue pages and the list of what is new read this one walk). */
+export function itemsOf(root: string, kind: Kind, describe: (hook: string) => string): NewItem[] {
+  return packNames(root).flatMap((pack) => ITEMS[kind]({ root, pack, dir: join(root, 'packs', pack, kind), describe }).map((i) => ({ pack, ...i })));
+}
+
+export const byPack = (items: readonly NewItem[]): string[] => [...new Set(items.map((i) => i.pack))]
   .flatMap((pack) => ['', `**${pack}**`, '', ...items.filter((i) => i.pack === pack).map((i) => `- \`${i.name}\`: ${i.what}`)]);
+
+/** A hook's one line: the base hooks' hand-written table, else the line the shipped file keeps for a hook outside base. */
+export function hookLine(root: string, described: ReadonlyMap<string, string>): (hook: string) => string {
+  const shipped = readJson<Shipped>(join(root, SHIPPED_FILE));
+  return (hook) => shipped?.describe[hook] ?? described.get(hook) ?? '';
+}
 
 /** The block between the README's markers, and the items with no line of their own to show. */
 export function newSince(root: string, described: ReadonlyMap<string, string>): { block: string; missing: string[] } {
   const shipped = readJson<Shipped>(join(root, SHIPPED_FILE));
   if (shipped === null) return { block: '', missing: [SHIPPED_FILE] };
-  const describe = (hook: string): string => shipped.describe[hook] ?? described.get(hook) ?? '';
+  const describe = hookLine(root, described);
   const packs = packNames(root);
-  const kinds = KIND_NAMES.map((kind) => ({
-    kind,
-    items: packs.flatMap((pack) => ITEMS[kind]({ root, pack, dir: join(root, 'packs', pack, kind), describe }).map((i) => ({ pack, ...i })))
-      .filter((i) => !shipped[kind].includes(i.name)),
-  }));
+  const kinds = KIND_NAMES.map((kind) => ({ kind, items: itemsOf(root, kind, describe).filter((i) => !shipped[kind].includes(i.name)) }));
   const fresh = packs.filter((p) => !shipped.packs.includes(p)).map((p) => `\`${p}\``);
   const counts = kinds.map(({ kind, items }) => `${items.length} ${KINDS[kind]}`).join(', ');
   const head = `New since ${shipped.version}: ${counts}, and ${fresh.length} pack${fresh.length === 1 ? '' : 's'} (${fresh.join(', ')}).`;

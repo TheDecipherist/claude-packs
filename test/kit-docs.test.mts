@@ -1,6 +1,7 @@
 // The kit's own guide (typescript order W7 c): CLAUDE.md names the hook form the kit has now and only test files that exist, so a
 // session that reads it is not sent to a file that was renamed or removed. The block `update` generates (between the claude-packs
 // markers) comes from layout.json and is not read here.
+import { readBook } from '../scripts/counts-book.mts';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { join } from 'node:path';
@@ -49,8 +50,8 @@ function unlistedHooks(readme: string): string[] {
   return [...new Set(names)].filter((name) => !list.includes(`\`${name}\``));
 }
 
-test('the README lists every hook a pack adds, and a hook left out is found', () => {
-  const readme = readText(join(KIT, 'README.md')) ?? '';
+test('the README and its pages list every hook a pack adds, and a hook left out is found', () => {
+  const readme = Object.values(readBook(KIT)).join('\n'); // the list sits on the hooks page since the README was split (KWB-527)
   assert.deepEqual(unlistedHooks(readme), []);
   assert.deepEqual(unlistedHooks(readme.replace('`cpu-gate`, `release-lock`', '`release-lock`')), ['cpu-gate']);
 });

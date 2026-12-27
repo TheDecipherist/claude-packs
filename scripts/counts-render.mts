@@ -5,46 +5,35 @@ import { readText } from '../packs/base/hooks/lib/files.mts';
 import { parseJson } from '../packs/base/hooks/lib/json.mts';
 import { configsAt } from '../lib/configs.mts';
 import { PRESETS } from '../lib/packs.mts';
-import { newSince } from './counts-new.mts';
+import { hookLine, newSince } from './counts-new.mts';
+import { allHooksBlock, BOOK, type BookPage, CATALOG, catalogPage, insideBlock, writeBlocks } from './counts-book.mts';
 import { rulesWithoutChecks, totals } from './counts-facts.mts';
 import { WORK_GRAPHS, workBlock, workOf, workSvg } from './work-graph.mts';
 import { GRAPH_FILES, graphBlock, jobsTable, measuresOf, svgOf, type Measure } from './counts-graph.mts';
 import { baseHooksTable, commandsTable, configurationsTable, describedHooks, packsTable, presetsTable } from './counts-tables.mts';
 
 /** The files a generation writes into, by their place in the kit. */
-export const GENERATED = ['README.md', 'site/index.html', 'docs/rules-without-checks.md', 'docs/versions.md', 'planner/README.md', GRAPH_FILES.light, GRAPH_FILES.dark, WORK_GRAPHS.light, WORK_GRAPHS.dark] as const;
+export const GENERATED = [...BOOK, ...Object.values(CATALOG), 'site/index.html', 'docs/rules-without-checks.md', 'docs/versions.md', 'planner/README.md', GRAPH_FILES.light, GRAPH_FILES.dark, WORK_GRAPHS.light, WORK_GRAPHS.dark] as const;
 export type GeneratedFile = (typeof GENERATED)[number];
 
 /** The kit's version and dependencies, from its package.json. */
 interface PackageFields { version?: string; dependencies?: Record<string, string>; devDependencies?: Record<string, string>; optionalDependencies?: Record<string, string> }
 
-const marks = (name: string): [string, string] => [`<!-- generated:${name}:start -->`, `<!-- generated:${name}:end -->`];
-
-/** A text with what lies between a pair of markers replaced; null when the markers are not both there, in order. */
-export function between(text: string, name: string, body: string): string | null {
-  const [open, close] = marks(name);
-  const from = text.indexOf(open);
-  const to = text.indexOf(close);
-  return from < 0 || to < from ? null : `${text.slice(0, from + open.length)}\n${body}\n${text.slice(to)}`;
-}
-
-/** The README as the kit makes it: its five tables, the performance graph and what is new since the last release between their markers, and the version in the status-line sample. */
-export function readmeOf(root: string, text: string, version: string, errors: string[], measures: readonly Measure[] = measuresOf(root)): string {
+/** The book as the kit makes it (scripts/counts-book.mts): its tables, the performance graph, what is new since the last release, every
+ *  hook and the README's counts, each between its markers on the page that holds them, and the version in the status-line sample. */
+export function bookOf(root: string, pages: Record<BookPage, string>, version: string, errors: string[], measures: readonly Measure[] = measuresOf(root)): Record<BookPage, string> {
   const help = readText(join(root, 'prompts/help.txt')) ?? '';
-  const described = describedHooks(text);
+  const described = describedHooks(BOOK.map((p) => pages[p]).join('\n'));
   const hooks = baseHooksTable(root, described);
   const added = newSince(root, described);
-  if (added.missing.length > 0) errors.push(`README.md: new since the last release and without a line to show: ${added.missing.join(', ')}`);
-  if (hooks.missing.length > 0) errors.push(`README.md: the base hooks without a description in the table: ${hooks.missing.join(', ')}`);
+  if (added.missing.length > 0) errors.push(`new since the last release and without a line to show: ${added.missing.join(', ')}`);
+  if (hooks.missing.length > 0) errors.push(`the base hooks without a description in the table: ${hooks.missing.join(', ')}`);
   const bodies: [string, string][] = [['packs', packsTable(root)], ['configurations', configurationsTable(configsAt(root))], ['presets', presetsTable(PRESETS)],
-    ['commands', commandsTable(help)], ['base-hooks', hooks.table], ['performance', graphBlock(measures)], ['synth-jobs', jobsTable(root)], ['synth-work', workBlock(workOf(root))], ['new-since', added.block]];
-  let made = text;
-  for (const [name, body] of bodies) {
-    const next = between(made, name, body);
-    if (next === null) errors.push(`README.md: no ${marks(name).join(' ... ')} markers`);
-    else made = next;
-  }
-  return made.replace(/^claude-packs \d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)? \|/m, `claude-packs ${version} |`);
+    ['commands', commandsTable(help)], ['base-hooks', hooks.table], ['performance', graphBlock(measures)], ['synth-jobs', jobsTable(root)], ['synth-work', workBlock(workOf(root))],
+    ['new-since', added.block], ['all-hooks', allHooksBlock(root, hookLine(root, described))], ['inside', insideBlock(root)]];
+  const made = writeBlocks(pages, bodies, errors);
+  for (const p of BOOK) made[p] = made[p].replace(/^claude-packs \d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)? \|/m, `claude-packs ${version} |`);
+  return made;
 }
 
 /** The site with its six `data-count` numbers made true. */
@@ -91,8 +80,12 @@ export function versionsOf(root: string, text: string, errors: string[]): string
 export function renderAll(root: string, texts: Readonly<Record<GeneratedFile, string>>, measures: readonly Measure[] = measuresOf(root)): { files: Record<GeneratedFile, string>; errors: string[] } {
   const errors: string[] = [];
   const version = parseJson<PackageFields>(readText(join(root, 'package.json')))?.version ?? '0.0.0';
+  const book = bookOf(root, Object.fromEntries(BOOK.map((p) => [p, texts[p]])) as Record<BookPage, string>, version, errors, measures);
   const files: Record<GeneratedFile, string> = {
-    'README.md': readmeOf(root, texts['README.md'], version, errors, measures),
+    ...book,
+    [CATALOG.skills]: catalogPage(root, 'skills'),
+    [CATALOG.rules]: catalogPage(root, 'rules'),
+    [CATALOG.checks]: catalogPage(root, 'checks'),
     'site/index.html': siteOf(root, texts['site/index.html']),
     'docs/rules-without-checks.md': rulesWithoutChecksOf(root),
     'docs/versions.md': versionsOf(root, texts['docs/versions.md'], errors),

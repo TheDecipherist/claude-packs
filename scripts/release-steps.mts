@@ -9,6 +9,11 @@ import { gitLines, gitRun } from '../packs/base/hooks/lib/git-run.mts';
 import { gitDo, git, registryArgs, remoteArgs, trunkRef, type Ctx, type Facts } from './release-state.mts';
 import { datedChangelog, notesFor } from './release-version.mts';
 import { publishAndSettle, sleepSync } from './npm-settle.mts';
+import { checkRoot, servedProblems } from './readme-npm.mts';
+import { GENERATED } from './counts-render.mts';
+
+/** A path the generators write (scripts/counts-render.mts, and the manifest and noop pin beside the packs). */
+export const generatedPath = (path: string): boolean => (GENERATED as readonly string[]).includes(path) || /^packs\/manifest-[^/]+\.json$/.test(path) || path.startsWith('test/fixtures/noop/');
 
 export type StepId = 'gate' | 'bump' | 'changelog' | 'generators' | 'proxy' | 'land' | 'verify' | 'publish' | 'tag' | 'release';
 export type Status = 'done' | 'todo' | 'skipped';
@@ -117,12 +122,19 @@ export const STEPS: readonly Step[] = [
   }),
   step('generators', (_c, f) => (behind(f) ? 'done' : 'todo'), (ctx, f, log) => {
     sh(ctx, log, ['node', 'scripts/counts.mts']);
-    const changed = [...gitLines(['diff', '--name-only', 'HEAD'], { cwd: ctx.root, env: ctx.env }), ...gitLines(['ls-files', '--others', '--exclude-standard'], { cwd: ctx.root, env: ctx.env })];
+    // KWB-528: only what the generators write; a stray file in the checkout (a run's own log) is never swept into the release
+    const changed = [...gitLines(['diff', '--name-only', 'HEAD'], { cwd: ctx.root, env: ctx.env }), ...gitLines(['ls-files', '--others', '--exclude-standard'], { cwd: ctx.root, env: ctx.env })]
+      .filter(generatedPath);
     if (changed.length > 0) commit(ctx, `release ${f.target}: the generated files`, changed);
   }),
   step('proxy', (_c, f) => (behind(f) ? 'done' : 'todo'), (ctx, _f, log) => sh(ctx, log, BUILD)),
   step('land', (_c, f) => (f.landed ? 'done' : 'todo'), (ctx, _f, log) => land(ctx, log)),
-  step('verify', (_c, f) => (f.published ? 'done' : 'todo'), (ctx, _f, log) => sh(ctx, log, [...BUILD, '--check'])),
+  // KWB-527: npm keeps 64 KB of a README and shows none past it; nothing is published with a README npm would not show whole
+  step('verify', (_c, f) => (f.published ? 'done' : 'todo'), (ctx, _f, log) => {
+    const problems = checkRoot(ctx.root);
+    if (problems.length > 0) throw new Error(`the README would not show on npm (${problems.length}):\n${problems.map((p) => `  - ${p}`).join('\n')}`);
+    sh(ctx, log, [...BUILD, '--check']);
+  }),
   // KWB-526: npm serves an accepted version minutes later; the step waits for it, and a re-run's 409 "previously staged" is no failure
   step('publish', (_c, f) => (f.published ? 'done' : 'todo'), (ctx, f, log) => {
     const run = (args: readonly string[]) => spawnSync('npm', args, { cwd: ctx.root, encoding: 'utf8', env: { ...ctx.env }, maxBuffer: MAX_OUTPUT_BYTES });
@@ -133,6 +145,11 @@ export const STEPS: readonly Step[] = [
     });
     if (!settled.ok) throw new Error(settled.message);
     log(`  ${settled.message}`);
+    // KWB-527: the package page shows what the registry keeps, not the tarball's file; read it back, and stop loudly when it differs
+    const served = run(['view', `${f.name}@${f.target}`, 'readme', ...registryArgs(ctx)]);
+    const wrong = servedProblems(readText(join(ctx.root, 'README.md')) ?? '', served.status === 0 ? served.stdout : '');
+    if (wrong.length > 0) throw new Error(`${f.target} is published, but ${wrong.join('; ')}`);
+    log('  npm serves the README byte for byte');
   }),
   step('tag', (_c, f) => (f.tagged ? 'done' : 'todo'), (ctx, f) => {
     const tag = `v${f.target}`;

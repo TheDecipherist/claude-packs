@@ -1,6 +1,7 @@
 // The readers the repo lint runs (test/repo-lint.test.mts): each reads the kit's tree and returns what is wrong, as a list of lines,
 // so a test asserts it empty and a planted tree asserts it found. They were eleven test files (base-neutral, check-speed, file-size,
 // file-urls, frame-bench, json-ratchet, no-personal-name, npx-name, pack-manifest, readme, site); W5.4 moves them here.
+import { readBook } from '../scripts/counts-book.mts';
 import { readdirSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { gitLines } from '../packs/base/hooks/lib/git-run.mts';
@@ -141,14 +142,18 @@ export function bareNpx(root: string): string[] {
 // The page's counts and tables are written by scripts/counts.mts and held by `counts --check` (test/counts.test.mts, W7 c).
 const rustCheck = (root: string): { id: string; why: string; rule: string } => json<{ id: string; why: string; rule: string }>(join(root, 'packs/rust/checks/rust-unwrap-in-library.json')) ?? { id: '', why: '', rule: '' };
 
+/** The README and the pages it was split into (KWB-527), read as one text. */
+const bookText = (root: string): string => Object.values(readBook(root)).join('\n');
+
 export function readmeRefusal(root: string): string[] {
-  const page = readText(join(root, 'README.md')) ?? '';
+  const page = bookText(root);
   const check = rustCheck(root);
   return [...(page.includes(`[${check.id}] ${check.why}`) ? [] : ['the refusal is not the check\'s words']), ...(page.includes(`see ${check.rule}`) ? [] : ['the rule is not named'])];
 }
 export function readmeOrder(root: string): string[] {
-  const page = readText(join(root, 'README.md')) ?? '';
-  const order = page.indexOf('## See it work') < page.indexOf('## Start here') && page.indexOf('rules') < page.indexOf('npx') ? [] : ['the reader meets a command before what the kit is'];
+  const front = readText(join(root, 'README.md')) ?? '';
+  const order = front.indexOf('## See it work') < front.indexOf('## Start here') && front.indexOf('rules') < front.indexOf('npx') ? [] : ['the reader meets a command before what the kit is'];
+  const page = bookText(root);
   const missing = ['## Install one pack', '## What is whose', '## Questions', '## Add your own rule', '## Words', '`init mongo`', '`add docker`', '`remove docker`', '`list`'].filter((h) => !page.includes(h));
   return [...order, ...missing.map((m) => `no ${m}`), ...(/Hooks and rules don't work in Claude Desktop/.test(page) ? [] : ['no Claude Desktop note'])];
 }

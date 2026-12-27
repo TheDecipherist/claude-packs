@@ -15,6 +15,7 @@ node_modules/
 build/
 # emitted by `npm run build` beside each .mts (d-2)
 .claude/hooks/kit-lock.mjs
+.claude/hooks/publish-guard.mjs
 # TypeScript whole: every .mjs here is emitted beside its .mts (d-2)
 packs/**/*.mjs
 global/**/*.mjs
@@ -30,3 +31,4 @@ out/scratch/
 out/
 
 temp/
+ship.out

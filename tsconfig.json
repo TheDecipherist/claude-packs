@@ -28,6 +28,6 @@
       "packs/ui-craft", "packs/web", "packs/websocket", "packs/writing", "packs/zod"
     ]
   },
-  "include": ["bin/**/*.mts", "lib/**/*.mts", "global/**/*.mts", "scripts/**/*.mts", "packs/**/*.mts", ".claude/hooks/kit-lock.mts"],
+  "include": ["bin/**/*.mts", "lib/**/*.mts", "global/**/*.mts", "scripts/**/*.mts", "packs/**/*.mts", ".claude/hooks/kit-lock.mts", ".claude/hooks/publish-guard.mts"],
   "exclude": ["node_modules", "test", "site", "docs", "build"]
 }
