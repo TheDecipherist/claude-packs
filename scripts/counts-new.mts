@@ -36,8 +36,13 @@ export function itemsOf(root: string, kind: Kind, describe: (hook: string) => st
   return packNames(root).flatMap((pack) => ITEMS[kind]({ root, pack, dir: join(root, 'packs', pack, kind), describe }).map((i) => ({ pack, ...i })));
 }
 
-export const byPack = (items: readonly NewItem[]): string[] => [...new Set(items.map((i) => i.pack))]
-  .flatMap((pack) => ['', `**${pack}**`, '', ...items.filter((i) => i.pack === pack).map((i) => `- \`${i.name}\`: ${i.what}`)]);
+/** Where an item's own page lives, by its path from the repo's root (scripts/item-pages.mts writes it). */
+export const itemPage = (kind: Kind, i: Pick<NewItem, 'pack' | 'name'>): string => `docs/catalog/${kind}/${i.pack}/${i.name}.md`;
+
+/** The items as a list under each pack's name; with `href`, each name links to the page it returns. */
+export const byPack = (items: readonly NewItem[], href?: (i: NewItem) => string): string[] => [...new Set(items.map((i) => i.pack))]
+  .flatMap((pack) => ['', `**${pack}**`, '', ...items.filter((i) => i.pack === pack)
+    .map((i) => `- ${href ? `[\`${i.name}\`](${href(i)})` : `\`${i.name}\``}: ${i.what}`)]);
 
 /** A hook's one line: the base hooks' hand-written table, else the line the shipped file keeps for a hook outside base. */
 export function hookLine(root: string, described: ReadonlyMap<string, string>): (hook: string) => string {

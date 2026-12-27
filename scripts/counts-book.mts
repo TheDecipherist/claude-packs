@@ -6,7 +6,7 @@
 import { join } from 'node:path';
 import { readText } from '../packs/base/hooks/lib/files.mts';
 import { totals } from './counts-facts.mts';
-import { byPack, itemsOf, KINDS, type Kind } from './counts-new.mts';
+import { byPack, itemPage, itemsOf, KINDS, type Kind } from './counts-new.mts';
 
 /** The pages that hold hand-written text and generated blocks, the README first. */
 export const BOOK = ['README.md', 'docs/whats-new.md', 'docs/packs.md', 'docs/commands.md', 'docs/hooks.md', 'docs/using.md'] as const;
@@ -44,19 +44,19 @@ export function writeBlocks(pages: Record<BookPage, string>, bodies: readonly (r
   return out;
 }
 
-/** A catalogue page: every item of a kind, by pack, each with the line from its own file. */
+/** A catalogue page: every item of a kind, by pack, each with the line from its own file and a link to its own page. */
 export function catalogPage(root: string, kind: keyof typeof CATALOG): string {
   const items = itemsOf(root, kind, () => '');
   const packs = new Set(items.map((i) => i.pack)).size;
   const title = KINDS[kind][0]?.toUpperCase() + KINDS[kind].slice(1);
   return [`# ${title}`, '', `Part of the [claude-packs README](../README.md). Written by \`node scripts/counts.mts\` from the packs: ${items.length} ${KINDS[kind]} in ${packs} packs.`,
-    ...byPack(items), ''].join('\n');
+    ...byPack(items, (i) => itemPage(kind, i).replace(/^docs\//, '')), ''].join('\n');
 }
 
 /** Every hook the packs register, by pack, for the hooks page. */
 export function allHooksBlock(root: string, describe: (hook: string) => string): string {
   const items = itemsOf(root, 'hooks', describe);
-  return [`${items.length} hooks in ${new Set(items.map((i) => i.pack)).size} packs.`, ...byPack(items)].join('\n');
+  return [`${items.length} hooks in ${new Set(items.map((i) => i.pack)).size} packs.`, ...byPack(items, (i) => itemPage('hooks', i).replace(/^docs\//, ''))].join('\n');
 }
 
 /** The README's counts, each with a link to its page. */
@@ -65,10 +65,10 @@ export function insideBlock(root: string): string {
   return [
     `${n.packs} packs hold ${n.rules} rules, ${n.checks} lesson checks, ${n.hooks} hooks and ${n.skills} skills, with ${n.configurations} configurations to start a project from.`,
     '',
-    `- **${n.rules} rules**: how this kind of project is done, read by Claude in every session. [Every rule](${BLOB}${CATALOG.rules})`,
-    `- **${n.checks} lesson checks**: patterns that refuse an edit bringing back a bug the house already met. [Every check](${BLOB}${CATALOG.checks})`,
-    `- **${n.hooks} hooks**: code that runs on Claude's tool calls and refuses a bad write before it reaches the disk. [Every hook](${BLOB}docs/hooks.md)`,
-    `- **${n.skills} skills**: step-by-step procedures Claude loads for one job. [Every skill](${BLOB}${CATALOG.skills})`,
+    `- **${n.rules} rules**: how this kind of project is done, read by Claude in every session. [Every rule, each on its own page](${BLOB}${CATALOG.rules})`,
+    `- **${n.checks} lesson checks**: patterns that refuse an edit bringing back a bug the house already met. [Every check, each on its own page](${BLOB}${CATALOG.checks})`,
+    `- **${n.hooks} hooks**: code that runs on Claude's tool calls and refuses a bad write before it reaches the disk. [Every hook, each on its own page](${BLOB}docs/hooks.md#every-hook)`,
+    `- **${n.skills} skills**: step-by-step procedures Claude loads for one job. [Every skill, each on its own page](${BLOB}${CATALOG.skills})`,
     `- **${n.packs} packs**: the bundles that carry them. [Every pack, configuration and preset](${BLOB}docs/packs.md)`,
   ].join('\n');
 }

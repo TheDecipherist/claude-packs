@@ -1,0 +1,12 @@
+<!-- written by node scripts/counts.mts from the packs: edit the item, never this page -->
+# lesson-checks
+
+`lesson-checks`, a hook of the `base` pack. [Every hook](../../../hooks.md) | [Its file](../../../../packs/base/hooks/lesson-checks.mts)
+
+Runs the installed lesson checks on what a write adds
+
+Every bug that was found once becomes a check here, so it can never come back. Checks live in .claude/checks/*.json (one lesson per file): { "id", "why", "rule", "globs": [...], "exclude": [...], "pattern": "<regex>", "flags": "", "code": true,            // match against code with comments/strings blanked (C/C++/JS) "bad": "<snippet the check must catch>", "good": "<fixed snippet it must pass>", "examples": [{ "bad", "good" }, ...],   // more pairs, each proved like the first: a pattern widened to another language // brings that language's pair (admiral-fleet W2: the tenant checks in Go) "mode": "forbid" (default) | "require" | "needs",  "needs": ["<regex>", ...], "newFilesOnly": true }   // forbid, but only in a file that does not exist yet (an edit to an existing file passes; KWB-198) A glob that ends in .ts, or in a brace that lists ts, names .mts and .cts too (glob.mts withModuleForms, KWB-198). "code": true blanks comments and strings before matching; "strings": true blanks comments only (a check that reads string literals); "prose": true blanks what a reader does not read as prose in markdown: code, URLs, frontmatter (a check on public text) "language": "rust" blanks with that row of the language table instead, for a language C's blanker misreads (a Rust lifetime reads as a char literal there, KWB-75); "notInTests": true also leaves out what that language marks as a test, for a test that lives in the file it tests mode "needs": when the pattern appears, every regex in "needs" must appear as well (an entry file that listens also registers shutdown; a gateway that creates a MongoClient also caches and names it). A write is refused only for a need it newly leaves missing. PreToolUse (Write|Edit|MultiEdit|NotebookEdit|Bash): blocks a write that ADDS a match, by any route (a tool, or the shell's >, >>, tee, sed -i, cp, mv, a heredoc; lib/writes.mts).  --selftest: proves every check. A judge on the hook contract (typescript order W4): hook(event, ctx) returns its Verdict and writes nothing. The CLI imports loadChecks, hitsOf and selftest(checks) from a project's install (scan, InstalledLessonChecksModule in types.d.mts).
+
+## When it runs
+
+- PreToolUse, on `Write|Edit|MultiEdit|NotebookEdit|Bash`

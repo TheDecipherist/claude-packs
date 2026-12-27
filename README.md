@@ -223,10 +223,10 @@ A few things are worth knowing:
 <!-- generated:inside:start -->
 40 packs hold 357 rules, 365 lesson checks, 74 hooks and 161 skills, with 8 configurations to start a project from.
 
-- **357 rules**: how this kind of project is done, read by Claude in every session. [Every rule](https://github.com/TheDecipherist/claude-packs/blob/main/docs/rules.md)
-- **365 lesson checks**: patterns that refuse an edit bringing back a bug the house already met. [Every check](https://github.com/TheDecipherist/claude-packs/blob/main/docs/checks.md)
-- **74 hooks**: code that runs on Claude's tool calls and refuses a bad write before it reaches the disk. [Every hook](https://github.com/TheDecipherist/claude-packs/blob/main/docs/hooks.md)
-- **161 skills**: step-by-step procedures Claude loads for one job. [Every skill](https://github.com/TheDecipherist/claude-packs/blob/main/docs/skills.md)
+- **357 rules**: how this kind of project is done, read by Claude in every session. [Every rule, each on its own page](https://github.com/TheDecipherist/claude-packs/blob/main/docs/rules.md)
+- **365 lesson checks**: patterns that refuse an edit bringing back a bug the house already met. [Every check, each on its own page](https://github.com/TheDecipherist/claude-packs/blob/main/docs/checks.md)
+- **74 hooks**: code that runs on Claude's tool calls and refuses a bad write before it reaches the disk. [Every hook, each on its own page](https://github.com/TheDecipherist/claude-packs/blob/main/docs/hooks.md#every-hook)
+- **161 skills**: step-by-step procedures Claude loads for one job. [Every skill, each on its own page](https://github.com/TheDecipherist/claude-packs/blob/main/docs/skills.md)
 - **40 packs**: the bundles that carry them. [Every pack, configuration and preset](https://github.com/TheDecipherist/claude-packs/blob/main/docs/packs.md)
 <!-- generated:inside:end -->
 

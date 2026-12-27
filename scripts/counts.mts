@@ -16,6 +16,10 @@ import { isMain } from '../packs/base/hooks/lib/hook-log.mts';
 import { parseJson, readJson, toJson, writeJson } from '../packs/base/hooks/lib/json.mts';
 import type { Measure } from './counts-graph.mts';
 import { GENERATED, renderAll, type GeneratedFile } from './counts-render.mts';
+import { BOOK } from './counts-book.mts';
+import { hookLine } from './counts-new.mts';
+import { describedHooks } from './counts-tables.mts';
+import { itemPagesDrift, itemPagesOf, removeGone } from './item-pages.mts';
 
 /** The old projects the manifest is made from, and the configuration each one's update is made in. */
 export const PROJECTS = { stellix: 'synth-creator', sub37: 'synth-creator', 'full-stack': 'full-stack' } as const;
@@ -72,6 +76,10 @@ export function documentsOf(kit: string, stand: Readonly<Record<GeneratedFile, s
   const { files, errors } = renderAll(kit, stand, measures);
   return { stale: GENERATED.filter((f) => files[f] !== stand[f]), files, errors };
 }
+/** Every item's own page as the packs make it, each hook with the line the book's hook tables give it. */
+export const itemPagesOfKit = (kit: string): Map<string, string> =>
+  itemPagesOf(kit, hookLine(kit, describedHooks(BOOK.map((p) => readText(join(kit, p)) ?? '').join('\n'))));
+
 /** The generated documents as they stand in a kit folder. */
 export const standing = (kit: string): Record<GeneratedFile, string> =>
   Object.fromEntries(GENERATED.map((f) => [f, readText(join(kit, f)) ?? ''])) as Record<GeneratedFile, string>;
@@ -80,15 +88,22 @@ if (isMain(import.meta.url)) {
   const kit = resolve(fileURLToPath(new URL('..', import.meta.url)));
   const docs = documentsOf(kit);
   const made = manifestOf(kit);
+  const pages = itemPagesOfKit(kit);
+  const drift = itemPagesDrift(kit, pages);
   for (const error of docs.errors) console.error(error);
   if (process.argv.includes('--check')) {
     const same = toJson(readManifest(kit)) === toJson(made);
     if (!same) console.error(`${manifestFile(kit)} is not what the kit installs: run node scripts/counts.mts`);
     for (const file of docs.stale) console.error(`${file} is not what the kit generates: run node scripts/counts.mts`);
-    process.exit(same && docs.stale.length === 0 && docs.errors.length === 0 ? 0 : 1);
+    for (const file of drift.stale) console.error(`${file} is not what the packs make: run node scripts/counts.mts`);
+    for (const file of drift.gone) console.error(`${file} is a page no item makes any more: run node scripts/counts.mts`);
+    const pagesSame = drift.stale.length === 0 && drift.gone.length === 0;
+    process.exit(same && pagesSame && docs.stale.length === 0 && docs.errors.length === 0 ? 0 : 1);
   }
   if (docs.errors.length > 0) process.exit(1);
   for (const file of docs.stale) put(join(kit, file), docs.files[file]);
+  for (const file of drift.stale) put(join(kit, file), pages.get(file) ?? '');
+  removeGone(kit, drift.gone);
   writeJson(manifestFile(kit), made, { pretty: true });
-  console.log(`wrote ${manifestFile(kit)} and ${docs.stale.length} document(s)${docs.stale.map((f) => `, ${f}`).join('')}`);
+  console.log(`wrote ${manifestFile(kit)} and ${docs.stale.length} document(s)${docs.stale.map((f) => `, ${f}`).join('')}; item pages: ${drift.stale.length} written, ${drift.gone.length} removed, ${pages.size} in all`);
 }

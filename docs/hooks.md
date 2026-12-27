@@ -164,105 +164,105 @@ This project has no working language server for Go, so finding a definition or a
 
 **audio-core**
 
-- `realtime-guard`: 
-- `settings-layer`: 
-- `cpu-gate`: Refuses to land a branch that changed audio code without a CPU report for that code, with its worst block inside the budget
-- `census-first`: Refuses an edit-layer image prompt until the census (every control, each with its manual page or firmware address) and the pages exist, every quoted label is a census row, and every row is on exactly one page
-- `param-id-lock`: 
-- `release-lock`: Freezes what a saved patch or a DAW song depends on at the first release (ranges, choice order, program numbers); after that only additions pass
+- [`realtime-guard`](catalog/hooks/audio-core/realtime-guard.md): 
+- [`settings-layer`](catalog/hooks/audio-core/settings-layer.md): 
+- [`cpu-gate`](catalog/hooks/audio-core/cpu-gate.md): Refuses to land a branch that changed audio code without a CPU report for that code, with its worst block inside the budget
+- [`census-first`](catalog/hooks/audio-core/census-first.md): Refuses an edit-layer image prompt until the census (every control, each with its manual page or firmware address) and the pages exist, every quoted label is a census row, and every row is on exactly one page
+- [`param-id-lock`](catalog/hooks/audio-core/param-id-lock.md): 
+- [`release-lock`](catalog/hooks/audio-core/release-lock.md): Freezes what a saved patch or a DAW song depends on at the first release (ranges, choice order, program numbers); after that only additions pass
 
 **base**
 
-- `heartbeat`: Records what each agent did last and when, for the status line; refuses nothing
-- `toolchain-ready`: Refuses every write and command, but the install itself (`machine install`), while this machine lacks Go or a language server the project's languages need; reads still work
-- `stay-inside`: Stops the session (`continue: false`, the call denied) when a call writes outside the project and outside every other git repository: /tmp and loose folders are work that left the kit's laws; another project (the kit, the reference library) is updating it and passes
-- `library-first`: Refuses a chip page, a data sheet or a circuit report kept as a copy in a project, a chip filed again in the reference library under another maker's number or a package suffix (the library's own resolver answers), and a factory bank written into the library; a delete passes
-- `check-before-doing`: Before a task starts (a `making:` line written into `build.md`, an Agent brief), searches the same index and prints the closest past bugs with their fixes and prevention, and which the installed kit already holds or only a newer kit does; quiet when the step or brief already cites `checked: ...` or nothing scores past the threshold
-- `inside-the-project`: Refuses work for the project done outside it: a worktree added or moved beside the project, and any write, `cd` or `git -C` into a checkout of the same repo kept outside it, where no other hook can see
-- `lesson-checks`: Runs the installed lesson checks on what a write adds
-- `file-size-guard`: Refuses a source file past its line limit
-- `placement-law`: Refuses a kind of thing in the wrong folder
-- `folder-law`: Refuses a new source file outside the layout
-- `shape-law`: Refuses a literal instance of a many concept
-- `brief-guard`: Refuses a brief that names a fixed instance
-- `brief-guard-count`: Logs each brief the brief guard refused
-- `once-only`: Refuses a duplicate of code as written
-- `secrets-guard`: Refuses a secret in code, or a secret file in git
-- `untrusted-boundary`: Refuses a model call with outside text and no per-call boundary
-- `dispatch-once`: Refuses a `switch` on a kind already switched on in another file. In Rust, a second lookup table on an enum, outside the enum
-- `template-law`: Refuses a copy, a near copy or a function made again
-- `code-shape`: Refuses wide lines, packed lines, long functions, long parameter lists
-- `look-gate`: Names the reference looks a branch's code changed after a build, and refuses to land the branch without a passing look report for each; names changed C++ panel code no look covers
-- `agent-model`: Opt-in. Refuses an agent spawn that names no model, and Opus with no listed `OPUS BECAUSE:` reason; a fork and an agent type with its own model pass
-- `agent-ledger`: Logs every agent's model, brief, run time and tokens in `.claude/logs/agents.jsonl`; refuses nothing
-- `governor-route`: Puts a heavy command (a build, a test run, a fuzzer, an install, the soak) through `governed`, which waits for the load governor's grant and runs it with the cores it was granted; holds a governor slot for each agent started
-- `git-guard`: Refuses a token in git config, and the git laws: stage by name, no rebase or force, branches from the fetched trunk. A new install has them; an older project adds `"enable": ["guards/git-house"]`
-- `kit-fresh`: Says when the project runs a kit older than npm's, with the update command, and holds a run with nobody there until it is updated; in the kit's own repo, names newer work and refuses a commit until it is merged; offline, says what it could not check
-- `suite-once`: Refuses the whole test suite unless the user's prompt asks for a full run
-- `no-find`: Refuses `find`, `bfs`, `fd`, `locate` and `mdfind` unless the user's prompt asks for one: every location is named in the order and the layout
-- `no-polling`: Refuses a `while` or `until` loop that sleeps and a sleep over 5 seconds: a long job runs in the background with its output in a file in the project
-- `ends-by-itself`: Refuses a command that never ends by itself and has no timer, in the foreground or as a background job and wherever it runs: `tail -f`, `journalctl -f`, `docker logs -f`, `watch`, `yes`, `ping` with no count, `less +F`, `sleep infinity`, a dev server or a watch mode. `timeout N` in front, or the end a tool gives itself (`tail --pid`, `ping -c`), lets it pass
-- `rules-reach-the-shell`: Gives a rule scoped by `paths:` to a session that reads or writes its files through the shell, once per session, and logs it, since Claude Code's own path matching for Bash is not dependable; refuses nothing
-- `no-zsh-only`: Refuses a zsh-only parameter expansion (`${(f)...}`, `${=VAR}`), which Claude Code's safety check cannot parse and stops for the user's approval on, stalling an unattended run; names the portable form
-- `repo-litter`: Refuses `git add` of a big file, a working screenshot in the root, or a debug dump
-- `ledger-ids`: Refuses a `git commit` or `git merge` that leaves one ledger ID (`bugs.md`, `workflow-bugs.md`) on two rows: a merge reviving a stale row, two branches on one number
-- `skill-first`: Refuses a read of a schematic, a service manual, a data sheet or a design reference until its skill is loaded, where that skill is installed
-- `agents-held`: Refuses the end of a turn in a session with nobody there (`claude -p`, a work order's runner) while an agent it started in the background has not returned: the session's end would stop it mid-work
-- `making-check`: Sends a turn back when what it wrote is not what it said
-- `making-check-count`: Counts the times a turn was sent back, so a repeat is known
-- `refusals-judged`: Opt-in. Refuses the end of a turn while a refusal this session met has no verdict (`logs mark <id> right|wrong`); its own send-backs left out, and a turn already sent back ends
-- `run-keeps-going`: Opt-in. Refuses the end of a turn in a session with nobody there while its work order (`CLAUDE_PACKS_ORDER`) has no DONE; a turn already sent back that recorded nothing new in progress.md ends
-- `making`: Asks what is being made and what it reuses
-- `reuse-hint`: Shows functions the repo already has when the prompt names them
-- `skill-log`: Writes one line per skill used to `.claude/logs/skills.jsonl`, for `logs skills`; refuses nothing
-- `once-only-index`: Adds the written code to the copy index, only for a write that went through
-- `learn-as-you-go`: When a new entry lands in a bug log, searches the index of past bugs and fixes and says when it repeats an earlier one: with that entry's prevention, and, when the kit already holds the fix, that the project's installed kit has it (never apply it again) or is older than it (update the kit). Quiet when nothing scores past the threshold (`docs/bug-index.md`)
-- `rule-log`: Writes one line per rule file loaded into the context to `.claude/logs/rules.jsonl`, for `logs rules`; refuses nothing
-- `lsp-ready`: Says which of the project's languages have no working language server on this machine, and the one command that installs what is missing; it refuses nothing
-- `wsl-home`: Under WSL, says when the project is on a Windows drive (`/mnt/c`), where everything runs far slower, with the command that moves it to the WSL home; silent everywhere else
+- [`heartbeat`](catalog/hooks/base/heartbeat.md): Records what each agent did last and when, for the status line; refuses nothing
+- [`toolchain-ready`](catalog/hooks/base/toolchain-ready.md): Refuses every write and command, but the install itself (`machine install`), while this machine lacks Go or a language server the project's languages need; reads still work
+- [`stay-inside`](catalog/hooks/base/stay-inside.md): Stops the session (`continue: false`, the call denied) when a call writes outside the project and outside every other git repository: /tmp and loose folders are work that left the kit's laws; another project (the kit, the reference library) is updating it and passes
+- [`library-first`](catalog/hooks/base/library-first.md): Refuses a chip page, a data sheet or a circuit report kept as a copy in a project, a chip filed again in the reference library under another maker's number or a package suffix (the library's own resolver answers), and a factory bank written into the library; a delete passes
+- [`check-before-doing`](catalog/hooks/base/check-before-doing.md): Before a task starts (a `making:` line written into `build.md`, an Agent brief), searches the same index and prints the closest past bugs with their fixes and prevention, and which the installed kit already holds or only a newer kit does; quiet when the step or brief already cites `checked: ...` or nothing scores past the threshold
+- [`inside-the-project`](catalog/hooks/base/inside-the-project.md): Refuses work for the project done outside it: a worktree added or moved beside the project, and any write, `cd` or `git -C` into a checkout of the same repo kept outside it, where no other hook can see
+- [`lesson-checks`](catalog/hooks/base/lesson-checks.md): Runs the installed lesson checks on what a write adds
+- [`file-size-guard`](catalog/hooks/base/file-size-guard.md): Refuses a source file past its line limit
+- [`placement-law`](catalog/hooks/base/placement-law.md): Refuses a kind of thing in the wrong folder
+- [`folder-law`](catalog/hooks/base/folder-law.md): Refuses a new source file outside the layout
+- [`shape-law`](catalog/hooks/base/shape-law.md): Refuses a literal instance of a many concept
+- [`brief-guard`](catalog/hooks/base/brief-guard.md): Refuses a brief that names a fixed instance
+- [`brief-guard-count`](catalog/hooks/base/brief-guard-count.md): Logs each brief the brief guard refused
+- [`once-only`](catalog/hooks/base/once-only.md): Refuses a duplicate of code as written
+- [`secrets-guard`](catalog/hooks/base/secrets-guard.md): Refuses a secret in code, or a secret file in git
+- [`untrusted-boundary`](catalog/hooks/base/untrusted-boundary.md): Refuses a model call with outside text and no per-call boundary
+- [`dispatch-once`](catalog/hooks/base/dispatch-once.md): Refuses a `switch` on a kind already switched on in another file. In Rust, a second lookup table on an enum, outside the enum
+- [`template-law`](catalog/hooks/base/template-law.md): Refuses a copy, a near copy or a function made again
+- [`code-shape`](catalog/hooks/base/code-shape.md): Refuses wide lines, packed lines, long functions, long parameter lists
+- [`look-gate`](catalog/hooks/base/look-gate.md): Names the reference looks a branch's code changed after a build, and refuses to land the branch without a passing look report for each; names changed C++ panel code no look covers
+- [`agent-model`](catalog/hooks/base/agent-model.md): Opt-in. Refuses an agent spawn that names no model, and Opus with no listed `OPUS BECAUSE:` reason; a fork and an agent type with its own model pass
+- [`agent-ledger`](catalog/hooks/base/agent-ledger.md): Logs every agent's model, brief, run time and tokens in `.claude/logs/agents.jsonl`; refuses nothing
+- [`governor-route`](catalog/hooks/base/governor-route.md): Puts a heavy command (a build, a test run, a fuzzer, an install, the soak) through `governed`, which waits for the load governor's grant and runs it with the cores it was granted; holds a governor slot for each agent started
+- [`git-guard`](catalog/hooks/base/git-guard.md): Refuses a token in git config, and the git laws: stage by name, no rebase or force, branches from the fetched trunk. A new install has them; an older project adds `"enable": ["guards/git-house"]`
+- [`kit-fresh`](catalog/hooks/base/kit-fresh.md): Says when the project runs a kit older than npm's, with the update command, and holds a run with nobody there until it is updated; in the kit's own repo, names newer work and refuses a commit until it is merged; offline, says what it could not check
+- [`suite-once`](catalog/hooks/base/suite-once.md): Refuses the whole test suite unless the user's prompt asks for a full run
+- [`no-find`](catalog/hooks/base/no-find.md): Refuses `find`, `bfs`, `fd`, `locate` and `mdfind` unless the user's prompt asks for one: every location is named in the order and the layout
+- [`no-polling`](catalog/hooks/base/no-polling.md): Refuses a `while` or `until` loop that sleeps and a sleep over 5 seconds: a long job runs in the background with its output in a file in the project
+- [`ends-by-itself`](catalog/hooks/base/ends-by-itself.md): Refuses a command that never ends by itself and has no timer, in the foreground or as a background job and wherever it runs: `tail -f`, `journalctl -f`, `docker logs -f`, `watch`, `yes`, `ping` with no count, `less +F`, `sleep infinity`, a dev server or a watch mode. `timeout N` in front, or the end a tool gives itself (`tail --pid`, `ping -c`), lets it pass
+- [`rules-reach-the-shell`](catalog/hooks/base/rules-reach-the-shell.md): Gives a rule scoped by `paths:` to a session that reads or writes its files through the shell, once per session, and logs it, since Claude Code's own path matching for Bash is not dependable; refuses nothing
+- [`no-zsh-only`](catalog/hooks/base/no-zsh-only.md): Refuses a zsh-only parameter expansion (`${(f)...}`, `${=VAR}`), which Claude Code's safety check cannot parse and stops for the user's approval on, stalling an unattended run; names the portable form
+- [`repo-litter`](catalog/hooks/base/repo-litter.md): Refuses `git add` of a big file, a working screenshot in the root, or a debug dump
+- [`ledger-ids`](catalog/hooks/base/ledger-ids.md): Refuses a `git commit` or `git merge` that leaves one ledger ID (`bugs.md`, `workflow-bugs.md`) on two rows: a merge reviving a stale row, two branches on one number
+- [`skill-first`](catalog/hooks/base/skill-first.md): Refuses a read of a schematic, a service manual, a data sheet or a design reference until its skill is loaded, where that skill is installed
+- [`agents-held`](catalog/hooks/base/agents-held.md): Refuses the end of a turn in a session with nobody there (`claude -p`, a work order's runner) while an agent it started in the background has not returned: the session's end would stop it mid-work
+- [`making-check`](catalog/hooks/base/making-check.md): Sends a turn back when what it wrote is not what it said
+- [`making-check-count`](catalog/hooks/base/making-check-count.md): Counts the times a turn was sent back, so a repeat is known
+- [`refusals-judged`](catalog/hooks/base/refusals-judged.md): Opt-in. Refuses the end of a turn while a refusal this session met has no verdict (`logs mark <id> right|wrong`); its own send-backs left out, and a turn already sent back ends
+- [`run-keeps-going`](catalog/hooks/base/run-keeps-going.md): Opt-in. Refuses the end of a turn in a session with nobody there while its work order (`CLAUDE_PACKS_ORDER`) has no DONE; a turn already sent back that recorded nothing new in progress.md ends
+- [`making`](catalog/hooks/base/making.md): Asks what is being made and what it reuses
+- [`reuse-hint`](catalog/hooks/base/reuse-hint.md): Shows functions the repo already has when the prompt names them
+- [`skill-log`](catalog/hooks/base/skill-log.md): Writes one line per skill used to `.claude/logs/skills.jsonl`, for `logs skills`; refuses nothing
+- [`once-only-index`](catalog/hooks/base/once-only-index.md): Adds the written code to the copy index, only for a write that went through
+- [`learn-as-you-go`](catalog/hooks/base/learn-as-you-go.md): When a new entry lands in a bug log, searches the index of past bugs and fixes and says when it repeats an earlier one: with that entry's prevention, and, when the kit already holds the fix, that the project's installed kit has it (never apply it again) or is older than it (update the kit). Quiet when nothing scores past the threshold (`docs/bug-index.md`)
+- [`rule-log`](catalog/hooks/base/rule-log.md): Writes one line per rule file loaded into the context to `.claude/logs/rules.jsonl`, for `logs rules`; refuses nothing
+- [`lsp-ready`](catalog/hooks/base/lsp-ready.md): Says which of the project's languages have no working language server on this machine, and the one command that installs what is missing; it refuses nothing
+- [`wsl-home`](catalog/hooks/base/wsl-home.md): Under WSL, says when the project is on a Windows drive (`/mnt/c`), where everything runs far slower, with the command that moves it to the WSL home; silent everywhere else
 
 **cpp**
 
-- `compile-cache`: 
+- [`compile-cache`](catalog/hooks/cpp/compile-cache.md): 
 
 **full-stack**
 
-- `stack-guard`: 
+- [`stack-guard`](catalog/hooks/full-stack/stack-guard.md): 
 
 **gpu-painter**
 
-- `browser-guard`: Refuses to start a browser for a natively drawn app; its pictures come from the app itself, drawn off-screen
+- [`browser-guard`](catalog/hooks/gpu-painter/browser-guard.md): Refuses to start a browser for a natively drawn app; its pictures come from the app itself, drawn off-screen
 
 **postgres**
 
-- `db-wipe-guard`: 
+- [`db-wipe-guard`](catalog/hooks/postgres/db-wipe-guard.md): 
 
 **reverse-engineering**
 
-- `emulator-in-the-library`: Refuses an emulator or interpreter written in a project's tools or tests, and a brief that asks for one there; the reference library holds it
-- `catalog-entry-exists`: Refuses to tick a step that names a reverse-engineered module until the module has its catalog entry
-- `firmware-out-of-git`: 
+- [`emulator-in-the-library`](catalog/hooks/reverse-engineering/emulator-in-the-library.md): Refuses an emulator or interpreter written in a project's tools or tests, and a brief that asks for one there; the reference library holds it
+- [`catalog-entry-exists`](catalog/hooks/reverse-engineering/catalog-entry-exists.md): Refuses to tick a step that names a reverse-engineered module until the module has its catalog entry
+- [`firmware-out-of-git`](catalog/hooks/reverse-engineering/firmware-out-of-git.md): 
 
 **stellix**
 
-- `no-shipped-images`: 
+- [`no-shipped-images`](catalog/hooks/stellix/no-shipped-images.md): 
 
 **synth-creator**
 
-- `frozen-files`: 
-- `protect-vendor`: 
-- `spec-lock`: 
-- `chart-first`: 
-- `app-proof`: Refuses to tick, finish or land a synth step that changed the app until fresh proofs exist from the app the user opens
-- `stage-guard`: 
-- `build-guard`: 
-- `time-guard`: 
-- `idle-wake`: 
-- `fault-logged`: Sends a turn back once when its reply admits a fault that no bug log entry records
-- `user-asks`: 
-- `build-sweep`: 
+- [`frozen-files`](catalog/hooks/synth-creator/frozen-files.md): 
+- [`protect-vendor`](catalog/hooks/synth-creator/protect-vendor.md): 
+- [`spec-lock`](catalog/hooks/synth-creator/spec-lock.md): 
+- [`chart-first`](catalog/hooks/synth-creator/chart-first.md): 
+- [`app-proof`](catalog/hooks/synth-creator/app-proof.md): Refuses to tick, finish or land a synth step that changed the app until fresh proofs exist from the app the user opens
+- [`stage-guard`](catalog/hooks/synth-creator/stage-guard.md): 
+- [`build-guard`](catalog/hooks/synth-creator/build-guard.md): 
+- [`time-guard`](catalog/hooks/synth-creator/time-guard.md): 
+- [`idle-wake`](catalog/hooks/synth-creator/idle-wake.md): 
+- [`fault-logged`](catalog/hooks/synth-creator/fault-logged.md): Sends a turn back once when its reply admits a fault that no bug log entry records
+- [`user-asks`](catalog/hooks/synth-creator/user-asks.md): 
+- [`build-sweep`](catalog/hooks/synth-creator/build-sweep.md): 
 
 **zod**
 
-- `schemas-only`: 
+- [`schemas-only`](catalog/hooks/zod/schemas-only.md): 
 <!-- generated:all-hooks:end -->

@@ -1,0 +1,17 @@
+<!-- written by node scripts/counts.mts from the packs: edit the item, never this page -->
+# git-guard
+
+`git-guard`, a hook of the `base` pack. [Every hook](../../../hooks.md) | [Its file](../../../../packs/base/hooks/git-guard.mts)
+
+Refuses a token in git config, and the git laws: stage by name, no rebase or force, branches from the fetched trunk. A new install has them; an older project adds `"enable": ["guards/git-house"]`
+
+git-guard (PreToolUse, Bash; and Stop): the git mistakes that cost days, refused before the command runs. Exit 2 refuses.
+
+ALWAYS (Sub37 WB-3): a token never lands in git config. `git push -u <url-with-token>` records that URL as the branch's upstream, and `remote add/set-url`, `clone`, `submodule` and `config` store it as a remote; the token then sits in .git/config in plain text. Pushing to a token URL WITHOUT -u stores nothing and is allowed.
+
+THE HOUSE LAWS: a new install has them (KF-8). A project installed before 1.1.0 switches them on itself, with .claude/layout.json "enable": ["guards/git-house"] or "guards": { "git": { "house": true } }; one whose history is on main moves to the branch flow first: 1. No `git add -A`, `add .`, `add --all`, `commit -a`. Stage by path. 2. No checkout / restore / stash / reset --hard / clean over uncommitted work; no override lets one through. `git restore --staged` (unstage only) passes. The project's safe form, if any, is named (guards.git.safeRestore). 3. A push names https://...github.com/<owner>/<repo>.git with the token variable, and never forces. 4. Every `gh` names the token (GH_TOKEN=$<tokenVar>); a repo is created as <owner>/<name> --private. 5. A token is never written into a remote URL or a config file, and never pasted literally. 6. Nothing under a never-staged folder (~/firmware) is staged. 7. No branch is deleted; nothing is rebased or amended; no hook is skipped (--no-verify). 8. With guards.git.refuseTrunk true: no commit straight onto a trunk (main, master); guards.git.branchStart says how. 9. No commit while the branch's earlier commits are not on GitHub (a new branch's first commit passes; a push earlier in the same command counts), and at Stop no local branch ahead of GitHub or missing there (KWB-26; lib/pushed.mts: GitHub's heads looked up at most once a minute, out of reach means a warning, never a refusal). With guards.git.pushNeedsYes every push is the owner's: neither half refuses, and Stop tells, once a session, the branches holding commits no GitHub branch has (KWB-157). 10. At Stop, no landing leaves the main checkout's trunk behind the remote's (KWB-96, lib/trunk-lag.mts): refused while the main checkout holds the trunk with nothing uncommitted; with uncommitted work or another branch there, the user is told. Only a real git or gh call is judged: heredoc bodies and quoted text are blanked, and a part counts only when its first word (after VAR=value) is git or gh. `cd` and `git -C` move the folder the dirty-tree and trunk checks look at. The laws hold in every repo a command reaches. `--selftest` proves both halves. On the hook contract (typescript order W4): `hook(event, ctx)` returns its Verdict. `problem` (the token law) and `house` (the house laws) are exported for the selftest and for stage-guard, which calls the same law. Its state is kept out of the project: GitHub's last look in the git dir, a session's Stop memory in the caller's TMPDIR (lib/remote-heads.mts, stop-verdict.mts).
+
+## When it runs
+
+- PreToolUse, on `Bash`
+- Stop
