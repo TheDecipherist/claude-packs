@@ -1,6 +1,6 @@
 # Changelog
 
-## 2.1.14 (unreleased: work/2.1.14-pacing-per-param)
+## 2.1.14 (2026-12-27)
 
 - **Faults named:** KWB-531.
 - KWB-531 follow-up: edits-paced-like-the-panel asks each kind of parameter spaced by its own measured apply
