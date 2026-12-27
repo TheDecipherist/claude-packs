@@ -103,12 +103,7 @@ I built it for two reasons:
 ### Set it up
 
 1. **Have the pack.** A project made with the `synth-creator` configuration has `audio-core`. Any other project takes it with `add audio-core`.
-2. **Add the OpenArt MCP to Claude Code:**
-
-   ```
-   claude mcp add --transport http openart https://mcp.openart.ai/mcp
-   ```
-
+2. **Add the OpenArt MCP to Claude Code** with `claude mcp add --transport http openart https://mcp.openart.ai/mcp`.
 3. **Sign in.** Run `/mcp` in Claude Code, pick `openart`, and sign in. OpenArt asks for your account in the browser (OAuth). There is no key to copy and no environment variable, unless the server itself asks for one.
 4. **Load the tools.** Restart the session, or reconnect the server in `/mcp`, so the `openart_*` tools show up.
 5. **Open the studio.** In the synth project, run `/mockup-studio`.
