@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.1.9 (unreleased: work/2.1.9-kwb527-withdraw)
+
+- **Faults named:** KWB-527, KWB-529.
+- KWB-529: npmjs.com renders no README for 2.1.7 or 2.1.8
+
 ## 2.1.8 (2026-12-27)
 
 - **Faults named:** KWB-527, KWB-528.
