@@ -1,6 +1,6 @@
 # Changelog
 
-## 2.1.11 (unreleased: work/2.1.8-runs-every-project)
+## 2.1.11 (2026-12-27)
 
 - **Faults named:** KWB-530.
 - KWB-530 closed: cause, fix at 039d7b27, test/unit/run-loose.test.mts
