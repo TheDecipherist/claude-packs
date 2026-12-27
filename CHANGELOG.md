@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.1.7 (unreleased: work/2.1.7-readme-mockup)
+
+- **Faults named:** KWB-503, KWB-518.
+- README: the mock-up studio as a featured section
+
 ## 2.1.6 (2026-12-27)
 
 - **Faults named:** KWB-526.
