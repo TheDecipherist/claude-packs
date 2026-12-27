@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.1.6 (unreleased: work/2.1.6-npm-settle)
+
+- **Faults named:** KWB-526.
+- KWB-526 closed
+- KWB-526: the publish step waits for npm to serve the version
+
 ## 2.1.5 (2026-12-27)
 
 - **Faults named:** KWB-525.
