@@ -1,4 +1,5 @@
 // The one global install: latest-versions skill + version-pin-guard hook.
+import { readBook } from '../../scripts/counts-book.mts';
 import { execFileSync } from 'node:child_process';
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -107,7 +108,8 @@ test('global add installs exactly latest-versions, gnu-shell, shell-traps and cl
   assert.ok(existsSync(fileURLToPath(new URL('../../packs/synth-creator/hooks/build-guard.mjs', import.meta.url))), 'build-guard is a synth-creator hook (0.10.0)');
   const kitHooks = (d: string): string[] => readdirSync(fileURLToPath(new URL(d, import.meta.url))).filter((f) => /\.(py|mjs)$/.test(f));
   assert.deepEqual(kitHooks('../../global/hooks/').filter((f) => f.endsWith('.py')), [], 'every global hook is Node');
-  assert.match(readFileSync(fileURLToPath(new URL('../../README.md', import.meta.url)), 'utf8'), /Global by design: they fix this machine's shell for Claude, not any project's rules\./);
+  // the sentence sits on docs/using.md since the README was split (KWB-527): the README and its pages are read as one
+  assert.match(Object.values(readBook(fileURLToPath(new URL('../..', import.meta.url)))).join('\n'), /Global by design: they fix this machine's shell for Claude, not any project's rules\./);
   cli(home, 'remove');
   assert.deepEqual(entries(settingsIn(home), 'PreToolUse'), [buildEntry], 'remove takes only ours away');
 });

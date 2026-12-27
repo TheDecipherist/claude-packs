@@ -6,7 +6,7 @@
 
 [![npm version](https://img.shields.io/npm/v/@thedecipherist/claude-packs)](https://www.npmjs.com/package/@thedecipherist/claude-packs) [View on npm](https://www.npmjs.com/package/@thedecipherist/claude-packs) | [GitHub](https://github.com/TheDecipherist/claude-packs) | [Releases](https://github.com/TheDecipherist/claude-packs/releases)
 
-**Jump to:** [Getting started](#getting-started) | [Start here](#start-here) | [The full guide](#the-full-guide) | [What's new](https://github.com/TheDecipherist/claude-packs/blob/main/docs/whats-new.md#whats-new-in-20) | [Synths built with it](#synths-built-with-claude-packs) | [The mock-up studio](#featured-the-mock-up-studio) | [What's inside](#whats-inside)
+**Jump to:** [Getting started](#getting-started) | [Start here](#start-here) | [The full guide](#the-full-guide) | [What's new](#whats-new-in-20) | [Synths built with it](#synths-built-with-claude-packs) | [The mock-up studio](#featured-the-mock-up-studio) | [What's inside](#whats-inside)
 
 AI coding agents make the same small mistakes again and again, and every fix costs a turn and tokens. claude-packs installs guardrails into a project's `.claude/` folder: **rules** that tell Claude Code how this kind of project is done, and **hooks** that refuse a bad write before it reaches the disk.
 
@@ -18,13 +18,7 @@ It works on a project in any language, on macOS, on Linux, and on Windows inside
 
 2.0 makes the hooks fast. In 1.8.2 every tool call started Node again, loaded the hooks, ran them and threw it all away, and Claude waited for that on each call. Now one process per project stays up with every hook loaded, and a small Go program called `hook-proxy` carries each event to it and brings the answer back.
 
-
-Claude waits through these on every call, so they add up over a session. This is a Node project. A synth project runs many more hooks and gains more: a Write went from 678 ms to 92 ms there. These are four jobs that come up all the time when building a synth, each timed from the prompt to the end of the turn:
-
-
-That is the time Claude waits for the hooks, and nothing else: compiling and Claude's own thinking come on top. How it was measured, and what did not get better, is in [docs/whats-new-in-2.0.md](https://github.com/TheDecipherist/claude-packs/blob/main/docs/whats-new-in-2.0.md).
-
-The full page: [What's new in claude-packs](https://github.com/TheDecipherist/claude-packs/blob/main/docs/whats-new.md).
+The measurements, how the Go proxy works and everything added since 1.8.2: [What's new in claude-packs](https://github.com/TheDecipherist/claude-packs/blob/main/docs/whats-new.md).
 
 ## Synths built with claude-packs
 

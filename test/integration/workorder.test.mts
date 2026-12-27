@@ -1,5 +1,6 @@
 // 1.1.0: a project can build itself, and a reader can find out how. The templates come from two whole builds run with nobody there. KWB-84: `new` used to
 // install a synth's laws on any project.
+import { readBook } from '../../scripts/counts-book.mts';
 import { CLI, KIT, assert, cli, execFileSync, existsSync, fresh, join, mkdirSync, readdirSync, readFileSync, spawnSync, statSync, test, writeFileSync } from '../kit-cli.mts';
 import type { Spawned } from '../kit-cli.mts';
 import { kitCommand } from '../../lib/kit-command.mts';
@@ -7,6 +8,8 @@ import { kitCommand } from '../../lib/kit-command.mts';
 const FOLDER = 'docs/workorders/billing';
 const TEMPLATES = 'prompts/workorder/templates';
 const README = readFileSync(join(KIT, 'README.md'), 'utf8');
+/** The README and the pages it was split into (KWB-527): a section that moved to docs/ is still the kit's page. */
+const BOOK = Object.values(readBook(KIT)).join('\n');
 
 test('workorder writes the steps, the prompt and the runner, with its name in them', () => {
   const dir = fresh('wo-');
@@ -57,7 +60,7 @@ test('the runner says what it switches off, and stops when nothing moves', () =>
   assert.match(run, /three sessions moved nothing/);
   // KWB-124: its sessions say nobody is there, so agents-held keeps their agents in the foreground
   assert.match(run, /^export CLAUDE_PACKS_UNATTENDED=1$/m);
-  assert.match(README, /It runs Claude with permission prompts off/);
+  assert.match(BOOK, /It runs Claude with permission prompts off/);
 });
 
 test('the runner dates its log with a format BSD and GNU date both take (KWB-95)', () => {
@@ -207,7 +210,7 @@ test('a new project with no packs named takes base alone, never a synth pack (KW
 test('a new reader meets the benefits first, and every file the page says a project keeps is one the kit names', () => {
   assert.ok(README.indexOf('https://www.npmjs.com/package/@thedecipherist/claude-packs') < README.indexOf('## Getting started'), 'the npm link is at the top');
   assert.ok(README.indexOf('## Getting started') < README.indexOf('## See it work'));
-  for (const heading of ['## What a project keeps', '## How it is tested', '## Let it build on its own']) assert.ok(README.includes(heading), heading);
+  for (const heading of ['## What a project keeps', '## How it is tested', '## Let it build on its own']) assert.ok(BOOK.includes(heading), heading);
   const made = readFileSync(join(KIT, 'lib/new.mts'), 'utf8');
   for (const file of ['CLAUDE.md', 'build.md', 'bugs.md', 'workflow-bugs.md', 'docs/versions.md']) assert.ok(made.includes(file), file);
   const logged = readFileSync(join(KIT, 'packs/base/hooks/lib/event-log.mts'), 'utf8') + readFileSync(join(KIT, 'packs/base/hooks/lib/hook-log.mts'), 'utf8');
