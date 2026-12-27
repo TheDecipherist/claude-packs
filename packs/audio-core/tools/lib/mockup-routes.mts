@@ -173,7 +173,7 @@ export function modelsRoute(s: Studio, b: Body, job?: Job): Reply {
   const models = modelsOf(b['models']);
   if (!models.length) return no(400, 'models: a list of { id, name, aspects, resolutions, qualities } from openart_model_list and openart_model_form_get');
   s.state.openart = { ...s.state.openart, models, at: now() };
-  if (job) job.status = 'done';
+  for (const j of s.state.jobs) if (j.type === 'models' && (j.status === 'queued' || j.status === 'taken' || j === job)) j.status = 'done';
   save(s);
   return ok({ models: models.length });
 }

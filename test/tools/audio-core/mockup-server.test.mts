@@ -135,3 +135,15 @@ test('a section prompt saved through the server is a new version and comes back 
     assert.equal(saved.parts.pages['VOICE SOUND']?.['main']?.length, 2, 'the seed and the edit, both kept');
   } finally { await s.close(); }
 });
+
+test('a models job asked for in the page is closed when the session posts the models', async () => {
+  const dir = project();
+  const s = await startServer({ root: dir, port: 0 });
+  try {
+    const asked = await call(s, '/api/models/refresh', {});
+    assert.equal((asked.json['job'] as Json)['type'], 'models');
+    assert.equal(((await call(s, '/api/state')).json['open'] as Json[]).length, 1);
+    await call(s, '/api/models', { models: MODELS });
+    assert.deepEqual((await call(s, '/api/state')).json['open'], []);
+  } finally { await s.close(); }
+});
