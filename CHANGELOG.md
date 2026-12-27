@@ -1,6 +1,6 @@
 # Changelog
 
-## 2.1.16 (unreleased: work/2.1.16-item-pages)
+## 2.1.16 (2026-12-27)
 
 - Every skill, rule, lesson check and hook gets its own page under docs/catalog, generated from the packs by ...
 
