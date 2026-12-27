@@ -1,6 +1,6 @@
 # Changelog
 
-## 2.1.10 (unreleased: work/2.1.10-readme-mockup-out)
+## 2.1.10 (2026-12-27)
 
 - **Faults named:** KWB-529.
 - KWB-529: the mock-up studio section removed from the README for now, its lead paragraph and jump link too
