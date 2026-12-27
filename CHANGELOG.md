@@ -1,6 +1,6 @@
 # Changelog
 
-## 2.1.5 (unreleased: work/2.1.5-mockup-studio)
+## 2.1.5 (2026-12-27)
 
 - **Faults named:** KWB-525.
 - KWB-525 closed
