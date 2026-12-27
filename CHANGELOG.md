@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.1.17 (unreleased: work/2.1.17-buildq-target)
+
+- **Faults named:** KWB-535.
+- KWB-535: the noop pin read and pinned
+- KWB-535: the generated counts and install manifest for lib/full-run.mts and the changed build-guard and skill
+- KWB-535: build-guard judges the lead's scope too; a whole build or test run only when the user's prompt asks ...
+- KWB-535 logged: build-guard judges an agent's scope only, so the lead's build of every target goes through; ...
+
 ## 2.1.16 (2026-12-27)
 
 - Every skill, rule, lesson check and hook gets its own page under docs/catalog, generated from the packs by ...
