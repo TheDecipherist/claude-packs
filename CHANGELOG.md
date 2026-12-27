@@ -1,6 +1,6 @@
 # Changelog
 
-## 2.1.6 (unreleased: work/2.1.6-npm-settle)
+## 2.1.6 (2026-12-27)
 
 - **Faults named:** KWB-526.
 - KWB-526 closed
