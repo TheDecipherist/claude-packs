@@ -19,7 +19,8 @@ const LSOF_TIMEOUT_MS = 5000;
 /** An agent worktree of a project, as run-discovery lists it. */
 export interface AgentTree { branch?: string | null; touched: number }
 export interface SessionRun { project: string; order: string; pid: number }
-export interface SessionOrders { runs: SessionRun[]; unsupported?: string }
+/** `projects`: every project a live session works in, with a live order or not (KWB-530: its loose work still gets a row). */
+export interface SessionOrders { runs: SessionRun[]; projects: string[]; unsupported?: string }
 export type CwdsOf = (pids: readonly number[], platform: string) => Map<number, string | null> | null;
 
 const nameOf = (word: string): string => word.split(/[\\/]/).pop() ?? '';
@@ -96,7 +97,7 @@ export interface SessionOrdersInput {
 export function sessionOrders({ ps = '', cwds = cwdsOf, platform, nowMs, trees = () => [] }: SessionOrdersInput): SessionOrders {
   const pids = claudesIn(ps);
   const where = cwds(pids, platform);
-  if (where === null) return { runs: [], unsupported: UNSUPPORTED };
+  if (where === null) return { runs: [], projects: [], unsupported: UNSUPPORTED };
   const runs: SessionRun[] = [];
   const seen = new Set<string>();
   for (const pid of pids) {
@@ -106,5 +107,5 @@ export function sessionOrders({ ps = '', cwds = cwdsOf, platform, nowMs, trees =
     seen.add(project);
     for (const order of liveOrdersIn(project, nowMs, () => trees(project))) runs.push({ project, order, pid });
   }
-  return { runs };
+  return { runs, projects: [...seen] };
 }

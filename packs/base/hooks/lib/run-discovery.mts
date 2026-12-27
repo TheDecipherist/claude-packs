@@ -28,6 +28,8 @@ export interface RunningOrdersInput {
   platform: string;
   /** What could not be looked at goes here (Windows' sessions). */
   notes?: string[];
+  /** Every project a runner or a live session works in goes here, with a live order or not (KWB-530). */
+  projects?: string[];
   nowMs?: number;
 }
 
@@ -144,7 +146,7 @@ export function mergedInto(project: string, branch: string, into: string, env: E
 
 /** The runs alive now: [{ project, order, pid }], one per project and order, whichever way it was found: a run.sh process, or
  *  a Claude Code session working on the order (KWB-161). What could not be looked at goes into `notes` (Windows' sessions). */
-export function runningOrders({ env, platform, notes = [], nowMs = Date.now() }: RunningOrdersInput): Run[] {
+export function runningOrders({ env, platform, notes = [], projects = [], nowMs = Date.now() }: RunningOrdersInput): Run[] {
   let ps = '';
   try { ps = execFileSync('ps', ['-eo', 'pid=,args='], { encoding: 'utf8', maxBuffer: BIG, env: { ...env } }); } catch { /* no ps (Windows): no runner found; the sessions say why */ }
   const runs = new Map<string, Run>();
@@ -155,5 +157,6 @@ export function runningOrders({ env, platform, notes = [], nowMs = Date.now() }:
   const sessions = sessionOrders({ ps, platform, nowMs, trees: (project) => worktreesOf(project, env) });
   if (sessions.unsupported) notes.push(sessions.unsupported);
   for (const r of sessions.runs) if (!runs.has(`${r.project}\0${r.order}`)) runs.set(`${r.project}\0${r.order}`, r);
+  for (const p of new Set([...[...runs.values()].map((r) => r.project), ...sessions.projects])) if (!projects.includes(p)) projects.push(p);
   return [...runs.values()];
 }

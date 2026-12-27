@@ -35,6 +35,8 @@ export interface OrderStatus {
   lead: Beat | null;
   host?: string;
   leadWork?: Work | null;
+  /** A project's live work outside any order (run-loose.mts, KWB-530): its agents are its tasks, it has no items. */
+  loose?: boolean;
 }
 
 /** One agent's row: who, what step, how far, and its live column. */
