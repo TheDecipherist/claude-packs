@@ -64,9 +64,12 @@ export function runsSegments(cache: string, nowMs: number, paint: Paint, mode: P
   // one row a project (run-projects.mts): its agents are the monitor's, never a row here (W8.9)
   const draw = (line: ProjectLine): string => {
     const step = line.step ? ` · ${line.step.slice(0, 30)}` : '';
-    const crew = line.finished ? '' : ` · ${line.agents} agent${line.agents === 1 ? '' : 's'}`;
+    const crew = line.finished || !line.progress ? '' : ` · ${line.agents} agent${line.agents === 1 ? '' : 's'}`;
+    const loose = line.progress && line.tasks > 0 ? ` · +${line.tasks} task${line.tasks === 1 ? '' : 's'}` : '';   // KWB-530
     const work = line.work.procs > 0 ? `  ${paint(workLine(line.work), C.green)}` : '';
-    return `${bold(paint(line.name.padEnd(22), tint(C.white)), mode)} ${meter(line.percent, 20, paint)} ${paint(percentLabel(line.percent), tint(C.white))}  ${paint(`${line.left}${step}${crew}`, C.dim)}${work}`;
+    const name = bold(paint(line.name.padEnd(22), tint(C.white)), mode);
+    if (!line.progress) return `${name} ${paint(`${line.left}${step}`, tint(C.white))}${work}`;   // live work, no items: no bar to fill
+    return `${name} ${meter(line.percent, 20, paint)} ${paint(percentLabel(line.percent), tint(C.white))}  ${paint(`${line.left}${step}${crew}${loose}`, C.dim)}${work}`;
   };
   const rows = projectLines(runs).map(draw);
   if (stale && rows[0] !== undefined) rows[0] += paint(`  (as of ${Math.round((age ?? 0) / 60_000)}m ago)`, C.red);

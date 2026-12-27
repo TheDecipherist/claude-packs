@@ -14,6 +14,7 @@ import { readText } from './files.mts';
 import { readJson } from './json.mts';
 import { agentTreesOf, commitsAhead, mergedInto, processesOf, runningOrders, workIn, type Env } from './run-discovery.mts';
 import { clockOf, type Beat } from './run-live.mts';
+import { looseRuns } from './run-loose.mts';
 import { percent, progressOf, stepsOf, type Step } from './run-progress.mts';
 import { machineName, remotesFile, remotesOf, remotesReport, sshAsk, type Asker, type Remote, type Unreachable } from './run-remotes.mts';
 import { projectOf, type AgentStatus, type OrderStatus } from './run-rows.mts';
@@ -131,11 +132,15 @@ export interface RunsInput {
 export function runsReport({ env, platform, dir = null, order = null, remotes, ask, here, nowMs = Date.now() }: RunsInput):
   { updated: string; dir: string | null; runs: OrderStatus[]; unreachable: Unreachable[]; notes: string[] } {
   const notes: string[] = [];   // what could not be looked at (KWB-161: Windows' sessions)
-  const found = dir ? ordersIn(dir, order).map((o) => ({ project: dir, order: o })) : runningOrders({ env, platform, notes, nowMs });
-  const runs = found.map((r) => orderStatus(r.project, r.order, { env, nowMs }));
+  const projects: string[] = [];   // every project a runner or a live session works in (KWB-530)
+  const found = dir ? ordersIn(dir, order).map((o) => ({ project: dir, order: o })) : runningOrders({ env, platform, notes, projects, nowMs });
+  const procs = processesOf(env);
+  const ordered = found.map((r) => orderStatus(r.project, r.order, { env, nowMs }));
+  // KWB-530: the live work no order covers is still the project's, one loose run a project (run-loose.mts)
+  const runs = [...ordered, ...(dir ? [] : looseRuns(projects, ordered, { nowMs, procs, trees: (p) => agentTreesOf(p, env) }))];
   // the check: what really runs in each agent's worktree now, and in the checkout the lead works in (the user: "and what
   // happened to the heartbeat and cores and all that?"); a process counts for the deepest folder, so an agent's build is its own
-  const work = workIn([...runs.map((r) => r.project), ...runs.flatMap((r) => r.agents.map((a) => a.path))], processesOf(env));
+  const work = workIn([...runs.map((r) => r.project), ...runs.flatMap((r) => r.agents.map((a) => a.path))], procs);
   for (const a of runs.flatMap((r) => r.agents)) a.work = work?.[a.path] ?? null;
   for (const r of runs) r.agents = r.agents.filter((a) => !a.stale || a.work?.procs);   // a finished agent's worktree, unless work runs in it
   for (const r of runs) r.leadWork = work?.[r.project] ?? null;
