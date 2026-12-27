@@ -1,6 +1,6 @@
 # Changelog
 
-## 2.1.8 (unreleased: work/2.1.8-readme-npm)
+## 2.1.8 (2026-12-27)
 
 - **Faults named:** KWB-527, KWB-528.
 - KWB-527: the README fits npm again: npmjs.com showed 'This package does not have a README' for 2.1.7
