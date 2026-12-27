@@ -1,5 +1,16 @@
 # Changelog
 
+## 2.1.5 (unreleased: work/2.1.5-mockup-studio)
+
+- **Faults named:** KWB-525.
+- KWB-525 closed
+- KWB-525: a page view saves its prompt document first
+- KWB-525: the skill mockup-studio and its decisions
+- KWB-525: pack.json's test map as text
+- KWB-525: the mock-up studio's tool
+- KWB-525: the mock-up studio's tests, written first and seen red
+- KWB-525: no mock-up studio: edit-layer pictures made prompt by prompt in chat
+
 ## 2.1.4 (2026-12-26)
 
 - **Faults named:** KWB-518, KWB-521, KWB-522, KWB-523, KWB-524.
