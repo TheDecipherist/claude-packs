@@ -8,6 +8,7 @@ import { put, readText } from '../packs/base/hooks/lib/files.mts';
 import { gitLines, gitRun } from '../packs/base/hooks/lib/git-run.mts';
 import { gitDo, git, registryArgs, remoteArgs, trunkRef, type Ctx, type Facts } from './release-state.mts';
 import { datedChangelog, notesFor } from './release-version.mts';
+import { publishAndSettle, sleepSync } from './npm-settle.mts';
 
 export type StepId = 'gate' | 'bump' | 'changelog' | 'generators' | 'proxy' | 'land' | 'verify' | 'publish' | 'tag' | 'release';
 export type Status = 'done' | 'todo' | 'skipped';
@@ -122,7 +123,17 @@ export const STEPS: readonly Step[] = [
   step('proxy', (_c, f) => (behind(f) ? 'done' : 'todo'), (ctx, _f, log) => sh(ctx, log, BUILD)),
   step('land', (_c, f) => (f.landed ? 'done' : 'todo'), (ctx, _f, log) => land(ctx, log)),
   step('verify', (_c, f) => (f.published ? 'done' : 'todo'), (ctx, _f, log) => sh(ctx, log, [...BUILD, '--check'])),
-  step('publish', (_c, f) => (f.published ? 'done' : 'todo'), (ctx, _f, log) => sh(ctx, log, ['npm', 'publish', ...registryArgs(ctx)])),
+  // KWB-526: npm serves an accepted version minutes later; the step waits for it, and a re-run's 409 "previously staged" is no failure
+  step('publish', (_c, f) => (f.published ? 'done' : 'todo'), (ctx, f, log) => {
+    const run = (args: readonly string[]) => spawnSync('npm', args, { cwd: ctx.root, encoding: 'utf8', env: { ...ctx.env }, maxBuffer: MAX_OUTPUT_BYTES });
+    const settled = publishAndSettle(f.target, {
+      publish: () => { const r = run(['publish', ...registryArgs(ctx)]); return { status: r.status ?? 1, output: `${r.stdout}${r.stderr}` }; },
+      view: () => { const r = run(['view', `${f.name}@${f.target}`, 'version', ...registryArgs(ctx)]); return r.status === 0 ? r.stdout.trim() : ''; },
+      wait: sleepSync,
+    });
+    if (!settled.ok) throw new Error(settled.message);
+    log(`  ${settled.message}`);
+  }),
   step('tag', (_c, f) => (f.tagged ? 'done' : 'todo'), (ctx, f) => {
     const tag = `v${f.target}`;
     if (git(ctx, ['tag', '-l', tag]) === '') {
