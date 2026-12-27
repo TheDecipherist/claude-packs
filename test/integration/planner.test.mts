@@ -113,7 +113,10 @@ test('planner-skills --zip writes exactly five zips, each its SKILL.md and its r
 
 test('the README tells how to install the skills in claude.ai, naming every one', () => {
   const readme = readFileSync(join(KIT, 'README.md'), 'utf8');
-  const section = readme.slice(readme.indexOf('## Installing the skills in claude.ai'), readme.indexOf('## Questions'));
+  const using = readFileSync(join(KIT, 'docs', 'using.md'), 'utf8');
+  const from = using.indexOf('## Installing the skills in claude.ai');
+  assert.ok(from >= 0, 'docs/using.md holds the section (moved off the README by KWB-527)');
+  const section = using.slice(from, using.indexOf('\n## ', from + 1));
   assert.match(section, /planner-skills --zip/);
   const page = readme.slice(readme.indexOf('### From an idea to a finished app'), readme.indexOf('## See it work'));
   for (const name of Object.keys(CLAUDE_AI_SKILLS)) assert.ok(page.includes(`\`${name}\``), name);
