@@ -77,6 +77,7 @@ test('a generation is refused until its cost is known; the queue carries the job
     const job = await stub(s, dir);
     const page = await call(s, '/api/page?name=VOICE%20SOUND');
     assert.equal(job['prompt'], page.json['prompt'], 'the job carries the assembled prompt');
+    assert.ok(readFileSync(join(dir, 'docs/editor/prompts/mockup/voice-sound.md'), 'utf8').includes(String(page.json['prompt'])), 'the prompt shown is saved in the project first');
     assert.equal(job['action'], 'text2image');
     assert.deepEqual(job['references'], []);
     const images = page.json['images'] as Json[];

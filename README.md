@@ -110,7 +110,7 @@ There is nothing to set up. `init` and `update` put the right binary in your cac
 ### Everything added since 1.8.2
 
 <!-- generated:new-since:start -->
-New since 1.8.2: 30 hooks, 82 rules, 8 lesson checks, 67 skills, and 1 pack (`admiral`).
+New since 1.8.2: 30 hooks, 82 rules, 8 lesson checks, 68 skills, and 1 pack (`admiral`).
 
 <details>
 <summary><b>30 new hooks</b></summary>
@@ -308,7 +308,7 @@ New since 1.8.2: 30 hooks, 82 rules, 8 lesson checks, 67 skills, and 1 pack (`ad
 </details>
 
 <details>
-<summary><b>67 new skills</b></summary>
+<summary><b>68 new skills</b></summary>
 
 **admiral**
 
@@ -318,6 +318,7 @@ New since 1.8.2: 30 hooks, 82 rules, 8 lesson checks, 67 skills, and 1 pack (`ad
 
 - `audit-the-panel`: Use when a panel is built or rebuilt and every control must be accounted for, or before a panel is called complete, or when a page looks finished but some controls may do nothing
 - `design-the-edit-layer`: Use when designing a synth's edit layer (an editor that shows every parameter) or writing the AI image prompts for its pages, before the first prompt is written
+- `mockup-studio`: Use when making a synth's edit-layer or web-page mock-ups with an image model, or when the user asks for the mock-up studio, the mockup designer or to generate edit-page pictures through OpenArt
 - `review-a-panel`: Use when a panel is finished and about to be called done, at the closing review of a rebuild or a plugin, or when a brief sends a run to the house's list for a panel
 - `spread-voices-over-cores`: Use when one core cannot hold a synth's worst block (cpu-gate refuses, or the CPU benchmark is over budget on one thread), or when voices, chips or parts are to render on worker threads
 
@@ -884,7 +885,7 @@ Anything used more than once is one template, and it is tested once. `test-the-t
 |---|---|---|---|---|---|
 | `admiral` | Driving a Claude Code session on another machine through AdmiralMCP: the channel set up and proved, one instruction per message, its events read as data, both sessions kept in step. | 0 | 0 | 0 | 1 |
 | `ai` | Code that calls a model: SHA-256 boundaries on untrusted input, explicit keys, model ids from config. | 2 | 4 | 0 | 0 |
-| `audio-core` | Any JUCE synth or effect: realtime safety, DSP quality, state, parameters, performance. | 81 | 13 | 6 | 12 |
+| `audio-core` | Any JUCE synth or effect: realtime safety, DSP quality, state, parameters, performance. | 81 | 13 | 6 | 13 |
 | `base` | Universal engineering every configuration gets: the git laws, the line limit, the folder and placement laws, the shape law (shape-law, brief-guard, making, making-check), once-only, lesson checks, secrets-guard and the untrusted-content boundary. | 42 | 11 | 47 | 22 |
 | `ci` | CI: every language in the repo is built and tested, actions and tools are pinned, and permissions are stated. | 2 | 2 | 0 | 0 |
 | `content-site` | Sites that publish: blogs, docs and marketing pages. | 4 | 3 | 0 | 1 |

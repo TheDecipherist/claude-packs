@@ -1,6 +1,6 @@
 ---
 name: mockup-studio
-description: Use when making a synth's edit-layer or web-page mock-ups with an image model, or when the user asks for the mock-up studio, the mockup designer or to generate edit-page pictures through OpenArt. Also /mockup-studio.
+description: Use when making a synth's edit-layer or web-page mock-ups with an image model, or when the user asks for the mock-up studio or for edit-page pictures through OpenArt. Also /mockup-studio.
 ---
 
 # The mock-up studio (one job: every page's prompt, census and pictures in one local web page, generated through OpenArt on the user's click)

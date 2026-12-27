@@ -9,12 +9,12 @@ import { DEFAULT_PLACES, readText } from './mockup-model.mts';
 import type { ModelInfo, PageKind, Settings } from './mockup-openart.mts';
 import type { Parts } from './mockup-prompts.mts';
 
-export type Verdict = 'pending' | 'approved' | 'declined';
+export type ImageVerdict = 'pending' | 'approved' | 'declined';
 export type Shown = 'shown' | 'missing' | 'wrong';
 export interface Ref { role: 'style' | 'base'; image: string; file: string; url: string | null }
 export interface ImageRec {
   id: string; page: string; job: string; mode: 'page' | 'edit'; action: string; section: string | null; change: string | null;
-  prompt: string; settings: Settings; references: Ref[]; file: string; url: string | null; status: Verdict; parent: string | null;
+  prompt: string; settings: Settings; references: Ref[]; file: string; url: string | null; status: ImageVerdict; parent: string | null;
   credits: number | null; at: string;
 }
 export interface Job {

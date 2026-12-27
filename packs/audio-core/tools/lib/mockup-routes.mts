@@ -72,7 +72,9 @@ export function pageView(s: Studio, name: string): Reply {
     return [part, { scope: SHARED.includes(part) ? (own.length ? 'override' : 'shared') : 'page', versions: own.length || !SHARED.includes(part) ? own : shared, shared }];
   }));
   const settings = settingsOf(s.state, name);
-  return ok({ ...page, kind: kindOf(s.state, name), header: model.header, parts, ...faultsOf(s, model, page),
+  const checked = faultsOf(s, model, page);
+  exportPage(s.root, s.places, name, checked.prompt, s.state);
+  return ok({ ...page, kind: kindOf(s.state, name), header: model.header, parts, ...checked,
     sections: page.sections.map((sec) => ({ ...sec, controls: sec.controls.map((c) => ({ ...c, shown: shown[c.key] ?? null })) })),
     images: s.state.images.filter((i) => i.page === name), base: s.state.bases[name] ?? null, style: s.state.style,
     settings: typeof settings === 'string' ? null : settings, settingsProblem: typeof settings === 'string' ? settings : null });
