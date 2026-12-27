@@ -3,29 +3,114 @@
   "version": "1.0.0",
   "description": "Any JUCE synth or effect: realtime safety, DSP quality, state, parameters, performance.",
   "type": "stock",
-  "fits": ["synth-creator"],
+  "fits": [
+    "synth-creator"
+  ],
   "requires": [],
   "tests": {
-    "hooks/census-first.mts": ["test/hooks/audio-core/census-first.test.mts"],
-    "hooks/lib/census-first-selftest.mts": ["test/hooks/audio-core/census-first.test.mts"],
-    "hooks/lib/census-judge.mts": ["test/hooks/audio-core/census-first.test.mts"],
-    "hooks/lib/census-tables.mts": ["test/hooks/audio-core/census-first.test.mts"],
-    "hooks/cpu-gate.mts": ["test/hooks/audio-core/cpu-gate.test.mts"],
-    "hooks/lib/cpu-gate-selftest.mts": ["test/hooks/audio-core/cpu-gate.test.mts"],
-    "hooks/lib/cpu-report.mts": ["test/hooks/audio-core/cpu-gate.test.mts"],
-    "hooks/lib/realtime-checks.mts": ["test/hooks/audio-core/realtime-guard.test.mts"],
-    "hooks/lib/settings-standard.mts": ["test/hooks/audio-core/settings-layer.test.mts"],
-    "hooks/lib/smoothing-checks.mts": ["test/hooks/audio-core/realtime-guard.test.mts"],
-    "hooks/param-id-lock.mts": ["test/hooks/audio-core/param-id-lock.test.mts"],
-    "hooks/lib/judge-checkouts.mts": ["test/hooks/audio-core/param-id-lock.test.mts", "test/hooks/audio-core/release-lock.test.mts"],
-    "hooks/lib/param-sources.mts": ["test/hooks/audio-core/param-id-lock.test.mts", "test/hooks/audio-core/release-lock.test.mts"],
-    "hooks/lib/release-facts.mts": ["test/hooks/audio-core/release-lock.test.mts"],
-    "hooks/realtime-guard.mts": ["test/hooks/audio-core/realtime-guard.test.mts"],
-    "hooks/release-lock.mts": ["test/hooks/audio-core/release-lock.test.mts"],
-    "hooks/settings-layer.mts": ["test/hooks/audio-core/settings-layer.test.mts"],
-    "tools/lib/spectrum.mts": ["test/tools/audio-core/tone-report.test.mts"],
-    "tools/lib/wav.mts": ["test/tools/audio-core/tone-report.test.mts"],
-    "tools/tone-report.mts": ["test/tools/audio-core/tone-report.test.mts"]
+    "hooks/census-first.mts": [
+      "test/hooks/audio-core/census-first.test.mts"
+    ],
+    "hooks/lib/census-first-selftest.mts": [
+      "test/hooks/audio-core/census-first.test.mts"
+    ],
+    "hooks/lib/census-judge.mts": [
+      "test/hooks/audio-core/census-first.test.mts"
+    ],
+    "hooks/lib/census-tables.mts": [
+      "test/hooks/audio-core/census-first.test.mts",
+      "test/tools/audio-core/mockup-model.test.mts"
+    ],
+    "hooks/cpu-gate.mts": [
+      "test/hooks/audio-core/cpu-gate.test.mts"
+    ],
+    "hooks/lib/cpu-gate-selftest.mts": [
+      "test/hooks/audio-core/cpu-gate.test.mts"
+    ],
+    "hooks/lib/cpu-report.mts": [
+      "test/hooks/audio-core/cpu-gate.test.mts"
+    ],
+    "hooks/lib/realtime-checks.mts": [
+      "test/hooks/audio-core/realtime-guard.test.mts"
+    ],
+    "hooks/lib/settings-standard.mts": [
+      "test/hooks/audio-core/settings-layer.test.mts"
+    ],
+    "hooks/lib/smoothing-checks.mts": [
+      "test/hooks/audio-core/realtime-guard.test.mts"
+    ],
+    "hooks/param-id-lock.mts": [
+      "test/hooks/audio-core/param-id-lock.test.mts"
+    ],
+    "hooks/lib/judge-checkouts.mts": [
+      "test/hooks/audio-core/param-id-lock.test.mts",
+      "test/hooks/audio-core/release-lock.test.mts"
+    ],
+    "hooks/lib/param-sources.mts": [
+      "test/hooks/audio-core/param-id-lock.test.mts",
+      "test/hooks/audio-core/release-lock.test.mts"
+    ],
+    "hooks/lib/release-facts.mts": [
+      "test/hooks/audio-core/release-lock.test.mts"
+    ],
+    "hooks/realtime-guard.mts": [
+      "test/hooks/audio-core/realtime-guard.test.mts"
+    ],
+    "hooks/release-lock.mts": [
+      "test/hooks/audio-core/release-lock.test.mts"
+    ],
+    "hooks/settings-layer.mts": [
+      "test/hooks/audio-core/settings-layer.test.mts"
+    ],
+    "tools/lib/spectrum.mts": [
+      "test/tools/audio-core/tone-report.test.mts"
+    ],
+    "tools/lib/wav.mts": [
+      "test/tools/audio-core/tone-report.test.mts"
+    ],
+    "tools/tone-report.mts": [
+      "test/tools/audio-core/tone-report.test.mts"
+    ],
+    "tools/mockup.mts": [
+      "test/tools/audio-core/mockup-cli.test.mts"
+    ],
+    "tools/lib/mockup-model.mts": [
+      "test/tools/audio-core/mockup-model.test.mts",
+      "test/tools/audio-core/mockup-prompts.test.mts",
+      "test/tools/audio-core/mockup-server.test.mts"
+    ],
+    "tools/lib/mockup-prompts.mts": [
+      "test/tools/audio-core/mockup-prompts.test.mts",
+      "test/tools/audio-core/mockup-server.test.mts"
+    ],
+    "tools/lib/mockup-checks.mts": [
+      "test/tools/audio-core/mockup-prompts.test.mts",
+      "test/tools/audio-core/mockup-server.test.mts"
+    ],
+    "tools/lib/mockup-openart.mts": [
+      "test/tools/audio-core/mockup-server.test.mts"
+    ],
+    "tools/lib/mockup-state.mts": [
+      "test/tools/audio-core/mockup-server.test.mts",
+      "test/tools/audio-core/mockup-cli.test.mts"
+    ],
+    "tools/lib/mockup-jobs.mts": [
+      "test/tools/audio-core/mockup-server.test.mts",
+      "test/tools/audio-core/mockup-cli.test.mts"
+    ],
+    "tools/lib/mockup-routes.mts": [
+      "test/tools/audio-core/mockup-server.test.mts"
+    ],
+    "tools/lib/mockup-server.mts": [
+      "test/tools/audio-core/mockup-server.test.mts",
+      "test/tools/audio-core/mockup-cli.test.mts"
+    ],
+    "tools/lib/mockup-ui.mts": [
+      "test/tools/audio-core/mockup-server.test.mts"
+    ],
+    "tools/lib/mockup-ui-script.mts": [
+      "test/tools/audio-core/mockup-server.test.mts"
+    ]
   },
   "author": "claude-packs",
   "license": "MIT",

@@ -2,16 +2,17 @@
 // approve/decline state are saved in the project's state file. A click never spends credits unseen: a generation is refused until
 // the session has answered a cost job for the same settings. The session's side is played by a stub generator: it takes each job
 // through the same routes the CLI uses and posts a picture back; each picture is kept with its exact prompt, settings and references.
+import { request } from 'node:http';
 import { assert, existsSync, join, readFileSync, test, writeFileSync } from '../../kit-cli.mts';
 import { startServer } from '../../../packs/audio-core/tools/lib/mockup-server.mts';
 import type { Running } from '../../../packs/audio-core/tools/lib/mockup-server.mts';
 import { project } from './mockup-rig.mts';
 
 type Json = Record<string, unknown>;
-const call = async (s: Running, path: string, body?: Json, opts: { token?: string; host?: string } = {}): Promise<{ status: number; json: Json }> => {
+const call = async (s: Running, path: string, body?: Json, opts: { token?: string } = {}): Promise<{ status: number; json: Json }> => {
   const res = await fetch(`http://127.0.0.1:${s.port}${path}`, {
     method: body ? 'POST' : 'GET',
-    headers: { 'content-type': 'application/json', 'x-mockup-token': opts.token ?? s.token, ...(opts.host ? { host: opts.host } : {}) },
+    headers: { 'content-type': 'application/json', 'x-mockup-token': opts.token ?? s.token },
     ...(body ? { body: JSON.stringify(body) } : {}),
   });
   return { status: res.status, json: await res.json() as Json };
@@ -41,7 +42,12 @@ test('the server answers only with its token and only as 127.0.0.1, and lists th
   const s = await startServer({ root: dir, port: 0 });
   try {
     assert.equal((await call(s, '/api/state', undefined, { token: 'wrong' })).status, 403);
-    assert.equal((await call(s, '/api/state', undefined, { host: 'evil.example' })).status, 403);
+    const rebound = await new Promise<number>((done, fail) => {
+      const req = request({ host: '127.0.0.1', port: s.port, path: '/api/state', headers: { host: 'evil.example', 'x-mockup-token': s.token } }, (res) => { res.resume(); done(res.statusCode ?? 0); });
+      req.on('error', fail);
+      req.end();
+    });
+    assert.equal(rebound, 403, 'a page on another host name (DNS rebinding) is refused, token or not');
     const st = await call(s, '/api/state');
     assert.equal(st.status, 200);
     assert.deepEqual((st.json['pages'] as Json[]).map((p) => p['name']), ['VOICE SOUND', 'VOICE COMMON']);

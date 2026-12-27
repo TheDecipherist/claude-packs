@@ -19,7 +19,7 @@ const page = (name: string) => model.pages.find((p) => p.name === name) ?? asser
 const faultsOf = (text: string, name = 'VOICE SOUND', part: 'main' | 'rules' = 'main') => {
   const parts = seeded();
   savePart(parts, name, part, text, 'plant', '2026-12-26T00:02:00Z');
-  return builtinChecks({ pieces: assemble(parts, name, VARS).pieces, page: page(name), model, exempt: [], maxLabel: 14 });
+  return builtinChecks({ pieces: assemble(parts, name, VARS).pieces, page: page(name), model, exempt: [], maxLabel: 14, synth: 'TESTSYNTH' });
 };
 
 test('the seed is written from the census: sections quoted, labels quoted, a long choice a value box showing its start', () => {
@@ -50,9 +50,9 @@ test('a section edit changes only that section, on that page; a shared part chan
 
 test('the seed passes the built-in checks once a colour is measured; the unmeasured seed is refused for it', () => {
   const parts = seeded();
-  for (const p of model.pages) assert.deepEqual(builtinChecks({ pieces: assemble(parts, p.name, VARS).pieces, page: p, model, exempt: [], maxLabel: 14 }), [], p.name);
+  for (const p of model.pages) assert.deepEqual(builtinChecks({ pieces: assemble(parts, p.name, VARS).pieces, page: p, model, exempt: [], maxLabel: 14, synth: 'TESTSYNTH' }), [], p.name);
   const raw = seedParts(model, VARS, '2026-12-26T00:00:00Z');
-  const faults = builtinChecks({ pieces: assemble(raw, 'VOICE SOUND', VARS).pieces, page: page('VOICE SOUND'), model, exempt: [], maxLabel: 14 });
+  const faults = builtinChecks({ pieces: assemble(raw, 'VOICE SOUND', VARS).pieces, page: page('VOICE SOUND'), model, exempt: [], maxLabel: 14, synth: 'TESTSYNTH' });
   assert.deepEqual(faults.map((f) => f.check), ['colours']);
 });
 
@@ -83,8 +83,8 @@ test('an edit-a-picture prompt names ONE section and keeps everything else pixel
   assert.match(text, /Change ONLY the section headed "FLT Type"/);
   assert.match(text, /pixel for pixel/);
   assert.match(text, /no hue shift/);
-  const ok = builtinChecks({ pieces: [{ part: 'edit', text }], page: page('VOICE SOUND'), model, exempt: [], maxLabel: 14, edit: true });
+  const ok = builtinChecks({ pieces: [{ part: 'edit', text }], page: page('VOICE SOUND'), model, exempt: [], maxLabel: 14, synth: 'TESTSYNTH', edit: true });
   assert.deepEqual(ok, []);
-  const loose = builtinChecks({ pieces: [{ part: 'edit', text: 'Make the page nicer.' }], page: page('VOICE SOUND'), model, exempt: [], maxLabel: 14, edit: true });
+  const loose = builtinChecks({ pieces: [{ part: 'edit', text: 'Make the page nicer.' }], page: page('VOICE SOUND'), model, exempt: [], maxLabel: 14, synth: 'TESTSYNTH', edit: true });
   assert.ok(loose.some((f) => f.check === 'edit-scope'));
 });

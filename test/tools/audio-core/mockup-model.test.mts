@@ -52,7 +52,7 @@ test('on the CS6x census every page holds exactly its pages.md entries, none unr
   const pages = readFileSync(`${CS6X}/pages.md`, 'utf8');
   const m = buildModel({ census: readFileSync(`${CS6X}/census.md`, 'utf8'), pages, shape: null, params: null });
   const want = new Map<string, number>();
-  for (const line of pages.split('\n')) {
+  for (const line of pages.slice(pages.indexOf('<!-- map:start -->')).split('\n')) {
     const hit = /^\| (.+?) \| (.+?): (.*) \|$/.exec(line);
     if (!hit || hit[1] === 'page') continue;
     want.set(hit[1] ?? '', (want.get(hit[1] ?? '') ?? 0) + (hit[3] ?? '').split(';').filter((s) => s.trim()).length);

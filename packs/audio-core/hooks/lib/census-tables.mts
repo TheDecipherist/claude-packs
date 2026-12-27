@@ -11,7 +11,7 @@ export interface Read<T> { rows: T[]; problem: string | null }
 const cell = (text: string): string => text.replace(/\*\*|`/g, '').replace(/\s+/g, ' ').trim();
 
 /** The pipe tables of a markdown text: each is its rows of cells, with the line each started on. Separator rows are dropped. */
-function tablesOf(text: string): { cells: string[]; line: number }[][] {
+export function tablesOf(text: string): { cells: string[]; line: number }[][] {
   const tables: { cells: string[]; line: number }[][] = [];
   let open: { cells: string[]; line: number }[] | null = null;
   text.split('\n').forEach((raw, i) => {
