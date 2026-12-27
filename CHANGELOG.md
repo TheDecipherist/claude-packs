@@ -1,6 +1,6 @@
 # Changelog
 
-## 2.1.15 (unreleased: work/2.1.15-readme-an1x)
+## 2.1.15 (2026-12-27)
 
 - README: the AN1x first among the synths, with its panel and four Edit layer pages drawn by the plugin's own ...
 
