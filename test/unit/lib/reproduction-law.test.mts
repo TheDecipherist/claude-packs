@@ -7,7 +7,7 @@ import { test } from 'node:test';
 import { put, scratchDir } from '../../../packs/base/hooks/lib/files.mts';
 import { toJson } from '../../../packs/base/hooks/lib/json.mts';
 import { checkWorkorder } from '../../../lib/workorder-check.mts';
-import { DEBT_FILE, engineDebt, engineDebtProblems } from '../../../lib/reproduction-law.mts';
+import { DEBT_FILE, engineDebt, engineDebtProblems, firmwareEngineProblems } from '../../../lib/reproduction-law.mts';
 
 const FOLDERS = { audio: { path: 'src/audio' }, engines: { path: 'src/engines' }, dsp: { path: 'src/dsp' }, app: { path: 'src/app' } };
 const ORDER = (body: string): string => `# Work order: x\n\n\`\`\`claude-packs\npacks: base\n\`\`\`\n\n${body}`;
@@ -74,4 +74,23 @@ test('an original\'s engine and a reproduction with no engine code yet owe no fl
   put(join(original, 'src/dsp/a.h'), '// [ASSUMED]\n');
   assert.deepEqual(engineDebtProblems(original), []);
   assert.deepEqual(engineDebtProblems(project('reproduction', '')), []);
+});
+
+test('KWB-531: a build that links an emulator core owes the firmware engine in the layout; declared, or with no core, it owes nothing', () => {
+  const linked = scratchDir('repro-fw-');
+  put(join(linked, '.claude/layout.json'), toJson({ folders: FOLDERS, guards: { instrument: { kind: 'reproduction' } } }));
+  put(join(linked, 'CMakeLists.txt'), 'set(H8_DIR "$ENV{HOME}/projects/reference-library/toolchain/emulators/h8300h/cpp")\n');
+  const found = firmwareEngineProblems(linked);
+  assert.equal(found.length, 1);
+  assert.match(found[0] ?? '', /CMakeLists\.txt links a core of toolchain\/emulators\/.*"engine": "firmware"/);
+  put(join(linked, '.claude/layout.json'), toJson({ folders: FOLDERS, guards: { instrument: { kind: 'reproduction', engine: 'firmware' } } }));
+  assert.deepEqual(firmwareEngineProblems(linked), []);
+  const viaCmake = scratchDir('repro-fw-');
+  put(join(viaCmake, '.claude/layout.json'), toJson({ folders: FOLDERS }));
+  put(join(viaCmake, 'cmake/Cores.cmake'), 'add_subdirectory(${LIB}/toolchain/emulators/m68k core)\n');
+  assert.equal(firmwareEngineProblems(viaCmake).length, 1, 'a core linked from cmake/*.cmake is found too');
+  const plain = scratchDir('repro-fw-');
+  put(join(plain, '.claude/layout.json'), toJson({ folders: FOLDERS }));
+  put(join(plain, 'CMakeLists.txt'), 'project(x)\n');
+  assert.deepEqual(firmwareEngineProblems(plain), []);
 });

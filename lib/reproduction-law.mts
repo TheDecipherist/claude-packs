@@ -6,6 +6,9 @@
 //     Done when
 //   engineDebtProblems(dir) -> doctor's problems: a reproduction's engine code holding more [ASSUMED] and [EAR] laws than its
 //     checked-in floor (docs/engine-debt.json), or engine code with no floor written
+//   firmwareEngineProblems(dir) -> doctor's problems: a build that links a core of the reference library's toolchain/emulators/ (the machine's
+//     real firmware runs in the unit) while the layout does not say so (guards.instrument.engine "firmware"), which is what makes app-proof
+//     owe the pacing proof (KWB-531: an edit layer flooded the emulated firmware faster than its panel could)
 import { existsSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { readText } from '../packs/base/hooks/lib/files.mts';
@@ -101,4 +104,27 @@ export function engineDebtProblems(dir: string): string[] {
   if (count <= floor) return [];
   return [`a reproduction's engine holds ${count} [ASSUMED] and [EAR] law(s), over its floor of ${floor} (${DEBT_FILE}): `
     + 'a new law comes from the firmware, read by trace-the-builders and read-the-dsp-program, never from a guess'];
+}
+
+/** The build files a project's emulator cores are linked from: the top CMakeLists.txt and the .cmake files beside it or under cmake/. */
+function buildFiles(dir: string): string[] {
+  const top = ['CMakeLists.txt'].filter((f) => existsSync(join(dir, f)));
+  const cmake = (folder: string): string[] => (existsSync(join(dir, folder)) && statSync(join(dir, folder)).isDirectory()
+    ? readdirSync(join(dir, folder)).filter((f) => f.endsWith('.cmake')).map((f) => (folder === '.' ? f : `${folder}/${f}`)) : []);
+  return [...top, ...cmake('.'), ...cmake('cmake')];
+}
+
+/** The layout's declared engine of the instrument ("firmware": the machine's own firmware runs in the unit), or null. */
+export function instrumentEngine(dir: string): string | null {
+  const instrument = ((readLayout(dir)['guards'] ?? {}) as { instrument?: { engine?: unknown } }).instrument;
+  return typeof instrument?.engine === 'string' ? instrument.engine : null;
+}
+
+/** The problems the firmware-engine law adds to doctor (KWB-531): an emulator core linked while the layout does not declare the engine. */
+export function firmwareEngineProblems(dir: string): string[] {
+  const linking = buildFiles(dir).find((f) => /toolchain\/emulators\//.test(readText(join(dir, f)) ?? ''));
+  if (linking === undefined || instrumentEngine(dir) === 'firmware') return [];
+  return [`${linking} links a core of toolchain/emulators/, so the machine's real firmware runs in this unit, but .claude/layout.json does not say `
+    + 'so: set "guards": { "instrument": { "engine": "firmware" } }. It makes app-proof owe the pacing proof (rule edits-paced-like-the-panel): '
+    + 'the firmware is fed edits at its own panel\'s rate, newest only, or it falls behind on everything it runs (KWB-531)'];
 }

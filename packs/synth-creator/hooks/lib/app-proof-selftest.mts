@@ -57,6 +57,7 @@ export function selftest(hook: string): number {
   const off = tick();
   const wrote = writtenSince(dir, before).filter((f) => !f.startsWith('.claude/')).join(',');
   const guard = runGuard(dir, layout, prove, tick);
+  const pacing = runPacing(dir, layout, prove, tick);
   return verdicts('app-proof', [
     ['KWB-377: a branch that changed only docs ticks its step', docsTick, 0],
     ['KWB-377: a tick on a branch that changed audio code, with no proofs', bareTick, 2],
@@ -86,6 +87,12 @@ export function selftest(hook: string): number {
     ['KF-49: a guard report whose loud legal sound tripped', guard.legalTrips, 2],
     ['KF-49: a guard report whose NaN plant was never seen red', guard.unplanted, 2],
     ['KF-49: a passing guard report', guard.proved, 0],
+    ['KWB-531: an audio change in a project that has not asked for the pacing proof owes none', pacing.optedOut, 0],
+    ['KWB-531: a project whose layout says the firmware runs in it owes the pacing proof unasked', pacing.firmware, 2],
+    ['KWB-531: an audio change with the pacing proof asked for and no report', pacing.none, 2],
+    ['KWB-531: a pacing report whose flood plant was never seen red', pacing.unplanted, 2],
+    ['KWB-531: a pacing report counted in process calls, not time', pacing.calls, 2],
+    ['KWB-531: a passing pacing report', pacing.proved, 0],
     ['a judge writes no file (the write trap)', wrote, ''],
   ]);
 }
@@ -150,4 +157,27 @@ function runGuard(dir: string, layout: object, prove: Prove, tick: () => number 
   prove('guard');
   const proved = tick();
   return { optedOut, none, legalTrips, unplanted, proved };
+}
+
+/** P on its own branch (KWB-531): opt-in; once asked for, a change to the edit path owes a pacing report: the panel's input path read, a pacer in
+ *  time that drops the values between, a held note through fast drags at a small host block, and the flood plant seen red. */
+function runPacing(dir: string, layout: object, prove: Prove, tick: () => number | null): { optedOut: number | null; firmware: number | null; none: number | null; unplanted: number | null; calls: number | null; proved: number | null } {
+  git(dir, 'add', '-A');
+  git(dir, 'commit', '-qm', 'what the branch before left');
+  git(dir, 'switch', '-q', '-c', 'work/pacing', 'main');
+  commitFiles(dir, 'the edit path change', { 'src/audio/Voice.cpp': 'v10\n' });
+  const only = { launched: false, controls: false, follows: false, voices: false, layers: false, acts: false };
+  put(join(dir, '.claude/layout.json'), toJson({ ...layout, appProof: only }));
+  const optedOut = tick();
+  put(join(dir, '.claude/layout.json'), toJson({ ...layout, appProof: only, guards: { instrument: { kind: 'reproduction', engine: 'firmware' } } }));
+  const firmware = tick();
+  put(join(dir, '.claude/layout.json'), toJson({ ...layout, appProof: { ...only, pacing: true } }));
+  const none = tick();
+  prove('pacing', { plants: { flood: 'green' } });
+  const unplanted = tick();
+  prove('pacing', { pacing: { ...(PASSING['pacing']?.['pacing'] as object), counted_in: 'blocks' } });
+  const calls = tick();
+  prove('pacing');
+  const proved = tick();
+  return { optedOut, firmware, none, unplanted, calls, proved };
 }
