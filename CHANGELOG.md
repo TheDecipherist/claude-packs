@@ -1,6 +1,6 @@
 # Changelog
 
-## 2.1.12 (unreleased: work/2.1.11-kwb529-npm)
+## 2.1.12 (2026-12-27)
 
 - **Faults named:** KWB-529, KWB-530, KWB-531.
 - KWB-531: a unit that runs the machine's real firmware feeds it edits at its own panel's rate
