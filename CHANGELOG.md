@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.1.15 (2026-12-27)
+
+- README: the AN1x first among the synths, with its panel and four Edit layer pages drawn by the plugin's own ...
+
 ## 2.1.14 (2026-12-27)
 
 - **Faults named:** KWB-531.
