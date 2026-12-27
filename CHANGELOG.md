@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.1.16 (unreleased: work/2.1.16-item-pages)
+
+- Every skill, rule, lesson check and hook gets its own page under docs/catalog, generated from the packs by ...
+
 ## 2.1.15 (2026-12-27)
 
 - README: the AN1x first among the synths, with its panel and four Edit layer pages drawn by the plugin's own ...
