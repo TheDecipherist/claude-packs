@@ -1,3 +1,6 @@
+---
+# hook: app-proof.mjs
+---
 # A unit that runs the machine's real firmware feeds it edits at its own panel's rate: newest only, in time
 
 A rebuild that runs the machine's own firmware on an emulated CPU gives the firmware every edit through a door the hardware never used that fast. The firmware was written for its panel, and its panel is a sampler: a scan reads each control once a pass, through a deadband, and hands the firmware the newest value; whatever the knob passed between two passes is never seen. One rebuild's edit layer queued a parameter change every few milliseconds into the firmware's MIDI input. Each was about 21 ms of work for the firmware, so it fell behind on everything it runs: the effects turned to mud, the sound slowed and paused for seconds after a drag, a held note dropped 27 dB through a fast knob drag (4 dB in one step), and no audio block was ever late (KWB-531). Every synth before it ran its parameters in C++, where the question never came up.
