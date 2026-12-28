@@ -1,4 +1,4 @@
-// speed-plan-first: no engine source before the speed plan gives every part of the machine its fate in the plug-in (KWB-551).
+// speed-plan-first: no engine source before the speed plan gives every part of the machine its fate in the plug-in (KWB-560).
 // The hook's contract (its selftest plants every fault and wants it refused for its reason), then the plan's reader, judged directly.
 import assert from 'node:assert/strict';
 import { join } from 'node:path';

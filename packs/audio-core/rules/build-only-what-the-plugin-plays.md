@@ -4,7 +4,7 @@
 
 # Build only what the plug-in plays: every part of the machine gets its fate before the engine is written
 
-A hardware unit carries a great deal a plug-in never uses: jacks the host replaces, sensors a mouse replaces, a second output nobody hears. One firmware-run synth computed its headphone output every sample with nothing reading it, and ran two background engines for a screen while nothing sounded (61 % of a core, three times the engine); its speed was found afterwards, one measured step at a time (KWB-551). What is never built costs nothing and needs no optimising.
+A hardware unit carries a great deal a plug-in never uses: jacks the host replaces, sensors a mouse replaces, a second output nobody hears. One firmware-run synth computed its headphone output every sample with nothing reading it, and ran two background engines for a screen while nothing sounded (61 % of a core, three times the engine); its speed was found afterwards, one measured step at a time (KWB-560). What is never built costs nothing and needs no optimising.
 
 <constraints>
 Always do:

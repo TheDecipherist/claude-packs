@@ -1,4 +1,4 @@
-// speed-plan-first's selftest, kept apart so the hook stays small (KWB-551): a project with a correct plan and engine folders, and
+// speed-plan-first's selftest, kept apart so the hook stays small (KWB-560): a project with a correct plan and engine folders, and
 // each fault planted on its own: no plan, no table of the four columns, an empty table, a row with no fate from the list, a row with
 // no why, a part twice. Each must be refused FOR ITS REASON (the refusal names it); the correct plan, a file outside the engine
 // folders, a layout with no engine folder, a plan written in the same call and the layout's own plan file pass.

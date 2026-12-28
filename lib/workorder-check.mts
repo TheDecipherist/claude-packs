@@ -132,7 +132,7 @@ export async function checkWorkorder(dir: string, name: string, { withDoctor = t
   const toolchain = block?.processors.length ? toolchainRefusals(block.processors, readText(join(dir, 'docs', 'workorders', name, 'toolchain.md')), name) : [];
   const refusals = [...placeholders(lines), ...doneWhens(lines), ...unknownSkills(dir, lines), ...missingSkills(dir, lines), ...ghidraRefusals(wanted, env ?? process.env), ...toolchain,
     ...reproductionOrderRefusals(dir, text), // a reproduction's engine from its firmware, never its manual and guesses (the user: "ironclad")
-    ...exclusionsOrderRefusals(dir, text)]; // a rebuild says before the run what the plug-in never builds (KWB-551)
+    ...exclusionsOrderRefusals(dir, text)]; // a rebuild says before the run what the plug-in never builds (KWB-560)
   const timingSaid: string[] = [];
   if (withDoctor) {
     const said: string[] = [];

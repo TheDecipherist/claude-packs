@@ -5,7 +5,7 @@ description: Use before the first engine source of a hardware rebuild (speed-pla
 
 # Plan for speed before the build (one job: nothing a plug-in never plays is built, and the speed work is ranked by measure)
 
-The law is `build-only-what-the-plugin-plays`; the budget is `cpu-worst-case-per-block`'s; every change is held by `optimisations-are-null-tested`. One firmware-run synth went from 36 to 40 % of the block deadline to 12.9 % worst over two days of measured steps (KWB-551). This skill is those steps, judged: what belongs in the design, what waits for the first measurement, and what is decided only by measure.
+The law is `build-only-what-the-plugin-plays`; the budget is `cpu-worst-case-per-block`'s; every change is held by `optimisations-are-null-tested`. One firmware-run synth went from 36 to 40 % of the block deadline to 12.9 % worst over two days of measured steps (KWB-560). This skill is those steps, judged: what belongs in the design, what waits for the first measurement, and what is decided only by measure.
 
 <constraints>
 Always do:

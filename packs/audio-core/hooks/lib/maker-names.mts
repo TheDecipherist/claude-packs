@@ -1,4 +1,4 @@
-// The makers' names a product never prints (KWB-552): on a panel, in an editor's strings, in an image prompt or a mock-up. A
+// The makers' names a product never prints (KWB-561): on a panel, in an editor's strings, in an image prompt or a mock-up. A
 // rebuild draws the machine's sections, controls and labels its own way; the maker's name and logo are a trademark it cannot
 // carry. Makers only: a model's name (a rebuild named for its machine) is the project's decision, not this list's. Makers whose
 // names are everyday words (Access, Boss, Nord, Vox, Sequential) are left out or kept only in a form no sentence uses

@@ -1,4 +1,4 @@
-// lib/exclusions-law.mts: a rebuild's order says before the run what the machine has that the plug-in never builds (KWB-551).
+// lib/exclusions-law.mts: a rebuild's order says before the run what the machine has that the plug-in never builds (KWB-560).
 // Each case is one way it goes wrong: no section, a row with no fate, a row with no why; and the rebuild template itself passes once
 // its placeholders are filled.
 import assert from 'node:assert/strict';

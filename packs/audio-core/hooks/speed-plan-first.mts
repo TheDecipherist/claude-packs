@@ -1,4 +1,4 @@
-// speed-plan-first: no engine source before the speed plan says what the machine has that a plug-in never plays (KWB-551).
+// speed-plan-first: no engine source before the speed plan says what the machine has that a plug-in never plays (KWB-560).
 //   PreToolUse (Write|Edit|MultiEdit|NotebookEdit|Bash): a write to engine source (the layout's audio, engines and dsp folders,
 //   or its own `cpu.code`, read as cpu-gate reads them; any route, lib/writes.mts) is refused unless, in the file's own checkout,
 //   docs/speed-plan.md (layout.json "speedPlan": { "file" }) is a table | part | on the machine | in the plug-in | why |, every row

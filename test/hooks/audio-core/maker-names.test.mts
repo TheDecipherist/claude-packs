@@ -1,4 +1,4 @@
-// packs/audio-core/hooks/lib/maker-names.mts: the makers' names a product never prints (KWB-552), read by census-first and the mock-up
+// packs/audio-core/hooks/lib/maker-names.mts: the makers' names a product never prints (KWB-561), read by census-first and the mock-up
 // studio. A maker is found by whole word in any case; a maker's everyday-word name is never in the list; a project adds and allows.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';

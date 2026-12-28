@@ -4,7 +4,7 @@
 
 # A product never prints another maker's name, logo or trademark: not on a panel, in a string, a mock-up or an image prompt
 
-A rebuild's panel was drawn from a photo's census, and the photo's census held the hardware maker's logo, so the panel printed the maker's name (KWB-552). A product drawn from a machine takes its sections, controls and labels, drawn its own way; the maker's name and logo are a trademark it cannot carry.
+A rebuild's panel was drawn from a photo's census, and the photo's census held the hardware maker's logo, so the panel printed the maker's name (KWB-561). A product drawn from a machine takes its sections, controls and labels, drawn its own way; the maker's name and logo are a trademark it cannot carry.
 
 <constraints>
 Always do:

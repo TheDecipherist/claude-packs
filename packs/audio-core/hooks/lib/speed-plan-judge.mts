@@ -1,4 +1,4 @@
-// The speed plan, read as build-only-what-the-plugin-plays defines it (KWB-551):
+// The speed plan, read as build-only-what-the-plugin-plays defines it (KWB-560):
 //   docs/speed-plan.md   a markdown table, one row a part of the machine: | part | on the machine | in the plug-in | why |
 // The fate (the "in the plug-in" cell) starts with one of FATES; the why says what the plug-in has in the part's place, or the
 // measurement that decided it. Pure functions: the hook reads the file.

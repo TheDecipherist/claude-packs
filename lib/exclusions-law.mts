@@ -1,4 +1,4 @@
-// A rebuild's work order says, before the run, what the machine has that the plug-in never builds (KWB-551): the rebuild
+// A rebuild's work order says, before the run, what the machine has that the plug-in never builds (KWB-560): the rebuild
 // template's "The exclusions." section, a table | part | on the machine | in the plug-in | why |, read by the same judge as
 // the speed-plan-first hook, so the order and the hook can never disagree about a row.
 //   exclusionsOrderRefusals(dir, orderText) -> workorder check's refusals: in a rebuild (a reproduction, or the
