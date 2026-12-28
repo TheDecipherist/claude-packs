@@ -90,7 +90,7 @@ export const hook: Hook = (event, ctx) => judgeVerdict(event, {
   write: (w, rel) => {
     const layout = layoutOfWrite(ctx, w.path);
     const guard = (layout.guards?.['codeShape'] ?? {}) as CodeShapeGuard;
-    return shapeFault(w, rel, guard, isContent(rel, layout), () => inScratch(ctx.projectDir, layout, rel));
+    return shapeFault(w, rel, guard, isContent(rel, layout), () => inScratch(ctx.projectDir, layout, rel, ctx.env));
   },
 }, ctx);
 

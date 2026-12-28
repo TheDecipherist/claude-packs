@@ -40,7 +40,10 @@ function rig(withBinary: boolean, planted = true): Rig {
   }
   const cache = scratchDir('proxy-cache-');
   chmodSync(cache, 0o700);
-  const env = { PATH: process.env.PATH ?? '', HOME: cache, CLAUDE_PROJECT_DIR: project, CLAUDE_PACKS_CACHE: cache };
+  // the preload's choices with it: without CLAUDE_PACKS_MACHINE=off each `update` installed Go and the language servers for real and
+  // proved PATH in new shells under this HOME, which found the machine's own older go first (KWB-540)
+  const kit = { CLAUDE_PACKS_MACHINE: 'off', CLAUDE_PACKS_LSP: 'off', CLAUDE_PACKS_SELFTESTS: 'gate' };
+  const env = { PATH: process.env.PATH ?? '', HOME: cache, CLAUDE_PROJECT_DIR: project, CLAUDE_PACKS_CACHE: cache, ...kit };
   if (withBinary) assert.equal(installBinary(KIT, env).kind, 'installed');
   return { project, cache, env };
 }

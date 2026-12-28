@@ -170,7 +170,7 @@ export async function sync(projectDir: string, requested: readonly string[] | nu
   const seed = existsSync(join(claudeDir, 'layout.json')) ? seedLayout : withFoundFolders(projectDir, seedLayout, config, log);
   const layout = buildLayout(claudeDir, packNames, seed, config);
   // KWB-381: the scratch folder stay-inside advises is ignored by git, so a file put there is never untracked litter
-  if (!gitIgnores(projectDir, scratchFolder(layout))) ensureGitignore(projectDir, [`${scratchFolder(layout)}/`]);
+  if (!gitIgnores(projectDir, scratchFolder(layout), process.env)) ensureGitignore(projectDir, [`${scratchFolder(layout)}/`]);
   if (mkdirs) createFolders(projectDir, layout);
   // New hooks and checks switch on only where the project chose them; the lists are printed first. A configuration's own
   // packs count as had while the project keeps its configuration (before 0.10.0 their files were base's).

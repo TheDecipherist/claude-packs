@@ -107,7 +107,7 @@ export function judgeWrite(w: FileWrite, rel: string, ctx: Pick<HookContext, 'pr
   const skip = skippedBy(layout);
   if (matchesAny(rel, skip) || isContent(rel, layout)) return null;
   const root = checkoutRoot(ctx.projectDir, w.path, ctx.cwd);
-  if (inScratch(root, layout, rel)) return null;
+  if (inScratch(root, layout, rel, ctx.env ?? {})) return null;
   const entries = asked ? without(asked, [...TESTS, ...skip]) : repoIndex(root, [...TESTS, ...skip], layout, ctx.env ?? {});
   const others = copiesElsewhere(entries, rel);
   for (const s of fresh) {

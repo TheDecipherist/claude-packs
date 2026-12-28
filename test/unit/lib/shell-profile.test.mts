@@ -33,6 +33,21 @@ test('green: a server only a login profile adds is found by a new interactive ba
   assert.deepEqual(proveOnPath(['tsls'], env, null, ['bash']), []);
 });
 
+test('a narrower block is rewritten: a folder any profile\'s block names is kept while it exists, the same in every profile (KWB-538)', () => {
+  const h = scratchDir('profile-wide-');
+  const env = { HOME: h, SHELL: '/bin/bash' };
+  const [servers, npm, gone] = [join(h, 'brew/bin'), join(h, 'npm/bin'), join(h, 'gone/bin')];
+  for (const d of [servers, npm]) put(join(d, 'x'), '');
+  put(join(h, '.bash_profile'), pathBlock([join(h, '.local/go/bin')], h, [servers, gone]));
+  put(join(h, '.bashrc'), `# mine\n${pathBlock([join(h, '.local/go/bin')], h)}`);   // the narrower block
+  writePathBlock([join(h, '.local/go/bin')], env, ['bash'], [npm]);
+  const wide = pathBlock([join(h, '.local/go/bin')], h, [servers, npm]);
+  assert.equal(readFileSync(join(h, '.bash_profile'), 'utf8'), wide);
+  assert.equal(readFileSync(join(h, '.bashrc'), 'utf8'), `# mine\n\n${wide}`);
+  writePathBlock([join(h, '.local/go/bin')], env, ['bash']);   // a project with no language server
+  assert.equal(readFileSync(join(h, '.bash_profile'), 'utf8'), wide);
+});
+
 test('every profile that exists, and bash\'s login and interactive files, get the block', () => {
   const home = scratchDir('profile-home-');
   put(join(home, '.zshrc'), '# mine\n');

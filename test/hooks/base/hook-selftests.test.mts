@@ -22,7 +22,8 @@ test('WB-4: every hook in every pack has a passing --selftest, and doctor runs t
   assert.deepEqual(installed, shipped);
   const pin = spawnSync('node', [join(KIT, 'global/hooks/version-pin-guard.mjs'), '--selftest'], { encoding: 'utf8', input: '', timeout: 60000, env: { ...process.env, CLAUDE_PROJECT_DIR: dir } });
   assert.ok(pin.status === 0 && /selftest: OK/.test(pin.stdout), pin.stdout + pin.stderr);
-  assert.equal(doctorRunning(dir).status, 0);   // run, not taken as proved by the gate (KWB-166)
+  const first = doctorRunning(dir);   // run, not taken as proved by the gate (KWB-166)
+  assert.equal(first.status, 0, `${first.stdout.split('\n').filter((l) => !/^\s*(note|making|duplicates):/.test(l)).join('\n').slice(-3000)}${first.stderr.slice(-1500)}`);   // which hook (KWB-541)
   put(join(dir, '.claude/hooks/protect-vendor.mjs'), "if (process.argv.includes('--selftest')) process.exit(1);\n");
   // Not --fresh: a selftest that passed on the same bytes in this run (the per-hook tests' own, or the run just above) is not run
   // again, but the planted hook's bytes changed, so doctor runs it, it fails, and it is the only one that does

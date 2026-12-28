@@ -111,7 +111,7 @@ export const hook: Hook = (event, ctx) => {
     `REFUSED by stay-inside: this call writes outside the project, to ${out.slice(0, 3).join(', ')}${out.length > 3 ? ` and ${out.length - 3} more` : ''}, `
     + 'which is no other project. Every law of the kit judges only what is inside the project, so the call did not run. '
     + 'To start a new project, run node .claude/tools/start-project.mjs <name> --sources <dir>. '
-    + `${insteadOf(out, ctx.env, advisedScratch(ctx.projectDir, ctx.layout))} Do not write it by another route (another command, a script, a link): that is the same escape.`,
+    + `${insteadOf(out, ctx.env, advisedScratch(ctx.projectDir, ctx.layout, ctx.env))} Do not write it by another route (another command, a script, a link): that is the same escape.`,
   );
 };
 
@@ -215,7 +215,7 @@ export function selftest(): number {
     ['a scratch write is told to use out/scratch/', adviceIn(dir, write('/tmp/stay-inside-probe.py')).includes('out/scratch/'), true],
     ['KWB-381: a repo that ignores out/ is told out/scratch/', adviceIn(ignoresOut, write('/tmp/stay-inside-probe.py')).includes('use out/scratch/'), true],
     ['KWB-381: a repo that ignores only build/ is told build/scratch/, a folder it ignores', adviceIn(ignoresBuild, write('/tmp/stay-inside-probe.py')).includes('use build/scratch/'), true],
-    ['KWB-381: every advised folder is ignored by git', [ignoresOut, ignoresBuild].every((r) => gitIgnores(r, advisedScratch(r, {} as Layout))), true],
+    ['KWB-381: every advised folder is ignored by git', [ignoresOut, ignoresBuild].every((r) => gitIgnores(r, advisedScratch(r, {} as Layout, process.env), process.env)), true],
     ["KWB-329: and a project's own scratch folder where its layout names one", adviceIn(ownScratch, write('/tmp/stay-inside-probe.py')).includes('build/scratch/'), true],
     ["KWB-331: a loop's links inside the project pass", stopsIn(dir, bash(`cd ${dir}/wt14/build && S=${dir}/wt9/build; for d in a b; do [ -e $d ] || ln -s $S/$d $d; done`)), false],
     ["KWB-331: a loop's write outside the project still stops it", stopsIn(dir, bash('for d in a b; do echo x > /opt/stay-inside-probe/$d; done')), true],

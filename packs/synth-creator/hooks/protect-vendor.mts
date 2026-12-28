@@ -46,7 +46,7 @@ export interface Hit { rel: string; layout: Layout; tree?: string; once?: boolea
 // What makes a write to this file wrong, or null. `root` is the project's folder.
 // layout.json "writeOnce" globs (KWB-21): evidence a command leaves; a new file may be added, an existing one is never changed,
 // moved or deleted, so what a gate recorded stays what it recorded.
-function judge(root: string, file: string, base: string, op: WriteOp = 'write'): Hit | null {
+function judge(root: string, file: string, base: string, env: Env, op: WriteOp = 'write'): Hit | null {
   const abs = resolve(base, file);
   if (!insideProject(root, abs, base)) return null;
   const rel = relInCheckout(root, abs, base).replace(/^\.claude\/worktrees\/[^/]+\//, '');
@@ -56,15 +56,15 @@ function judge(root: string, file: string, base: string, op: WriteOp = 'write'):
   // KWB-115: clearing a build folder the layout itself declares as build output is the project's to do; writing into it is not.
   if (op === 'delete' && layout['buildOutput'] !== undefined && matchesAny(rel, stringsOf(layout['buildOutput'])) && !matchesAny(rel, stringsOf(layout.protected))) return null;
   if (matchesAny(rel, [...DEFAULT_GLOBS, ...stringsOf(layout.protected)])) return { rel, layout };
-  if (matchesAny(rel, buildGlobs(layout)) && !writable(rel, layout, root)) return { rel, layout };
+  if (matchesAny(rel, buildGlobs(layout)) && !writable(rel, layout, root, env)) return { rel, layout };
   if (matchesAny(rel, stringsOf(layout.writeOnce)) && (op === 'delete' || existsSync(abs)) && !withdrawn(rel, layout, op)) return { rel, layout, once: true };
   return null;
 }
 
 // Under the build output, the project's scratch folder (the one stay-inside names, KWB-329) and the work folders its own tools
 // write into (KWB-328) are writable; the rest of it is the build's.
-const writable = (rel: string, layout: Layout, root: string): boolean =>
-  rel.startsWith(`${advisedScratch(root, layout)}/`) || matchesAny(rel, stringsOf(layout.workFolders));
+const writable = (rel: string, layout: Layout, root: string, env: Env): boolean =>
+  rel.startsWith(`${advisedScratch(root, layout, env)}/`) || matchesAny(rel, stringsOf(layout.workFolders));
 
 // A writeOnce file the layout withdraws, with the user's reason, may be removed, and only removed (KWB-330)
 const withdrawn = (rel: string, layout: Layout, op: WriteOp): boolean =>
@@ -74,7 +74,7 @@ const withdrawn = (rel: string, layout: Layout, op: WriteOp): boolean =>
 // shell's >, >>, tee, sed -i, perl -i, cp, mv (its source too), ln, rm, truncate, touch, dd of=, a heredoc.
 export function hitOf(event: HookEvent, root: string, env: Env): Hit | null {
   for (const w of writesOf(event, event.cwd ?? root, env)) {
-    const hit = judge(root, w.path, root, w.op);
+    const hit = judge(root, w.path, root, env, w.op);
     if (hit) return { ...hit, why: event.tool_name === 'Bash' ? `the command writes ${hit.rel}` : hit.rel };
   }
   // KWB-431: evidence is written once to a script's own open(p, 'w') as to a redirect, so a script file the command runs (python3 tools/x.py
@@ -82,7 +82,7 @@ export function hitOf(event: HookEvent, root: string, env: Env): Hit | null {
   // the project's own reviewed tool.
   if (event.tool_name === 'Bash') {
     for (const w of shellWrites(event.tool_input?.command ?? '', event.cwd ?? root, env, true)) {
-      const hit = judge(root, w.path, root, w.op);
+      const hit = judge(root, w.path, root, env, w.op);
       if (hit?.once) return { ...hit, why: `the command, or a script it runs, writes ${hit.rel}` };
     }
   }

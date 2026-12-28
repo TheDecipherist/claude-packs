@@ -36,6 +36,13 @@ export function withBlock(text: string, block: string): string {
   return `${without}${without ? '\n\n' : ''}${block}`;
 }
 
+/** The folders a profile's block names after $PATH, as full paths, the ones that are still there. */
+function namedAfter(text: string, home: string): string[] {
+  const block = new RegExp(`${escaped(START)}\\nexport PATH="([^"]*)"`).exec(text)?.[1]?.split(':') ?? [];
+  const at = block.indexOf('$PATH');
+  return (at < 0 ? [] : block.slice(at + 1)).map((d) => d.replace(/^\$HOME(?=\/)/, home)).filter((d) => existsSync(d));
+}
+
 /** The files each installed shell reads when started as a login shell and as an interactive one: bash reads .bash_profile (or,
  *  when there is none, .profile) at login and .bashrc when interactive; zsh reads .zprofile and .zshrc. */
 function shellProfiles(home: string, shells: readonly string[], env: Env): string[] {
@@ -46,16 +53,17 @@ function shellProfiles(home: string, shells: readonly string[], env: Env): strin
   ];
 }
 
-/** The block in every profile that exists and in each file an installed shell reads at login and when interactive; the files written. */
+/** The block in every profile that exists and in each file an installed shell reads at login and when interactive, the same in each;
+ *  the files written. The folders after $PATH are the language servers of whichever project installed, so a folder any block
+ *  already names is kept while it exists: an install in a project with fewer servers never narrows the block (KWB-538). */
 export function writePathBlock(dirs: readonly string[], env: Env, shells: readonly string[] = SHELLS, after: readonly string[] = []): string[] {
   const home = homeOf(env);
   const wanted = new Set([...PROFILES.filter((p) => existsSync(join(home, p))), ...shellProfiles(home, shells, env)]);
   const targets = PROFILES.filter((p) => wanted.has(p));
-  const block = pathBlock(dirs, home, after.filter((d) => !dirs.includes(d)));
-  for (const p of targets) {
-    const file = join(home, p);
-    writeFileSync(file, withBlock(existsSync(file) ? readFileSync(file, 'utf8') : '', block));
-  }
+  const texts = targets.map((p) => (existsSync(join(home, p)) ? readFileSync(join(home, p), 'utf8') : ''));
+  const kept = [...new Set([...texts.flatMap((t) => namedAfter(t, home)), ...after])].filter((d) => !dirs.includes(d));
+  const block = pathBlock(dirs, home, kept);
+  targets.forEach((p, i) => writeFileSync(join(home, p), withBlock(texts[i] ?? '', block)));
   return targets.map((p) => join(home, p));
 }
 

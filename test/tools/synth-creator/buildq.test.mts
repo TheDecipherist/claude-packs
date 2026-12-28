@@ -1,17 +1,26 @@
 // buildq (synth-creator's tool): the machine-wide build queue every heavy job goes through, on the load governor since W8.8 item 2 (its
 // own slot folders retired). The governor has its own unit test (test/unit/hooks-lib/governor.test.mts); this one runs the installed
-// tool on a governor folder of its own with 4 planted cores (2 slots), an idle planted load and priority 1 (the whole budget may be
+// tool on a governor folder of its own with 4 planted cores and a planted machine budget of half of them (2 slots; never the machine
+// owner's own governor.json, KWB-539), an idle planted load and priority 1 (the whole budget may be
 // granted to one build), so no test waits on the machine's real
 // jobs or load. First test for the command (W5).
 import { spawn } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { assert, fresh, join, readFileSync, spawnSync, test } from '../../kit-cli.mts';
+import { put } from '../../../packs/base/hooks/lib/files.mts';
 import { plantGovernorJob } from '../../governor-plant.mts';
 import { fixture } from '../../fixtures/installs.mts';
 
 const TOOL = join(fixture('synth-creator'), '.claude/tools/buildq.mjs');
-const envOf = (governor: string): NodeJS.ProcessEnv =>
-  ({ ...process.env, CLAUDE_PACKS_GOVERNOR_DIR: governor, CLAUDE_PACKS_GOVERNOR_CORES: '4', CLAUDE_PACKS_GOVERNOR_LOAD: '0', CLAUDE_PACKS_PRIORITY: '1',
+/** A machine's settings folder whose governor budget is this share of the cores. */
+const configOf = (budget: number): string => {
+  const dir = fresh('buildq-config-');
+  put(join(dir, 'claude-packs', 'governor.json'), JSON.stringify({ budget }));
+  return dir;
+};
+const HALF = configOf(0.5);
+const envOf = (governor: string, config: string = HALF): NodeJS.ProcessEnv =>
+  ({ ...process.env, XDG_CONFIG_HOME: config, CLAUDE_PACKS_GOVERNOR_DIR: governor, CLAUDE_PACKS_GOVERNOR_CORES: '4', CLAUDE_PACKS_GOVERNOR_LOAD: '0', CLAUDE_PACKS_PRIORITY: '1',
     BUILDQ_PRIORITY: 'normal', CLAUDE_PROJECT_DIR: governor });   // the build's hooks.log lines go to the test's own folder
 /** The tool run on its own governor folder, the way a project's build-guard runs it. */
 const buildq = (governor: string, args: readonly string[]) => spawnSync('node', [TOOL, ...args], { encoding: 'utf8', env: envOf(governor) });
@@ -20,6 +29,11 @@ test('--status says how many of the governor\'s slots are taken, none on a fresh
   const r = buildq(fresh('buildq-'), ['--status']);
   assert.equal(r.status, 0, r.stderr);
   assert.equal(r.stdout.trim(), '0 of 2 slots taken');
+});
+
+test('the slots are the machine\'s budget of its cores, not a fixed share (KWB-539)', () => {
+  const r = spawnSync('node', [TOOL, '--status'], { encoding: 'utf8', env: envOf(fresh('buildq-budget-'), configOf(0.75)) });
+  assert.equal(r.stdout.trim(), '0 of 3 slots taken');
 });
 
 test('a job runs on a grant, keeps its own exit status, and gives the grant back', () => {

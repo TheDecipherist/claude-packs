@@ -17,20 +17,20 @@ const repo = (gitignore: string): string => {
 
 test('a repo that ignores out/ is advised out/scratch', () => {
   const d = repo('out/\n');
-  assert.equal(advisedScratch(d, { folders: {}, concepts: {} }), 'out/scratch');
-  assert.ok(gitIgnores(d, 'out/scratch'));
+  assert.equal(advisedScratch(d, { folders: {}, concepts: {} }, process.env), 'out/scratch');
+  assert.ok(gitIgnores(d, 'out/scratch', process.env));
 });
 
 test('a repo that ignores only build/ is advised a folder it ignores', () => {
   const d = repo('build/\n');
-  const advised = advisedScratch(d, { folders: {}, concepts: {} });
+  const advised = advisedScratch(d, { folders: {}, concepts: {} }, process.env);
   assert.equal(advised, 'build/scratch');
-  assert.ok(gitIgnores(d, advised));
+  assert.ok(gitIgnores(d, advised, process.env));
 });
 
 test('a repo that ignores neither has the install add the scratch folder, and the advice is then ignored', async () => {
   const d = repo('node_modules/\n');
   mkdirSync(join(d, 'src'));
   await sync(d, ['base'], { log: () => undefined });
-  assert.ok(gitIgnores(d, advisedScratch(d, { folders: {}, concepts: {} })));
+  assert.ok(gitIgnores(d, advisedScratch(d, { folders: {}, concepts: {} }, process.env), process.env));
 });
