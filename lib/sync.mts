@@ -21,7 +21,7 @@ import { writeClaudeMd } from './claude-md.mts';
 import { listedPacks, packsFor, resolveConfig } from './configs.mts';
 import { withFoundFolders } from './found-folders.mts';
 import { buildLayout } from './layout.mts';
-import { hashFile, isModified, readLock, writeLock } from './manifest.mts';
+import { bodyHash, hashFile, isModified, readLock, unpathed, writeLock } from './manifest.mts';
 import { gitRun } from '../packs/base/hooks/lib/git-run.mts';
 import { PACKS_DIR, normalisePacks, planFiles } from './packs.mts';
 import { linkKit } from './kit-link.mts';
@@ -48,8 +48,8 @@ function placeBeside(src: string, dest: string, why: string, log: Logger): void 
   log(`  ${why}: kept yours, new version saved as ${dest.split('/').slice(-3).join('/')}${NEW_SUFFIX}`);
 }
 
-// True when the file in the project is the pack's own version of it, byte for byte: the pack file
-// itself, or, for a rule, the pack rule with this layout's paths written in. Such a file is the
+// True when the file in the project is the pack's own version of it: the pack file itself, byte for
+// byte, or, for a rule, the pack rule whatever its generated `paths:` list says (KWB-545). Such a file is the
 // package's whatever the lock says (the user took a .pack-new, or an older install's copy already
 // matches), so it is taken over and tracked; a .pack-new beside it would be a copy of itself.
 function isPackVersion(src: string, dest: string, rel: string, layout: Layout): boolean {
@@ -57,8 +57,8 @@ function isPackVersion(src: string, dest: string, rel: string, layout: Layout): 
   if (hashFile(src) === hashFile(dest)) return true;
   if (isSkillFile(rel)) { const skill = renderSkill(readText(src) ?? '', layout); return skill !== null && skill === readText(dest); }
   if (!/(^|[\\/])rules[\\/][^\\/]+\.md$/.test(rel)) return false;
-  const rendered = renderRule(readText(src) ?? '', layout);
-  return rendered !== null && rendered === readText(dest);
+  const pack = readText(src) ?? '';
+  return renderRule(pack, layout) !== null && unpathed(pack) === unpathed(readText(dest) ?? '');
 }
 
 interface Copied { files: Record<string, string>; untouchable: Set<string> }
@@ -105,6 +105,25 @@ function removeDropped(projectDir: string, lock: Lock, files: Readonly<Record<st
     rmSync(join(projectDir, rel), { force: true });
     log(`  removed ${rel}`);
   }
+}
+
+// Rules were rewritten from the layout, so their final hashes go in `files`, and each one's own text is hashed beside it; a file
+// left alone keeps what the lock held.
+function recordRules(projectDir: string, files: Record<string, string>, untouchable: ReadonlySet<string>, lock: Lock): Record<string, string> {
+  const bodies: Record<string, string> = {};
+  for (const rel of Object.keys(files)) {
+    const file = join(projectDir, rel);
+    if (untouchable.has(rel)) {
+      const kept = lock.bodies?.[rel];
+      if (kept !== undefined) bodies[rel] = kept;
+      continue;
+    }
+    const body = existsSync(file) ? bodyHash(file, rel) : null;
+    if (body === null) continue;
+    files[rel] = hashFile(file);
+    bodies[rel] = body;
+  }
+  return bodies;
 }
 
 /** The folders a layout names, made (a planned one is not made yet). */
@@ -197,14 +216,10 @@ export async function sync(projectDir: string, requested: readonly string[] | nu
   const { stale } = await applyPaths(projectDir, { skip: untouchable });
   writeClaudeMd(projectDir, layout, listed, preambleOf(config));
 
-  // Rules were rewritten from the layout, so record their final hashes (never for files we left alone).
-  for (const rel of Object.keys(files)) {
-    if (untouchable.has(rel) || !rel.includes('/rules/') || !existsSync(join(projectDir, rel))) continue;
-    files[rel] = hashFile(join(projectDir, rel));
-  }
+  const bodies = recordRules(projectDir, files, untouchable, lock);
   const fetched = Object.fromEntries(Object.entries({ ...lock.sources, ...sources }).filter(([name]) => listed.includes(name)));
   // packs: what was asked for, which an update reads back; installed: every pack whose files are here, the configuration's own too (KF-4)
-  writeLock(claudeDir, { kit: KIT_VERSION, packs: listed, installed: [...new Set([...listed, ...config.packs.always])], ...(Object.keys(fetched).length ? { sources: fetched } : {}), updated: new Date().toISOString(), ...kitCommitOf(), files });
+  writeLock(claudeDir, { kit: KIT_VERSION, packs: listed, installed: [...new Set([...listed, ...config.packs.always])], ...(Object.keys(fetched).length ? { sources: fetched } : {}), updated: new Date().toISOString(), ...kitCommitOf(), files, bodies });
   // the checks read once for the hook, keyed by this lock (W8.3); not in the lock, which holds the key's hash
   if (!writeCompiledChecks(projectDir)) log('  lesson checks: not compiled (a check file is not JSON, or there are none): the hook reads the files');
   linkKit(projectDir, join(PACKS_DIR, '..'), log);   // from a kit checkout, the project depends on that checkout (KWB-383)

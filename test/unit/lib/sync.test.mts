@@ -4,7 +4,7 @@ import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { put, readText, scratchDir } from '../../../packs/base/hooks/lib/files.mts';
-import { readLock } from '../../../lib/manifest.mts';
+import { isModified, readLock } from '../../../lib/manifest.mts';
 import { createFolders, sync } from '../../../lib/sync.mts';
 import { reportSwitches, switches } from '../../../lib/switches.mts';
 import { readPack } from '../../../lib/packs.mts';
@@ -71,4 +71,49 @@ test('a pack the project is choosing switches its hooks on; one it had holds a n
   reportSwitches({ on: ['hooks/a.mjs'], held: ['hooks/b.mjs'] }, log);
   assert.match(said.join('\n'), /switching on.*hooks\/a\.mjs/);
   assert.match(said.join('\n'), /held back.*hooks\/b\.mjs/);
+});
+
+// KWB-545 (vsynthgt KF-1808): a rule's `paths:` list is generated, so a rule that differs only there was not edited by anyone: a
+// merge or a new folder leaves a list that matches neither the lock's hash nor the template
+const stale = (text: string): string => text.replace(/^paths:\n(?: {2}- .*\n)+/m, 'paths:\n  - "an-older-list/**"\n');
+const pathedRule = (dir: string): string => {
+  const rule = Object.keys(readLock(join(dir, '.claude')).files).find((f) => f.includes('/rules/') && /^paths:/m.test(readText(join(dir, f)) ?? ''));
+  assert.ok(rule);
+  return rule;
+};
+
+test('a rule whose paths list alone differs from the install is no edit: no copy, and the list is written again', async () => {
+  const dir = scratchDir('sync-paths-');
+  await sync(dir, ['base'], { log: () => {} });
+  const rule = pathedRule(dir);
+  const installed = readText(join(dir, rule)) ?? '';
+  put(join(dir, rule), stale(installed));
+  const { said, log } = quiet();
+  await sync(dir, null, { log });
+  assert.doesNotMatch(said.join('\n'), /you edited/);
+  assert.ok(!existsSync(`${join(dir, rule)}.pack-new`));
+  assert.equal(readText(join(dir, rule)), installed);
+});
+
+test('a rule whose body was edited is kept, whatever its paths list says', async () => {
+  const dir = scratchDir('sync-body-');
+  await sync(dir, ['base'], { log: () => {} });
+  const rule = pathedRule(dir);
+  const mine = `${stale(readText(join(dir, rule)) ?? '')}\nMy own line.\n`;
+  put(join(dir, rule), mine);
+  const { said, log } = quiet();
+  await sync(dir, null, { log });
+  assert.match(said.join('\n'), /you edited/);
+  assert.equal(readText(join(dir, rule)), mine);
+  assert.ok(existsSync(`${join(dir, rule)}.pack-new`));
+});
+
+test('the lock keeps each rule\'s body hash: an untouched body under another paths list is not modified, even when the kit\'s rule has since changed', async () => {
+  const dir = scratchDir('sync-lockbody-');
+  await sync(dir, ['base'], { log: () => {} });
+  const rule = pathedRule(dir);
+  put(join(dir, rule), stale(readText(join(dir, rule)) ?? ''));
+  assert.equal(isModified(dir, rule, readLock(join(dir, '.claude'))), false);
+  put(join(dir, rule), `${readText(join(dir, rule)) ?? ''}mine\n`);
+  assert.equal(isModified(dir, rule, readLock(join(dir, '.claude'))), true);
 });
