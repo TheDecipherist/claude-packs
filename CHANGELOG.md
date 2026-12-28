@@ -1,5 +1,16 @@
 # Changelog
 
+## 2.1.18 (unreleased: work/2.1.18-update-traps)
+
+- **Faults named:** KWB-543, KWB-544, KWB-545, KWB-546.
+- KWB-544: the linked-kit judge takes its environment from the caller
+- 2.1.18: the generated manifest, the noop pin and the shape-law item page
+- KWB-544: update refuses an unfit linked checkout; the ship leaves the main checkout on main
+- KWB-545: a rule is judged without its generated paths list; the lock keeps each rule's body hash
+- KWB-546: repo-lint leaves out/ scratch alone
+- KWB-543: a member named index is no container; a type needs an indexed collection of it
+- KWB-543..546 logged: the four faults found in vsynthgt
+
 ## 2.1.17 (2026-12-28)
 
 - **Faults named:** KWB-535.
