@@ -7,6 +7,7 @@ import { chmodSync, existsSync, mkdirSync, readdirSync, renameSync, rmSync, syml
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { put } from './files.mts';
+import { gitBin } from './git-run.mts';
 import { hubRepo } from './hub-rig.mts';
 import { toJson } from './json.mts';
 import { git } from './selftest.mts';
@@ -18,7 +19,7 @@ const sleep = (s: number): void => { spawnSync('sleep', [String(s)]); };
 /** A GIT_EXEC_PATH folder whose git-upload-pack holds its answer until `<root>/release` exists (a minute at most), then writes
  *  `<root>/slow-done`: a GitHub that is slow for exactly as long as the test says, whatever the machine's load (KWB-484). */
 function slowGitHub(root: string): string {
-  const real = spawnSync('git', ['--exec-path'], { encoding: 'utf8' }).stdout.trim();
+  const real = spawnSync(gitBin(process.env), ['--exec-path'], { encoding: 'utf8' }).stdout.trim();
   const shim = join(root, 'slow-exec');
   mkdirSync(shim);
   for (const f of readdirSync(real)) if (f !== 'git-upload-pack') symlinkSync(join(real, f), join(shim, f));

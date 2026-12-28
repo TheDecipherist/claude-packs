@@ -1,14 +1,13 @@
 // The scratch folder a refusal advises (KWB-381): one that git ignores in this repository, so a file put there by the advice is
 // never untracked litter. The layout's scratch folder when git ignores it, else the first folder the layout names for build
 // output that git ignores, else the scratch folder itself (the install adds it to .gitignore).
-import { spawnSync } from 'node:child_process';
+import { gitRun } from './git-run.mts';
 import { scratchFolder } from './layout.mts';
 import type { Layout } from './types.d.mts';
 
 /** True when git ignores a file inside `folder` (a folder not yet made counts: the pattern decides). */
 export function gitIgnores(root: string, folder: string): boolean {
-  const r = spawnSync('git', ['check-ignore', '-q', '--', `${folder}/x`], { cwd: root, stdio: 'ignore' });
-  return r.status === 0;
+  return gitRun(['check-ignore', '-q', '--', `${folder}/x`], { cwd: root, env: process.env }).ok;
 }
 
 /** A build-output glob's folder: "build/**" is build, "out/*.o" is out; a glob with no folder names none. */

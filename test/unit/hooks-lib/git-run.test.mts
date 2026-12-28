@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { join } from 'node:path';
-import { gitBlobs, gitLines, gitOut, gitRun } from '../../../packs/base/hooks/lib/git-run.mts';
+import { gitBin, gitBlobs, gitLines, gitOut, gitRun } from '../../../packs/base/hooks/lib/git-run.mts';
 import { put, scratchDir } from '../../../packs/base/hooks/lib/files.mts';
 
 const who = { name: 'unit', email: 'unit@local' };
@@ -50,4 +50,18 @@ test('gitBlobs reads every file at HEAD in one go, by bytes; a file git does not
   assert.equal(got.get('HEAD:loose.txt'), null);
   assert.equal(got.get('HEAD:nowhere.txt'), null);
   assert.equal(gitBlobs([], at).size, 0);
+});
+
+test('gitBin starts the git behind the launcher, and leaves any other git on PATH alone (KWB-536)', () => {
+  const root = scratchDir('git-bin-');
+  const shim = join(root, 'usr/bin/git');
+  const real = join(root, 'tools/usr/bin/git');
+  for (const f of [shim, real, join(root, 'own/git')]) put(f, '');
+  const mac = { platform: 'darwin', shim, link: join(root, 'no-link') };
+  const env = { PATH: join(root, 'usr/bin'), DEVELOPER_DIR: join(root, 'tools') };
+  assert.equal(gitBin(env, mac), real);
+  assert.equal(gitBin({ ...env, PATH: `${join(root, 'own')}:${env.PATH}` }, mac), 'git', 'another git comes first');
+  assert.equal(gitBin({ ...env, DEVELOPER_DIR: join(root, 'gone') }, mac), 'git', 'no git in the developer tools');
+  assert.equal(gitBin(env, { ...mac, platform: 'linux' }), 'git');
+  assert.equal(gitBin({}, mac), 'git');
 });

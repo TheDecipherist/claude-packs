@@ -8,6 +8,7 @@ import { put, scratchDir } from './files.mts';
 import { toJson } from './json.mts';
 import { git, runHook } from './selftest.mts';
 import type { HookRun } from './selftest.mts';
+import type { Env } from './types.d.mts';
 
 export interface HubRepo {
   top: string;
@@ -18,6 +19,10 @@ export interface HubRepo {
   push: (...refs: string[]) => void;
   run: (hookFile: string, payload: Record<string, unknown>, cwd?: string, project?: string) => HookRun;
 }
+
+/** The environment that keeps a selftest's Stop off the machine's own reference library (lib/linked-repos.mts): read there, each Stop
+ *  judged the user's repos too, about 170 git processes a time (KWB-536). */
+export const noLibrary = (top: string): Env => ({ REFERENCE_LIBRARY: join(top, 'no-library') });
 
 export function hubRepo(prefix: string): HubRepo {
   const top = scratchDir(prefix);
@@ -35,6 +40,6 @@ export function hubRepo(prefix: string): HubRepo {
   };
   const push = (...refs: string[]): void => git(dir, 'push', '-q', 'origin', ...refs);
   const run = (hookFile: string, payload: Record<string, unknown>, cwd: string = dir, project: string = dir): HookRun =>
-    runHook(hookFile, project, { session_id: session, cwd, ...payload });
+    runHook(hookFile, project, { session_id: session, cwd, ...payload }, [], noLibrary(top));
   return { top, dir, hub, session, commit, push, run };
 }

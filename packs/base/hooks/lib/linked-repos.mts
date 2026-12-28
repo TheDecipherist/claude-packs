@@ -30,7 +30,8 @@ export function unmergedBranches(repo: string, env: NonNullable<GitEnv>): Unmerg
   const trunk = TRUNKS.find((t) => gitOut(['rev-parse', '-q', '--verify', `refs/heads/${t}`], at) !== null);
   if (!trunk) return [];
   const found: UnmergedBranch[] = [];
-  for (const branch of gitLines(['for-each-ref', '--format=%(refname:short)', 'refs/heads'], at)) {
+  // only the branches the trunk has not merged, in one call: a Stop asked git twice for each of a library's 83 branches (KWB-536)
+  for (const branch of gitLines(['for-each-ref', `--no-merged=refs/heads/${trunk}`, '--format=%(refname:short)', 'refs/heads'], at)) {
     if (TRUNKS.includes(branch)) continue;
     const ahead = Number(gitOut(['rev-list', '--count', `${trunk}..refs/heads/${branch}`], at));
     if (ahead > 0) found.push({ branch, ahead, subject: gitOut(['log', '-1', '--format=%s', `refs/heads/${branch}`], at) ?? '' });

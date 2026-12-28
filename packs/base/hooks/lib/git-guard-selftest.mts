@@ -1,6 +1,7 @@
 // git-guard's selftest: the token law and the house laws, read from the hook's own exports, then the pushed laws (KWB-26,
 // pushed-selftest.mts), the owner-push laws (KWB-157) and the trunk law (KWB-96, trunk-lag-selftest.mts), each on a real repo.
 // A selftest module is left out of the repo lint's no-process gates (d-20): it runs as a process.
+import { noLibrary } from './hub-rig.mts';
 import { lagCases } from './trunk-lag-selftest.mts';
 import { offlineCases, ownerCases, pushedCases } from './pushed-selftest.mts';
 import { stopCacheCases } from './stop-cache-selftest.mts';
@@ -42,7 +43,7 @@ function trapCases(hookFile: string): VerdictRow[] {
   const push = runHook(hookFile, dir, bashOf('git push -u https://x-access-token:abc@github.com/a/b.git work/x', dir));
   const refused = add.status;
   const token = push.status;
-  const stopped = runHook(hookFile, dir, { hook_event_name: 'Stop', cwd: dir, session_id: 'trap' }).status;
+  const stopped = runHook(hookFile, dir, { hook_event_name: 'Stop', cwd: dir, session_id: 'trap' }, [], noLibrary(dir)).status;
   return [
     ['a git add -A is refused through the runner', refused, 2],
     ['a token push -u is refused through the runner', token, 2],

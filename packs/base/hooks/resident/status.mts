@@ -7,6 +7,7 @@
 import { execFile } from 'node:child_process';
 import { join } from 'node:path';
 import { put } from '../lib/files.mts';
+import { gitBin } from '../lib/git-run.mts';
 import { toJson } from '../lib/json.mts';
 import { statKey, versionFiles } from '../lib/kit-version.mts';
 import { KIT, cacheDir, parseVersion } from '../lib/kit-fresh-look.mts';
@@ -43,7 +44,7 @@ const run = (file: string, args: readonly string[], cwd: string): Promise<string
   execFile(file, args, { cwd, timeout: NPM_TIMEOUT_MS, encoding: 'utf8' }, (error, out) => done(error === null ? out.trim() : null));
 });
 const npmNewest = async (): Promise<string | null> => { const v = await run('npm', ['view', KIT, 'version'], '/'); return v !== null && parseVersion(v) !== null ? v : null; };
-const gitStatus = (cwd: string): Promise<string | null> => run('git', ['--no-optional-locks', 'status', '--porcelain=v2', '--branch', '--untracked-files=normal'], cwd);
+const gitStatus = (cwd: string): Promise<string | null> => run(gitBin(process.env), ['--no-optional-locks', 'status', '--porcelain=v2', '--branch', '--untracked-files=normal'], cwd);
 
 export class StatusKeeper {
   readonly board: AgentBoard;
