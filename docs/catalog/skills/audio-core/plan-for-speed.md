@@ -3,7 +3,7 @@
 
 `plan-for-speed`, a skill of the `audio-core` pack. [Every skill](../../../skills.md) | [Its file](../../../../packs/audio-core/skills/plan-for-speed/SKILL.md)
 
-> Use when a hardware rebuild is about to write its first engine source (speed-plan-first refuses it until the plan exists), and again at its first CPU measurement, to decide what is never built and where the speed will come from.
+> Use when a hardware rebuild writes its first engine source (speed-plan-first asks for the plan) or first measures its CPU: what is never built, and where speed comes from.
 
 The law is `build-only-what-the-plugin-plays`; the budget is `cpu-worst-case-per-block`'s; every change is held by `optimisations-are-null-tested`. One firmware-run synth went from 36 to 40 % of the block deadline to 12.9 % worst over two days of measured steps (KWB-560). This skill is those steps, judged: what belongs in the design, what waits for the first measurement, and what is decided only by measure.
 

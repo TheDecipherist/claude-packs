@@ -311,7 +311,7 @@ New since 1.8.2: 31 hooks, 85 rules, 8 lesson checks, 69 skills, and 1 pack (`ad
 - `audit-the-panel`: Use when a panel is built or rebuilt and every control must be accounted for, or before a panel is called complete, or when a page looks finished but some controls may do nothing
 - `design-the-edit-layer`: Use when designing a synth's edit layer (an editor that shows every parameter) or writing the AI image prompts for its pages, before the first prompt is written
 - `mockup-studio`: Use when making a synth's edit-layer or web-page mock-ups with an image model, or when the user asks for the mock-up studio or for edit-page pictures through OpenArt
-- `plan-for-speed`: Use when a hardware rebuild is about to write its first engine source (speed-plan-first refuses it until the plan exists), and again at its first CPU measurement, to decide what is never built and where the speed will come from
+- `plan-for-speed`: Use when a hardware rebuild writes its first engine source (speed-plan-first asks for the plan) or first measures its CPU
 - `review-a-panel`: Use when a panel is finished and about to be called done, at the closing review of a rebuild or a plugin, or when a brief sends a run to the house's list for a panel
 - `spread-voices-over-cores`: Use when one core cannot hold a synth's worst block (cpu-gate refuses, or the CPU benchmark is over budget on one thread), or when voices, chips or parts are to render on worker threads
 
