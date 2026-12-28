@@ -1,6 +1,6 @@
 # Rules
 
-Part of the [claude-packs README](../README.md). Written by `node scripts/counts.mts` from the packs: 357 rules in 39 packs.
+Part of the [claude-packs README](../README.md). Written by `node scripts/counts.mts` from the packs: 359 rules in 39 packs.
 
 **ai**
 
@@ -16,6 +16,7 @@ Part of the [claude-packs README](../README.md). Written by `node scripts/counts
 - [`audio-ui-thread-handoff`](catalog/rules/audio-core/audio-ui-thread-handoff.md): Audio and UI threads talk only through atomics and lock-free FIFOs
 - [`boundary-tests-cross-the-boundary`](catalog/rules/audio-core/boundary-tests-cross-the-boundary.md): A thread or process boundary is tested from both sides at once
 - [`build-flags-safe`](catalog/rules/audio-core/build-flags-safe.md): Build flags: warnings are errors, no fast-math
+- [`build-only-what-the-plugin-plays`](catalog/rules/audio-core/build-only-what-the-plugin-plays.md): Build only what the plug-in plays: every part of the machine gets its fate before the engine is written
 - [`cached-parameter-pointers`](catalog/rules/audio-core/cached-parameter-pointers.md): Parameter pointers are looked up once, never per block
 - [`census-before-the-prompt`](catalog/rules/audio-core/census-before-the-prompt.md): An edit-layer prompt prints only census text: sourced rows, every label a row, every row on one page
 - [`clang-tidy-core-guidelines`](catalog/rules/audio-core/clang-tidy-core-guidelines.md): General C++ hygiene is checked by clang-tidy, not by memory
@@ -50,6 +51,7 @@ Part of the [claude-packs README](../README.md). Written by `node scripts/counts
 - [`modulation-overview-page`](catalog/rules/audio-core/modulation-overview-page.md): Every synth has a modulation page in settings that shows every route
 - [`module-kill-switch`](catalog/rules/audio-core/module-kill-switch.md): A module's ON lamp is a kill switch, every module ships off, and a bypass is the whole unit
 - [`multiband-phase-coherent`](catalog/rules/audio-core/multiband-phase-coherent.md): Multiband splits sum back flat, and dynamics detect in the log domain
+- [`no-maker-name-printed`](catalog/rules/audio-core/no-maker-name-printed.md): A product never prints the hardware maker's name, logo or trademark
 - [`nonlinear-stages-antialiased`](catalog/rules/audio-core/nonlinear-stages-antialiased.md): Nonlinear stages are antialiased, except deliberate crushers
 - [`note-ledger-and-pedals`](catalog/rules/audio-core/note-ledger-and-pedals.md): Every note-on owes a note-off: one ledger tracks them all
 - [`one-formula-per-value`](catalog/rules/audio-core/one-formula-per-value.md): A value the user sees and the sound uses comes from one formula

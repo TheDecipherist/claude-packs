@@ -98,15 +98,16 @@ There is nothing to set up. `init` and `update` put the right binary in your cac
 ### Everything added since 1.8.2
 
 <!-- generated:new-since:start -->
-New since 1.8.2: 30 hooks, 83 rules, 8 lesson checks, 68 skills, and 1 pack (`admiral`).
+New since 1.8.2: 31 hooks, 85 rules, 8 lesson checks, 69 skills, and 1 pack (`admiral`).
 
 <details>
-<summary><b>30 new hooks</b></summary>
+<summary><b>31 new hooks</b></summary>
 
 **audio-core**
 
 - `cpu-gate`: Refuses to land a branch that changed audio code without a CPU report for that code, with its worst block inside the budget
 - `census-first`: Refuses an edit-layer image prompt until the census (every control, each with its manual page or firmware address) and the pages exist, every quoted label is a census row, and every row is on exactly one page
+- `speed-plan-first`: Refuses the first engine source of a rebuild until the speed plan gives every output, input, port, sensor, control, display, storage and background job of the machine its fate in the plug-in (built, not built, value only, stub, on demand) and why
 - `release-lock`: Freezes what a saved patch or a DAW song depends on at the first release (ranges, choice order, program numbers); after that only additions pass
 
 **base**
@@ -148,12 +149,13 @@ New since 1.8.2: 30 hooks, 83 rules, 8 lesson checks, 68 skills, and 1 pack (`ad
 </details>
 
 <details>
-<summary><b>83 new rules</b></summary>
+<summary><b>85 new rules</b></summary>
 
 **audio-core**
 
 - `a-control-that-does-nothing-is-dimmed`: A control that does nothing in the current patch is dimmed, and follows the patch at once
 - `asset-format-and-reader`: Changing an asset format is two changes: the files and the reader
+- `build-only-what-the-plugin-plays`: Build only what the plug-in plays: every part of the machine gets its fate before the engine is written
 - `census-before-the-prompt`: An edit-layer prompt prints only census text: sourced rows, every label a row, every row on one page
 - `column-names`: Each functional block is a column, named at its foot
 - `curve-screen-drags`: A drag on a drawn curve uses one model and one time axis
@@ -169,6 +171,7 @@ New since 1.8.2: 30 hooks, 83 rules, 8 lesson checks, 68 skills, and 1 pack (`ad
 - `main-volume-knob`: Every plugin has a main volume knob, and it is never hidden
 - `modulation-by-drag-and-drop`: Modulation is made by dragging a source onto a knob
 - `modulation-overview-page`: Every synth has a modulation page in settings that shows every route
+- `no-maker-name-printed`: A product never prints the hardware maker's name, logo or trademark
 - `one-route-one-expression`: A route two controls can express is stored once
 - `output-guard-last-stage`: Every unit's last stage is an output guard that mutes a runaway, says so, and offers a way back
 - `pan-and-mix-equal-power`: On an original, pan and dry/wet are equal power
@@ -297,7 +300,7 @@ New since 1.8.2: 30 hooks, 83 rules, 8 lesson checks, 68 skills, and 1 pack (`ad
 </details>
 
 <details>
-<summary><b>68 new skills</b></summary>
+<summary><b>69 new skills</b></summary>
 
 **admiral**
 
@@ -308,6 +311,7 @@ New since 1.8.2: 30 hooks, 83 rules, 8 lesson checks, 68 skills, and 1 pack (`ad
 - `audit-the-panel`: Use when a panel is built or rebuilt and every control must be accounted for, or before a panel is called complete, or when a page looks finished but some controls may do nothing
 - `design-the-edit-layer`: Use when designing a synth's edit layer (an editor that shows every parameter) or writing the AI image prompts for its pages, before the first prompt is written
 - `mockup-studio`: Use when making a synth's edit-layer or web-page mock-ups with an image model, or when the user asks for the mock-up studio or for edit-page pictures through OpenArt
+- `plan-for-speed`: Use when a hardware rebuild is about to write its first engine source (speed-plan-first refuses it until the plan exists), and again at its first CPU measurement, to decide what is never built and where the speed will come from
 - `review-a-panel`: Use when a panel is finished and about to be called done, at the closing review of a rebuild or a plugin, or when a brief sends a run to the house's list for a panel
 - `spread-voices-over-cores`: Use when one core cannot hold a synth's worst block (cpu-gate refuses, or the CPU benchmark is over budget on one thread), or when voices, chips or parts are to render on worker threads
 

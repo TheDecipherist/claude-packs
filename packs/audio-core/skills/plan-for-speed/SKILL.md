@@ -1,6 +1,6 @@
 ---
 name: plan-for-speed
-description: Use before the first engine source of a hardware rebuild (speed-plan-first refuses it until the plan exists), and again at the first CPU measurement, to decide what is never built and where the speed will come from.
+description: Use when a hardware rebuild is about to write its first engine source (speed-plan-first refuses it until the plan exists), and again at its first CPU measurement, to decide what is never built and where the speed will come from.
 ---
 
 # Plan for speed before the build (one job: nothing a plug-in never plays is built, and the speed work is ranked by measure)

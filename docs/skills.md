@@ -1,6 +1,6 @@
 # Skills
 
-Part of the [claude-packs README](../README.md). Written by `node scripts/counts.mts` from the packs: 161 skills in 26 packs.
+Part of the [claude-packs README](../README.md). Written by `node scripts/counts.mts` from the packs: 162 skills in 26 packs.
 
 **admiral**
 
@@ -16,6 +16,7 @@ Part of the [claude-packs README](../README.md). Written by `node scripts/counts
 - [`measure-tone`](catalog/skills/audio-core/measure-tone.md): Use when an oscillator, shaper, HEAT/BIT stage, filter or effect is new or changed, or a sound is harsh, buzzy, metallic, thin or has DC
 - [`mockup-studio`](catalog/skills/audio-core/mockup-studio.md): Use when making a synth's edit-layer or web-page mock-ups with an image model, or when the user asks for the mock-up studio or for edit-page pictures through OpenArt
 - [`new-panel-control`](catalog/skills/audio-core/new-panel-control.md): Use when adding a control to a panel or page, or changing what an existing control does
+- [`plan-for-speed`](catalog/skills/audio-core/plan-for-speed.md): Use when a hardware rebuild is about to write its first engine source (speed-plan-first refuses it until the plan exists), and again at its first CPU measurement, to decide what is never built and where the speed will come from
 - [`prove-control`](catalog/skills/audio-core/prove-control.md): Use when a control is added, renamed, re-ranged or removed, or before calling a control's step or bug done
 - [`review-a-panel`](catalog/skills/audio-core/review-a-panel.md): Use when a panel is finished and about to be called done, at the closing review of a rebuild or a plugin, or when a brief sends a run to the house's list for a panel
 - [`spread-voices-over-cores`](catalog/skills/audio-core/spread-voices-over-cores.md): Use when one core cannot hold a synth's worst block (cpu-gate refuses, or the CPU benchmark is over budget on one thread), or when voices, chips or parts are to render on worker threads
