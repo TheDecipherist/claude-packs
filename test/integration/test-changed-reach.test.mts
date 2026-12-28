@@ -100,6 +100,13 @@ test('a new skill and a new tool with their tests and the generated files choose
   assert.ok(tool.chosen > 0 && tool.chosen < tool.total * 0.05, tool.out);
 });
 
+// KWB-553: the kit's own CLAUDE.md is a document the repo lint reads; a test that names "CLAUDE.md" means a fixture project's
+test('an edit of the kit\'s CLAUDE.md chooses the repo lint, under 1% of the suite', () => {
+  const r = pick({ 'CLAUDE.md': `${read('CLAUDE.md')}\n- a scratch note.\n` });
+  assert.ok(r.chosen > 0 && r.chosen < r.total * 0.01, `${r.chosen} of ${r.total}\n${r.out}`);
+  assert.doesNotMatch(r.out, /names CLAUDE\.md \(CLAUDE\.md\)/);
+});
+
 // KWB-465: the kit's own install (.claude/) is rewritten by every update; tests that only name its files install into temp folders
 test('a refresh of the kit\'s own install chooses under 5% of the suite, and only the tests that open it', () => {
   const tracked = (re: RegExp): string => files.find((f) => re.test(f)) ?? '';
