@@ -108,7 +108,7 @@ function claim(who: string, session: string | undefined, work: Work, c: StepCont
   return owner[work.name] === who ? work.path : null;
 }
 
-/** The commit and unsaved ages of the agent's worktree, in minutes, from the look (asked again when it is old) or the selftest's. */
+/** The commit and unsaved ages of the agent's worktree, in minutes, from the look (asked of git again before anything is said) or the selftest's. */
 function clocks(mine: string, since: number | undefined, sinceMin: number, c: StepContext): { unsaved: number | null; commit: number | null } {
   const cm = c.commitMin;
   if (!c.real) {
