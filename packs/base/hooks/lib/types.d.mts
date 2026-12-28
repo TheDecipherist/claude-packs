@@ -140,8 +140,7 @@ export interface LayoutGuards {
   time?: { probePattern?: string; saveCommand?: string; agentsCommit?: boolean; ignoreWorktrees?: readonly string[] };
   images?: { guarded?: readonly string[]; allowed?: readonly string[] };
   watchdog?: { stop?: boolean };
-  /** time-guard: the free space in GB under which the disk is warned of (default 100; 0 is off). */
-  disk?: { floorGb?: number };
+  disk?: { floorGb?: number };   // time-guard warns under this free space (GB; default 100, 0 off)
   /** stay-inside: the bundles the owner allows copied into ~/Library/Audio/Plug-Ins/{Components,VST3} for a host gate (auval). */
   stayInside?: { pluginCopies?: readonly string[] };
   [guard: string]: unknown;

@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.1.20 (2026-12-28)
+
+- **Faults named:** KWB-549, KWB-550.
+- KWB-549, KWB-550: build-guard names the fixture tests in its count; logs reads every checkout's refusals
+
 ## 2.1.19 (2026-12-28)
 
 - **Faults named:** KWB-547, KWB-548.

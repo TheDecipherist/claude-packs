@@ -19,7 +19,7 @@ import { existsSync, statSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { isAbsolute, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import type { BuildLaws } from './lib/build-guard-selftest.mts';
+import type { BuildLaws, TestCount } from './lib/build-guard-selftest.mts';
 import { COMMAND_TOOLS, whatRuns } from './lib/commands.mts';
 import { isMain, runAsHook } from './lib/hook-log.mts';
 import { readJson } from './lib/json.mts';
@@ -79,10 +79,11 @@ const isFolder = (word: string, from: string): boolean => {
   try { return word.includes('/') || statSync(isAbsolute(p) ? p : join(from, p)).isDirectory(); } catch { return false; }
 };
 
-/** How many tests `ctest -N -R <pat>` lists in a build folder (0 when ctest cannot say). */
-function ctestCount(dir: string, pat: string, env: Env): number {
+/** How many tests `ctest -N -R <pat>` lists in a build folder (0 when ctest cannot say); `picked`: without the fixture setup and
+ *  cleanup tests ctest adds to the ones the pattern matches (`-FA '.*'`). */
+function ctestCount(dir: string, pat: string, env: Env, picked = false): number {
   try {
-    const out = execFileSync('ctest', ['--test-dir', dir, '-N', '-R', pat], { encoding: 'utf8', timeout: 20000, stdio: ['ignore', 'pipe', 'ignore'], env: { ...env } });
+    const out = execFileSync('ctest', ['--test-dir', dir, '-N', '-R', pat, ...(picked ? ['-FA', '.*'] : [])], { encoding: 'utf8', timeout: 20000, stdio: ['ignore', 'pipe', 'ignore'], env: { ...env } });
     return Number(out.match(/Total Tests:\s*(\d+)/)?.[1] ?? 0);
   } catch {
     return 0;
@@ -102,12 +103,17 @@ function buildsAll(exe: string, args: readonly string[], cwd: string): boolean {
 
 // A test run's scope: why it is too wide, or null (no -R, more than MOST_TESTS matched; for an agent where the project has
 // quiet-test, a ctest run that does not go through it, KWB-323)
-function testScope(test: readonly string[], cwd: string, through: readonly string[], quiet: boolean, countTests: (dir: string, pat: string) => number): string | null {
+function testScope(test: readonly string[], cwd: string, through: readonly string[], quiet: boolean, countTests: TestCount): string | null {
   if (test.includes('--full-gate') || test.includes('--changed')) return null;
   const pat = after(test, '-R');
   if (pat === undefined) return 'a test run with no -R pattern runs the whole suite.';
-  const n = countTests(resolve(cwd, after(test, '--test-dir') ?? 'build'), pat);
-  if (n > MOST_TESTS) return `the -R pattern '${pat}' matches ${n} tests.`;
+  const dir = resolve(cwd, after(test, '--test-dir') ?? 'build');
+  const n = countTests(dir, pat);
+  if (n > MOST_TESTS) {
+    const picked = countTests(dir, pat, true);
+    const added = picked < n ? ` (${picked} the pattern picks, ${n - picked} fixture tests ctest adds)` : '';
+    return `the -R pattern '${pat}' matches ${n} tests${added}.`;   // KWB-549: the cap is on what runs
+  }
   if (quiet && !through.includes('quiet-test.mjs')) {
     return 'a ctest run not through quiet-test.mjs runs its window tests on the real display (test-only-what-changed). Run it as `node .claude/tools/quiet-test.mjs ctest ...`.';
   }
@@ -116,7 +122,7 @@ function testScope(test: readonly string[], cwd: string, through: readonly strin
 
 // A build of everything, or a test run with no -R or one matching more than 30 tests: judged on each command the line runs, its
 // program and its own arguments, from the folder every cd before it left (KWB-322). null when the scope is named.
-export function tooWide(cmd: string, cwd: string, countTests: (dir: string, pat: string) => number, quiet = false): string | null {
+export function tooWide(cmd: string, cwd: string, countTests: TestCount, quiet = false): string | null {
   const vars = assignmentsIn(cmd);   // KWB-502: `--target` flags that come through a variable the command defines are read as written
   for (const run of runsOf(cmd, cwd)) {
     const exe = base(run.program[0] ?? '');
@@ -156,7 +162,7 @@ export const hook: Hook = (event, ctx) => {
   const fullAsked = !aid && askedForFull(event.transcript_path ? lastPrompt(event.transcript_path) : '');
   if (!fullAsked) {
     const quiet = existsSync(join(ctx.projectDir, '.claude', 'tools', 'quiet-test.mjs'));
-    const scope = tooWide(cmd, event.cwd ?? ctx.cwd, (dir, pat) => ctestCount(dir, pat, ctx.env), quiet);
+    const scope = tooWide(cmd, event.cwd ?? ctx.cwd, (dir, pat, picked) => ctestCount(dir, pat, ctx.env, picked), quiet);
     if (scope) {
       return refuse(`build-guard: ${scope} Build only the targets your change needs (\`--target X --target Y\`), and run only its tests (\`-R 'pattern'\`, at most 30). ` +
         'The whole suite runs only when the user asks for a full run; the gate before landing is the tests the branch reaches.');

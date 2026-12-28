@@ -5,11 +5,14 @@ import { join } from 'node:path';
 import { bashOf, promptFile, put, runHook, scratchProject, snapshot, verdicts, writtenSince } from './selftest.mts';
 import type { VerdictRow } from './types.d.mts';
 
+/** The tests `ctest -R <pat>` would run in `dir`; `picked`: only those the pattern itself matches, no fixture test ctest adds. */
+export type TestCount = (dir: string, pat: string, picked?: boolean) => number;
+
 /** The laws of build-guard.mts, as its selftest plants them. */
 export interface BuildLaws {
   offending: (cmd: string) => string | null;
   launchesApp: (cmd: string) => boolean;
-  tooWide: (cmd: string, cwd: string, countTests: (dir: string, pat: string) => number, quiet?: boolean) => string | null;
+  tooWide: (cmd: string, cwd: string, countTests: TestCount, quiet?: boolean) => string | null;
 }
 
 type Plant = readonly [command: string, refused: boolean];
@@ -108,6 +111,15 @@ function adviceRows(hookFile: string): VerdictRow[] {
   ];
 }
 
+/** KWB-549: a count past the cap says what ctest added to the tests the pattern picks. */
+function fixtureRows(laws: BuildLaws, dir: string): VerdictRow[] {
+  const why = (picked: number, run: number): string => laws.tooWide("ctest --test-dir b -R 'x'", dir, (_dir, _pat, only) => (only ? picked : run)) ?? '';
+  return [
+    ['fixture setups past the cap are refused and named', why(28, 34).includes('matches 34 tests (28 the pattern picks, 6 fixture tests ctest adds)') ? 1 : 0, 1],
+    ['with no fixture test the count stands alone', why(31, 31).includes('fixture') ? 1 : 0, 0],
+  ];
+}
+
 export function selftest(hookFile: string, laws: BuildLaws): number {
   const dir = scratchProject();
   put(join(dir, 'build/.keep'), '');
@@ -133,6 +145,7 @@ export function selftest(hookFile: string, laws: BuildLaws): number {
     ['a landing prompt is no full run (KWB-535)', leadAsked('buildq cmake --build build -j8', land), 2],
     ['an agent is refused even when the user asked for a full run (KWB-535)',
       runHook(hookFile, dir, { ...bashOf('buildq cmake --build build -j8', dir), transcript_path: full, agent_id: 'a1' }).status, 2],
+    ...fixtureRows(laws, dir),
     ...adviceRows(hookFile),
     ['a judge writes no file (the write trap)', writtenSince(dir, before).join(','), ''],
   ]);

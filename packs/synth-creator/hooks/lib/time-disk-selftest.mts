@@ -1,9 +1,8 @@
 // time-guard's disk floor, planted (KWB-551): a worktree whose scratch holds 2 GB as a planted `du` reports it, a volume under the
 // floor (a figure the case hands in), and the hook's own scan run through the runner's flag.
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { existsSync } from 'node:fs';
 import { scratchProject } from './selftest.mts';
 import { DEFAULTS } from './time-findings.mts';
 import { placeOf } from './time-state.mts';

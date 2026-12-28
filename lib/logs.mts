@@ -1,4 +1,5 @@
 // claude-packs logs: which hooks earn their place. Reads every log, rotated ones included, and joins each refusal to its verdict.
+// Events, refusals and verdicts are read from the main checkout and all its worktrees, from any of them (KWB-550).
 //   logs                                 per hook: calls, refusals, right, wrong, not judged, crashes, time
 //   logs refusals [--hook <h>] [--open]  every refusal with its reason (--open: not judged yet)
 //   logs mark <id> right|wrong "<why>"   the verdict, added to .claude/logs/verdicts.jsonl; nothing is rewritten
@@ -12,7 +13,7 @@ import { ensureDir, readText } from '../packs/base/hooks/lib/files.mts';
 import { readHookLog } from '../packs/base/hooks/lib/hook-log.mts';
 import { isRefusalRow } from '../packs/base/hooks/lib/event-log.mts';
 import { asRecord, parseJson, toJson } from '../packs/base/hooks/lib/json.mts';
-import { LOG_DIR, readJsonl } from './logs-read.mts';
+import { checkoutsOf, LOG_DIR, readJsonl, readJsonlEverywhere } from './logs-read.mts';
 import { rulesReport, skillsReport } from './logs-usage.mts';
 import type { Logger } from '../packs/base/hooks/lib/types.d.mts';
 
@@ -77,11 +78,13 @@ function recordOf(value: unknown): LogRecord[] {
 }
 
 const jsonlRecords = (dir: string, name: string): LogRecord[] => readJsonl(dir, name).flatMap(recordOf);
+// KWB-550: events, refusals and verdicts are the project's, whichever checkout logged them; crashes and clears stay per checkout
+const projectRecords = (dir: string, name: string): LogRecord[] => readJsonlEverywhere(dir, name).flatMap(recordOf);
 
 // A crash, in its own log or, in an old log, in refusals.jsonl with a code other than 2. Old lines are read as they are, never rewritten.
 const refused = (r: LogRecord): boolean => isRefusalRow({ code: r.code, halt: r.halt });
 const crashesOf = (dir: string): LogRecord[] => [...jsonlRecords(dir, 'crashes'), ...jsonlRecords(dir, 'refusals').filter((r) => !refused(r))];
-const refusalsOf = (dir: string): LogRecord[] => jsonlRecords(dir, 'refusals').filter(refused);
+const refusalsOf = (dir: string): LogRecord[] => projectRecords(dir, 'refusals').filter(refused);
 
 /** hook -> the time of its last clear ("all" stands for every hook). doctor counts only a crash after it. */
 export function clearsOf(dir: string): Map<string, string> {
@@ -128,7 +131,7 @@ function listCrashes(dir: string, log: Logger): number {
 
 const verdictsOf = (dir: string): Map<string, LogRecord> => {
   const by = new Map<string, LogRecord>();
-  for (const v of jsonlRecords(dir, 'verdicts')) if (v.id !== undefined) by.set(v.id, v);
+  for (const v of projectRecords(dir, 'verdicts')) if (v.id !== undefined) by.set(v.id, v);
   return by;
 };
 const middle = (list: readonly number[]): number => [...list].sort((a, b) => a - b)[Math.floor(list.length / 2)] ?? 0;
@@ -143,7 +146,7 @@ function passedAfter(refusal: LogRecord, events: readonly LogRecord[]): boolean 
 
 /** The summary `logs` prints: per hook its calls, refusals, verdicts, crashes and median time, the most refused first. */
 export function logsSummary(dir: string): LogsSummary {
-  const events = jsonlRecords(dir, 'events');
+  const events = projectRecords(dir, 'events');
   const verdicts = verdictsOf(dir);
   const rows = new Map<string, HookSummary>();
   const row = (hook: string): HookSummary => {
@@ -170,7 +173,7 @@ function markVerdict(dir: string, rest: readonly string[], log: Logger): number 
   if (!id || (verdict !== 'right' && verdict !== 'wrong') || !why.length) throw new Error('use `logs mark <id> right|wrong "<why>"`');
   if (crashesOf(dir).some((r) => r.id === id)) throw new Error(`${id} is a crash, which refused nothing: \`logs clear <hook> fixed|superseded "<why>"\` clears it`);
   if (!refusalsOf(dir).some((r) => r.id === id)) throw new Error(`no refusal ${id}: \`logs refusals\` lists them`);
-  addVerdict(dir, { id, verdict, why: why.join(' ') });
+  addVerdict(checkoutsOf(dir)[0] ?? dir, { id, verdict, why: why.join(' ') });   // the main checkout outlives a worktree
   log(`${id}: ${verdict}`);
   return 0;
 }
