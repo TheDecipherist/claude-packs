@@ -1,6 +1,6 @@
 # Changelog
 
-## 2.1.19 (unreleased: work/2.1.19-guard-traps)
+## 2.1.19 (2026-12-28)
 
 - **Faults named:** KWB-547, KWB-548.
 - KWB-547: the clocks comment says git is asked before anything is said; noop pin
