@@ -19,6 +19,8 @@ export interface TimeCfg {
   ignoreWorktrees?: readonly string[];
   /** guards.git: how a worktree's branch is judged against its remote (KWB-547). */
   git?: GitGuards;
+  /** guards.disk.floorGb: the free space under which the disk is warned of (lib/time-disk.mts). */
+  diskFloorGb?: number;
 }
 
 export const DEFAULTS: TimeCfg = {
