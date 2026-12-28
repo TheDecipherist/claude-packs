@@ -52,10 +52,15 @@ const usesKit = (dir: string, kit: string): boolean => {
   return named || linked;
 };
 
-/** The main checkout of the repository `root` is in, and the projects beside it that use the kit with their installed version. */
-export function findProjects(root: string): { project: string; installed: string }[] {
+/** The main checkout of the repository `root` is in. */
+export function mainCheckout(root: string): string {
   const common = gitOut(['rev-parse', '--path-format=absolute', '--git-common-dir'], { cwd: root, env: process.env });
-  const kit = common === null ? resolve(root) : dirname(common);
+  return common === null ? resolve(root) : dirname(common);
+}
+
+/** The projects beside the repository's main checkout that use the kit, with their installed version. */
+export function findProjects(root: string): { project: string; installed: string }[] {
+  const kit = mainCheckout(root);
   const real = (p: string): string => { try { return realpathSync(p); } catch { return p; } };
   const beside = dirname(kit);
   return readdirSync(beside, { withFileTypes: true }).filter((e) => e.isDirectory() && !e.name.startsWith('.'))

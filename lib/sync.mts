@@ -24,7 +24,7 @@ import { buildLayout } from './layout.mts';
 import { bodyHash, hashFile, isModified, readLock, unpathed, writeLock } from './manifest.mts';
 import { gitRun } from '../packs/base/hooks/lib/git-run.mts';
 import { PACKS_DIR, normalisePacks, planFiles } from './packs.mts';
-import { linkKit } from './kit-link.mts';
+import { linkKit, linkedRefusal } from './kit-link.mts';
 import { installBinary } from './proxy-install.mts';
 import { applyPaths, renderRule } from './rules.mts';
 import { isSkillFile, renderSkill } from './skill-render.mts';
@@ -171,6 +171,8 @@ export interface SyncOutcome { packNames: string[]; layout: Layout; config: Conf
 export async function sync(projectDir: string, requested: readonly string[] | null, { force = false, mkdirs = false, seedLayout = null, config: named = null, sources = null, log = console.log }: SyncOptions = {}): Promise<SyncOutcome> {
   const onWindows = wslNotice(projectDir, process.env);   // before anything is written: it is quicker to move an empty folder
   if (onWindows) log(`  WARNING: ${onWindows.replaceAll('\n', '\n  ')}`);
+  const unfit = linkedRefusal(projectDir, join(PACKS_DIR, '..'));
+  if (unfit !== null) throw new Error(unfit);
   const claudeDir = join(projectDir, '.claude');
   const lock = readLock(claudeDir);
   const before = currentLayout(claudeDir);

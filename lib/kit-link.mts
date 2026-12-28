@@ -4,10 +4,13 @@
 // drift: package.json names it as `file:<path>` relative to the PROJECT root (never to a worktree, which `npm install` from
 // .claude/worktrees/<w> wrote as file:../../../../claude-packs), and node_modules links to it the way npm would.
 //   projectRoot(dir)               the project's own root: a worktree under .claude/worktrees/<name> is judged by its main checkout
+//   linkedRefusal(dir, kitRoot)    why this checkout, which the project links to, is none to install from (KWB-544)
 //   linkKit(dir, kitRoot, log)     the link made where the project already depends on the kit; the lines it said
-import { existsSync, lstatSync, mkdirSync, readlinkSync, rmSync, symlinkSync } from 'node:fs';
+import { existsSync, lstatSync, mkdirSync, readlinkSync, realpathSync, rmSync, symlinkSync } from 'node:fs';
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import { isRecord, readJson, writeJson } from '../packs/base/hooks/lib/json.mts';
+import { linkedKit } from '../packs/base/hooks/lib/kit-fresh-linked.mts';
+import { folderGit, unfitKit } from '../packs/base/hooks/lib/kit-link-fit.mts';
 import { KIT } from '../packs/base/hooks/lib/kit-version.mts';
 import type { Logger } from '../packs/base/hooks/lib/types.d.mts';
 import { isSourceCheckout } from './build-fresh.mts';
@@ -32,6 +35,12 @@ function pointAt(link: string, target: string): boolean {
   rmSync(link, { recursive: true, force: true });
   symlinkSync(relative(dirname(link), target), link, 'dir');
   return true;
+}
+
+/** Why an install from `kitRoot` into the project is refused: the project links to that checkout and it is not fit (KWB-544). */
+export function linkedRefusal(dir: string, kitRoot: string): string | null {
+  const linked = linkedKit(projectRoot(dir));
+  return linked === null || realpathSync(linked) !== realpathSync(kitRoot) ? null : unfitKit(linked, folderGit);
 }
 
 /** Links the project's dependency on the kit to `kitRoot`, when `kitRoot` is a source checkout and the project already depends on the

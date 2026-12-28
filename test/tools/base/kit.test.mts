@@ -1,12 +1,13 @@
 // kit.mts: the project's own claude-packs, found from any folder of the project, a worktree under .claude/worktrees included (KWB-359).
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { chmodSync } from 'node:fs';
+import { chmodSync, rmSync, symlinkSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { put, scratchDir } from '../../../packs/base/hooks/lib/files.mts';
 import { fileURLToPath } from 'node:url';
 import { kitBin, wrongKit } from '../../../packs/base/tools/kit.mts';
+import { commitVersion, gitIn, KIT_PACKAGE, kitRepo } from '../../kit-repo-rig.mts';
 
 test('a worktree under .claude/worktrees finds the main checkout\'s claude-packs, and a folder with none above it finds nothing', () => {
   const dir = scratchDir('kit-');
@@ -85,4 +86,24 @@ test('logs runs under a kit that differs from the lock, with a warning; any othe
   const doctor = run('doctor');
   assert.equal(doctor.status, 2);
   assert.doesNotMatch(doctor.stdout, /kit ran/);
+});
+
+// KWB-544: the check is in the installed tool too, since a stale checkout runs its own old installer
+test('update through kit.mjs is refused when the linked checkout is not on the kit\'s main; other commands run', () => {
+  const kit = kitRepo('2.0.0-dev');
+  gitIn(kit, 'switch', '-q', '-c', 'work/old');
+  gitIn(kit, 'switch', '-q', 'main');
+  commitVersion(kit, '2.0.0');
+  gitIn(kit, 'switch', '-q', 'work/old');
+  const { project } = projectWithKit('2.0.0-dev', '2.0.0-dev');
+  put(join(project, 'package.json'), JSON.stringify({ devDependencies: { [KIT_PACKAGE]: `file:${kit}` } }));
+  rmSync(join(project, 'node_modules', KIT_PACKAGE), { recursive: true });
+  symlinkSync(kit, join(project, 'node_modules', KIT_PACKAGE), 'dir');
+  const tool = fileURLToPath(new URL('../../../packs/base/tools/kit.mjs', import.meta.url));
+  const run = (command: string) => spawnSync(process.execPath, [tool, command], { cwd: project, encoding: 'utf8' });
+  const refused = run('update');
+  assert.equal(refused.status, 2, refused.stdout + refused.stderr);
+  assert.match(refused.stderr, /not the kit's main/);
+  assert.doesNotMatch(refused.stdout, /kit ran/);
+  assert.match(run('logs').stdout, /kit ran/);
 });

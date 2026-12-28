@@ -18,7 +18,8 @@ import { release } from './release.mts';
 import { factsOf, git, gitDo, releaseContext, remoteArgs, trunkRef, type Ctx } from './release-state.mts';
 import { changelogDraft, foldSections, lastTag, parseShipArgs, shipTodo, unpublishedSections, withDraft, type ShipOptions } from './ship-plan.mts';
 import { shipEnv, tokensIn } from './ship-env.mts';
-import { updateProjects } from './ship-projects.mts';
+import { mainCheckout, updateProjects } from './ship-projects.mts';
+import { leaveMainCheckout } from './ship-checkout.mts';
 
 const KIT = fileURLToPath(new URL('..', import.meta.url));
 /** The kit's one way to start its tests (scripts/run-tests.mts: the preload, files that run alone, no nested test context). */
@@ -101,6 +102,8 @@ export function ship(options: ShipOptions, baseEnv: Env, log: Say, error: Say): 
     if (options.dryRun && code === 0 && options.projects) updateProjects(ctx.root, facts.target, baseEnv, {}, log, true);
     if (code !== 0 || options.dryRun) return code;
     const proved = prove(ctx, facts.target, log, error);
+    // before the projects update: they install from this checkout (KWB-544). A release already proved is not failed by it
+    if (proved === 0) leaveMainCheckout(mainCheckout(ctx.root), git(ctx, ['rev-parse', 'HEAD']), env, log, error);
     if (proved === 0 && options.projects) updateProjects(ctx.root, facts.target, baseEnv, tokensIn(baseEnv), log);
     return proved;
   } finally { done(); }

@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import { lstatSync, realpathSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { linkKit, projectRoot } from '../../../lib/kit-link.mts';
+import { linkKit, linkedRefusal, projectRoot } from '../../../lib/kit-link.mts';
+import { commitVersion, gitIn, kitRepo } from '../../kit-repo-rig.mts';
 import { put, readText, scratchDir } from '../../../packs/base/hooks/lib/files.mts';
 import { parseJson } from '../../../packs/base/hooks/lib/json.mts';
 
@@ -58,4 +59,16 @@ test('a published package (no sources), a project that never depended on the kit
   assert.deepEqual(linkKit(stranger, kit, () => {}), []);
   assert.equal(readText(join(stranger, 'package.json')), JSON.stringify({ name: 'stranger' }));
   assert.deepEqual(linkKit(kit, kit, () => {}), []);
+});
+
+// KWB-544: an install into a project linked to this checkout is refused when the checkout is not the kit's main
+test('a project linked to an unfit checkout is refused before anything is written; an unlinked one is not judged', () => {
+  const kit = kitRepo('2.1.17');
+  gitIn(kit, 'switch', '-q', '-c', 'work/old');
+  commitVersion(kit, '2.1.18');
+  const project = scratchDir('kit-unfit-');
+  put(join(project, 'package.json'), JSON.stringify({ devDependencies: { [KIT]: `file:${kit}` } }));
+  assert.match(linkedRefusal(project, kit) ?? '', /not the kit's main/);
+  assert.equal(linkedRefusal(project, scratchDir('other-kit-')), null, 'the project links another checkout than the one running');
+  assert.equal(linkedRefusal(scratchDir('no-package-'), kit), null);
 });
