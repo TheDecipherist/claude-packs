@@ -1,6 +1,6 @@
 # Changelog
 
-## 2.1.22 (unreleased: work/2.1.22-gate-reach-note)
+## 2.1.22 (2026-12-28)
 
 - **Faults named:** KWB-553.
 - CLAUDE.md: a change to the kit never runs the whole suite again
