@@ -1,6 +1,7 @@
 // The mock-up studio's routes (KWB-525): what the page and the CLI ask of the server, as functions of the studio and a request.
 // The studio holds the state in memory and writes it whole after every change; the model is read from the project's files on each
 // request, so a census edited while the server runs is what the next page view shows.
+import { makerFault } from '../../hooks/lib/maker-names.mts';
 import { copyFileSync, existsSync, mkdirSync } from 'node:fs';
 import { extname, join } from 'node:path';
 import { builtinChecks, projectChecks } from './mockup-checks.mts';
@@ -42,7 +43,9 @@ function faultsOf(s: Studio, model: Model, page: PageModel): { prompt: string; f
   const { text, pieces } = assemble(s.state.parts, page.name, { synth: s.state.synth, maker: s.state.maker });
   const faults = s.places.check ? projectChecks(s.root, s.places.check, page.name, text)
     : builtinChecks({ pieces, page, model, exempt: s.places.exempt, maxLabel: s.places.maxLabel, synth: s.state.synth });
-  return { prompt: text, faults: faults.filter((f) => !s.places.off.includes(f.check)) };
+  // a maker's name is refused whatever the project's checker or its switched-off checks say (rule no-maker-name-printed)
+  const maker = makerFault(text);
+  return { prompt: text, faults: [...(maker ? [{ check: 'maker-name', text: maker }] : []), ...faults.filter((f) => !s.places.off.includes(f.check))] };
 }
 
 export function stateView(s: Studio): Reply {

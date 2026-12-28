@@ -3,6 +3,8 @@
 //   2. every label the prompt prints in double quotes is a census name, a section, a value of a census range, a page name,
 //      a house label or a declared exception;
 //   3. every census row is on exactly one page, and every page entry is a census row.
+import { makerFault } from './maker-names.mts';
+import type { MakerGuard } from './maker-names.mts';
 import { censusOf, pagesOf, sourceFault } from './census-tables.mts';
 import type { CensusRow } from './census-tables.mts';
 
@@ -112,11 +114,13 @@ export function labelFaults(rows: readonly CensusRow[], pagesText: string, promp
 }
 
 /** All faults, in the order the skill's steps run: census read, census rows, pages, labels. */
-export function faultsOf(censusText: string, pagesText: string | null, prompt: string | null, exempt: readonly string[]): string[] {
+export function faultsOf(censusText: string, pagesText: string | null, prompt: string | null, exempt: readonly string[], makers?: MakerGuard): string[] {
   const census = censusOf(censusText);
   if (census.problem) return [`docs/editor/census.md: ${census.problem}`];
   const faults = censusFaults(census.rows);
   faults.push(...(pagesText === null ? ['docs/editor/pages.md is missing: every census row goes on exactly one page (design-the-edit-layer step 3)'] : pageFaults(census.rows, pagesText)));
   if (prompt !== null) faults.push(...labelFaults(census.rows, pagesText ?? '', prompt, exempt));
+  const maker = prompt === null ? null : makerFault(prompt, makers);
+  if (maker) faults.push(maker);
   return faults;
 }

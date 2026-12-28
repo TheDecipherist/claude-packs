@@ -17,6 +17,8 @@ import { matchesAny } from './lib/glob.mts';
 import { isMain, runAsHook } from './lib/hook-log.mts';
 import { faultsOf } from './lib/census-judge.mts';
 import { readLayout } from './lib/layout.mts';
+import { makerGuardOf } from './lib/maker-names.mts';
+import type { MakerGuard } from './lib/maker-names.mts';
 import { checkoutRoot, claudeRoot, insideProject, relInCheckout } from './lib/project.mts';
 import type { WorktreeCase } from './lib/selftest.mts';
 import type { Hook, HookContext, HookEvent, Layout } from './lib/types.d.mts';
@@ -25,7 +27,7 @@ import { writesOf } from './lib/writes.mts';
 
 const DEFAULTS = { file: 'docs/editor/census.md', pages: 'docs/editor/pages.md', prompts: 'docs/editor/prompts/**/*.md' };
 
-interface Places { file: string; pages: string; prompts: string[]; exempt: string[] }
+interface Places { file: string; pages: string; prompts: string[]; exempt: string[]; makers: MakerGuard }
 
 // layout.json "census": where the files are, and the labels a prompt may print that no census row holds
 function placesOf(layout: Layout): Places {
@@ -33,7 +35,8 @@ function placesOf(layout: Layout): Places {
   const o = own !== null && typeof own === 'object' ? own as Record<string, unknown> : {};
   const text = (v: unknown, d: string): string => (typeof v === 'string' && v ? v : d);
   const list = (v: unknown): string[] => [v].flat().filter((x): x is string => typeof x === 'string' && x !== '');
-  return { file: text(o['file'], DEFAULTS.file), pages: text(o['pages'], DEFAULTS.pages), prompts: list(o['prompts'] ?? DEFAULTS.prompts), exempt: list(o['exempt']) };
+  return { file: text(o['file'], DEFAULTS.file), pages: text(o['pages'], DEFAULTS.pages), prompts: list(o['prompts'] ?? DEFAULTS.prompts), exempt: list(o['exempt']),
+    makers: makerGuardOf(layout['guards']) };
 }
 
 /** The faults of one prompt write, or none: the census and pages read from the prompt's checkout, as the same call leaves them. */
@@ -41,7 +44,7 @@ function faultsOfWrite(root: string, places: Places, prompt: string | null, wrot
   const read = (rel: string): string | null => (wrote.has(join(root, rel)) ? wrote.get(join(root, rel)) ?? null : readText(join(root, rel)));
   const census = read(places.file);
   if (census === null) return [`${places.file} does not exist: count every control of the machine from its manual first (design-the-edit-layer step 1), one row a control`];
-  return faultsOf(census, read(places.pages), prompt, places.exempt);
+  return faultsOf(census, read(places.pages), prompt, places.exempt, places.makers);
 }
 
 function judge(event: HookEvent, ctx: HookContext): { rel: string; faults: string[]; places: Places }[] {

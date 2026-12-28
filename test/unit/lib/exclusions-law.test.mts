@@ -50,7 +50,8 @@ test('an original instrument with no reverse-engineering pack owes no exclusions
 
 test('the rebuild template\'s own exclusions table passes once its placeholders are filled', () => {
   const template = readText(join(import.meta.dirname, '../../../prompts/workorder/templates/rebuild.md')) ?? '';
-  const filled = template.replace(/<[^<>\n]*>/g, 'filled');
+  let n = 0;
+  const filled = template.replace(/<[^<>\n]*>/g, () => `built filler ${(n += 1)}`);
   assert.ok(filled.includes(EXCLUSIONS_HEAD));
   assert.deepEqual(exclusionsOrderRefusals(project('reproduction', ''), filled), []);
 });

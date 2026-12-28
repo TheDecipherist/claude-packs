@@ -61,6 +61,8 @@ export function selftest(hook: string): number {
     ['no pages file: refused', pages(null, 'pages.md is missing'), 2],
     ['a page entry that is no census row: refused', pages(`${PAGES}| EXTRA | RESONANCE |\n`, 'no census row', 'RESONANCE'), 2],
     ['a name two sections share, written plain: refused', pages(PAGES.replace('OSC 2 > LEVEL', 'LEVEL'), 'two sections share', 'LEVEL'), 2],
+    ['a prompt naming a hardware maker in a description: refused, naming it', prompt(PROMPT.replace('Top bar:', 'A Yamaha-style panel. Top bar:'), {}, 'names a maker', 'Yamaha'), 2],
+    ['a maker named only in a note line or a comment passes', prompt(`${PROMPT}> the user asked for no Korg logo\n<!-- not Roland -->\n`), 0],
     ['a declared exception in the layout passes', judged(exempted, writeOf(join(exempted, FILE), PROMPT.replace('"CUTOFF"', '"PEG DEPTH"'))), 0],
     ['a Bash heredoc of an invented label is refused as well', judged(edited, bashOf(heredoc('prompts/sound.md', PROMPT.replace('"CUTOFF"', '"PEG DEPTH"')), edited), 'PEG DEPTH'), 2],
     ['an Edit that brings in an invented label is refused', judged(edited, editOf(join(edited, FILE), '"CUTOFF"', '"PEG DEPTH"'), 'PEG DEPTH'), 2],
