@@ -1,6 +1,6 @@
 # Changelog
 
-## 2.1.23 (unreleased: work/2.1.21-speed-plan)
+## 2.1.23 (2026-12-28)
 
 - **Faults named:** KWB-529, KWB-531, KWB-532, KWB-533, KWB-535, KWB-536, KWB-537, KWB-551, KWB-552, KWB-561.
 - KWB rows renumbered past every open branch
