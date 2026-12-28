@@ -8,8 +8,10 @@ import { gitOut } from './git-run.mts';
 import { readJson } from './json.mts';
 import { linkedKit, type FolderGit } from './kit-fresh-linked.mts';
 import { compareVersions } from './kit-fresh-look.mts';
+import type { Env } from './types.d.mts';
 
-export const folderGit: FolderGit = (dir, ...args) => gitOut(args, { cwd: dir, env: process.env });
+/** git in a folder, under the environment the caller holds. */
+export const folderGit = (env: Env): FolderGit => (dir, ...args) => gitOut(args, { cwd: dir, env });
 
 const PUBLISHED = /^v\d+\.\d+\.\d+$/;
 
@@ -30,7 +32,7 @@ export function unfitKit(kit: string, git: FolderGit): string | null {
 }
 
 /** The judgement of the checkout the project at `root` links to; null for an npm install. */
-export function linkedUnfit(root: string, git: FolderGit = folderGit): string | null {
+export function linkedUnfit(root: string, git: FolderGit): string | null {
   const kit = linkedKit(root);
   return kit === null ? null : unfitKit(kit, git);
 }

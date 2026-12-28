@@ -6,9 +6,9 @@ import { commitVersion, gitIn, kitRepo } from '../../kit-repo-rig.mts';
 
 test('main, with no newer published version, is fit to update from; so is a detached head at main', () => {
   const kit = kitRepo('2.1.17');
-  assert.equal(unfitKit(kit, folderGit), null);
+  assert.equal(unfitKit(kit, folderGit(process.env)), null);
   gitIn(kit, 'switch', '-q', '--detach');
-  assert.equal(unfitKit(kit, folderGit), null);
+  assert.equal(unfitKit(kit, folderGit(process.env)), null);
 });
 
 test('a checkout on a branch behind main is unfit, named with the branch and the fix', () => {
@@ -17,7 +17,7 @@ test('a checkout on a branch behind main is unfit, named with the branch and the
   gitIn(kit, 'switch', '-q', 'main');
   commitVersion(kit, '2.1.17');
   gitIn(kit, 'switch', '-q', 'work/2.1.4-old');
-  const why = unfitKit(kit, folderGit) ?? '';
+  const why = unfitKit(kit, folderGit(process.env)) ?? '';
   assert.match(why, /is on work\/2\.1\.4-old, not the kit's main/);
   assert.match(why, /git switch main.*npm run build/);
 });
@@ -25,7 +25,7 @@ test('a checkout on a branch behind main is unfit, named with the branch and the
 test('a main older than the newest published version is unfit', () => {
   const kit = kitRepo('2.1.3');
   gitIn(kit, 'tag', 'v2.1.17');
-  assert.match(unfitKit(kit, folderGit) ?? '', /holds 2\.1\.3, older than the published 2\.1\.17/);
+  assert.match(unfitKit(kit, folderGit(process.env)) ?? '', /holds 2\.1\.3, older than the published 2\.1\.17/);
 });
 
 test('a folder that is no git checkout with a main is not judged', () => {

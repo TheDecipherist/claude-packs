@@ -9,7 +9,7 @@ import { dirname, join, resolve } from 'node:path';
 import { isMain } from '../hooks/lib/hook-log.mts';
 import { parseJson } from '../hooks/lib/json.mts';
 import { compareVersions } from '../hooks/lib/kit-fresh-look.mts';
-import { linkedUnfit } from '../hooks/lib/kit-link-fit.mts';
+import { folderGit, linkedUnfit } from '../hooks/lib/kit-link-fit.mts';
 import { KIT, lockVersion, packageVersion } from '../hooks/lib/kit-version.mts';
 
 const NOT_FOUND = 2;
@@ -78,7 +78,7 @@ function main(args: readonly string[]): number {
     return NOT_FOUND;
   }
   // KWB-544: a checkout on an old branch runs its own old installer, so the judgement of it is made here, in the project's copy
-  const unfit = UPGRADES.has(args[0] ?? '') && !bin.endsWith('.mjs') ? linkedUnfit(dirname(dirname(dirname(bin)))) : null;
+  const unfit = UPGRADES.has(args[0] ?? '') && !bin.endsWith('.mjs') ? linkedUnfit(dirname(dirname(dirname(bin))), folderGit(process.env)) : null;
   if (unfit !== null) {
     console.error(`kit: ${unfit}`);
     return NOT_FOUND;

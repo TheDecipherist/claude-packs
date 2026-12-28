@@ -40,7 +40,7 @@ function pointAt(link: string, target: string): boolean {
 /** Why an install from `kitRoot` into the project is refused: the project links to that checkout and it is not fit (KWB-544). */
 export function linkedRefusal(dir: string, kitRoot: string): string | null {
   const linked = linkedKit(projectRoot(dir));
-  return linked === null || realpathSync(linked) !== realpathSync(kitRoot) ? null : unfitKit(linked, folderGit);
+  return linked === null || realpathSync(linked) !== realpathSync(kitRoot) ? null : unfitKit(linked, folderGit(process.env));
 }
 
 /** Links the project's dependency on the kit to `kitRoot`, when `kitRoot` is a source checkout and the project already depends on the
