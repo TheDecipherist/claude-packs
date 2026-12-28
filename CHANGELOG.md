@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.1.24 (2026-12-28)
+
+- **Faults named:** KWB-565, KWB-566.
+- protect-vendor no longer refuses a program that only runs a built program: a path an inline program runs, prints or hands to an imported function is not read as written (KWB-565)
+- ship builds the kit's main checkout after moving it to the release, so linked projects run the released code (KWB-566)
+
 ## 2.1.23 (2026-12-28)
 
 - **Faults named:** KWB-529, KWB-531, KWB-532, KWB-533, KWB-535, KWB-536, KWB-537, KWB-551, KWB-552, KWB-561.
