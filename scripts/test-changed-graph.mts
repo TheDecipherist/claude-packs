@@ -11,9 +11,12 @@ import { emittedFrom } from '../packs/base/hooks/lib/source-exts.mts';
 /** Every file of the repo, as a posix path from the root, its folders that are no part of it left out. */
 const walk = (root: string): string[] => walkFolder(root, (name) => SKIP_DIRS.has(name)).map((abs) => slash(relative(root, abs)));
 
-// Relative specifiers a module reaches: imports and new URL(..., import.meta.url); a template keeps its text before `${`.
+// Relative specifiers a module reaches: imports and new URL(..., import.meta.url); a template keeps its text before `${`. A type-only
+// import or export (`import type { X } from`) brings nothing at run time: no test's result moves with the file, and the type check
+// holds it, so it is no edge (KWB-552: one field added to the hooks lib's types.d.mts chose 252 of 480 test files).
+const TYPE_ONLY = /\b(?:import|export)\s+type\s+[\s\S]*?\bfrom\s+['"][^'"]*['"]/g;
 function references(root: string, rel: string): string[] {
-  const text = readFileSync(join(root, rel), 'utf8');
+  const text = readFileSync(join(root, rel), 'utf8').replace(TYPE_ONLY, '');
   const specs = [
     ...text.matchAll(/\bfrom\s+['"](\.{1,2}\/[^'"]*)['"]/g), ...text.matchAll(/\bimport\s*\(\s*['"`](\.{1,2}\/[^'"`$]*)/g),
     ...text.matchAll(/\bimport\s+['"](\.{1,2}\/[^'"]*)['"]/g), ...text.matchAll(/new URL\(\s*['"`](\.{1,2}\/?[^'"`$]*)/g),
@@ -35,12 +38,11 @@ export function graph(root: string): Graph {
   for (const m of modules) {
     for (const named of references(root, m)) {
       const ref = sourceOf(named) ?? named;
-      // a FOLDER a module builds a path from (`new URL('../../packs', import.meta.url)`) reaches the modules under it, never its data:
-      // a generated manifest or a rule is no code the module runs, and the table says which tests hold them (W9, KWB-166: the
-      // regenerated manifest of a one-hook change picked 91 test files through hook-rig's `packs` folder)
-      const inside = (f: string): boolean => ref !== '' && f.startsWith(`${ref.replace(/\/$/, '')}/`) && MODULE.test(f);
-      const targets = files.filter((f) => f === ref || inside(f));
-      for (const t of targets) importers.set(t, [...(importers.get(t) ?? []), m]);
+      // a FOLDER a module builds a path from (`new URL('../../packs', import.meta.url)`) imports nothing under it: a helper that copies
+      // an install or runs a hook as a process reaches a module only through the hook that imports it, whose tests pack.json names
+      // (pathTests), never every test that uses the helper (W9, KWB-166: a regenerated manifest picked 91 test files through hook-rig's
+      // `packs` folder; KWB-464 for a new file; KWB-552: a change inside one hook's selftest picked all 87 hook tests the same way)
+      if (listed.has(ref)) importers.set(ref, [...(importers.get(ref) ?? []), m]);
     }
   }
   return { files, importers };
@@ -114,7 +116,13 @@ export function choose(root: string, changed: readonly string[], g: Graph = grap
       add(t, chain.length > 1 ? `reaches ${c} through ${chain.slice(0, -1).join(' → ')}` : `reaches ${c}`); hit = true;
     }
     const base = c.split('/').pop() ?? '';
-    for (const t of byContent) {
+    // a library module (one that something imports, or a file of type declarations) is used by what imports it (above) and by the tests
+    // pack.json names for it (pathTests); a test that only names it as a string copies or lists it, and runs none of it. Naming is the
+    // dependency of a file read as data (a manifest, a document, a rule) and of a module run as a process (a hook, a tool), which nothing
+    // imports (KWB-552: 25 tests "named" the hooks lib's types.d.mts in their install lists)
+    const library = /\.d\.[mc]?ts$/.test(c) || (MODULE.test(c) && (g.importers.get(c)?.length ?? 0) > 0);
+    const byName = library ? [] : byContent;
+    for (const t of byName) {
       if (seen.has(t) && status[c] !== 'A') continue; // already reached by import
       // a named FILE covers it; a folder a test builds a path from (`packs/`, `${KIT}/packs/base/`) covers nothing by itself (KWB-166)
       const named = [...textOf(t).matchAll(/['"`]((?:\.\.\/)?(?:packs|lib|bin|global|profiles|prompts|scripts|test|\.claude)\/[^'"`$]*)(.)/g)]
@@ -124,7 +132,7 @@ export function choose(root: string, changed: readonly string[], g: Graph = grap
       else if (!GENERIC.has(base) && base.length > 5 && new RegExp(`[/'"\`\\s]${escapeRe(base)}['"\`\\s)]`).test(textOf(t))) { add(t, `names ${base} (${c})`); hit = true; }
     }
     // a helper under test/ that names the file (worktree-cases-commands.mjs names each hook) covers it for every test importing it
-    for (const h of helpers) if (namesIt(helperText[h] ?? '', c)) for (const t of byContent) if (importsOf(t).has(h)) { add(t, `names ${c} through ${h}`); hit = true; }
+    for (const h of helpers) if (namesIt(helperText[h] ?? '', c)) for (const t of byName) if (importsOf(t).has(h)) { add(t, `names ${c} through ${h}`); hit = true; }
     for (const row of TABLE) if (row.files.test(c) && (row.when?.(c, status[c] ?? 'M') ?? true)) for (const t of tests) if (row.tests(textOf(t), c, root, t)) { add(t, `${c}: ${row.why}`); hit = true; }
     if (!hit) uncovered.push(c);
   }

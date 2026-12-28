@@ -100,6 +100,30 @@ test('a new skill and a new tool with their tests and the generated files choose
   assert.ok(tool.chosen > 0 && tool.chosen < tool.total * 0.05, tool.out);
 });
 
+// KWB-553: the kit's own CLAUDE.md is a document the repo lint reads; a test that names "CLAUDE.md" means a fixture project's
+test('an edit of the kit\'s CLAUDE.md chooses the repo lint, under 1% of the suite', () => {
+  const r = pick({ 'CLAUDE.md': `${read('CLAUDE.md')}\n- a scratch note.\n` });
+  assert.ok(r.chosen > 0 && r.chosen < r.total * 0.01, `${r.chosen} of ${r.total}\n${r.out}`);
+  assert.doesNotMatch(r.out, /names CLAUDE\.md \(CLAUDE\.md\)/);
+});
+
+// KWB-552: a file of type declarations runs nothing (the type check holds it), and a folder a helper builds a path from imports nothing
+test('a field added to the hooks lib\'s type declarations chooses under 5% of the suite', () => {
+  const at = 'packs/base/hooks/lib/types.d.mts';
+  const r = pick({ [at]: read(at).replace('  watchdog?: { stop?: boolean };', '  watchdog?: { stop?: boolean };\n  scratchReach?: { on?: boolean };') });
+  assert.ok(r.chosen < r.total * 0.05, `${r.chosen} of ${r.total}\n${r.out}`);
+});
+
+test('a change inside one hook\'s selftest chooses under 5% of the suite, not every hook test through the rig\'s folder', () => {
+  const at = 'packs/synth-creator/hooks/lib/time-guard-selftest.mts';
+  const was = read(at);
+  const changed = was.replace('export function selftest(hookFile: string, run: Run): number {', 'export function selftest(hookFile: string, run: Run): number {\n  const scratchReach = 1;\n  void scratchReach;');
+  assert.notEqual(changed, was, 'the scratch line went in');
+  const r = pick({ [at]: changed });
+  assert.ok(r.chosen > 0 && r.chosen < r.total * 0.05, `${r.chosen} of ${r.total}\n${r.out}`);
+  assert.doesNotMatch(r.out, /through test\/hooks\/hook-rig\.mts/);
+});
+
 // KWB-465: the kit's own install (.claude/) is rewritten by every update; tests that only name its files install into temp folders
 test('a refresh of the kit\'s own install chooses under 5% of the suite, and only the tests that open it', () => {
   const tracked = (re: RegExp): string => files.find((f) => re.test(f)) ?? '';
