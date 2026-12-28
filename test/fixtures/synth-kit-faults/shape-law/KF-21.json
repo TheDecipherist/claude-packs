@@ -3,7 +3,7 @@
  "cluster": "index-member-of-a-record",
  "step": "W5",
  "fixed": true,
- "why": "a record of distinct things with an index field is read as a container, and the message offers only a shape row; the refusal stands by design (d-11): a record of values is declared in design/shape.json \"values\", which the message must name",
+ "why": "a record of distinct things with an index field was read as a container; d-11 is superseded (KWB-543): a container needs an indexed collection of the type, so the record passes",
  "shape": true,
  "checks": [
   {
@@ -19,8 +19,7 @@
      "content": "from dataclasses import dataclass\n\n\n@dataclass\nclass Task:\n    name: str\n    index: int\n    command: str\n"
     }
    },
-   "status": 2,
-   "match": "\"values\""
+   "status": 0
   }
  ]
 }

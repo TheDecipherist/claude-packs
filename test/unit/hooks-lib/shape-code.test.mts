@@ -24,17 +24,23 @@ test('definitions are read in C++, JS, Python and Rust forms; other files, a one
   assert.deepEqual(findSelectorDefs('if (pickSlot(n)) { x(); }', 'a.cpp', shape), [], 'a keyword line is a call, not a definition');
 });
 
-test('a type with an index member, or made N times by a named count, whose concept has no row, is a finding', () => {
-  const withIndex = 'struct Voice {\n  int index = 0;\n};\n';
-  const found = findUnknownTypes(withIndex, 'a.cpp', shape);
+test('a type made N times by a named count, whose concept has no row, is a finding', () => {
+  const found = findUnknownTypes('struct Voice {\n  int gain = 0;\n};\nstd::array<Voice, kVoices> voices {};\n', 'a.cpp', shape);
   assert.deepEqual(found.map((f) => `${f.line}:${f.name}:${f.kind}:${f.concept}`), ['1:Voice:type:null']);
   assert.equal(findUnknownTypes('struct Voice { int gain; };\nVoice voices[kVoices];\n', 'a.cpp', shape).length, 1);
-  assert.equal(findUnknownTypes('class Voice:\n  def __init__(self):\n    self.index = 0\n', 'a.py', shape).length, 1);
+  assert.equal(findUnknownTypes('class Voice:\n  pass\nvoices = [Voice() for i in range(VOICES)]\n', 'a.py', shape).length, 1);
+});
+
+// KWB-543 (vsynthgt KF-1806): a member named index is no container: a cursor into an output, a record's own number
+test('a member named index, with no collection of the type, is not a finding', () => {
+  assert.deepEqual(findUnknownTypes('class SoloMidiRun {\n  void put (char c) { out[index++] = c; }\n  std::size_t index = 0;\n};\n', 'a.cpp', shape), []);
+  assert.deepEqual(findUnknownTypes('struct Voice {\n  int index = 0;\n};\n', 'a.cpp', shape), []);
+  assert.deepEqual(findUnknownTypes('class Voice:\n  def __init__(self):\n    self.index = 0\n', 'a.py', shape), []);
 });
 
 test('a type named for a concept, a listed value type, a table, a literal size or a type in a string is not a finding', () => {
-  assert.deepEqual(findUnknownTypes('struct SlotState {\n  int index = 0;\n};\n', 'a.cpp', shape), []);
-  assert.deepEqual(findUnknownTypes('struct Cell {\n  int index = 0;\n};\n', 'a.cpp', shape), []);
+  assert.deepEqual(findUnknownTypes('struct SlotState {\n  int index = 0;\n};\nSlotState all[kCount];\n', 'a.cpp', shape), []);
+  assert.deepEqual(findUnknownTypes('struct Cell {\n  int index = 0;\n};\nCell all[kCount];\n', 'a.cpp', shape), []);
   assert.deepEqual(findUnknownTypes('struct Voice { int gain; };\nVoice table[kRows] = { {1} };\n', 'a.cpp', shape), []);
   assert.deepEqual(findUnknownTypes('struct Voice { int gain; };\nVoice voices[4];\n', 'a.cpp', shape), []);
   // KWB-265: a fixed-capacity queue of records is a capacity, not instances: its count is named k...Max / ...Capacity / ...Depth, or the
@@ -43,9 +49,9 @@ test('a type named for a concept, a listed value type, a table, a literal size o
   assert.deepEqual(findUnknownTypes('struct Job { int at; };\nJob jobs[kQueueCapacity];\n', 'a.cpp', shape), []);
   assert.deepEqual(findUnknownTypes('struct Job { int at; };\nstd::array<Job, kJobs> ring {};\n', 'a.cpp', shape), []);
   assert.equal(findUnknownTypes('struct Voice { int gain; };\nstd::array<Voice, kMaxVoices> voices {};\n', 'a.cpp', shape).length, 1);
-  assert.deepEqual(findUnknownTypes('const s = "struct Voice {\\n int index = 0;\\n};";\n', 'a.js', shape), []);
-  assert.deepEqual(findUnknownTypes('struct Voice {\n  int index = 0;\n};\n', 'a.txt', shape), []);
-  assert.deepEqual(findUnknownTypes('struct Voice {\n  int index = 0;\n};\n', 'a.cpp', null), []);
+  assert.deepEqual(findUnknownTypes('const s = "struct Voice { int gain; };\\nVoice voices[kVoices];";\n', 'a.js', shape), []);
+  assert.deepEqual(findUnknownTypes('struct Voice {\n  int gain = 0;\n};\nVoice voices[kVoices];\n', 'a.txt', shape), []);
+  assert.deepEqual(findUnknownTypes('struct Voice {\n  int gain = 0;\n};\nVoice voices[kVoices];\n', 'a.cpp', null), []);
 });
 
 test('addedDefs keeps only the names an edit adds', () => {
