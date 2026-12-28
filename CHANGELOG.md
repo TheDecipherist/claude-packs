@@ -1,6 +1,6 @@
 # Changelog
 
-## 2.1.17 (unreleased: work/2.1.17-buildq-target)
+## 2.1.17 (2026-12-28)
 
 - **Faults named:** KWB-535.
 - KWB-535: the noop pin read and pinned
