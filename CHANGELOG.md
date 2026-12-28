@@ -1,5 +1,18 @@
 # Changelog
 
+## 2.1.23 (unreleased: work/2.1.21-speed-plan)
+
+- **Faults named:** KWB-529, KWB-531, KWB-532, KWB-533, KWB-535, KWB-536, KWB-537, KWB-551, KWB-552, KWB-561.
+- KWB rows renumbered past every open branch
+- No hardware maker's name in an image prompt or a mock-up
+- WIP, interrupted
+- KWB-551 logged: a firmware-run synth's speed found after the build; nothing asks first what a plug-in never ...
+- KWB-537: stay-inside sends a cleanup of the project's own capture folder to the user; protect-vendor misreads ...
+- KWB-536: render gates time out under the load governor and a WILL_FAIL plant passes vacuously; yamaha_an1x's ...
+- KWB-535: npm's site renders no README for new publishes again
+- KWB-533 logged: placement-law read a sed command's file list
+- KWB-532 logged: brief-guard read a commit hash after 'PER SCENE
+
 ## 2.1.22 (2026-12-28)
 
 - **Faults named:** KWB-553.
