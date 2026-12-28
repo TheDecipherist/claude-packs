@@ -107,3 +107,21 @@ test('update through kit.mjs is refused when the linked checkout is not on the k
   assert.doesNotMatch(refused.stdout, /kit ran/);
   assert.match(run('logs').stdout, /kit ran/);
 });
+
+// KWB-548 (vsynthgt KF-1810): after a ship the linked kit is newer than the lock, and the update that follows needs a worktree to run in
+test('worktree add and link run under a kit newer than the lock, saying the update is due; under an older one they are refused', () => {
+  const tool = fileURLToPath(new URL('../../../packs/base/tools/kit.mts', import.meta.url));
+  const run = (project: string, ...args: string[]) => spawnSync(process.execPath, [tool, ...args], { cwd: project, encoding: 'utf8' });
+  const newer = projectWithKit('2.1.18', '2.1.17').project;
+  for (const args of [['worktree', 'add', 'kit', '--branch', 'work/kit', '--from', 'origin/main'], ['worktree', 'link', 'kit']]) {
+    const r = run(newer, ...args);
+    assert.equal(r.status, 0, r.stderr);
+    assert.match(r.stdout, /kit ran/);
+    assert.match(r.stderr, /holds @thedecipherist\/claude-packs 2\.1\.18.*2\.1\.17.*update is due.*kit\.mjs update/s);
+  }
+  assert.equal(run(newer, 'doctor').status, 2);
+  const older = run(projectWithKit('2.1.16', '2.1.17').project, 'worktree', 'add', 'kit');
+  assert.equal(older.status, 2);
+  assert.doesNotMatch(older.stdout, /kit ran/);
+  assert.match(older.stderr, /did not run/);
+});
