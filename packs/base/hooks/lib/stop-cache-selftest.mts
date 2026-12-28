@@ -72,6 +72,7 @@ export function stopCacheCases(hookFile: string): VerdictRow[] {
   if (was === undefined) delete process.env['GIT_EXEC_PATH']; else process.env['GIT_EXEC_PATH'] = was;
   cases.push(['the next Stop is answered from it, whole: the commit GitHub lacks is refused', warm.status, 2]);
   cases.push(['and without waiting on the slow GitHub', quick, true]);
+  put(join(dir, '.claude/layout.json'), toJson({ folders: {}, guards: { git: { house: true, stopLiveMs: 20_000 } } })); // the cap is proved: a Stop waits for GitHub again, or a loaded machine fails the cases below (KWB-542)
   const sawPush = runAt(hookFile, { hook_event_name: 'PreToolUse', tool_name: 'Bash', tool_input: { command: 'git push origin main' } });
   cases.push(['a push the hook saw passes its laws', sawPush.status, 0]);
   cases.push(['and drops the kept look (a push by URL moves no ref)', existsSync(kept), false]);
