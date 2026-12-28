@@ -12,6 +12,7 @@ import { readLock } from './manifest.mts';
 import { ghidraRefusals } from './ghidra-check.mts';
 import { toolchainRefusals } from './toolchain.mts';
 import { installBlockOf } from './install-block.mts';
+import { exclusionsOrderRefusals } from './exclusions-law.mts';
 import { reproductionOrderRefusals } from './reproduction-law.mts';
 
 const KIT = fileURLToPath(new URL('..', import.meta.url));
@@ -130,7 +131,8 @@ export async function checkWorkorder(dir: string, name: string, { withDoctor = t
   // every processor the firmware runs on has a disassembler and an emulator settled before the run (the user: "ironclad")
   const toolchain = block?.processors.length ? toolchainRefusals(block.processors, readText(join(dir, 'docs', 'workorders', name, 'toolchain.md')), name) : [];
   const refusals = [...placeholders(lines), ...doneWhens(lines), ...unknownSkills(dir, lines), ...missingSkills(dir, lines), ...ghidraRefusals(wanted, env ?? process.env), ...toolchain,
-    ...reproductionOrderRefusals(dir, text)]; // a reproduction's engine from its firmware, never its manual and guesses (the user: "ironclad")
+    ...reproductionOrderRefusals(dir, text), // a reproduction's engine from its firmware, never its manual and guesses (the user: "ironclad")
+    ...exclusionsOrderRefusals(dir, text)]; // a rebuild says before the run what the plug-in never builds (KWB-551)
   const timingSaid: string[] = [];
   if (withDoctor) {
     const said: string[] = [];

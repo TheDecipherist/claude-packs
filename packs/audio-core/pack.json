@@ -164,6 +164,13 @@
             "role": "judge",
             "order": 180,
             "timeout": 10
+          },
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/speed-plan-first.mjs\"",
+            "role": "judge",
+            "order": 190,
+            "timeout": 10
           }
         ]
       }

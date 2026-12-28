@@ -36,6 +36,26 @@ Finished looks like: every parameter, page and gesture in the manual present; <t
 - **Missing** [gap]: <what was searched for and not found>. W1 records each search and its date.
 - **[if no service manual or schematic exists]** **The boards from photos:** by `boards-from-photos`, W1 says what the sheets would have given (for a digital machine: the analogue input and output stages and the clocks) and reads the chips, crystals and converters off photos of the boards. The search for photos is listed for the user's yes before the run, never skipped in silence.
 
+**The exclusions.** What the machine has that this plug-in never builds, decided now, before the run, from the rear panel, the manual's connections page and the service manual's block diagram (`build-only-what-the-plugin-plays`). A part no plug-in uses costs nothing once it is never built, and needs no step, no gate and no optimising later. One row for every output, input, port, sensor, control surface, display, storage and background job, counted against those three sources; W1 copies the table into `docs/speed-plan.md`, and `speed-plan-first` holds the engine to it. The fate is one of built, not built, value only (the jack or sensor goes, its value comes from the host where a patch routes it), stub (answered as an idle, healthy part, so the firmware runs on) or on demand. These rows are the defaults: keep each, or overturn it with the machine's own reason, and add every part this machine has:
+
+| part | on the machine | in the plug-in | why |
+|---|---|---|---|
+| headphone output | <its jack and what feeds it> | not built | the host's output is the headphones; it is the main mix again |
+| <each extra or assignable output> | <jacks> | <not built, or built as the plug-in's extra output buses> | <whether the plug-in offers multi-out> |
+| <each audio input> | <jacks, what the firmware does with them> | <on demand as a side-chain bus, or not built> | <a factory patch or feature that uses it, or none> |
+| <digital audio ports, word clock> | <ports> | not built | the host is the converter and the clock |
+| MIDI THRU | <jack> | not built | the host routes MIDI |
+| MIDI IN and OUT | <jacks> | value only: the host's events, fed where the firmware reads its serial port | the ports are the host's |
+| <footswitch, pedal, breath jacks> | <jacks> | value only: a MIDI controller fed where the firmware reads the jack | the jack and its converter go |
+| <ribbon, wheels, joystick, aftertouch> | <sensors> | value only: MIDI and panel values fed where the firmware reads the sensor | patches route them; the sensor, its scan and its calibration go |
+| <knobs, sliders, buttons, encoders> | <the panel scan> | value only: parameters fed at the firmware's input handler | the scan, the key matrix and the debounce go |
+| LEDs, display contrast and backlight | <drivers> | not built | the editor draws state from the model |
+| <battery, backup RAM, memory protect> | <parts> | stub | answer as present and full |
+| <disk, card, tape ports> | <drives> | <not built, or on demand as file import> | the plug-in loads files |
+| <demo, test and service modes, power-on self-test> | <firmware routines> | <stub or not built> | <what state they set that the sound reads, if any> |
+| <screen previews and background engines> | <what draws them> | on demand: only while shown and sounding | `hidden-under-a-layer-is-idle` |
+| the analogue output stage and the converters' filters | <the circuit> | built | they are the sound |
+
 **The foundation.** <The house's shared code, linked and never copied: time, MIDI clock, transport, sync, keys and focus.> The kit holds every law: its skills `gather-sources`, `pdf-to-md`, `read-a-circuit-diagram`, `read-a-screen-image`, `names-first`, `menu-map`, `bank-census`, `analyse-reference-look`, `make-it-a-template`, `prove-instances-identical`, `prove-control`, `pick-tests` and `land-branch`; its tool `names-sweep`; and its rules `addresses-name-their-space` and `presses-held-for-the-firmware`. A skill this order names that the installed kit lacks is a kit gap: log it, update the kit, and go on.
 
 **Models.** <Earlier rebuilds to learn from: their orders, their oracles, their parameter tables, their panels from a table, their gates, their handover notes of the faults they met. Take the method and the proofs, never their code.> <Published projects on this machine: a source to check findings against, tagged `[PUB]`, never code to copy.>
@@ -102,8 +122,9 @@ The `processors:` line drives the `re-toolchain` skill of the reverse-engineerin
 4. Fetch and read the data sheet of every chip the sheets name, by `pdf-to-md`, into the library's `chips/<maker>/<part>/` with its page in the library's format. A custom part with none: record what was searched.
 5. Search for what is missing, and record each search and its date.
 6. Grade the evidence and record the path in `decisions.md`: build it (a table of names and ranges), build it tagged (presets but no table: every value tagged with what it rests on), or, only when there are no names and no presets, create nothing and write the findings. Where the machine boots from disk and ships no sounds, the deliverable is the format documentation and a player with the factory disks as corpus; record that scope as a finding where the next reader sees it.
+7. Copy the order's exclusions into `docs/speed-plan.md` (`plan-for-speed` step 1), and count the rear panel's, the connections page's and the block diagram's parts against its rows: a part with no row gets one now, before any engine source.
 
-**Done when:** `docs/sources.md` says what each source gave; every sheet has its report, with every part counted; every chip has its page; `names.txt` parses clean with 0 errors (`tests/names.test`); and `decisions.md` records the path, 1 of the 3.
+**Done when:** `docs/sources.md` says what each source gave; every sheet has its report, with every part counted; every chip has its page; `names.txt` parses clean with 0 errors (`tests/names.test`); `docs/speed-plan.md` has a row with a fate for every part those sources count; and `decisions.md` records the path, 1 of the 3.
 
 ## W2. The screens, the panel and the gestures
 
@@ -174,7 +195,7 @@ The machine's arpeggiator is remade exactly as it is, unless the user says other
 
 1. **[if digital]** Every oscillator, filter and amplifier type, each routine ported and checked against its oracle trace bit for bit, block for block. Waves load from `<MACHINE>_FIRMWARE` at run time; never committed.
 2. **[if analogue]** Every stage from its schematic: oscillators band-limited, every filter mode's response computed from the resistor and capacitor values in the library's circuit reports for the machine, not from a table of curves, and measured against what those values compute. Every constant is `[SCH]` with its sheet, `[FW]` with its address, or `[EAR]` in the ledger with what would close it.
-3. The realtime rules hold, and the full polyphony fits the CPU budget written in `docs/laws.md`, measured per block.
+3. The realtime rules hold, and the full polyphony fits the CPU budget written in `docs/laws.md`, measured per block. The first measurement follows `plan-for-speed`: the golden set frozen first, the stages' shares summing to the total, the plug-in's shipped thread count, then the ranked list, each change null-tested.
 
 **Done when:** every type agrees with its oracle trace or measures as its schematic computes; every factory patch sounds, none silent and none clipping beyond a stated limit; the polyphony meets the budget; and the realtime audit is clean with 0 findings (`tests/engine/oracle.test`).
 
