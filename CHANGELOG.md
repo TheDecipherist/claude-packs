@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.1.19 (unreleased: work/2.1.19-guard-traps)
+
+- **Faults named:** KWB-547, KWB-548.
+- KWB-547: the clocks comment says git is asked before anything is said; noop pin
+- counts and noop pin for KWB-547 and KWB-548
+- KWB-548: kit worktree add and link run under a kit newer than the lock, saying the update is due
+- KWB-547: time-guard judges unsaved work by the worktree's git status and its remote, asked when it is about to ...
+
 ## 2.1.18 (2026-12-28)
 
 - **Faults named:** KWB-543, KWB-544, KWB-545, KWB-546.
