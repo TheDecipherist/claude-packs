@@ -135,3 +135,19 @@ test('a literal in a list the program records is no write; one that feeds the un
   assert.deepEqual(writes("def a():\n    return 'build/evidence/run.md'\ndef b():\n    open(a(), 'w').write('x')"), ['/proj/build/evidence/run.md'], 'a function whose result is the path');
   assert.deepEqual(writes("f = lambda: 'build/evidence/run.md'\nopen(f(), 'w').write('x')"), ['/proj/build/evidence/run.md'], 'a lambda stays opaque: every literal');
 });
+
+// KWB-565 (vsynthgt KF-1811): a built program's path handed to what runs it was read as written, because another write (a copy into
+// a temp folder) had a path the reader could not work out.
+test('a path only run or handed to an imported function is no write; a written one still is', () => {
+  const writes = (code: string, lang: 'python' | 'node' = 'python'): string[] => programWrites({ lang, code }, at, none).map((w) => w.path);
+  const head = 'import shutil, subprocess, os\nfrom gate import judge, save\nshutil.copyfile(a, pick())\n';
+  assert.deepEqual(writes(`${head}print(judge(Path('out/dev/prog'), c))`), []);
+  assert.deepEqual(writes(`${head}subprocess.run(['x', str(Path('out/dev/prog'))])\nos.system('out/dev/other')`), []);
+  assert.deepEqual(writes(`${head}exe = Path('out/dev/prog')\nsubprocess.run([str(exe), '-v'])`), []);
+  assert.deepEqual(writes("const { execFileSync } = require('child_process')\nfs.writeFileSync(pick(), 'x')\nexecFileSync('out/dev/prog', [])", 'node'), []);
+  assert.deepEqual(writes(`${head}save('out/dev/x.h')`), ['/proj/out/dev/x.h'], 'a function named as a writer');
+  assert.deepEqual(writes(`${head}open(judge('out/dev/x.h'), 'w')`), ['/proj/out/dev/x.h'], 'what the written path is made from');
+  assert.deepEqual(writes(`${head}exe = 'out/dev/x.h'\nsubprocess.run([exe])\nopen(exe2 or exe, 'w')`), ['/proj/out/dev/x.h'], 'run and written');
+  assert.deepEqual(writes(`def put_it(p):\n    open(p, 'w')\nput_it('out/dev/x.h')`), ['/proj/out/dev/x.h'], 'the program\'s own function');
+  assert.deepEqual(writes(`${head}k = 'out/dev/x.h'\nhelper.path = k`), ['/proj/out/dev/x.h'], 'a plain name stays a guess');
+});

@@ -7,6 +7,9 @@
 // A name is looked up in the function it is used in (by indentation, as Python scopes), then outward. A function's parameter is
 // filled by that function's calls; a function whose result is in the path feeds it what it returns; a lambda or an arrow is opaque:
 // the answer is null, every literal, as before.
+import { handedLiterals } from './program-handed.mts';
+import type { Lang } from './program-read.mts';
+
 const LIT = /\x01(\d+)\x02/g;
 const CHAIN = /[A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*)*/g;
 const DEF = /^(?:async\s+)?(?:def|function|sub)\s+([A-Za-z_$][\w$]*)\s*\(/;
@@ -116,11 +119,12 @@ function collected(code: string): Set<number> {
   return inside;
 }
 
-/** The literals a guess must leave out: those in a list or dict the program builds that feed none of the unresolved paths. */
-export function recordedLiterals(code: string, stmts: readonly string[], exprs: readonly PathExpr[]): Set<number> {
+/** The literals a guess must leave out, of those that feed none of the unresolved paths: the ones in a list or dict the program
+ *  builds, and the ones it only runs or hands to imported code (KWB-565). */
+export function recordedLiterals(code: string, stmts: readonly string[], exprs: readonly PathExpr[], lang: Lang): Set<number> {
   const feeding = feedingLiterals(stmts, scopesOf(code, stmts), exprs);
   if (feeding === null) return new Set();
-  const listed = collected(code);
+  const listed = new Set([...collected(code), ...handedLiterals(code, stmts, lang)]);
   for (const i of feeding) listed.delete(i);
   return listed;
 }

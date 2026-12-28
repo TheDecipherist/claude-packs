@@ -16,9 +16,10 @@ function shipped(): { kit: string; sha: string } {
   gitIn(kit, 'switch', '-q', 'work/old');
   return { kit, sha };
 }
-const run = (kit: string, sha: string): { ok: boolean; said: string } => {
+const run = (kit: string, sha: string, built: string[] = [], builds = true): { ok: boolean; said: string } => {
   const said: string[] = [];
-  const ok = leaveMainCheckout(kit, sha, process.env, (l) => said.push(l), (l) => said.push(l));
+  const build = (dir: string): boolean => { built.push(`${dir} ${gitIn(dir, 'rev-parse', 'HEAD')}`); return builds; };
+  const ok = leaveMainCheckout(kit, sha, process.env, (l) => said.push(l), (l) => said.push(l), build);
   return { ok, said: said.join('\n') };
 };
 
@@ -46,4 +47,20 @@ test('a branch there with commits main lacks is somebody\'s work: left, and said
   assert.equal(out.ok, false);
   assert.match(out.said, /work\/old.*commits main does not hold/s);
   assert.equal(gitIn(kit, 'rev-parse', '--abbrev-ref', 'HEAD'), 'work/old');
+});
+
+// KWB-566: the checkout ran an older build's .mjs after every ship: it moved to the release and was never built.
+test('the main checkout is built at the release, whether it was moved there or already stood there', () => {
+  const { kit, sha } = shipped();
+  const built: string[] = [];
+  assert.equal(run(kit, sha, built).ok, true);
+  assert.equal(run(kit, sha, built).ok, true);
+  assert.deepEqual(built, [`${kit} ${sha}`, `${kit} ${sha}`]);
+});
+
+test('a build that fails there is said, never passed over', () => {
+  const { kit, sha } = shipped();
+  const out = run(kit, sha, [], false);
+  assert.equal(out.ok, false);
+  assert.match(out.said, /npm run build.*failed/s);
 });

@@ -234,6 +234,6 @@ export function programWrites(
     }
   }
   for (const rec of handles.values()) rec.site.content = rec.ok && rec.uses <= 1 ? rec.parts.join('') : null;
-  if (unresolved) addNamedWrites(out, lits, at, reads, readText, new Set([...searchedLiterals(code), ...recordedLiterals(code, stmts, unresolvedPaths)]));
+  if (unresolved) addNamedWrites(out, lits, at, reads, readText, new Set([...searchedLiterals(code), ...recordedLiterals(code, stmts, unresolvedPaths, lang)]));
   return out;
 }

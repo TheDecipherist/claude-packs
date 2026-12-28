@@ -232,7 +232,22 @@ function buildOutputRows(hookFile: string): VerdictRow[] {
     ['rm -rf of its fetched sources (KWB-115)', b('rm -rf out/dev/_deps'), 0],
     ['a write into the declared build output', b('echo x > out/dev/x.h'), 2],
     ['rm of build/_deps, not declared build output', b('rm -rf build/_deps/juce-src'), 2],
+    ...handedRows(b),
     ...scratchAndLoopRows(hookFile),
+  ];
+}
+
+// KWB-565: a program that runs a built program, or hands its path to a function that does, while it writes a path the reader cannot
+// work out (a temp copy), writes nothing under the build output; one that writes there is still refused.
+function handedRows(b: (command: string) => number | null): VerdictRow[] {
+  const copy = 'import sys, shutil, subprocess, tempfile\nfrom pathlib import Path\nfrom gate import judge\nwith tempfile.TemporaryDirectory() as t:\n    c = Path(t) / "w.wav"; shutil.copyfile(sys.argv[0], c)\n';
+  const py = (last: string): number | null => b(`python3 - <<'E'\n${copy}${last}\nE`);
+  return [
+    ['a built program handed to a function that runs it (KWB-565)', py('    print(judge(Path("out/dev/prog_early"), c, Path("out/scratch/t")))'), 0],
+    ['a built program run by subprocess (KWB-565)', py('    exe = "out/dev/prog_early"\n    subprocess.run([exe, c]); subprocess.check_output("out/dev/prog_other")'), 0],
+    ['the same program writing a built file (KWB-565)', py('    open("out/dev/prog_early", "w").write("x")'), 2],
+    ['a built path handed to a function that writes (KWB-565)', py('    from gate import save; save("out/dev/x.h")'), 2],
+    ['a built path the unresolved write is made from (KWB-565)', py('    shutil.copyfile(c, judge("out/dev/x.h"))'), 2],
   ];
 }
 
