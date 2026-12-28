@@ -1,6 +1,6 @@
 # Changelog
 
-## 2.1.18 (unreleased: work/2.1.18-update-traps)
+## 2.1.18 (2026-12-28)
 
 - **Faults named:** KWB-543, KWB-544, KWB-545, KWB-546.
 - KWB-544: the linked-kit judge takes its environment from the caller
