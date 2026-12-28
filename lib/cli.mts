@@ -264,7 +264,7 @@ const COMMANDS: Record<string, Command> = {
     if (run.rest[0] !== 'scan') throw new Error('use `dup scan [--dir <project>]`');
     return dupScan(run.dir);
   },
-  worktree: (run) => worktreeCommand(run.dir, run.rest, run.value, console.log),
+  worktree: (run) => worktreeCommand(run.dir, run.rest, run.value, console.log, run.dryRun),
   lock: (run) => lockCommand(run.rest[0] ?? '', run.dir, { force: run.force, branch: run.value['--branch'] }),
   list: () => listPacks(),
 };

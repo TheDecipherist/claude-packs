@@ -3,13 +3,14 @@
 // (KWB-24: a synth's 125 worktrees took over a minute, so the hook never waits on it). Nothing here reads the process: the
 // project, the environment and the time are the caller's.
 import { spawn } from 'node:child_process';
-import { mkdirSync, readdirSync, statSync } from 'node:fs';
+import { mkdirSync, statSync } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
 import { basename, join, resolve } from 'node:path';
 import { ownerPushes, unpushed } from './branches-ahead.mts';
 import { gitOut, gitRun } from './git-run.mts';
 import { failed } from './remote-heads.mts';
 import type { GitGuards } from './remote-heads.mts';
+import { listWorktrees } from './disk.mts';
 import { readText } from './files.mts';
 import { readJson, toJson, writeJson } from './json.mts';
 import { LIMITS } from './time-findings.mts';
@@ -106,14 +107,6 @@ export function unsavedNow(wt: string, now: number, env: Env, opts: { since?: nu
   const ahead = unpushedMin(wt, now, env, opts.git ?? {});
   const ages = [dirty, ahead === null ? null : Math.min(ahead, opts.sinceMin ?? ahead)].filter((a): a is number => a !== null);
   return ages.length ? Math.max(...ages) : null;
-}
-
-/** The project's agent worktrees (folders under .claude/worktrees that hold a .git). */
-export function listWorktrees(projectRoot: string): string[] {
-  const root = join(projectRoot, '.claude', 'worktrees');
-  try {
-    return readdirSync(root).sort().map((d) => join(root, d)).filter((d) => { try { statSync(join(d, '.git')); return true; } catch { return false; } });
-  } catch { return []; }
 }
 
 /** Is this agent still running, by the cap hook's count? Unknown state counts as running (the safe side). */

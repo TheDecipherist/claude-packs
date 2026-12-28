@@ -2,6 +2,7 @@
 // pictures are often git-ignored (the user's own pictures, too big or not theirs to commit), so `git worktree add` made a checkout with
 // none: every look gate in it failed on "not on this machine", and an agent copied the pictures across by hand from another worktree.
 //   worktree add <name> --branch <b> --from <ref>   .claude/worktrees/<name> on a new branch, then `worktree link`
+//   worktree prune-builds [--dry-run]               the build trees of landed worktrees, listed and cleared (kit-prune.mts, KWB-551)
 //   worktree link <name>                            each git-ignored file in a folder holding a look's reference picture, linked
 //                                                   to the main checkout's copy (a gate reads pictures beside its references too:
 //                                                   bandwarp's page looks read the panel pictures for their depth, KWB-413)
@@ -19,6 +20,7 @@ import { freshRemoteRef } from '../packs/base/hooks/lib/remote-ref.mts';
 import type { RefFresh, RefStale } from '../packs/base/hooks/lib/remote-ref.mts';
 import type { HeadsOptions } from '../packs/base/hooks/lib/remote-heads.mts';
 import type { Logger } from '../packs/base/hooks/lib/types.d.mts';
+import { pruneBuilds } from './kit-prune.mts';
 
 export const WORKTREES = join('.claude', 'worktrees');
 
@@ -70,11 +72,15 @@ export function addWorktree(dir: string, name: string, branch: string, from: str
   return { tree, linked: linkReferences(main, tree), fresh };
 }
 
-/** `worktree add|link`: what it made, one line each. */
-export function worktreeCommand(dir: string, rest: readonly string[], value: Readonly<Record<string, string | undefined>>, log: Logger): number {
+/** `worktree add|link|prune-builds`: what it made or cleared, one line each. */
+export function worktreeCommand(dir: string, rest: readonly string[], value: Readonly<Record<string, string | undefined>>, log: Logger, dryRun = false): number {
   const [verb, name] = rest;
+  if (verb === 'prune-builds') {
+    const main = mainCheckout(dir);
+    return pruneBuilds(main, gitGuards(main), dryRun || rest.includes('--dry-run'), log);
+  }
   if (name === undefined || (verb !== 'add' && verb !== 'link')) {
-    throw new Error('use `worktree add <name> --branch <b> --from <ref>` or `worktree link <name>`');
+    throw new Error('use `worktree add <name> --branch <b> --from <ref>`, `worktree link <name>` or `worktree prune-builds [--dry-run]`');
   }
   let tree: string;
   let linked: string[];

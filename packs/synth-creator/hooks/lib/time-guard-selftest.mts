@@ -5,6 +5,7 @@ import { spawnSync } from 'node:child_process';
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { writeJson } from './json.mts';
+import { diskRows } from './time-disk-selftest.mts';
 import { readLook } from './time-look.mts';
 import type { RunOptions } from '../time-guard.mts';
 import { descendants, etimeS, ownProcesses, sessionPid } from './own-processes.mts';
@@ -60,6 +61,7 @@ export function selftest(hookFile: string, run: Run): number {
   const place = placeOf(dir, { TMPDIR: dir });   // a real folder: the detached look (and the scan) start in it
   const call = (event: HookEvent, { inWorktree = false, ...extra }: Extra = {}): string[] =>
     run(event, { place: { ...place, inWorktree }, cfg: DEFAULTS, self: hookFile, sessionPid: 0, now: 5000, ...extra });
+  diskRows(rows, hookFile, run);
   const expect = (name: string, said: readonly string[], want: boolean): void => { rows.push([name, said.length > 0 ? 1 : 0, want ? 1 : 0]); };
   const same = (name: string, got: unknown, want: unknown): void => { rows.push([name, JSON.stringify(got), JSON.stringify(want)]); };
   const post = (extra: HookEvent = {}): HookEvent => ({ hook_event_name: 'PostToolUse', ...extra });
@@ -120,7 +122,7 @@ export function selftest(hookFile: string, run: Run): number {
   expect('and told once', call(post(), at([], { state: told, late: found, now: later + 100 })), false);
   expect('nor told to a session inside a worktree (KWB-87)', call(post(), at([], { state: {}, late: found, now: later, inWorktree: true })), false);
   // W8.3: the machine's look is taken in a process of its own: the call answers at once, the finding lands for the next event
-  const real = (now: number, state: GuardState): string[] => call(post(), { now, state, sessionPid: process.pid });
+  const real = (now: number, state: GuardState): string[] => call(post(), { now, state, sessionPid: process.pid, free: 1e15 });   // never this machine's own disk
   const slowPs = join(dir, 'slow-ps');   // a `ps` that takes 0.6 s: a look taken inside the call would show it
   mkdirSync(slowPs);
   writeFileSync(join(slowPs, 'ps'), '#!/bin/sh\nsleep 0.6\nexec /bin/ps "$@"\n', { mode: 0o755 });

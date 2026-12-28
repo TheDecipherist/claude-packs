@@ -99,6 +99,9 @@ The machine:
   worktree add <name> --branch <b> --from <ref> | worktree link <name>
                      a worktree at .claude/worktrees/<name> on a new branch, with each look's git-ignored reference
                      picture linked to the main checkout's copy (link: the same for a worktree already made)
+  worktree prune-builds [--dry-run]
+                     clears the CMake build trees under out/ and build/ of worktrees whose work is on origin/<trunk> and
+                     that hold no tracked change (--dry-run lists them); never build/evidence or the main checkout
   global add|remove|doctor
                      the global part, exactly three pieces: latest-versions (skill and
                      version-pin-guard), gnu-shell, shell-traps, in ~/.claude (never

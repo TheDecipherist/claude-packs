@@ -12,9 +12,10 @@
 //   3. AN AGENT'S WORKTREE HAS NOT MOVED: work unsaved for SAVE_MIN, no commit for QUIET_MIN, or two agents in one;
 //   4. THE CONTROLLER (the session in the main checkout, never one working inside a worktree: KWB-87) sees every worktree
 //      holding work unsaved for long, every SCAN_MIN minutes;
+//   5. THE DISK IS FILLING: free space under the floor, with the largest out/ and build/ folders (lib/time-disk.mts, KWB-551);
 // and before a call it REFUSES a wait that can never end: `until ! pgrep -f "<words>"`, whose pgrep finds the loop's own
 // command line (a heredoc body is text, not a loop). A finding is said again only after REPEAT_MIN minutes.
-// Project values: .claude/layout.json "guards": { "time": { "probePattern", "saveCommand" } }.
+// Project values: .claude/layout.json "guards": { "time": { "probePattern", "saveCommand" }, "disk": { "floorGb" } }.
 //   node time-guard.mjs --selftest   (lib/time-guard-selftest.mts)
 // On the hook contract (typescript order W4): the project, the environment, the session's pid and the time come from the event's
 // context. A judge: what it remembers is kept in the caller's temp folder, never in the project, and its scan of every worktree
@@ -27,6 +28,7 @@ import { cutHeredocs } from './lib/shell-lex.mts';
 import { isRecord, parseJson } from './lib/json.mts';
 import type { WorktreeCase } from './lib/selftest.mts';
 import { declareShared, worktreeStep } from './lib/time-claims.mts';
+import { diskFindings, scanDisk } from './lib/time-disk.mts';
 import { DEFAULTS, LIMITS, machineFindings } from './lib/time-findings.mts';
 import type { Row, TimeCfg } from './lib/time-findings.mts';
 import { lookLater, readLook, takeLook } from './lib/time-look.mts';
@@ -57,6 +59,8 @@ export interface RunOptions {
   state?: GuardState | null;
   worktrees?: Readonly<Record<string, number | null>> | null;
   late?: Late | null;
+  /** The volume's free bytes, a selftest's own figure; a real call asks the volume. */
+  free?: number;
 }
 
 /** Says a finding once: null while it was said less than REPEAT_MIN ago. */
@@ -127,6 +131,8 @@ export function run(event: HookEvent, opts: RunOptions): string[] {
   }
   const found = opts.late ?? (rows === null ? readLate(place) : null);
   if (controller && found && found.at > (st.lateTold ?? 0)) { st.lateTold = found.at; tell(found.list, true); }
+  // 5. the disk; a selftest's made-up machine has one only when it says how full
+  if (rows === null || opts.free !== undefined) said.push(...diskFindings(place, st, { floorGb: cfg.diskFloorGb, now, self: opts.self, free: opts.free }));
   st.starts = Object.fromEntries(Object.entries(st.starts ?? {}).filter(([, v]) => now - v < 86400));
   keep();
   if (lookDue) lookLater(place, opts.self, ask);
@@ -136,7 +142,9 @@ export function run(event: HookEvent, opts: RunOptions): string[] {
 /** guards.time from the layout (the two strings it may set and its switches), and guards.git, which says how a branch is judged against its remote. */
 function timeCfg(guards: Readonly<Record<string, unknown>> | undefined): Partial<TimeCfg> {
   const git = guards?.['git'];
-  const remote = isRecord(git) ? { git: git as GitGuards } : {};
+  const disk = guards?.['disk'];
+  const floor = isRecord(disk) ? disk['floorGb'] : undefined;
+  const remote = { ...(isRecord(git) ? { git: git as GitGuards } : {}), ...(typeof floor === 'number' ? { diskFloorGb: floor } : {}) };
   const time = guards?.['time'];
   if (time === null || typeof time !== 'object') return remote;
   const { probePattern, saveCommand, agentsCommit, ignoreWorktrees } = time as Record<string, unknown>;
@@ -174,6 +182,7 @@ if (isMain(import.meta.url)) {
   await runAsHook(import.meta.url, 'time-guard', hook, selftest, {
     flags: {
       '--scan-worktrees': () => { const ctx = contextOf(); return scanNow(placeOf(ctx.projectDir, ctx.env), Date.now() / 1000, timeCfg(ctx.layout.guards).git); },
+      '--scan-disk': () => scanDisk(placeOf(contextOf().projectDir, contextOf().env), Date.now() / 1000),
       '--look': (args) => {
         const ask = parseJson<LookAsk>(args[args.indexOf('--look') + 1]);
         const ctx = contextOf();

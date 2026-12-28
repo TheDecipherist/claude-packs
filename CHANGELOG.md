@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.1.21 (2026-12-28)
+
+- **Faults named:** KWB-551.
+- KWB-551: time-guard warns when the disk is filling; worktree prune-builds clears landed worktrees' build trees
+
 ## 2.1.20 (2026-12-28)
 
 - **Faults named:** KWB-549, KWB-550.
