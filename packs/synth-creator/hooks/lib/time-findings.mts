@@ -3,6 +3,7 @@
 //   machineFindings(rows, own, cfg) -> [[key, message]]   a panel export, headless Chromes and, among the processes this session
 //     started (own-processes.mts, KWB-87), a build, a ctest run, a probe and a wait loop that has run too long
 //   readOnlyCommand(cmd) -> true when every part of the command only looks (a `cd` first is only where)
+import type { GitGuards } from './remote-heads.mts';
 import { blankQuotes, cutHeredocs, simpleCommands } from './shell-lex.mts';
 
 /** One process: its pid, its age in seconds and its command line. */
@@ -16,6 +17,8 @@ export interface TimeCfg {
   probePattern: string; saveCommand: string; agentsCommit?: boolean;
   /** Worktree names (globs) the controller is never told of: ones the project's prompt says to leave alone (KWB-365). */
   ignoreWorktrees?: readonly string[];
+  /** guards.git: how a worktree's branch is judged against its remote (KWB-547). */
+  git?: GitGuards;
 }
 
 export const DEFAULTS: TimeCfg = {

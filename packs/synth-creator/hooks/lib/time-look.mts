@@ -12,7 +12,7 @@ import { readJson, writeJson } from './json.mts';
 import { ownProcesses, processTable } from './own-processes.mts';
 import { machineFindings } from './time-findings.mts';
 import type { Finding, Row, TimeCfg } from './time-findings.mts';
-import { lastCommitMin, unsavedMin } from './time-state.mts';
+import { lastCommitMin, unsavedNow } from './time-state.mts';
 import type { Place } from './time-state.mts';
 
 /** What a look is asked: the guard's values, the session whose processes count as its own, and the worktrees to read. */
@@ -40,7 +40,7 @@ export function takeLook(place: Place, ask: LookAsk, now: number): number {
   const unsaved: MachineSnapshot['unsaved'] = { ...before?.unsaved };
   const commit: MachineSnapshot['commit'] = { ...before?.commit };
   for (const wt of ask.worktrees) {
-    unsaved[wt] = asTime(unsavedMin(wt, now, place.env, ask.since?.[wt]), now);
+    unsaved[wt] = asTime(unsavedNow(wt, now, place.env, { since: ask.since?.[wt], git: ask.cfg.git }), now);
     commit[wt] = asTime(lastCommitMin(wt, now, place.env), now);
   }
   try { mkdirSync(place.stateDir, { recursive: true }); writeJson(lookFile(place), { at: now, findings, unsaved, commit } satisfies MachineSnapshot); } catch { /* next time */ }

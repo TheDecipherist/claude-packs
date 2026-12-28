@@ -6,7 +6,10 @@ import { spawn } from 'node:child_process';
 import { mkdirSync, readdirSync, statSync } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
 import { basename, join, resolve } from 'node:path';
-import { gitRun } from './git-run.mts';
+import { ownerPushes, unpushed } from './branches-ahead.mts';
+import { gitOut, gitRun } from './git-run.mts';
+import { failed } from './remote-heads.mts';
+import type { GitGuards } from './remote-heads.mts';
 import { readText } from './files.mts';
 import { readJson, toJson, writeJson } from './json.mts';
 import { LIMITS } from './time-findings.mts';
@@ -81,6 +84,30 @@ export function unsavedMin(wt: string, now: number, env: Env, untrackedSince?: n
   return oldest === null ? null : (now - oldest) / 60;
 }
 
+const REMOTE_WAIT_MS = 5_000;
+
+/** Minutes since the oldest commit of the worktree's branch that its remote lacks; null when the remote holds them all, when there is
+ *  nothing to compare with (no remote, no branch, GitHub unreached) or when only the owner pushes that branch. Judged as git-guard
+ *  judges it: a push by URL moves no tracking ref, so the remote is asked before a commit is called unpushed. */
+function unpushedMin(wt: string, now: number, env: Env, git: GitGuards): number | null {
+  const at = { cwd: wt, env, timeoutMs: GIT_WAIT_MS };
+  const branch = gitOut(['symbolic-ref', '-q', '--short', 'HEAD'], at);
+  if (ownerPushes(git, branch)) return null;
+  const off = unpushed(wt, env, branch, { ...git, until: Date.now() + REMOTE_WAIT_MS });
+  const oldest = off && !failed(off) ? off.commits.at(-1)?.sha : undefined;
+  const made = oldest ? Number(gitOut(['log', '-1', '--format=%ct', oldest], at)) : 0;
+  return made ? (now - made) / 60 : null;
+}
+
+/** KWB-547: how long the worktree has held unsaved work, asked of git now: the older of its uncommitted change (unsavedMin) and its
+ *  unpushed commit, the latter never older than `sinceMin` (the agent's own time there); null when it is clean and pushed. */
+export function unsavedNow(wt: string, now: number, env: Env, opts: { since?: number | undefined; sinceMin?: number; git?: GitGuards | undefined } = {}): number | null {
+  const dirty = unsavedMin(wt, now, env, opts.since);
+  const ahead = unpushedMin(wt, now, env, opts.git ?? {});
+  const ages = [dirty, ahead === null ? null : Math.min(ahead, opts.sinceMin ?? ahead)].filter((a): a is number => a !== null);
+  return ages.length ? Math.max(...ages) : null;
+}
+
 /** The project's agent worktrees (folders under .claude/worktrees that hold a .git). */
 export function listWorktrees(projectRoot: string): string[] {
   const root = join(projectRoot, '.claude', 'worktrees');
@@ -124,9 +151,21 @@ export function lateNews(list: readonly string[], st: GuardState, now: number): 
   });
 }
 
+/** The scan's entries about to be told, each asked of git again: the list is as old as the scan, and a worktree saved since is not
+ *  told (KWB-547), and is new the next time it stalls. */
+export function stillLate(place: Place, list: readonly string[], st: GuardState, now: number, git?: GitGuards): string[] {
+  return list.flatMap((entry) => {
+    const name = entry.split(' ')[0] ?? '';
+    const wt = join(place.projectRoot, '.claude', 'worktrees', name);
+    const still = lateOf({ [wt]: unsavedNow(wt, now, place.env, { git }) });
+    if (!still.length) delete st.lateSeen?.[name];
+    return still;
+  });
+}
+
 /** The scan itself, run by `--scan-worktrees` in a process of its own: every worktree's unsaved age into late.json. */
-export function scanNow(place: Place, now: number): number {
-  const list = lateOf(Object.fromEntries(listWorktrees(place.projectRoot).map((wt) => [wt, unsavedMin(wt, now, place.env)])));
+export function scanNow(place: Place, now: number, git?: GitGuards): number {
+  const list = lateOf(Object.fromEntries(listWorktrees(place.projectRoot).map((wt) => [wt, unsavedNow(wt, now, place.env, { git })])));
   try { mkdirSync(place.stateDir, { recursive: true }); writeJson(join(place.stateDir, 'late.json'), { at: now, list }); } catch { /* next time */ }
   return 0;
 }

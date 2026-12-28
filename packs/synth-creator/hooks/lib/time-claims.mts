@@ -10,7 +10,7 @@ import { minutesSince } from './time-look.mts';
 import type { MachineSnapshot } from './time-look.mts';
 import { LIMITS, readOnlyCommand } from './time-findings.mts';
 import type { TimeCfg } from './time-findings.mts';
-import { agentFinished, agentRunning, lastCommitMin, unsavedMin } from './time-state.mts';
+import { agentFinished, agentRunning, lastCommitMin, unsavedNow } from './time-state.mts';
 import type { GuardState, Place } from './time-state.mts';
 import type { Env, HookEvent } from './types.d.mts';
 
@@ -109,17 +109,19 @@ function claim(who: string, session: string | undefined, work: Work, c: StepCont
 }
 
 /** The commit and unsaved ages of the agent's worktree, in minutes, from the look (asked again when it is old) or the selftest's. */
-function clocks(mine: string, sinceMin: number, c: StepContext): { unsaved: number | null; commit: number | null } {
+function clocks(mine: string, since: number | undefined, sinceMin: number, c: StepContext): { unsaved: number | null; commit: number | null } {
   const cm = c.commitMin;
   if (!c.real) {
     const given = typeof cm === 'function' ? cm(mine) : cm ?? lastCommitMin(mine, c.now, c.place.env);
     return { unsaved: null, commit: given === null ? null : Math.min(given, sinceMin) };
   }
-  const stale = !c.look || c.now - c.look.at > LIMITS.lookEveryS;   // a long call ran since the look: git is asked again (KWB-316)
   let unsaved = minutesSince(c.look?.unsaved[mine], c.now);
   let commit = minutesSince(c.look?.commit[mine], c.now);
-  if (stale && unsaved !== null && unsaved > LIMITS.save) unsaved = unsavedMin(mine, c.now, c.place.env);
-  if (stale && commit !== null && commit > LIMITS.quiet) commit = lastCommitMin(mine, c.now, c.place.env);
+  // the look only says what to ask about: before anything is said git is asked now, however young the look is, since a look of another
+  // worktree renews its age and a commit or a push may be seconds old (KWB-316, KWB-547); not while the finding is held back anyway
+  const due = (key: string): boolean => c.now - (c.st.told?.[key] ?? 0) >= LIMITS.repeat * 60;
+  if (unsaved !== null && unsaved > LIMITS.save && due(`unsaved-${mine}`)) unsaved = unsavedNow(mine, c.now, c.place.env, { since, sinceMin, git: c.cfg.git });
+  if (commit !== null && commit > LIMITS.quiet && due(`quiet-${mine}`)) commit = lastCommitMin(mine, c.now, c.place.env);
   return { unsaved, commit: commit === null ? null : Math.min(commit, sinceMin) };
 }
 
@@ -142,7 +144,7 @@ export function worktreeStep(event: HookEvent, c: StepContext): { said: string[]
   const since = st.firstIn?.[`${who} ${name}`];
   if (c.real && !c.look) return { said, ask, since };
   const sinceMin = (c.now - (since ?? c.now)) / 60;
-  const { unsaved, commit } = clocks(mine, sinceMin, c);
+  const { unsaved, commit } = clocks(mine, since, sinceMin, c);
   const hand = c.cfg.agentsCommit === false;
   if (unsaved !== null && unsaved > LIMITS.save) {
     const what = hand ? 'This project\'s agents never commit: tell your lead what is ready, so it is saved' : `Save it now: ${c.cfg.saveCommand}`;

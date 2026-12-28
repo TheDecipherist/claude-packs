@@ -9,11 +9,12 @@ import { readLook } from './time-look.mts';
 import type { RunOptions } from '../time-guard.mts';
 import { descendants, etimeS, ownProcesses, sessionPid } from './own-processes.mts';
 import type { ProcessRow } from './own-processes.mts';
-import { bashOf, runHook, scratchProject, snapshot, verdicts, writtenSince } from './selftest.mts';
+import { bashOf, git, runHook, scratchProject, snapshot, verdicts, writtenSince } from './selftest.mts';
 import { DEFAULTS, readOnlyCommand } from './time-findings.mts';
 import type { Row } from './time-findings.mts';
 import { placeOf } from './time-state.mts';
 import { extraRows } from './time-claims-selftest.mts';
+import { unsavedRows } from './time-unsaved-selftest.mts';
 import type { GuardState } from './time-state.mts';
 import type { HookEvent, VerdictRow } from './types.d.mts';
 
@@ -89,6 +90,7 @@ export function selftest(hookFile: string, run: Run): number {
   expect('a successor after the first agent has been quiet 16 min takes the worktree', agent(s4, 'cd /x/.claude/worktrees/handed && make', 'next', 5000 + 16 * 60), false);
   expect('and the first agent coming back finds it taken', agent(s4, 'cd /x/.claude/worktrees/handed && make', 'first', 5000 + 17 * 60), true);
   extraRows(rows, dir, (event, extra) => call(event, extra));
+  unsavedRows(rows, (event, extra) => call(event, extra));
   // KWB-140: the worktree a call works in, not the one remembered from before
   const age = (m: number) => (wt: string): number => (wt.endsWith('/stale') ? 1259 : m);
   const s5: GuardState = {};
@@ -104,10 +106,19 @@ export function selftest(hookFile: string, run: Run): number {
   expect('the controller, nothing unsaved', call(post(), at([], { worktrees: { '/x/.claude/worktrees/guide': 5 } })), false);
   expect('a session working inside a worktree is not the controller (KWB-87)', call(post(), at([], { worktrees: { '/x/.claude/worktrees/guide': 45 }, inWorktree: true })), false);
   const told: GuardState = {};
-  const found = { at: 4000, list: ['guide (45 min)'] };
-  expect("the background scan's finding is told", call(post(), at([], { state: told, late: found })), true);
-  expect('and told once', call(post(), at([], { state: told, late: found, now: 5100 })), false);
-  expect('nor told to a session inside a worktree (KWB-87)', call(post(), at([], { state: {}, late: found, inWorktree: true })), false);
+  // git is asked again before a listed worktree is told (KWB-547), so this one is real and holds a change 40 min old by `later`
+  const guide = join(dir, '.claude/worktrees/guide');
+  mkdirSync(guide, { recursive: true });
+  git(guide, 'init', '-q', '-b', 'main');
+  writeFileSync(join(guide, 'a.txt'), 'one\n');
+  git(guide, 'add', 'a.txt');
+  git(guide, 'commit', '-q', '-m', 'base');
+  writeFileSync(join(guide, 'a.txt'), 'two\n');
+  const later = Date.now() / 1000 + 40 * 60;
+  const found = { at: later, list: ['guide (45 min)'] };
+  expect("the background scan's finding is told", call(post(), at([], { state: told, late: found, now: later })), true);
+  expect('and told once', call(post(), at([], { state: told, late: found, now: later + 100 })), false);
+  expect('nor told to a session inside a worktree (KWB-87)', call(post(), at([], { state: {}, late: found, now: later, inWorktree: true })), false);
   // W8.3: the machine's look is taken in a process of its own: the call answers at once, the finding lands for the next event
   const real = (now: number, state: GuardState): string[] => call(post(), { now, state, sessionPid: process.pid });
   const slowPs = join(dir, 'slow-ps');   // a `ps` that takes 0.6 s: a look taken inside the call would show it

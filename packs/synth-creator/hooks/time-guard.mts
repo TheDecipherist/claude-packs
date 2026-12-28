@@ -22,15 +22,16 @@
 import { fileURLToPath } from 'node:url';
 import { matchesAny } from './lib/glob.mts';
 import { contextOf, isMain, runAsHook } from './lib/hook-log.mts';
+import type { GitGuards } from './lib/remote-heads.mts';
 import { cutHeredocs } from './lib/shell-lex.mts';
-import { parseJson } from './lib/json.mts';
+import { isRecord, parseJson } from './lib/json.mts';
 import type { WorktreeCase } from './lib/selftest.mts';
 import { declareShared, worktreeStep } from './lib/time-claims.mts';
 import { DEFAULTS, LIMITS, machineFindings } from './lib/time-findings.mts';
 import type { Row, TimeCfg } from './lib/time-findings.mts';
 import { lookLater, readLook, takeLook } from './lib/time-look.mts';
 import type { LookAsk } from './lib/time-look.mts';
-import { lateNews, lateOf, loadState, placeOf, readLate, saveState, scanLater, scanNow } from './lib/time-state.mts';
+import { lateNews, lateOf, loadState, placeOf, readLate, saveState, scanLater, scanNow, stillLate } from './lib/time-state.mts';
 import type { GuardState, Late, Place } from './lib/time-state.mts';
 import type { Hook, HookEvent } from './lib/types.d.mts';
 import { pass, refuse } from './lib/verdict.mts';
@@ -114,8 +115,9 @@ export function run(event: HookEvent, opts: RunOptions): string[] {
   const scan = opts.worktrees ?? (rows !== null ? {} : null);
   // a worktree the project tells its lead to leave alone (guards.time.ignoreWorktrees, globs of names) is never told of (KWB-365)
   const told = (entry: string): boolean => !matchesAny(entry.split(' ')[0] ?? '', cfg.ignoreWorktrees ?? []);
-  const tell = (all: readonly string[]): void => {
-    const list = lateNews(all, st, now).filter(told);   // one worktree is said when new, not at every scan while it stays as it was (KWB-451)
+  const tell = (all: readonly string[], old = false): void => {
+    const news = lateNews(all, st, now).filter(told);   // one worktree is said when new, not at every scan while it stays as it was (KWB-451)
+    const list = old ? stillLate(place, news, st, now, cfg.git) : news;
     if (list.length) said.push(`worktrees holding work unsaved for more than ${LIMITS.save} min: ${list.join(', ')}. Ask their agents to save (${cfg.saveCommand}), or find why they stall`);
   };
   if (controller && (now - (st.scanned ?? 0) >= LIMITS.scan * 60 || scan !== null)) {
@@ -124,20 +126,23 @@ export function run(event: HookEvent, opts: RunOptions): string[] {
     else { saveState(place, st); scanLater(place, opts.self); }
   }
   const found = opts.late ?? (rows === null ? readLate(place) : null);
-  if (controller && found && found.at > (st.lateTold ?? 0)) { st.lateTold = found.at; tell(found.list); }
+  if (controller && found && found.at > (st.lateTold ?? 0)) { st.lateTold = found.at; tell(found.list, true); }
   st.starts = Object.fromEntries(Object.entries(st.starts ?? {}).filter(([, v]) => now - v < 86400));
   keep();
   if (lookDue) lookLater(place, opts.self, ask);
   return said;
 }
 
-/** guards.time from the layout: the two strings it may set. */
+/** guards.time from the layout (the two strings it may set and its switches), and guards.git, which says how a branch is judged against its remote. */
 function timeCfg(guards: Readonly<Record<string, unknown>> | undefined): Partial<TimeCfg> {
+  const git = guards?.['git'];
+  const remote = isRecord(git) ? { git: git as GitGuards } : {};
   const time = guards?.['time'];
-  if (time === null || typeof time !== 'object') return {};
+  if (time === null || typeof time !== 'object') return remote;
   const { probePattern, saveCommand, agentsCommit, ignoreWorktrees } = time as Record<string, unknown>;
   const ignored = Array.isArray(ignoreWorktrees) ? ignoreWorktrees.filter((g): g is string => typeof g === 'string') : [];
   return {
+    ...remote,
     ...(typeof probePattern === 'string' ? { probePattern } : {}), ...(typeof saveCommand === 'string' ? { saveCommand } : {}),
     ...(typeof agentsCommit === 'boolean' ? { agentsCommit } : {}), ...(ignored.length ? { ignoreWorktrees: ignored } : {}),
   };
@@ -168,7 +173,7 @@ export async function selftest(): Promise<number> {
 if (isMain(import.meta.url)) {
   await runAsHook(import.meta.url, 'time-guard', hook, selftest, {
     flags: {
-      '--scan-worktrees': () => { const ctx = contextOf(); return scanNow(placeOf(ctx.projectDir, ctx.env), Date.now() / 1000); },
+      '--scan-worktrees': () => { const ctx = contextOf(); return scanNow(placeOf(ctx.projectDir, ctx.env), Date.now() / 1000, timeCfg(ctx.layout.guards).git); },
       '--look': (args) => {
         const ask = parseJson<LookAsk>(args[args.indexOf('--look') + 1]);
         const ctx = contextOf();
