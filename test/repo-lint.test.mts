@@ -229,6 +229,10 @@ test('recorded run output under evidence/ and build/ is left out, and the same l
   const root = planted(Object.fromEntries(['build/evidence/W1/gate.txt', 'build/agent-gate.txt', 'docs/how.md'].map((f) => [f, 'run `npx claude-packs doctor`\n'])));
   assert.deepEqual(bareNpx(root), ['docs/how.md:1']);
 });
+test('scratch under out/ is never linted: an agent\'s log there names what it likes (KWB-546)', () => {
+  const root = planted(Object.fromEntries(['out/scratch/agent.txt', 'out/gate.md', 'docs/out.md'].map((f) => [f, 'run `npx claude-packs doctor`\n'])));
+  assert.deepEqual(bareNpx(root), ['docs/out.md:1']);
+});
 
 test('every pack the kit ships is a stock pack with a full manifest', () => {
   for (const name of availablePacks()) {

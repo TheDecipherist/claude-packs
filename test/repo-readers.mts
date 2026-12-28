@@ -135,6 +135,7 @@ export const BARE = /\bnpx(?:\s+-[-\w]+)*\s+claude-packs\b/;
 const NPX_SKIP = new Set(['node_modules', '.git', 'worktrees', '.claude-packs-backup', 'CHANGELOG.md', 'workflow-bugs.md', 'repo-lint.test.mts', 'repo-readers.mts', 'fixtures', 'evidence', 'build']);
 export function bareNpx(root: string): string[] {
   return walk(root, (n) => NPX_SKIP.has(n)).filter((f) => /\.(mjs|js|cjs|mts|cts|ts|py|sh|md|json|txt)$/.test(f))
+    .filter((f) => !rel(root, f).startsWith('out/'))   // ignored scratch and run output: never linted (KWB-429, KWB-546)
     .flatMap((f) => lines(readText(f) ?? '').flatMap((line, i) => (BARE.test(line) && !line.includes('BARE') ? [`${rel(root, f)}:${i + 1}`] : [])));
 }
 
