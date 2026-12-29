@@ -1,6 +1,6 @@
 # Changelog
 
-## 2.1.25 (unreleased: work/2.1.25-cpp-test-reach)
+## 2.1.25 (2026-12-29)
 
 - **Faults named:** KWB-567.
 - KWB-567: closed
