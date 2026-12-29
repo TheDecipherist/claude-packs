@@ -2,6 +2,17 @@
 
 What each release adds, changes and fixes. KWB numbers are rows of the kit's fault log, `workflow-bugs.md`.
 
+## 2.1.29 (unreleased: work/2.1.29-changelog)
+
+### Added
+
+- README: a Changelog section with the last five releases (KWB-574).
+- `npm run ship`: a release needs a stated change; it refuses a branch with no file in docs/changes/ (KWB-574).
+
+### Changed
+
+- CHANGELOG: every release since 2.0.0 rewritten as Added, Changed, Fixed and Optimized lines (KWB-574).
+
 ## 2.1.28 (2026-12-29)
 
 ### Added
