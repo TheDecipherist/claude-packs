@@ -1,15 +1,5 @@
 # Changelog
 
-## 2.1.29 (unreleased: work/2.1.29-coupling)
-
-- **Faults named:** KWB-572, KWB-573.
-- KWB-572: counts, catalogue pages and the no-op pin for coupling-gate
-- KWB-572: the coupling map of stateful elements: rule, coupling-gate, coupling.mjs, trace-couplings; KWB-573 ...
-- Revert "WIP KWB-573: the hook put back for the red run
-- WIP KWB-573: the hook put back for the red run
-- KWB-573: ending a step is read as a command, never as words in quotes or a heredoc
-- KWB-572, KWB-573 logged: unread couplings; app-proof reads quoted text as a command
-
 ## 2.1.28 (2026-12-29)
 
 - **Faults named:** KWB-570.
