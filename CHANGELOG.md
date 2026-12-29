@@ -1,6 +1,6 @@
 # Changelog
 
-## 2.1.27 (unreleased: work/2.1.27-scratch-sources)
+## 2.1.27 (2026-12-29)
 
 - **Faults named:** KWB-569.
 - folder-law: a new file in the project's one scratch folder is no product source
