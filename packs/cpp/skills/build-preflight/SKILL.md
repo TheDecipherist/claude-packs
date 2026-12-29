@@ -14,7 +14,8 @@ Always do:
    - The build folder's `CMakeCache.txt` names a ccache launcher (`grep COMPILER_LAUNCHER <dir>/CMakeCache.txt`); if not, add the lines `compile-cache` prints and configure again.
    - `CCACHE_BASEDIR` is the source root, so another worktree's same file hashes the same.
    - Prove it: `ccache -z`, build in a second worktree, `ccache -s`. Most compile steps should be hits; a low hit rate means the paths or flags differ between worktrees.
-   - `ccache -s` also shows the cache size against its limit: a full cache evicts what the next worktree needs (`ccache -M <size>`).
+   - `ccache -s` also shows the cache size against its limit: a full cache evicts what the next worktree needs (`ccache -M <size>`, on the user's yes).
+   - The kit does the setup and the watch: `node .claude/tools/kit.mjs machine install` sets `base_dir`, `hash_dir = false` and the size; `compile-cache` says when the cache is nearly full or began to evict. Pass that on to the user, with its command.
 3. **Is a large dependency built once?**
    - A fetched framework comes from one shared source folder (`-DFETCHCONTENT_SOURCE_DIR_<NAME>=...`), never fetched per worktree.
    - Where the framework allows it, it is its own static library that every target links. For JUCE: one static library target of the modules the project uses, linked by the plugin, the standalone and every gate, not `juce_add_*` sources in each target.

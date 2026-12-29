@@ -4,28 +4,42 @@
 // build (`cmake --build <dir>`, `ninja -C <dir>`, through the build queue or not) of a folder whose CMakeCache.txt names no
 // ccache launcher, when ccache is installed, and names the lines that fix it. A folder not configured yet, a project
 // with no C++ and a machine without ccache pass. The rule builds-share-one-compiler-cache says why.
+// It also watches the cache (KWB-581), at a session's start and on a build it lets through: nearly full, or entries thrown out
+// since the last look, is said once a session with the command that raises it. It never blocks for that (lib/ccache-watch.mts).
 // `--selftest` proves it.
 import { spawnSync } from 'node:child_process';
 import { chmodSync } from 'node:fs';
 import { delimiter } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { cacheFix, ccacheInstalled, uncachedBuild } from './lib/compile-cache.mts';
+import { watchCache } from './lib/ccache-watch.mts';
+import { cacheFix, ccacheInstalled, foldersBuiltBy, uncachedBuild } from './lib/compile-cache.mts';
 import { contextOf, isMain, runAsHook } from './lib/hook-log.mts';
 import { toJson } from './lib/json.mts';
 import { scratchDir } from './lib/files.mts';
 import { bashOf, put, scratchProject, snapshot, verdicts, writtenSince } from './lib/selftest.mts';
 import type { WorktreeCase } from './lib/selftest.mts';
-import type { Hook } from './lib/types.d.mts';
-import { pass, refuse } from './lib/verdict.mts';
+import type { Hook, Verdict } from './lib/types.d.mts';
+import { pass, refuse, say } from './lib/verdict.mts';
+
+/** COMPILE_CACHE_FREE_BYTES names the disk's free space, as a selftest does; else the disk is asked. */
+function watched(name: 'SessionStart' | 'PreToolUse', session: string, env: Readonly<Record<string, string | undefined>>): Verdict {
+  const said = env['COMPILE_CACHE_FREE_BYTES'];
+  const notice = watchCache({ env, session, ...(said ? { free: () => Number(said) } : {}) });
+  return notice ? say({ systemMessage: notice, hookSpecificOutput: { hookEventName: name, additionalContext: notice } }) : pass;
+}
 
 export const hook: Hook = (event, ctx) => {
-  if (event.tool_name !== 'Bash') return pass;
+  const start = event.hook_event_name === 'SessionStart';
+  if (!start && event.tool_name !== 'Bash') return pass;
   const cmd = String(event.tool_input?.command ?? '');
   // The machine's answer, unless the caller's environment names it (COMPILE_CACHE_INSTALLED=yes|no, as a selftest does)
   const said = ctx.env['COMPILE_CACHE_INSTALLED'];
   const installed = (): boolean => (said ? said === 'yes' : ccacheInstalled());
-  const bare = uncachedBuild(cmd, event.cwd ?? ctx.projectDir, installed);
-  if (!bare) return pass;
+  const session = String(event.session_id ?? '');
+  if (start) return installed() ? watched('SessionStart', session, ctx.env) : pass;
+  const cwd = event.cwd ?? ctx.projectDir;
+  const bare = uncachedBuild(cmd, cwd, installed);
+  if (!bare) return foldersBuiltBy(cmd, cwd).length && installed() ? watched('PreToolUse', session, ctx.env) : pass;
   return refuse(`BLOCKED by compile-cache: ${bare} is configured without the shared compiler cache, so every worktree ` +
     `compiles everything again.\n${cacheFix}\n`);
 };
@@ -68,7 +82,7 @@ export function selftest(): number {
   const dir = scratchProject();
   for (const [rel, text] of FOLDERS) put(`${dir}/${rel}`, text);
   const before = snapshot(dir);   // the project as the judge finds it: the rows below must leave it as it is
-  const env: Record<string, string | undefined> = { ...contextOf().env, CLAUDE_PACKS_CACHE_DIR: `${dir}-cache`, COMPILE_CACHE_FREE_BYTES: '800000000000' };
+  const env: Record<string, string | undefined> = { ...contextOf().env, CLAUDE_PACKS_CACHE_DIR: scratchDir('cp-ccache-seen-'), COMPILE_CACHE_FREE_BYTES: '800000000000' };
   // The hook's own process, told by the caller's environment whether ccache is installed (the hook reads that, never the machine, then)
   const run = (cmd: string, have: 'yes' | 'no'): boolean => {
     const r = spawnSync(process.execPath, [self], { cwd: dir, input: toJson(bashOf(cmd, dir)), encoding: 'utf8', env: { ...env, CLAUDE_PROJECT_DIR: dir, COMPILE_CACHE_INSTALLED: have } });

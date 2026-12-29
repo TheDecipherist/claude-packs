@@ -2,7 +2,7 @@
 // its languages) and, with `install`, getting it and proving it (KWB-487). The proof runs things, never only finds files: a new
 // login and interactive shell must find each program by PATH alone and the go installed first, Go must build a module, and the
 // hook proxy must pass its own selftest. `init` and `update` run the install; the `toolchain-ready` hook refuses work until it is
-// done. CLAUDE_PACKS_MACHINE=off (the kit's tests, a build machine) leaves the machine alone, and an install then adds the plugins only.
+// done. Where ccache is installed, its shared settings are set too (lib/ccache-setup.mts). CLAUDE_PACKS_MACHINE=off (the kit's tests, a build machine) leaves the machine alone, and an install then adds the plugins only.
 import { spawnSync } from 'node:child_process';
 import { existsSync, writeFileSync } from 'node:fs';
 import { delimiter, join } from 'node:path';
@@ -12,6 +12,7 @@ import type { LspServer } from '../packs/base/hooks/lib/lsp.mts';
 import { goFound, goPath, machineGaps, SUPPORTED } from '../packs/base/hooks/lib/machine.mts';
 import type { Env, Logger } from '../packs/base/hooks/lib/types.d.mts';
 import { proxyProblems } from './doctor-proxy.mts';
+import { ccacheSetup } from './ccache-setup.mts';
 import { installGo, webFetcher } from './go-install.mts';
 import type { Fetcher } from './go-install.mts';
 import { kitCommand } from './kit-command.mts';
@@ -65,6 +66,7 @@ export async function machineInstall(dir: string, { log = console.log, env = pro
   const serverDirs = [...new Set(servers.map((p) => onPath(p, now)).filter((d): d is string => d !== null && !skip.has(d)))];
   const written = writePathBlock(goPath(env), env, shells, serverDirs);
   log(`  PATH: ${[...goPath(env), ...serverDirs].join(', ')} in ${written.join(', ')}`);
+  ccacheSetup(dir, { env: now, log });   // the shared compiler cache every worktree builds through (KWB-581)
   const where = { projectDir: dir, mainDir: mainOf(dir, now), env: now };
   const problems = [
     ...machineGaps(filesOf(dir, now), where).map((g) => `still missing: ${g}`),

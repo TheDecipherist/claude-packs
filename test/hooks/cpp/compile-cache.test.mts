@@ -6,5 +6,5 @@ import { fixture, holdsTheContract } from '../hook-rig.mts';
 holdsTheContract({
   hook: 'compile-cache.mjs',
   dir: () => fixture('cpp'),
-  same: (project) => ({ payload: bash(`cmake --build ${join(project, 'fresh')} --target X`), status: 0 }),
+  same: (project) => ({ payload: bash(`cmake --build ${join(project, 'fresh')} --target X`), status: 0, env: { COMPILE_CACHE_INSTALLED: 'no' } }),
 });

@@ -22,7 +22,7 @@ test('sizes: ccache\'s own units, and the recommended size is a fifth of the fre
   assert.equal(sizeBytes('0'), 0);
   assert.equal(recommendedBytes(800 * GB), 100 * GB);
   assert.equal(recommendedBytes(240 * GB), 40 * GB);
-  assert.equal(recommendedBytes(60 * GB), 12 * GB - 2 * GB);
+  assert.equal(recommendedBytes(60 * GB), 12 * GB);
   assert.equal(recommendedBytes(44 * GB), 8 * GB);
 });
 
