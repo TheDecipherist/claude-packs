@@ -15,13 +15,16 @@ const FILES: Readonly<Record<string, string>> = {
     'cmake_minimum_required(VERSION 3.20)', 'project(fixture CXX)', 'set(CMAKE_EXPORT_COMPILE_COMMANDS ON)', 'enable_testing()',
     'foreach(name one two)', '  add_executable(${name} src/${name}.cpp)', '  target_include_directories(${name} PRIVATE include)',
     '  add_test(NAME unit.${name} COMMAND ${name})', 'endforeach()',
-    'find_program(PY python3 REQUIRED)', 'add_test(NAME "script (python)" COMMAND ${PY} ${CMAKE_SOURCE_DIR}/tests/check.py)', '',
+    'find_program(PY python3 REQUIRED)', 'add_test(NAME "script (python)" COMMAND ${PY} ${CMAKE_SOURCE_DIR}/tests/check.py)',
+    // a runner handed the program it judges by its path (so CMake records no build dependency), and a file it writes, which is no target
+    'add_test(NAME handed COMMAND ${PY} ${CMAKE_SOURCE_DIR}/tests/run.py ${CMAKE_BINARY_DIR}/one --out=${CMAKE_BINARY_DIR}/result.txt)', '',
   ].join('\n'),
   '.gitignore': '__pycache__/\n',
   'include/shared.h': '#include "deep.h"\n',
   'include/deep.h': '#pragma once\n',
   'src/one.cpp': '#include <shared.h>\nint main() { return 0; }\n',
   'src/two.cpp': '#include "shared.h"\nint main() { return 0; }\n',
+  'tests/run.py': 'import sys\n',
   'tests/check.py': 'import sys\nimport helper\n',
   'tools/helper.py': 'VALUE = 1\n',
   'README.md': 'fixture\n',
@@ -56,9 +59,9 @@ const touched = (dir: string, path: string): string[] => {
 test('a built project: each change reaches the tests made of it, and no others', () => {
   const dir = fixture('built');
   assert.deepEqual(names(dir), [], 'nothing changed; the untracked build folder is not a change');
-  assert.deepEqual(touched(dir, 'include/shared.h'), ['unit.one', 'unit.two']);
-  assert.deepEqual(touched(dir, 'include/deep.h'), ['unit.one', 'unit.two']);
-  assert.deepEqual(touched(dir, 'src/one.cpp'), ['unit.one']);
+  assert.deepEqual(touched(dir, 'include/shared.h'), ['handed', 'unit.one', 'unit.two']);
+  assert.deepEqual(touched(dir, 'include/deep.h'), ['handed', 'unit.one', 'unit.two']);
+  assert.deepEqual(touched(dir, 'src/one.cpp'), ['handed', 'unit.one']);
   assert.deepEqual(touched(dir, 'tools/helper.py'), ['script (python)']);
   assert.deepEqual(touched(dir, 'README.md'), []);
 });
@@ -70,15 +73,15 @@ test('a committed change on a branch counts, --why names the files and --batch g
   appendFileSync(join(dir, 'tests/check.py'), '# x\n');
   git(dir, 'commit', '-qm', 'change', '--', 'include/shared.h', 'tests/check.py');
   assert.deepEqual(names(dir, '--why', 'unit.one'), ['include/shared.h']);
-  assert.deepEqual(names(dir, '--batch', '2'), ['^(script \\(python\\)|unit\\.one)$', '^(unit\\.two)$']);
+  assert.deepEqual(names(dir, '--batch', '2'), ['^(handed|script \\(python\\))$', '^(unit\\.one|unit\\.two)$']);
   const listed = names(dir, '--batch', '2').flatMap((pattern) =>
     execFileSync('ctest', ['--test-dir', join(dir, 'out'), '-N', '-R', pattern], { encoding: 'utf8' }).match(/Test +#\d+: .*/g) ?? []);
-  assert.equal(listed.length, 3, 'ctest takes every pattern and selects each test once');
+  assert.equal(listed.length, 4, 'ctest takes every pattern and selects each test once');
 });
 
 test('a source not compiled yet: its includes are read, nested ones too', () => {
   const dir = fixture('configured');
-  assert.deepEqual(touched(dir, 'include/deep.h'), ['unit.one', 'unit.two']);
+  assert.deepEqual(touched(dir, 'include/deep.h'), ['handed', 'unit.one', 'unit.two']);
   assert.deepEqual(touched(dir, 'src/two.cpp'), ['unit.two']);
 });
 
