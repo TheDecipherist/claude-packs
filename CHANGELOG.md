@@ -13,6 +13,10 @@ What each release adds, changes and fixes. KWB numbers are rows of the kit's fau
 
 - CHANGELOG: every release since 2.0.0 rewritten as Added, Changed, Fixed and Optimized lines (KWB-574).
 
+### Fixed
+
+- global: `global add` installs a library it had left out since 2.1.24, so `version-pin-guard` runs again (KWB-575).
+
 ## 2.1.28 (2026-12-29)
 
 ### Added
