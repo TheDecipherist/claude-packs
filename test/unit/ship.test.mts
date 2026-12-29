@@ -1,12 +1,13 @@
-// `npm run ship` (KWB-455): the last tag, the CHANGELOG draft, the steps a stopped ship skips, the command line, and the tokens read
+// `npm run ship` (KWB-455): the last tag, where the CHANGELOG section goes, the steps a stopped ship skips, the command line, and the tokens read
 // by name from an env file. Judged here without git, npm or GitHub; the release's own steps are judged in release.test.mts.
 import { chmodSync, readFileSync } from 'node:fs';
 import { assert, join, spawnSync, test } from '../kit-cli.mts';
 import { put, scratchDir } from '../../packs/base/hooks/lib/files.mts';
 import { notesFor } from '../../scripts/release-version.mts';
+import { releaseDraft } from '../../scripts/changelog.mts';
 import { gateFor } from '../../scripts/ship.mts';
 import { shipEnv, npmrcLine, parseEnvFile } from '../../scripts/ship-env.mts';
-import { changelogDraft, foldSections, kwbIds, lastTag, unpublishedSections, parseShipArgs, shipTodo, withDraft } from '../../scripts/ship-plan.mts';
+import { foldSections, lastTag, unpublishedSections, parseShipArgs, shipTodo, withDraft } from '../../scripts/ship-plan.mts';
 
 test('the last release tag is the highest plain vX.Y.Z, compared as numbers', () => {
   assert.equal(lastTag(['v2.0.4', 'v2.0.10', 'v2.0.9', 'v1.9.9']), 'v2.0.10');
@@ -14,33 +15,9 @@ test('the last release tag is the highest plain vX.Y.Z, compared as numbers', ()
   assert.equal(lastTag([]), null);
 });
 
-const SUBJECTS = [
-  'KWB-449 closed with its fix and gate: the hook is red with the search off. A second sentence that is left out.',
-  'KWB-448, KWB-449 gate fixes (not yet re-gated): the rule names its check',
-  'release 2.0.4: the version',
-  'KWB-450 in progress (not yet gated): the half',
-  'KWB-451 logged before the fix: the log line',
-  'Merge remote-tracking branch origin/main into work/x',
-  `KWB-3 ${'a very long subject '.repeat(12)}`,
-];
-
-test('the draft names the faults once in number order, one short line per commit, and leaves out release and merge commits', () => {
-  assert.deepEqual(kwbIds(SUBJECTS), ['KWB-3', 'KWB-448', 'KWB-449', 'KWB-450', 'KWB-451']);
-  const draft = changelogDraft('2.0.5', 'work/2.0.7-x', SUBJECTS);
-  assert.match(draft, /^## 2\.0\.5 \(unreleased: work\/2\.0\.7-x\)$/m);
-  assert.match(draft, /\*\*Faults named:\*\* KWB-3, KWB-448, KWB-449\./);
-  assert.doesNotMatch(draft, /release 2\.0\.4|Merge remote|in progress|logged before/);
-  assert.doesNotMatch(draft, /second sentence/, 'a subject is cut at its first sentence');
-  assert.ok(draft.split('\n').every((l) => l.length < 140), 'every line is short');
-  assert.equal(notesFor(draft, '2.0.5').split('\n').length, 4, 'the release can read its notes from the draft');
-  const many = changelogDraft('2.0.5', 'b', Array.from({ length: 14 }, (_, i) => `change number ${i}`));
-  assert.match(many, /- and 4 more commits\./);
-  assert.throws(() => changelogDraft('2.0.5', 'b', ['release 2.0.4: the version']), /nothing to ship/);
-});
-
 test('the draft goes above the newest section, and a version that has a section of any kind is left as it is', () => {
   const log = '# Changelog\n\n## 2.0.4 (2026-12-18)\n\n- old\n';
-  const draft = changelogDraft('2.0.5', 'b', ['a change']);
+  const draft = '## 2.0.5 (unreleased: b)\n\n### Added\n\n- a change\n';
   const out = withDraft(log, '2.0.5', draft);
   assert.equal(out.changed, true);
   assert.ok(out.text.indexOf('## 2.0.5') < out.text.indexOf('## 2.0.4'));
@@ -117,16 +94,11 @@ test('a version on main that no tag names is unpublished: the ship takes it in, 
   assert.doesNotMatch(folded.text, /2\.0\.5|2\.0\.8/);
   assert.match(folded.text, /## 2\.0\.4/);
   assert.equal(folded.bodies.length, 2);
-  const draft = changelogDraft('2.0.9', 'b', ['KWB-453 the rm fix', 'KWB-455 npm run ship', 'a plain change'], folded.bodies);
-  assert.match(draft, /Faults named:\*\* KWB-453, KWB-454, KWB-455\./);
-  assert.match(draft, /\*\*rm after cd\.\*\*[\s\S]*\*\*Arrows\.\*\*/, 'the taken sections are in, oldest first');
-  assert.doesNotMatch(draft, /KWB-453 the rm fix/, 'a commit the taken sections already cover is not listed again');
-  assert.match(draft, /- KWB-455 npm run ship/);
-  assert.match(draft, /- a plain change/);
+  const draft = releaseDraft('2.0.9', 'b', [['docs/changes/b.md', '## Added\n\n- npm run ship (KWB-455).\n']], folded.bodies);
+  assert.match(draft, /rm after cd\.\*\*[\s\S]*Arrows\.|Arrows\.[\s\S]*rm after cd/, 'the taken sections are in');
   const out = withDraft(folded.text, '2.0.9', draft).text;
   assert.equal([...out.matchAll(/^## /gm)].length, 2, 'one new section and 2.0.4: no unpublished section is left beside it');
   assert.equal(notesFor(out, '2.0.9').includes('Arrows'), true);
-  assert.doesNotThrow(() => changelogDraft('2.0.9', 'b', [], ['- only the taken ones']), 'taken sections alone are a release');
 });
 
 test('the gate runs a red file again alone: green alone is load and passes, red alone stays red, and a red naming no file stops at once (KWB-469)', () => {

@@ -2,8 +2,8 @@
 // `npm run ship [-- --minor|--major] [--dry-run]` (KWB-455): a kit change ends merged to main, version bumped, pushed to GitHub and
 // published to npm, in one command (the user's decision of 2026-12-19, the standing yes to publish the kit after each change).
 // It is the release (scripts/release.mts and its steps, never copied) with what comes before and after it:
-//   a clean tree and the kit lock; origin/main merged into the branch (never a rebase; a conflict stops it, loudly); the CHANGELOG
-//   draft written from the faults and commit subjects since the last tag; the gate against that tag (build, check, test:changed);
+//   a clean tree and the kit lock; a change stated by the branch (docs/changes/<topic>.md, KWB-574); origin/main merged into the
+//   branch (never a rebase; a conflict stops it, loudly); the CHANGELOG section written from those files, which it removes; the gate against that tag (build, check, test:changed);
 //   then the release: version, generators (and the noop pin when it differs), landing main, npm publish, tag, GitHub release;
 //   then the proof: ls-remote and `npm view`. Each step skips itself when done, so a stopped ship is finished by running it again.
 import { spawnSync } from 'node:child_process';
@@ -16,7 +16,8 @@ import type { Env } from '../packs/base/hooks/lib/types.d.mts';
 import { acquire, describe, lockCommand } from '../lib/kit-lock.mts';
 import { release } from './release.mts';
 import { factsOf, git, gitDo, releaseContext, remoteArgs, trunkRef, type Ctx } from './release-state.mts';
-import { changelogDraft, foldSections, lastTag, parseShipArgs, shipTodo, unpublishedSections, withDraft, type ShipOptions } from './ship-plan.mts';
+import { HOW, changesFiles, releaseDraft, statedBy, unstated } from './changelog.mts';
+import { foldSections, lastTag, parseShipArgs, shipTodo, unpublishedSections, withDraft, type ShipOptions } from './ship-plan.mts';
 import { shipEnv, tokensIn } from './ship-env.mts';
 import { mainCheckout, updateProjects } from './ship-projects.mts';
 import { leaveMainCheckout } from './ship-checkout.mts';
@@ -77,6 +78,11 @@ export function ship(options: ShipOptions, baseEnv: Env, log: Say, error: Say): 
       const got = acquire(ctx.root, baseEnv.CLAUDE_CODE_SESSION_ID ?? `ship-${process.pid}`);
       if ('held' in got) { error(`ship refused: the kit lock is ${describe(got.held.lock, got.held.l)}`); return 2; }
     }
+    if (todo.includes('draft')) {
+      // before the merge, so a refusal leaves the branch as it was
+      const why = unstated(statedBy(ctx.root, trunk, ctx.env), readText(changelogFile) ?? '', git(ctx, ['show', `${trunk}:CHANGELOG.md`]));
+      if (why !== '') { error(`ship refused: ${why}: ${HOW}`); return 2; }
+    }
     if (todo.includes('merge')) {
       if (options.dryRun) log(`would merge ${trunk} into ${facts.branch}`);
       else {
@@ -86,17 +92,18 @@ export function ship(options: ShipOptions, baseEnv: Env, log: Say, error: Say): 
       }
     }
     if (todo.includes('draft')) {
-      const range = tag ? `${tag}..HEAD` : 'HEAD';
-      const subjects = git(ctx, ['log', '--no-merges', '--format=%s', range]).split('\n');
-      const tags = git(ctx, ['tag', '-l', 'v*']).split('\n');
-      const folded = foldSections(readText(changelogFile) ?? '', unpublishedSections(readText(changelogFile) ?? '', tags, facts.target));
-      const draft = changelogDraft(facts.target, facts.branch, subjects, folded.bodies);
-      if (options.dryRun) { log(`would write the CHANGELOG draft for ${facts.target}:\n${draft}`); return 0; }
+      const changelog = readText(changelogFile) ?? '';
+      const folded = foldSections(changelog, unpublishedSections(changelog, git(ctx, ['tag', '-l', 'v*']).split('\n'), facts.target));
+      const files = changesFiles(ctx.root);
+      const draft = releaseDraft(facts.target, facts.branch, files.map((f) => [f, readText(join(ctx.root, f)) ?? ''] as const), folded.bodies);
+      if (options.dryRun) { log(`would write the CHANGELOG section for ${facts.target}:\n${draft}`); return 0; }
       put(changelogFile, withDraft(folded.text, facts.target, draft).text);
       if (folded.bodies.length > 0) log(`took ${folded.bodies.length} unpublished CHANGELOG section(s) into ${facts.target}`);
-      const made = gitDo(ctx, ['add', '--', 'CHANGELOG.md']).ok && gitDo(ctx, ['commit', '-m', `ship ${facts.target}: the CHANGELOG draft`, '--', 'CHANGELOG.md']).ok;
-      if (!made) { error('ship stopped: committing the CHANGELOG draft failed'); return 2; }
-      log(`wrote the CHANGELOG draft for ${facts.target}`);
+      const paths = ['CHANGELOG.md', ...files];
+      const made = (files.length === 0 || gitDo(ctx, ['rm', '-q', '--', ...files]).ok) && gitDo(ctx, ['add', '--', 'CHANGELOG.md']).ok
+        && gitDo(ctx, ['commit', '-m', `ship ${facts.target}: the CHANGELOG`, '--', ...paths]).ok;
+      if (!made) { error('ship stopped: committing the CHANGELOG failed'); return 2; }
+      log(`wrote the CHANGELOG section for ${facts.target}`);
     }
     const code = release({ ...ctx, gate: gateFor(ctx.root, tag), after: { generators: () => pinNoop(ctx, log) } }, env, log, error);
     if (options.dryRun && code === 0 && options.projects) updateProjects(ctx.root, facts.target, baseEnv, {}, log, true);

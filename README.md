@@ -6,7 +6,7 @@
 
 [![npm version](https://img.shields.io/npm/v/@thedecipherist/claude-packs)](https://www.npmjs.com/package/@thedecipherist/claude-packs) [View on npm](https://www.npmjs.com/package/@thedecipherist/claude-packs) | [GitHub](https://github.com/TheDecipherist/claude-packs) | [Releases](https://github.com/TheDecipherist/claude-packs/releases)
 
-**Jump to:** [Getting started](#getting-started) | [Start here](#start-here) | [The full guide](#the-full-guide) | [What's new](#whats-new-in-20) | [Synths built with it](#synths-built-with-claude-packs) | [The mock-up studio](#featured-the-mock-up-studio) | [What's inside](#whats-inside)
+**Jump to:** [Getting started](#getting-started) | [Start here](#start-here) | [The full guide](#the-full-guide) | [What's new](#whats-new-in-20) | [Changelog](#changelog) | [Synths built with it](#synths-built-with-claude-packs) | [The mock-up studio](#featured-the-mock-up-studio) | [What's inside](#whats-inside)
 
 AI coding agents make the same small mistakes again and again, and every fix costs a turn and tokens. claude-packs installs guardrails into a project's `.claude/` folder: **rules** that tell Claude Code how this kind of project is done, and **hooks** that refuse a bad write before it reaches the disk.
 
@@ -19,6 +19,40 @@ It works on a project in any language, on macOS, on Linux, and on Windows inside
 2.0 makes the hooks fast. In 1.8.2 every tool call started Node again, loaded the hooks, ran them and threw it all away, and Claude waited for that on each call. Now one process per project stays up with every hook loaded, and a small Go program called `hook-proxy` carries each event to it and brings the answer back.
 
 The measurements, how the Go proxy works and everything added since 1.8.2: [What's new in claude-packs](https://github.com/TheDecipherist/claude-packs/blob/main/docs/whats-new.md).
+
+## Changelog
+
+The last five releases: what was added, changed, fixed and made faster.
+
+<!-- generated:changelog:start -->
+**2.1.30** (2026-12-29)
+
+- Added: audio-core: a coupling map of every stateful element (select, lamp, screen, tab, switch, list, page), with rule every-control-is-in-the-coupling-map and skill trace-couplings (KWB-572).
+- Added: audio-core: hook coupling-gate refuses a new element with no row, a hand-edited chart, and a step end or landing that does not cite what a touched element reaches; an existing project switches it on in layout.json "enable" (KWB-572).
+- Added: audio-core: tool coupling.mjs checks the map as the test coupling.map, draws one Mermaid chart per area, traces one element and merges what the code and a census show (KWB-572).
+- Fixed: synth-creator: app-proof no longer reads the step tool's words inside a quoted string or a heredoc as ending a step (KWB-573).
+
+**2.1.29** (2026-12-29)
+
+- Added: README: a Changelog section with the last five releases (KWB-574).
+- Added: `npm run ship`: a release needs a stated change; it refuses a branch with no file in docs/changes/ (KWB-574).
+- Changed: CHANGELOG: every release since 2.0.0 rewritten as Added, Changed, Fixed and Optimized lines (KWB-574).
+- Fixed: global: `global add` installs a library it had left out since 2.1.24, so `version-pin-guard` runs again (KWB-575).
+
+**2.1.28** (2026-12-29)
+
+- Added: audio-core: hook `crash-gate`, rule `crash-test-the-host-lifecycle` and skill `crash-test`. A plug-in is crash-tested on the host's lifecycle paths before a release (KWB-570).
+
+**2.1.27** (2026-12-29)
+
+- Fixed: base: `folder-law` no longer refuses a new source file in the project's scratch folder (KWB-569).
+
+**2.1.26** (2026-12-29)
+
+- Fixed: cpp: `ctest-reach` follows every built file a test runs or is handed, so those tests are no longer left out (KWB-568).
+
+Every release: [CHANGELOG.md](https://github.com/TheDecipherist/claude-packs/blob/main/CHANGELOG.md).
+<!-- generated:changelog:end -->
 
 ## Synths built with claude-packs
 
@@ -232,12 +266,12 @@ A few things are worth knowing:
 ## What's inside
 
 <!-- generated:inside:start -->
-40 packs hold 360 rules, 365 lesson checks, 76 hooks and 163 skills, with 8 configurations to start a project from.
+40 packs hold 361 rules, 365 lesson checks, 77 hooks and 164 skills, with 8 configurations to start a project from.
 
-- **360 rules**: how this kind of project is done, read by Claude in every session. [Every rule, each on its own page](https://github.com/TheDecipherist/claude-packs/blob/main/docs/rules.md)
+- **361 rules**: how this kind of project is done, read by Claude in every session. [Every rule, each on its own page](https://github.com/TheDecipherist/claude-packs/blob/main/docs/rules.md)
 - **365 lesson checks**: patterns that refuse an edit bringing back a bug the house already met. [Every check, each on its own page](https://github.com/TheDecipherist/claude-packs/blob/main/docs/checks.md)
-- **76 hooks**: code that runs on Claude's tool calls and refuses a bad write before it reaches the disk. [Every hook, each on its own page](https://github.com/TheDecipherist/claude-packs/blob/main/docs/hooks.md#every-hook)
-- **163 skills**: step-by-step procedures Claude loads for one job. [Every skill, each on its own page](https://github.com/TheDecipherist/claude-packs/blob/main/docs/skills.md)
+- **77 hooks**: code that runs on Claude's tool calls and refuses a bad write before it reaches the disk. [Every hook, each on its own page](https://github.com/TheDecipherist/claude-packs/blob/main/docs/hooks.md#every-hook)
+- **164 skills**: step-by-step procedures Claude loads for one job. [Every skill, each on its own page](https://github.com/TheDecipherist/claude-packs/blob/main/docs/skills.md)
 - **40 packs**: the bundles that carry them. [Every pack, configuration and preset](https://github.com/TheDecipherist/claude-packs/blob/main/docs/packs.md)
 <!-- generated:inside:end -->
 

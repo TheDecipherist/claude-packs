@@ -1,6 +1,6 @@
 # Skills
 
-Part of the [claude-packs README](../README.md). Written by `node scripts/counts.mts` from the packs: 163 skills in 26 packs.
+Part of the [claude-packs README](../README.md). Written by `node scripts/counts.mts` from the packs: 164 skills in 26 packs.
 
 **admiral**
 
@@ -22,6 +22,7 @@ Part of the [claude-packs README](../README.md). Written by `node scripts/counts
 - [`review-a-panel`](catalog/skills/audio-core/review-a-panel.md): Use when a panel is finished and about to be called done, at the closing review of a rebuild or a plugin, or when a brief sends a run to the house's list for a panel
 - [`spread-voices-over-cores`](catalog/skills/audio-core/spread-voices-over-cores.md): Use when one core cannot hold a synth's worst block (cpu-gate refuses, or the CPU benchmark is over budget on one thread), or when voices, chips or parts are to render on worker threads
 - [`synth-cost`](catalog/skills/audio-core/synth-cost.md): Use when asking whether a synth design is too heavy, how many voices a machine can run, what an oscillator, filter, unison or effect costs, or whether effects should be per oscillator or global
+- [`trace-couplings`](catalog/skills/audio-core/trace-couplings.md): Use when a select, lamp, screen, tab, switch, list or page is added or changed, when a display shows stale state, or when a project has no coupling map yet
 - [`trace-parameter`](catalog/skills/audio-core/trace-parameter.md): Use when a control sounds wrong, reads wrong, zips, jumps or does nothing
 
 **base**

@@ -6,6 +6,13 @@
   "fits": ["synth-creator"],
   "requires": [],
   "tests": {
+    "hooks/coupling-gate.mts": ["test/hooks/audio-core/coupling-gate.test.mts"],
+    "hooks/lib/couplings.mts": ["test/hooks/audio-core/coupling-gate.test.mts"],
+    "hooks/lib/couplings-chart.mts": ["test/hooks/audio-core/coupling-gate.test.mts"],
+    "hooks/lib/couplings-scan.mts": ["test/hooks/audio-core/coupling-gate.test.mts"],
+    "hooks/lib/coupling-selftest.mts": ["test/hooks/audio-core/coupling-gate.test.mts"],
+    "tools/coupling.mts": ["test/hooks/audio-core/coupling-gate.test.mts"],
+
     "hooks/census-first.mts": ["test/hooks/audio-core/census-first.test.mts"],
     "hooks/lib/census-first-selftest.mts": ["test/hooks/audio-core/census-first.test.mts"],
     "hooks/lib/census-judge.mts": ["test/hooks/audio-core/census-first.test.mts"],
@@ -180,6 +187,13 @@
             "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/crash-gate.mjs\"",
             "role": "judge",
             "order": 195,
+            "timeout": 20
+          },
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/coupling-gate.mjs\"",
+            "role": "judge",
+            "order": 197,
             "timeout": 20
           }
         ]

@@ -50,6 +50,7 @@ export const PACK_CASES: Record<string, PackCase> = {
   'speed-plan-first.mjs': await caseOf('speed-plan-first.mjs'),
   'cpu-gate.mjs': await caseOf('cpu-gate.mjs'),
   'crash-gate.mjs': await caseOf('crash-gate.mjs'),
+  'coupling-gate.mjs': await caseOf('coupling-gate.mjs'),
   'chart-first.mjs': async (checkouts) => {
     const { here, wt } = checkouts;
     await installedCase('chart-first.mjs')(checkouts);   // no committed chart: refused in the worktree and in main

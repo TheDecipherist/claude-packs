@@ -31,6 +31,7 @@ export function selftest(hook: string): number {
   git(dir, 'switch', '-q', '-c', 'work/voices', 'main');
   commitFiles(dir, 'the voices change', { 'src/audio/Voice.cpp': 'v2\n' });
   const [bareTick, bareFinish] = [tick(), finish()];
+  const searched = runHook(hook, dir, { tool_name: 'Bash', tool_input: { command: `grep -rn "step ${'finish'}" docs` }, cwd: dir }).status;
   const untouched = runHook(hook, dir, writeOf(join(dir, 'build.md'), `${STEPS(' ')}\nnotes\n`)).status;
   prove('launched', { plist: { needs: ['NSBluetoothAlwaysUsageDescription'], missing: ['NSBluetoothAlwaysUsageDescription'] } });
   prove('controls', { measure: 'calls' });
@@ -63,6 +64,7 @@ export function selftest(hook: string): number {
     ['KWB-377: a tick on a branch that changed audio code, with no proofs', bareTick, 2],
     ['KWB-377: the step tool finishing it, with no proofs', bareFinish, 2],
     ['an edit of build.md that ticks nothing', untouched, 0],
+    ['KWB-573: the words inside a search are no step ending', searched, 0],
     ['KWB-375: a mono patch that plays a chord (with A and B planted too)', planted, 2],
     ['KWB-372: the launched app\'s plist lacks a usage description', noPlist, 2],
     ['KWB-373: controls counted by calls into the input', calls, 2],

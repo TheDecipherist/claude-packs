@@ -1,0 +1,121 @@
+// The coupling map's command: the test a project's suite runs, its charts, the trace of one element and the builder.
+//   node .claude/tools/coupling.mjs check [--dir <root>]           the suite's test: the map, the census and the charts agree
+//   node .claude/tools/coupling.mjs charts [--dir <root>]          draw one Mermaid chart per area from the map
+//   node .claude/tools/coupling.mjs trace <element> [--dir <root>] what a change to one element reaches, as a list and Mermaid
+//   node .claude/tools/coupling.mjs scan [--dir <root>]            add what the code shows as candidates; list elements with no row
+//   node .claude/tools/coupling.mjs merge <census.json> [--dir <root>]   add what the census saw as candidates
+//   node .claude/tools/coupling.mjs gen --cmake <out.cmake> | --list [--dir <root>]   register the check as the test coupling.map
+//   node .claude/tools/coupling.mjs --selftest
+// Exit 0: clean. Exit 1: faults, listed. Exit 2: used wrongly.
+import { rmSync } from 'node:fs';
+import { dirname, join, relative, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { ensureDir, put, readText, slash, walk } from '../hooks/lib/files.mts';
+import { isMain } from '../hooks/lib/hook-log.mts';
+import { parseJson, toJson } from '../hooks/lib/json.mts';
+import { codeFolders, readLayout } from '../hooks/lib/layout.mts';
+import { censusFaults, findRow, mapFaults, mapPath, readMap } from '../hooks/lib/couplings.mts';
+import type { Census, Couplings } from '../hooks/lib/couplings.mts';
+import { chartFaults, chartsOf, orphanCharts, trace } from '../hooks/lib/couplings-chart.mts';
+import { CODE_FILE, censusCandidates, detect, mentions, mergeCandidates, staticCandidates } from '../hooks/lib/couplings-scan.mts';
+
+const SELF = fileURLToPath(import.meta.url);
+const TEST = 'coupling.map';
+const USAGE = 'usage: coupling check|charts|scan | trace <element> | merge <census.json> | gen --cmake <out>|--list | --selftest  [--dir <root>]';
+type Log = (line: string) => void;
+
+export function check(root: string, log: Log = console.log): number {
+  const { map, fault } = readMap(root);
+  const faults = map ? [...mapFaults(root, map), ...censusFaults(root, map), ...chartFaults(root, map)] : [fault];
+  for (const f of faults) log(f);
+  log(faults.length ? `${TEST}: RED, ${faults.length} fault(s)` : `${TEST}: GREEN, ${map?.couplings.length} row(s)`);
+  return faults.length ? 1 : 0;
+}
+
+function charts(root: string, map: Couplings): number {
+  for (const path of orphanCharts(root, map)) rmSync(join(root, path), { force: true });
+  for (const [path, text] of chartsOf(map)) {
+    ensureDir(dirname(join(root, path)));
+    put(join(root, path), text);
+    console.log(path);
+  }
+  return 0;
+}
+
+function save(root: string, map: Couplings): number {
+  put(join(root, mapPath(root)), `${toJson(map, { pretty: true })}\n`);
+  console.log(`${map.candidates?.length ?? 0} candidate(s) to review in ${mapPath(root)}`);
+  return 0;
+}
+
+function scan(root: string, map: Couplings): number {
+  const folders = codeFolders(readLayout(root)).filter((f) => !/(^|\/)tests?(\/|$)/.test(f));
+  const files = [...new Set((folders.length ? folders : ['src']).flatMap((f) => walk(join(root, f))))].filter((f) => CODE_FILE.test(f));
+  const texts = files.map((f) => readText(f) ?? '');
+  texts.forEach((text, i) => {
+    for (const e of detect(map, text)) if (!findRow(map, e.name)) console.log(`no row: ${e.name} (${e.kind}) in ${slash(relative(root, files[i] ?? ''))}`);
+  });
+  for (const r of map.couplings) if (!texts.some((t) => mentions(r, t))) console.log(`not found in the code: ${r.element}`);
+  return save(root, mergeCandidates(map, staticCandidates(map, texts)));
+}
+
+function merge(root: string, map: Couplings, file: string): number {
+  const census = parseJson<Census>(readText(resolve(root, file)));
+  if (!census || !Array.isArray(census.moves)) { console.error(`${file} is not a census`); return 2; }
+  return save(root, mergeCandidates(map, censusCandidates(map, census)));
+}
+
+// The command names every file the test is made of after --of, so a picker that reads a test's command (ctest-reach) reaches it
+// when an element's code, the map or a chart changes.
+export function generate(root: string, cmake: string | undefined, log: Log = console.log): number {
+  const { map } = readMap(root);
+  const census = map?.census && !map.census.startsWith('none:') ? [map.census] : [];
+  const made = [mapPath(root), ...census, ...(map ? [...chartsOf(map).keys()] : []), ...(map?.couplings.flatMap((r) => r.code ?? []) ?? [])];
+  const argv = [process.execPath, SELF, 'check', '--dir', root, '--of', ...new Set(made.map((f) => join(root, f)))].map(slash);
+  if (!cmake) { log(`${TEST}\t${argv.map((a) => (/\s/.test(a) ? `"${a}"` : a)).join(' ')}`); return 0; }
+  const q = (s: string): string => `"${s.replace(/"/g, '\\"')}"`;
+  ensureDir(dirname(resolve(cmake)));
+  put(resolve(cmake), [
+    '# Generated by claude-packs (coupling.mjs gen) at configure time. Never edit, never commit.',
+    `set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${q(slash(join(root, mapPath(root))))})`,
+    `add_test(NAME ${TEST} COMMAND ${argv.map(q).join(' ')})`,
+    `set_tests_properties(${TEST} PROPERTIES LABELS coupling TIMEOUT 120 FIXTURES_REQUIRED coupling_census)`,
+    '',
+  ].join('\n'));
+  log(`${TEST}: ${cmake}`);
+  return 0;
+}
+
+const ON_MAP: Readonly<Record<string, (root: string, map: Couplings, arg: string | undefined) => number>> = {
+  charts, scan,
+  merge: (root, map, file) => (file ? merge(root, map, file) : 2),
+  trace: (root, map, name) => {
+    const row = name ? findRow(map, name) : undefined;
+    if (!row) { console.error(`no row "${name}" in ${mapPath(root)}`); return 2; }
+    console.log(trace(map, row.element));
+    return 0;
+  },
+};
+
+export async function main(argv: readonly string[], cwd: string = process.cwd()): Promise<number> {
+  if (argv[0] === '--selftest') return (await import('../hooks/lib/coupling-selftest.mts')).toolSelftest(SELF);
+  const words = [...argv];
+  const of = words.indexOf('--of');
+  if (of >= 0) words.length = of;
+  const take = (flag: string): string | undefined => {
+    const at = words.indexOf(flag);
+    return at < 0 ? undefined : words.splice(at, 2)[1];
+  };
+  const root = resolve(take('--dir') ?? process.env['CLAUDE_PROJECT_DIR'] ?? cwd);
+  const cmake = take('--cmake');
+  const [command = '', arg] = words;
+  if (command === 'check') return check(root);
+  if (command === 'gen' && (cmake || arg === '--list')) return generate(root, cmake);
+  const run = Object.hasOwn(ON_MAP, command) ? ON_MAP[command] : undefined;
+  if (!run) { console.error(USAGE); return 2; }
+  const { map, fault } = readMap(root);
+  if (!map) { console.error(fault); return 1; }
+  return run(root, map, arg);
+}
+
+if (isMain(import.meta.url)) process.exit(await main(process.argv.slice(2)));

@@ -98,10 +98,10 @@ There is nothing to set up. `init` and `update` put the right binary in your cac
 ### Everything added since 1.8.2
 
 <!-- generated:new-since:start -->
-New since 1.8.2: 32 hooks, 86 rules, 8 lesson checks, 70 skills, and 1 pack (`admiral`).
+New since 1.8.2: 33 hooks, 87 rules, 8 lesson checks, 71 skills, and 1 pack (`admiral`).
 
 <details>
-<summary><b>32 new hooks</b></summary>
+<summary><b>33 new hooks</b></summary>
 
 **audio-core**
 
@@ -109,6 +109,7 @@ New since 1.8.2: 32 hooks, 86 rules, 8 lesson checks, 70 skills, and 1 pack (`ad
 - `census-first`: Refuses an edit-layer image prompt until the census (every control, each with its manual page or firmware address) and the pages exist, every quoted label is a census row, and every row is on exactly one page
 - `speed-plan-first`: Refuses the first engine source of a rebuild until the speed plan gives every output, input, port, sensor, control, display, storage and background job of the machine its fate in the plug-in (built, not built, value only, stub, on demand) and why
 - `crash-gate`: Refuses to land or release a plug-in whose host lifecycle paths were not crash-tested, under sanitizers, for the code as it stands
+- `coupling-gate`: Refuses a new stateful element with no coupling-map row, a hand-edited coupling chart, and a step end or landing that does not cite what a touched element reaches
 - `release-lock`: Freezes what a saved patch or a DAW song depends on at the first release (ranges, choice order, program numbers); after that only additions pass
 
 **base**
@@ -150,7 +151,7 @@ New since 1.8.2: 32 hooks, 86 rules, 8 lesson checks, 70 skills, and 1 pack (`ad
 </details>
 
 <details>
-<summary><b>86 new rules</b></summary>
+<summary><b>87 new rules</b></summary>
 
 **audio-core**
 
@@ -165,6 +166,7 @@ New since 1.8.2: 32 hooks, 86 rules, 8 lesson checks, 70 skills, and 1 pack (`ad
 - `display-expands-to-a-layer`: Every display can expand into a full-window layer for easy editing
 - `displays-carry-their-scale`: Every display shows its scale, its handles and, where it fits, an assignable morph point
 - `editor-gate-runs-in-a-fresh-process`: The editor gate runs each case in a fresh process
+- `every-control-is-in-the-coupling-map`: Every stateful element has a coupling row: what a change reaches is read before it is made
 - `host-parameter-names`: A parameter is named for the host as its design names it
 - `instance-grid`: Instances of one thing sit in a selector grid, told apart by header or cell
 - `interfaces-refuse-mismatches`: A shared oscillator, filter or control interface refuses a mismatch
@@ -302,7 +304,7 @@ New since 1.8.2: 32 hooks, 86 rules, 8 lesson checks, 70 skills, and 1 pack (`ad
 </details>
 
 <details>
-<summary><b>70 new skills</b></summary>
+<summary><b>71 new skills</b></summary>
 
 **admiral**
 
@@ -317,6 +319,7 @@ New since 1.8.2: 32 hooks, 86 rules, 8 lesson checks, 70 skills, and 1 pack (`ad
 - `plan-for-speed`: Use when a hardware rebuild writes its first engine source (speed-plan-first asks for the plan) or first measures its CPU
 - `review-a-panel`: Use when a panel is finished and about to be called done, at the closing review of a rebuild or a plugin, or when a brief sends a run to the house's list for a panel
 - `spread-voices-over-cores`: Use when one core cannot hold a synth's worst block (cpu-gate refuses, or the CPU benchmark is over budget on one thread), or when voices, chips or parts are to render on worker threads
+- `trace-couplings`: Use when a select, lamp, screen, tab, switch, list or page is added or changed, when a display shows stale state, or when a project has no coupling map yet
 
 **base**
 

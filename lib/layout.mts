@@ -17,6 +17,7 @@
 //   "looks":    [{ name, reference, code, report }]   the pages drawn from a reference picture, for look-gate (KWB-92)
 //   "cpu":      { code, report, budget }   the audio code whose cost cpu-gate holds to the budget at a landing (KWB-264)
 //   "crash":    { code, report } | false   the plug-in code crash-gate wants crash-tested before it lands or is released (KWB-570)
+//   "couplings": "design/couplings.json"   the coupling map coupling-gate and coupling.mjs read, when kept elsewhere (KWB-572)
 //   "guards":    { "git", "copy", "time", "browser", "images" }   the project's values for the house guards
 //                (repo owner and token, the sanctioned copy tools, ...); each hook has its defaults
 // A seed layout (a profile, or one written from docs/project.md) is used when no layout exists yet.
