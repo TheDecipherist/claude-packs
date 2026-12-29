@@ -98,16 +98,17 @@ There is nothing to set up. `init` and `update` put the right binary in your cac
 ### Everything added since 1.8.2
 
 <!-- generated:new-since:start -->
-New since 1.8.2: 31 hooks, 85 rules, 8 lesson checks, 69 skills, and 1 pack (`admiral`).
+New since 1.8.2: 32 hooks, 86 rules, 8 lesson checks, 70 skills, and 1 pack (`admiral`).
 
 <details>
-<summary><b>31 new hooks</b></summary>
+<summary><b>32 new hooks</b></summary>
 
 **audio-core**
 
 - `cpu-gate`: Refuses to land a branch that changed audio code without a CPU report for that code, with its worst block inside the budget
 - `census-first`: Refuses an edit-layer image prompt until the census (every control, each with its manual page or firmware address) and the pages exist, every quoted label is a census row, and every row is on exactly one page
 - `speed-plan-first`: Refuses the first engine source of a rebuild until the speed plan gives every output, input, port, sensor, control, display, storage and background job of the machine its fate in the plug-in (built, not built, value only, stub, on demand) and why
+- `crash-gate`: Refuses to land or release a plug-in whose host lifecycle paths were not crash-tested, under sanitizers, for the code as it stands
 - `release-lock`: Freezes what a saved patch or a DAW song depends on at the first release (ranges, choice order, program numbers); after that only additions pass
 
 **base**
@@ -149,7 +150,7 @@ New since 1.8.2: 31 hooks, 85 rules, 8 lesson checks, 69 skills, and 1 pack (`ad
 </details>
 
 <details>
-<summary><b>85 new rules</b></summary>
+<summary><b>86 new rules</b></summary>
 
 **audio-core**
 
@@ -158,6 +159,7 @@ New since 1.8.2: 31 hooks, 85 rules, 8 lesson checks, 69 skills, and 1 pack (`ad
 - `build-only-what-the-plugin-plays`: Build only what the plug-in plays: every part of the machine gets its fate before the engine is written
 - `census-before-the-prompt`: An edit-layer prompt prints only census text: sourced rows, every label a row, every row on one page
 - `column-names`: Each functional block is a column, named at its foot
+- `crash-test-the-host-lifecycle`: Before a release the plug-in is crash-tested on every path a host drives it through
 - `curve-screen-drags`: A drag on a drawn curve uses one model and one time axis
 - `display-echo`: The primary display echoes every touched control
 - `display-expands-to-a-layer`: Every display can expand into a full-window layer for easy editing
@@ -300,7 +302,7 @@ New since 1.8.2: 31 hooks, 85 rules, 8 lesson checks, 69 skills, and 1 pack (`ad
 </details>
 
 <details>
-<summary><b>69 new skills</b></summary>
+<summary><b>70 new skills</b></summary>
 
 **admiral**
 
@@ -309,6 +311,7 @@ New since 1.8.2: 31 hooks, 85 rules, 8 lesson checks, 69 skills, and 1 pack (`ad
 **audio-core**
 
 - `audit-the-panel`: Use when a panel is built or rebuilt and every control must be accounted for, or before a panel is called complete, or when a page looks finished but some controls may do nothing
+- `crash-test`: Use when a plug-in nears a release or a landing crash-gate refused, when a host crashed with the plug-in (duplicate, reload, close), or when its lifecycle gate is built
 - `design-the-edit-layer`: Use when designing a synth's edit layer (an editor that shows every parameter) or writing the AI image prompts for its pages, before the first prompt is written
 - `mockup-studio`: Use when making a synth's edit-layer or web-page mock-ups with an image model, or when the user asks for the mock-up studio or for edit-page pictures through OpenArt
 - `plan-for-speed`: Use when a hardware rebuild writes its first engine source (speed-plan-first asks for the plan) or first measures its CPU

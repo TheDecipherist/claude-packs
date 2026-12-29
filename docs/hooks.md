@@ -160,7 +160,7 @@ This project has no working language server for Go, so finding a definition or a
 ## Every hook
 
 <!-- generated:all-hooks:start -->
-75 hooks in 10 packs.
+76 hooks in 10 packs.
 
 **audio-core**
 
@@ -169,6 +169,7 @@ This project has no working language server for Go, so finding a definition or a
 - [`cpu-gate`](catalog/hooks/audio-core/cpu-gate.md): Refuses to land a branch that changed audio code without a CPU report for that code, with its worst block inside the budget
 - [`census-first`](catalog/hooks/audio-core/census-first.md): Refuses an edit-layer image prompt until the census (every control, each with its manual page or firmware address) and the pages exist, every quoted label is a census row, and every row is on exactly one page
 - [`speed-plan-first`](catalog/hooks/audio-core/speed-plan-first.md): Refuses the first engine source of a rebuild until the speed plan gives every output, input, port, sensor, control, display, storage and background job of the machine its fate in the plug-in (built, not built, value only, stub, on demand) and why
+- [`crash-gate`](catalog/hooks/audio-core/crash-gate.md): Refuses to land or release a plug-in whose host lifecycle paths were not crash-tested, under sanitizers, for the code as it stands
 - [`param-id-lock`](catalog/hooks/audio-core/param-id-lock.md): 
 - [`release-lock`](catalog/hooks/audio-core/release-lock.md): Freezes what a saved patch or a DAW song depends on at the first release (ranges, choice order, program numbers); after that only additions pass
 

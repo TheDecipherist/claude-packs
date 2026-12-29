@@ -30,4 +30,4 @@ Never do:
 </constraints>
 
 ## Check
-The `crash-test` skill builds the gate. `crash-gate` refuses a plug-in project's landing of changed code, its `v*` tag and its `gh release create` without a fresh passing report.
+The `crash-test` skill builds the gate. `crash-gate` refuses a plug-in project's landing of changed code, its `v*` tag and its `gh release create` without a fresh passing report. A project installed before it gets the hook when its `layout.json` `"enable"` names `crash-gate`.

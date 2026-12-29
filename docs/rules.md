@@ -1,6 +1,6 @@
 # Rules
 
-Part of the [claude-packs README](../README.md). Written by `node scripts/counts.mts` from the packs: 359 rules in 39 packs.
+Part of the [claude-packs README](../README.md). Written by `node scripts/counts.mts` from the packs: 360 rules in 39 packs.
 
 **ai**
 
@@ -24,6 +24,7 @@ Part of the [claude-packs README](../README.md). Written by `node scripts/counts
 - [`column-names`](catalog/rules/audio-core/column-names.md): Each functional block is a column, named at its foot
 - [`control-reaches-every-surface`](catalog/rules/audio-core/control-reaches-every-surface.md): A new or changed control is proven at every surface it has
 - [`cpu-worst-case-per-block`](catalog/rules/audio-core/cpu-worst-case-per-block.md): CPU is judged by the worst block, not the average
+- [`crash-test-the-host-lifecycle`](catalog/rules/audio-core/crash-test-the-host-lifecycle.md): Before a release the plug-in is crash-tested on every path a host drives it through
 - [`curve-screen-drags`](catalog/rules/audio-core/curve-screen-drags.md): A drag on a drawn curve uses one model and one time axis
 - [`dc-block-after-asymmetry`](catalog/rules/audio-core/dc-block-after-asymmetry.md): Asymmetric stages are followed by a DC blocker
 - [`discrete-params-snap`](catalog/rules/audio-core/discrete-params-snap.md): Stepped parameters store the step, never the raw host value

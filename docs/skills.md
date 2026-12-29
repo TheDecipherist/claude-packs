@@ -1,6 +1,6 @@
 # Skills
 
-Part of the [claude-packs README](../README.md). Written by `node scripts/counts.mts` from the packs: 162 skills in 26 packs.
+Part of the [claude-packs README](../README.md). Written by `node scripts/counts.mts` from the packs: 163 skills in 26 packs.
 
 **admiral**
 
@@ -10,6 +10,7 @@ Part of the [claude-packs README](../README.md). Written by `node scripts/counts
 
 - [`audit-the-panel`](catalog/skills/audio-core/audit-the-panel.md): Use when a panel is built or rebuilt and every control must be accounted for, or before a panel is called complete, or when a page looks finished but some controls may do nothing
 - [`copy-and-prove`](catalog/skills/audio-core/copy-and-prove.md): Use when code is taken from another house synth into this one, a fresh copy must be measured against its source, or a ported part sounds different from where it came from
+- [`crash-test`](catalog/skills/audio-core/crash-test.md): Use when a plug-in nears a release or a landing crash-gate refused, when a host crashed with the plug-in (duplicate, reload, close), or when its lifecycle gate is built
 - [`design-the-edit-layer`](catalog/skills/audio-core/design-the-edit-layer.md): Use when designing a synth's edit layer (an editor that shows every parameter) or writing the AI image prompts for its pages, before the first prompt is written
 - [`editor-frame-bench`](catalog/skills/audio-core/editor-frame-bench.md): Use when an editor feels slow, a load or a control lags, a change touches drawing, timers or what a write or a load updates, or before calling a drawn page finished
 - [`juce-realtime-audit`](catalog/skills/audio-core/juce-realtime-audit.md): Use when a realtime-safety audit is due, after a crackle, dropout, xrun or CPU spike, or before merging changes to anything reachable from processBlock
