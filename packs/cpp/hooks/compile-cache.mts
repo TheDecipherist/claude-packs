@@ -6,10 +6,13 @@
 // with no C++ and a machine without ccache pass. The rule builds-share-one-compiler-cache says why.
 // `--selftest` proves it.
 import { spawnSync } from 'node:child_process';
+import { chmodSync } from 'node:fs';
+import { delimiter } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { cacheFix, ccacheInstalled, uncachedBuild } from './lib/compile-cache.mts';
 import { contextOf, isMain, runAsHook } from './lib/hook-log.mts';
 import { toJson } from './lib/json.mts';
+import { scratchDir } from './lib/files.mts';
 import { bashOf, put, scratchProject, snapshot, verdicts, writtenSince } from './lib/selftest.mts';
 import type { WorktreeCase } from './lib/selftest.mts';
 import type { Hook } from './lib/types.d.mts';
@@ -65,13 +68,42 @@ export function selftest(): number {
   const dir = scratchProject();
   for (const [rel, text] of FOLDERS) put(`${dir}/${rel}`, text);
   const before = snapshot(dir);   // the project as the judge finds it: the rows below must leave it as it is
-  const env = contextOf().env;
+  const env: Record<string, string | undefined> = { ...contextOf().env, CLAUDE_PACKS_CACHE_DIR: `${dir}-cache`, COMPILE_CACHE_FREE_BYTES: '800000000000' };
   // The hook's own process, told by the caller's environment whether ccache is installed (the hook reads that, never the machine, then)
   const run = (cmd: string, have: 'yes' | 'no'): boolean => {
     const r = spawnSync(process.execPath, [self], { cwd: dir, input: toJson(bashOf(cmd, dir)), encoding: 'utf8', env: { ...env, CLAUDE_PROJECT_DIR: dir, COMPILE_CACHE_INSTALLED: have } });
     return r.status === 2;
   };
+  // KWB-581: the watch, at a session's start and on a build. A planted `ccache` on PATH answers --print-stats.
+  const bin = scratchDir('cp-ccache-bin-');
+  const stats = (kib: number, cleanups: number): void => {
+    put(`${bin}/ccache`, `#!/bin/sh\nprintf 'cache_size_kibibyte\\t${kib}\\nmax_cache_size_kibibyte\\t9765625\\ncleanups_performed\\t${cleanups}\\n'\n`);
+    chmodSync(`${bin}/ccache`, 0o755);
+  };
+  const told = (event: object, have: 'yes' | 'no' = 'yes'): string => {
+    const r = spawnSync(process.execPath, [self], { cwd: dir, input: toJson(event), encoding: 'utf8', env: { ...env, PATH: `${bin}${delimiter}${env['PATH'] ?? ''}`, CLAUDE_PROJECT_DIR: dir, COMPILE_CACHE_INSTALLED: have } });
+    return r.stdout ?? '';
+  };
+  const start = (session: string) => ({ hook_event_name: 'SessionStart', session_id: session, cwd: dir });
+  const building = (session: string) => ({ hook_event_name: 'PreToolUse', session_id: session, ...bashOf('cmake --build cached', dir) });
+  stats(2_000_000, 0);
+  const healthy = told(start('s1'));
+  stats(8_984_375, 0);   // 92% of the limit
+  const full = told(start('s2'));
+  const fullAgain = told(building('s2'));
+  const onBuild = told(building('s3'));
+  const notABuild = told({ hook_event_name: 'PreToolUse', session_id: 's4', ...bashOf('ls', dir) });
+  const none = told(start('s5'), 'no');
+  stats(5_000_000, 7);
+  const grown = told(start('s6'));
   return verdicts('compile-cache', [
+    ['KWB-581: a healthy cache says nothing at a session start', healthy, ''],
+    ['KWB-581: 92% full is said, with the command', full.includes('(92%)') && full.includes('ccache -M 100G') && full.includes('additionalContext'), true],
+    ['KWB-581: and not again on a build of that session', fullAgain, ''],
+    ["KWB-581: another session's build says it, and is not blocked", onBuild.includes('(92%)') && onBuild.includes('PreToolUse'), true],
+    ['KWB-581: a command that builds nothing says nothing', notABuild, ''],
+    ['KWB-581: no ccache on the machine: the watch is silent', none, ''],
+    ['KWB-581: cleanups that grew are said', grown.includes('0 -> 7'), true],
     ['a build of an uncached folder, through the queue', run('node .claude/tools/buildq.mjs cmake --build bare --target X', 'yes'), true],
     ['ninja in an uncached folder', run('node .claude/tools/buildq.mjs ninja -C bare X', 'yes'), true],
     ['a cached folder builds', run('node .claude/tools/buildq.mjs cmake --build cached --target X', 'yes'), false],
