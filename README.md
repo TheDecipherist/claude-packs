@@ -6,7 +6,7 @@
 
 [![npm version](https://img.shields.io/npm/v/@thedecipherist/claude-packs)](https://www.npmjs.com/package/@thedecipherist/claude-packs) [View on npm](https://www.npmjs.com/package/@thedecipherist/claude-packs) | [GitHub](https://github.com/TheDecipherist/claude-packs) | [Releases](https://github.com/TheDecipherist/claude-packs/releases)
 
-**Jump to:** [Getting started](#getting-started) | [Start here](#start-here) | [The full guide](#the-full-guide) | [What's new](#whats-new-in-20) | [Synths built with it](#synths-built-with-claude-packs) | [The mock-up studio](#featured-the-mock-up-studio) | [What's inside](#whats-inside)
+**Jump to:** [Getting started](#getting-started) | [Start here](#start-here) | [The full guide](#the-full-guide) | [What's new](#whats-new-in-20) | [Changelog](#changelog) | [Synths built with it](#synths-built-with-claude-packs) | [The mock-up studio](#featured-the-mock-up-studio) | [What's inside](#whats-inside)
 
 AI coding agents make the same small mistakes again and again, and every fix costs a turn and tokens. claude-packs installs guardrails into a project's `.claude/` folder: **rules** that tell Claude Code how this kind of project is done, and **hooks** that refuse a bad write before it reaches the disk.
 
@@ -19,6 +19,35 @@ It works on a project in any language, on macOS, on Linux, and on Windows inside
 2.0 makes the hooks fast. In 1.8.2 every tool call started Node again, loaded the hooks, ran them and threw it all away, and Claude waited for that on each call. Now one process per project stays up with every hook loaded, and a small Go program called `hook-proxy` carries each event to it and brings the answer back.
 
 The measurements, how the Go proxy works and everything added since 1.8.2: [What's new in claude-packs](https://github.com/TheDecipherist/claude-packs/blob/main/docs/whats-new.md).
+
+## Changelog
+
+The last five releases: what was added, changed, fixed and made faster.
+
+<!-- generated:changelog:start -->
+**2.1.28** (2026-12-29)
+
+- Added: audio-core: hook `crash-gate`, rule `crash-test-the-host-lifecycle` and skill `crash-test`. A plug-in is crash-tested on the host's lifecycle paths before a release (KWB-570).
+
+**2.1.27** (2026-12-29)
+
+- Fixed: base: `folder-law` no longer refuses a new source file in the project's scratch folder (KWB-569).
+
+**2.1.26** (2026-12-29)
+
+- Fixed: cpp: `ctest-reach` follows every built file a test runs or is handed, so those tests are no longer left out (KWB-568).
+
+**2.1.25** (2026-12-29)
+
+- Added: cpp: tool `ctest-reach` names the tests a change reaches in a CMake and Ninja project (KWB-567).
+
+**2.1.24** (2026-12-28)
+
+- Fixed: base: `protect-vendor` no longer refuses a program that only runs a built program (KWB-565).
+- Fixed: The kit's linked checkout is built after a release, so linked projects run the released code (KWB-566).
+
+Every release: [CHANGELOG.md](https://github.com/TheDecipherist/claude-packs/blob/main/CHANGELOG.md).
+<!-- generated:changelog:end -->
 
 ## Synths built with claude-packs
 

@@ -8,6 +8,7 @@ import { PRESETS } from '../lib/packs.mts';
 import { hookLine, newSince } from './counts-new.mts';
 import { allHooksBlock, BOOK, type BookPage, CATALOG, catalogPage, insideBlock, writeBlocks } from './counts-book.mts';
 import { rulesWithoutChecks, totals } from './counts-facts.mts';
+import { readmeChangelog } from './changelog.mts';
 import { WORK_GRAPHS, workBlock, workOf, workSvg } from './work-graph.mts';
 import { GRAPH_FILES, graphBlock, jobsTable, measuresOf, svgOf, type Measure } from './counts-graph.mts';
 import { baseHooksTable, commandsTable, configurationsTable, describedHooks, packsTable, presetsTable } from './counts-tables.mts';
@@ -30,7 +31,8 @@ export function bookOf(root: string, pages: Record<BookPage, string>, version: s
   if (hooks.missing.length > 0) errors.push(`the base hooks without a description in the table: ${hooks.missing.join(', ')}`);
   const bodies: [string, string][] = [['packs', packsTable(root)], ['configurations', configurationsTable(configsAt(root))], ['presets', presetsTable(PRESETS)],
     ['commands', commandsTable(help)], ['base-hooks', hooks.table], ['performance', graphBlock(measures)], ['synth-jobs', jobsTable(root)], ['synth-work', workBlock(workOf(root))],
-    ['new-since', added.block], ['all-hooks', allHooksBlock(root, hookLine(root, described))], ['inside', insideBlock(root)]];
+    ['new-since', added.block], ['all-hooks', allHooksBlock(root, hookLine(root, described))], ['inside', insideBlock(root)],
+    ['changelog', readmeChangelog(readText(join(root, 'CHANGELOG.md')) ?? '')]];
   const made = writeBlocks(pages, bodies, errors);
   for (const p of BOOK) made[p] = made[p].replace(/^claude-packs \d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)? \|/m, `claude-packs ${version} |`);
   return made;

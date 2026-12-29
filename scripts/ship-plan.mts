@@ -1,5 +1,5 @@
-// The pure parts of `npm run ship` (KWB-455): the last release tag, the CHANGELOG draft a ship writes from the commits since it, the
-// command line, and which steps of a ship are still to do. No git, npm or GitHub: judged in test/unit/ship.test.mts.
+// The pure parts of `npm run ship` (KWB-455): the last release tag, where the CHANGELOG section a ship writes (scripts/changelog.mts)
+// goes, the command line, and which steps of a ship are still to do. No git, npm or GitHub: judged in test/unit/ship.test.mts.
 import { KINDS, type Kind } from './release-version.mts';
 
 export interface ShipOptions { root: string; kind: Kind; dryRun: boolean; date: string; projects: boolean }
@@ -9,23 +9,6 @@ export function lastTag(tags: readonly string[]): string | null {
   const parsed = tags.flatMap((t) => { const m = /^v(\d+)\.(\d+)\.(\d+)$/.exec(t.trim()); return m ? [{ t: t.trim(), n: [Number(m[1]), Number(m[2]), Number(m[3])] }] : []; });
   parsed.sort((a, b) => (a.n[0] ?? 0) - (b.n[0] ?? 0) || (a.n[1] ?? 0) - (b.n[1] ?? 0) || (a.n[2] ?? 0) - (b.n[2] ?? 0));
   return parsed.at(-1)?.t ?? null;
-}
-
-const OWN = /^(release \d|Merge |ship \d)|\bin progress\b|logged before the fix/i;
-const SHORT = 110;
-const MAX_BULLETS = 10;
-
-/** One line of a commit subject: the part before its first sentence end or parenthesis, at most SHORT characters, cut at a word. */
-export function shortSubject(subject: string): string {
-  const first = subject.split(/\.\s|\s\(/)[0]?.trim() ?? '';
-  if (first.length <= SHORT) return first;
-  return `${first.slice(0, first.lastIndexOf(' ', SHORT) > 0 ? first.lastIndexOf(' ', SHORT) : SHORT)} ...`;
-}
-
-/** The KWB ids a list of subjects names, each once, in number order. */
-export function kwbIds(subjects: readonly string[]): string[] {
-  const ids = new Set(subjects.flatMap((s) => s.match(/KWB-\d+/g) ?? []));
-  return [...ids].sort((a, b) => Number(a.slice(4)) - Number(b.slice(4)));
 }
 
 const numbers = (v: string): number[] => v.split('.').map(Number);
@@ -53,21 +36,6 @@ export function foldSections(changelog: string, versions: readonly string[]): { 
     kept = [...kept.slice(0, start), ...(next === -1 ? [] : kept.slice(next))];
   }
   return { text: kept.join('\n'), bodies: bodies.filter((b) => b !== '') };
-}
-
-/** The draft CHANGELOG section for a version: the faults named, the sections of unpublished versions taken in (`folded`, their bodies),
- *  then one short line per commit that those do not already cover (release, merge, work-in-progress and logged-before-the-fix commits
- *  left out). A person reads and edits it before the next release; the ship fills it so a release is never held up for want of one. */
-export function changelogDraft(version: string, branch: string, subjects: readonly string[], folded: readonly string[] = []): string {
-  const own = subjects.filter((s) => s.trim() !== '' && !OWN.test(s));
-  if (own.length === 0 && folded.length === 0) throw new Error('no commits since the last release: there is nothing to ship');
-  const taken = folded.join('\n');
-  const uncovered = own.filter((s) => { const ids = kwbIds([s]); return ids.length === 0 || ids.some((id) => !taken.includes(id)); });
-  const ids = kwbIds([...own, taken]);
-  const lines = [...new Set(uncovered.map(shortSubject))];
-  const shown = lines.slice(0, MAX_BULLETS).map((l) => `- ${l}`);
-  const more = lines.length > MAX_BULLETS ? [`- and ${lines.length - MAX_BULLETS} more commits.`] : [];
-  return [`## ${version} (unreleased: ${branch})`, '', ...(ids.length ? [`- **Faults named:** ${ids.join(', ')}.`] : []), ...(folded.length ? [folded.join('\n'), ''] : []), ...shown, ...more, ''].join('\n');
 }
 
 /** The CHANGELOG with the draft put above the newest section, or unchanged when the version already has a section of any kind. */
