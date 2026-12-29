@@ -16,6 +16,9 @@
     "hooks/lib/realtime-checks.mts": ["test/hooks/audio-core/realtime-guard.test.mts"],
     "hooks/lib/settings-standard.mts": ["test/hooks/audio-core/settings-layer.test.mts"],
     "hooks/lib/smoothing-checks.mts": ["test/hooks/audio-core/realtime-guard.test.mts"],
+    "hooks/crash-gate.mts": ["test/hooks/audio-core/crash-gate.test.mts"],
+    "hooks/lib/crash-gate-selftest.mts": ["test/hooks/audio-core/crash-gate.test.mts"],
+    "hooks/lib/crash-report.mts": ["test/hooks/audio-core/crash-gate.test.mts"],
     "hooks/param-id-lock.mts": ["test/hooks/audio-core/param-id-lock.test.mts"],
     "hooks/lib/judge-checkouts.mts": ["test/hooks/audio-core/param-id-lock.test.mts", "test/hooks/audio-core/release-lock.test.mts"],
     "hooks/lib/param-sources.mts": ["test/hooks/audio-core/param-id-lock.test.mts", "test/hooks/audio-core/release-lock.test.mts"],
@@ -171,6 +174,13 @@
             "role": "judge",
             "order": 190,
             "timeout": 10
+          },
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/crash-gate.mjs\"",
+            "role": "judge",
+            "order": 195,
+            "timeout": 20
           }
         ]
       }
