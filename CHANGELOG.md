@@ -1,6 +1,6 @@
 # Changelog
 
-## 2.1.26 (unreleased: work/2.1.26-ctest-reach-args)
+## 2.1.26 (2026-12-29)
 
 - **Faults named:** KWB-568.
 - KWB-568: every built file a test runs or is handed is followed
