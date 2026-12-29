@@ -25,6 +25,13 @@ The measurements, how the Go proxy works and everything added since 1.8.2: [What
 The last five releases: what was added, changed, fixed and made faster.
 
 <!-- generated:changelog:start -->
+**2.1.29** (2026-12-29)
+
+- Added: README: a Changelog section with the last five releases (KWB-574).
+- Added: `npm run ship`: a release needs a stated change; it refuses a branch with no file in docs/changes/ (KWB-574).
+- Changed: CHANGELOG: every release since 2.0.0 rewritten as Added, Changed, Fixed and Optimized lines (KWB-574).
+- Fixed: global: `global add` installs a library it had left out since 2.1.24, so `version-pin-guard` runs again (KWB-575).
+
 **2.1.28** (2026-12-29)
 
 - Added: audio-core: hook `crash-gate`, rule `crash-test-the-host-lifecycle` and skill `crash-test`. A plug-in is crash-tested on the host's lifecycle paths before a release (KWB-570).
@@ -40,11 +47,6 @@ The last five releases: what was added, changed, fixed and made faster.
 **2.1.25** (2026-12-29)
 
 - Added: cpp: tool `ctest-reach` names the tests a change reaches in a CMake and Ninja project (KWB-567).
-
-**2.1.24** (2026-12-28)
-
-- Fixed: base: `protect-vendor` no longer refuses a program that only runs a built program (KWB-565).
-- Fixed: The kit's linked checkout is built after a release, so linked projects run the released code (KWB-566).
 
 Every release: [CHANGELOG.md](https://github.com/TheDecipherist/claude-packs/blob/main/CHANGELOG.md).
 <!-- generated:changelog:end -->
