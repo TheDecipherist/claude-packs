@@ -2,7 +2,7 @@
 
 What each release adds, changes and fixes. KWB numbers are rows of the kit's fault log, `workflow-bugs.md`.
 
-## 2.1.31 (unreleased: work/2.1.31-display-law)
+## 2.1.31 (2026-12-29)
 
 ### Added
 
