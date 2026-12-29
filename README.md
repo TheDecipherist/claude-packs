@@ -25,6 +25,11 @@ The measurements, how the Go proxy works and everything added since 1.8.2: [What
 The last five releases: what was added, changed, fixed and made faster.
 
 <!-- generated:changelog:start -->
+**2.1.32** (2026-12-29)
+
+- Added: cpp: `compile-cache` watches the shared compiler cache at a session's start and on a build: at 90% of its limit, or when it has thrown entries out since the last look, Claude is told once a session to ask you whether to raise it, with the command and a size from the disk's free space. It never blocks a build (KWB-581).
+- Added: `machine install` (run by `init` and `update`) sets ccache up where it is installed: `base_dir` at the folder that holds your projects, `hash_dir = false`, and a larger `max_size` when the disk has room (a fifth of the free space, at most 100 GB). It prints each setting it changed, with the old value (KWB-581).
+
 **2.1.31** (2026-12-29)
 
 - Added: audio-core: the rule `values-shown-by-their-law`: every control shows its value by its parameter's display law, never the raw stored number, and a centred control's ring lights from its zero (KWB-578, KWB-579).
@@ -49,10 +54,6 @@ The last five releases: what was added, changed, fixed and made faster.
 **2.1.28** (2026-12-29)
 
 - Added: audio-core: hook `crash-gate`, rule `crash-test-the-host-lifecycle` and skill `crash-test`. A plug-in is crash-tested on the host's lifecycle paths before a release (KWB-570).
-
-**2.1.27** (2026-12-29)
-
-- Fixed: base: `folder-law` no longer refuses a new source file in the project's scratch folder (KWB-569).
 
 Every release: [CHANGELOG.md](https://github.com/TheDecipherist/claude-packs/blob/main/CHANGELOG.md).
 <!-- generated:changelog:end -->
