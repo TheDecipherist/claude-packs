@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.1.26 (unreleased: work/2.1.26-ctest-reach-args)
+
+- **Faults named:** KWB-568.
+- KWB-568: every built file a test runs or is handed is followed
+- KWB-568: the test, red: a program handed to a test by its path is not followed
+- KWB-568: log it, a built program handed to a test as an argument is not followed
+
 ## 2.1.25 (2026-12-29)
 
 - **Faults named:** KWB-567.
