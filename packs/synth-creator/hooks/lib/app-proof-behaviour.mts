@@ -8,6 +8,9 @@
 //                    `{ "<picture>": { "parameter": "<id>", "changed": true } }`, the parameter moved through its real input.
 //   controls.reset   (KWB-509): a double click on one control of each template, moved off its default first, gives the parameter's
 //                    default (INIT's value), never the value it was bound or last loaded with: `templates.<t>.reset: "default"`.
+//   controls.display (KWB-578, KWB-579): opt-in (`appProof.controls.display`): no control shows its raw stored number where its
+//                    display law says otherwise, a centred ring lights from its zero, and a modulated or automated control shows the
+//                    applied value on its own ring (KWB-580): `"display": { "raw_shown": 0, "centred_ring": "zero", "mod_ring": "live" }`.
 import type { Proof } from './app-proof-report.mts';
 
 type Obj = Record<string, unknown>;
@@ -63,4 +66,18 @@ export function resetFault(r: Obj, proof: Proof): string | null {
   const bad = walked.filter(([, t]) => !isObj(t) || t['reset'] !== 'default').map(([n]) => n);
   return bad.length ? `a double click on ${listed(bad)} did not return the parameter's default (INIT's value): it went to the value the control was bound or last loaded with (KWB-509)`
     : unseen(r, ['reset-to-bound-value']);
+}
+
+/** KWB-578 to KWB-580: a control shows its display law's text, a centred ring starts at its zero, a modulation ring is live. */
+export function displayFault(r: Obj, proof: Proof): string | null {
+  const o = owed(r, 'display', proof.display);
+  if (o !== 'judge') return o;
+  const d = isObj(r['display']) ? r['display'] : {};
+  const [raw, ring, mod] = [d['raw_shown'], d['centred_ring'], d['mod_ring']];
+  const set = (v: unknown): boolean => typeof v === 'string' && NONE.test(v);
+  const plants = ['raw-value', ...(set(ring) ? [] : ['ring-from-start']), ...(set(mod) ? [] : ['static-mod-ring'])];
+  return raw !== 0 ? `${String(raw)} controls show their raw stored number where the display law says otherwise ("display.raw_shown": 0, read from the launched app; KWB-579)`
+    : ring !== 'zero' && !set(ring) ? `a centred control's ring does not light from its zero ("display.centred_ring": "zero", or "none: [gap|deferred] why"; it says "${String(ring)}"; KWB-578)`
+    : mod !== 'live' && !set(mod) ? `a modulated or automated control does not show the applied value on its own ring ("display.mod_ring": "live", or "none: [gap|deferred] why"; it says "${String(mod)}"; KWB-580)`
+    : unseen(r, plants);
 }

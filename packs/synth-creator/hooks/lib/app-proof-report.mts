@@ -24,13 +24,13 @@
 import { guardFault, GUARD_PASSING } from './app-proof-guard.mts';
 import { pacingFault, PACING_PASSING } from './app-proof-pacing.mts';
 import { layers as layersFault } from './app-proof-layers.mts';
-import { entriesFault, picturesFault, resetFault } from './app-proof-behaviour.mts';
+import { displayFault, entriesFault, picturesFault, resetFault } from './app-proof-behaviour.mts';
 import type { Layout } from './types.d.mts';
 
 export const KINDS = ['launched', 'controls', 'follows', 'voices', 'layers', 'acts', 'guard', 'pacing'] as const;
 export type ProofKind = typeof KINDS[number];
 /** A proof the project owes, its defaults settled. */
-export interface Proof { name: ProofKind; code: readonly string[]; report: string; sources: readonly string[]; layers: readonly string[]; feature?: string; kinds: readonly string[]; entries: boolean; pictures: boolean; reset: boolean }
+export interface Proof { name: ProofKind; code: readonly string[]; report: string; sources: readonly string[]; layers: readonly string[]; feature?: string; kinds: readonly string[]; entries: boolean; pictures: boolean; reset: boolean; display: boolean }
 type Obj = Record<string, unknown>;
 
 /** The layout folders whose code each proof covers, when the project names none; the editor's own folders are added by what they are (the caller passes `uiGlobs(layout)` from lib/layout.mts). */
@@ -67,12 +67,14 @@ export function proofsOf(layout: Layout, editor: readonly string[] = []): Proof[
     const firmware = name === 'pacing' && ((layout['guards'] as { instrument?: { engine?: unknown } } | undefined)?.instrument?.engine === 'firmware');
     if (own[name] === false || (OPT_IN.has(name) && !own[name] && !firmware)) continue;
     const set = isObj(own[name]) ? own[name] : {};
-    const named = FOLDERS[name].map((f) => layout.folders?.[f]?.path).filter((p): p is string => !!p).map((p) => `${p.replace(/\/+$/, '')}/**`);
-    const folders = EDITOR.has(name) ? [...new Set([...named, ...editor])] : named;
+    // controls.display reads what is drawn, so it is owed again when the drawing code changes (KWB-578)
+    const drawn = name === 'controls' && set['display'] === true;
+    const named = [...FOLDERS[name], ...(drawn ? ['app', 'panel'] : [])].map((f) => layout.folders?.[f]?.path).filter((p): p is string => !!p).map((p) => `${p.replace(/\/+$/, '')}/**`);
+    const folders = EDITOR.has(name) || drawn ? [...new Set([...named, ...editor])] : named;
     const code = strings(set['code']) ?? folders;
     if (!code.length) continue;
     out.push({ name, code, report: typeof set['report'] === 'string' ? set['report'] : `build/evidence/app/${name}.json`, sources: strings(set['sources']) ?? SOURCES, layers: strings(set['layers']) ?? LAYERS,
-      kinds: strings(set['kinds']) ?? ACT_KINDS, entries: set['entries'] === true, pictures: set['pictures'] === true, reset: set['reset'] === true, ...(typeof set['feature'] === 'string' && set['feature'] ? { feature: set['feature'] } : {}) });
+      kinds: strings(set['kinds']) ?? ACT_KINDS, entries: set['entries'] === true, pictures: set['pictures'] === true, reset: set['reset'] === true, display: set['display'] === true, ...(typeof set['feature'] === 'string' && set['feature'] ? { feature: set['feature'] } : {}) });
   }
   return out;
 }
@@ -184,6 +186,7 @@ function controls(r: Obj, proof: Proof, previous: Obj): string | null {
     num(moved) && num(total) && untagged > 0 && `it moved ${moved} of ${total}, with ${untagged} without a tagged reason ("unmoved": { "<control>": "[gap] why" })`,
     plantFault(r, ['unhooked-control']),
     resetFault(r, proof),
+    displayFault(r, proof),
   );
 }
 

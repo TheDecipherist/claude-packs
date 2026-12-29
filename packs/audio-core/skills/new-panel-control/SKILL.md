@@ -14,9 +14,10 @@ Always do:
    For a lamp, grep the manual for `lit <colour>` and, for a bicolour LED, confirm the 3-pin part on the schematic before choosing its colours.
    A centre-off three-position switch is its own kind of control (two lit ends, a dark middle). An editable readout is a control and gets the house behaviours. Address each screen by an id.
 3. **Parameter.** Append the parameter at the end of the parameter table, with a new id that never changes (`parameter-ids-never-change`). Never insert, never reuse an id.
-4. **Wire all three links.** Drawn (on the page), bound (the control moves the parameter, and the parameter moves the control), carried (the sound changes). Check each one with `prove-control`.
+   Give the parameter its display law and, where it is centred, its zero, both in the parameter data with their source (`values-shown-by-their-law`): the readout, the echo and the host's value-to-text call that one function.
+4. **Wire all three links.** Drawn (on the page), bound (the control moves the parameter, and the parameter moves the control), carried (the sound changes). Check each one with `prove-control`. Where a modulation or automation source can reach it, it also has the outer ring that shows the applied value (`modulated-controls-show-it`).
 5. **House behaviours.** Double click to default, fine drag, wheel, value readout, no keyboard focus, one undo step (`house-control-behaviours`). A row of a browser of things to load is the exception to the double click: it loads that row at once (a single click selects, Return loads, LOAD is only a second way). An ordered lever reads bottom-up: order its members as an existing working lever does, and check its legends top to bottom against index 0.
-6. **Look.** Match the page's reference: the control's parts, value placement and spacing (`page-matches-reference-look`).
+6. **Look.** Match the page's reference: the control's parts, value placement and spacing (`page-matches-reference-look`). Then read the control as a player would, at its ends and middle: the text is the display law's, never the raw stored number, and a centred ring is dark at the zero and lights from there to each side.
 7. **Gates.** Run the behaviour gate, the look gate and the silent-control gate. Each must pass and must still fail on its planted fault.
 
 8. **State and hover gates** (`editor-paints-what-changed`). Where the control is an on/off (a switch, a bypass, a power, a mute) or sits in a container with a hover:

@@ -244,3 +244,28 @@ test('app-proof guard (KF-49): owed only where the layout asks, and each fault o
     assert.match(judge({ plants: seen }), new RegExp(`not seen red on "${p}"`));
   }
 });
+
+// KWB-578, KWB-579: opt-in; what a control shows comes from its display law, and a centred ring starts at its zero
+test('app-proof controls display (KWB-578, KWB-579): owed only where asked; no raw value, a centred ring from its zero, both plants red', () => {
+  const asked = { ...LAYOUT, appProof: { controls: { display: true } } };
+  const on = proofsOf(asked, uiGlobs(asked)).find((p) => p.name === 'controls');
+  assert.ok(on);
+  assert.ok(on.code.includes('src/audio/**') && on.code.includes('src/app/**') && on.code.includes('panel/**'), 'a change to how a ring or a value is drawn owes the proof again');
+  const judged = (p: Proof, change: Record<string, unknown>): string => proofFault(p, { ...CONTROLS, code: 'k', ...change }, 'k') ?? '';
+  const display = { raw_shown: 0, centred_ring: 'zero', mod_ring: 'live' };
+  const plants = { 'unhooked-control': 'red', 'raw-value': 'red', 'ring-from-start': 'red', 'static-mod-ring': 'red' };
+  assert.equal(judged(proof('controls'), {}), '', 'a project that did not ask owes nothing');
+  assert.match(judged(on, {}), /no "display".*layout owes it/);
+  assert.equal(judged(on, { display, plants }), '');
+  assert.match(judged(on, { display: { ...display, raw_shown: 3 }, plants }), /3 .*raw stored number/);
+  assert.match(judged(on, { display: { centred_ring: 'zero', mod_ring: 'live' }, plants }), /raw stored number/);
+  assert.match(judged(on, { display: { ...display, centred_ring: 'start' }, plants }), /from its zero/);
+  assert.match(judged(on, { display, plants: { ...plants, 'raw-value': 'green' } }), /not seen red on "raw-value"/);
+  assert.match(judged(on, { display, plants: { ...plants, 'ring-from-start': 'green' } }), /not seen red on "ring-from-start"/);
+  assert.equal(judged(on, { display: { ...display, centred_ring: 'none: [gap] no centred parameter' }, plants: { ...plants, 'ring-from-start': 'green' } }), '');
+  // KWB-580: a modulated control shows the applied value on its own ring
+  assert.match(judged(on, { display: { raw_shown: 0, centred_ring: 'zero' }, plants }), /applied value.*"display.mod_ring"/);
+  assert.match(judged(on, { display: { ...display, mod_ring: 'static' }, plants }), /applied value.*"display.mod_ring"/);
+  assert.match(judged(on, { display, plants: { ...plants, 'static-mod-ring': 'green' } }), /not seen red on "static-mod-ring"/);
+  assert.equal(judged(on, { display: { ...display, mod_ring: 'none: [deferred] nothing modulates yet' }, plants: { ...plants, 'static-mod-ring': 'green' } }), '');
+});

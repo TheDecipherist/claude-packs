@@ -1,6 +1,6 @@
 # Rules
 
-Part of the [claude-packs README](../README.md). Written by `node scripts/counts.mts` from the packs: 361 rules in 39 packs.
+Part of the [claude-packs README](../README.md). Written by `node scripts/counts.mts` from the packs: 363 rules in 39 packs.
 
 **ai**
 
@@ -48,6 +48,7 @@ Part of the [claude-packs README](../README.md). Written by `node scripts/counts
 - [`knob-gestures`](catalog/rules/audio-core/knob-gestures.md): Every knob answers the same gestures
 - [`main-volume-knob`](catalog/rules/audio-core/main-volume-knob.md): Every plugin has a main volume knob, and it is never hidden
 - [`math-domain-guards`](catalog/rules/audio-core/math-domain-guards.md): Math functions are only ever given values inside their domain
+- [`modulated-controls-show-it`](catalog/rules/audio-core/modulated-controls-show-it.md): A modulated or automated control shows the applied value on its own ring, and the knob stays put
 - [`modulated-delay-interpolation`](catalog/rules/audio-core/modulated-delay-interpolation.md): Modulated delays read with a proper interpolator
 - [`modulation-by-drag-and-drop`](catalog/rules/audio-core/modulation-by-drag-and-drop.md): Modulation is made by dragging a source onto a knob
 - [`modulation-overview-page`](catalog/rules/audio-core/modulation-overview-page.md): Every synth has a modulation page in settings that shows every route
@@ -91,6 +92,7 @@ Part of the [claude-packs README](../README.md). Written by `node scripts/counts
 - [`the-header-is-the-same-on-every-page`](catalog/rules/audio-core/the-header-is-the-same-on-every-page.md): Every page and layer has the same header, with volume, octave, patch display, FAV, SAVE and EDIT
 - [`ui-is-16-9-resizable`](catalog/rules/audio-core/ui-is-16-9-resizable.md): The editor is designed on a 16:9 canvas and resizes at that fixed aspect
 - [`undo-one-gesture-one-step`](catalog/rules/audio-core/undo-one-gesture-one-step.md): One gesture is one undo step; host automation never enters undo
+- [`values-shown-by-their-law`](catalog/rules/audio-core/values-shown-by-their-law.md): A control shows its value by its parameter's display law, and a centred control's ring starts at its zero
 - [`voice-steal-fades`](catalog/rules/audio-core/voice-steal-fades.md): A stolen voice fades out; it is never cut
 - [`voice-sum-headroom`](catalog/rules/audio-core/voice-sum-headroom.md): 96 voices summed can never clip the output stage
 - [`voices-spread-over-cores`](catalog/rules/audio-core/voices-spread-over-cores.md): A machine one core cannot hold renders its voices on a worker pool, inside the block

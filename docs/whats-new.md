@@ -98,7 +98,7 @@ There is nothing to set up. `init` and `update` put the right binary in your cac
 ### Everything added since 1.8.2
 
 <!-- generated:new-since:start -->
-New since 1.8.2: 33 hooks, 87 rules, 8 lesson checks, 71 skills, and 1 pack (`admiral`).
+New since 1.8.2: 33 hooks, 89 rules, 8 lesson checks, 71 skills, and 1 pack (`admiral`).
 
 <details>
 <summary><b>33 new hooks</b></summary>
@@ -151,7 +151,7 @@ New since 1.8.2: 33 hooks, 87 rules, 8 lesson checks, 71 skills, and 1 pack (`ad
 </details>
 
 <details>
-<summary><b>87 new rules</b></summary>
+<summary><b>89 new rules</b></summary>
 
 **audio-core**
 
@@ -173,6 +173,7 @@ New since 1.8.2: 33 hooks, 87 rules, 8 lesson checks, 71 skills, and 1 pack (`ad
 - `keys-belong-to-the-keyboard`: The computer keyboard plays notes, and nothing else takes it, outside a text field the user opened
 - `knob-gestures`: Every knob answers the same gestures
 - `main-volume-knob`: Every plugin has a main volume knob, and it is never hidden
+- `modulated-controls-show-it`: A modulated or automated control shows the applied value on its own ring, and the knob stays put
 - `modulation-by-drag-and-drop`: Modulation is made by dragging a source onto a knob
 - `modulation-overview-page`: Every synth has a modulation page in settings that shows every route
 - `no-maker-name-printed`: A product never prints the hardware maker's name, logo or trademark
@@ -189,6 +190,7 @@ New since 1.8.2: 33 hooks, 87 rules, 8 lesson checks, 71 skills, and 1 pack (`ad
 - `signal-reads-left-to-right`: On an original, a panel's layout follows the signal
 - `the-header-is-the-same-on-every-page`: Every page and layer has the same header, with volume, octave, patch display, FAV, SAVE and EDIT
 - `ui-is-16-9-resizable`: The editor is designed on a 16:9 canvas and resizes at that fixed aspect
+- `values-shown-by-their-law`: A control shows its value by its parameter's display law, and a centred control's ring starts at its zero
 - `voices-spread-over-cores`: A machine one core cannot hold renders its voices on a worker pool, inside the block
 
 **base**

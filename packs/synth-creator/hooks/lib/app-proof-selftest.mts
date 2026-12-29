@@ -59,6 +59,7 @@ export function selftest(hook: string): number {
   const wrote = writtenSince(dir, before).filter((f) => !f.startsWith('.claude/')).join(',');
   const guard = runGuard(dir, layout, prove, tick);
   const pacing = runPacing(dir, layout, prove, tick);
+  const display = runDisplay(dir, layout, prove, tick);
   return verdicts('app-proof', [
     ['KWB-377: a branch that changed only docs ticks its step', docsTick, 0],
     ['KWB-377: a tick on a branch that changed audio code, with no proofs', bareTick, 2],
@@ -95,6 +96,15 @@ export function selftest(hook: string): number {
     ['KWB-531: a pacing report whose flood plant was never seen red', pacing.unplanted, 2],
     ['KWB-531: a pacing report counted in process calls, not time', pacing.calls, 2],
     ['KWB-531: a passing pacing report', pacing.proved, 0],
+    ['KWB-579: an audio change in a project that has not asked for the display proof owes none of it', display.optedOut, 0],
+    ['KWB-579: the display proof asked for and the controls report says nothing of it', display.none, 2],
+    ['KWB-579: a control that shows its raw stored number', display.raw, 2],
+    ['KWB-579: the raw-value plant never seen red', display.rawUnplanted, 2],
+    ['KWB-578: a centred ring lit from the sweep\'s start', display.ring, 2],
+    ['KWB-578: the ring-from-start plant never seen red', display.ringUnplanted, 2],
+    ['KWB-580: a modulation ring that never moves', display.mod, 2],
+    ['KWB-580: the static-mod-ring plant never seen red', display.modUnplanted, 2],
+    ['KWB-578, KWB-579: a passing display report', display.proved, 0],
     ['a judge writes no file (the write trap)', wrote, ''],
   ]);
 }
@@ -182,4 +192,30 @@ function runPacing(dir: string, layout: object, prove: Prove, tick: () => number
   prove('pacing');
   const proved = tick();
   return { optedOut, firmware, none, unplanted, calls, proved };
+}
+
+/** D on its own branch (KWB-578, KWB-579): opt-in; once asked for, the controls report says no control shows a raw value and a centred ring starts at its zero. */
+function runDisplay(dir: string, layout: object, prove: Prove, tick: () => number | null): Record<'optedOut' | 'none' | 'raw' | 'rawUnplanted' | 'ring' | 'ringUnplanted' | 'mod' | 'modUnplanted' | 'proved', number | null> {
+  git(dir, 'add', '-A');
+  git(dir, 'commit', '-qm', 'what the branch before left');
+  git(dir, 'switch', '-q', '-c', 'work/display', 'main');
+  commitFiles(dir, 'the display change', { 'src/audio/Voice.cpp': 'v11\n' });
+  const only = { launched: false, follows: false, voices: false, layers: false, acts: false };
+  put(join(dir, '.claude/layout.json'), toJson({ ...layout, appProof: only }));
+  prove('controls');
+  const optedOut = tick();
+  put(join(dir, '.claude/layout.json'), toJson({ ...layout, appProof: { ...only, controls: { display: true } } }));
+  const display = { raw_shown: 0, centred_ring: 'zero', mod_ring: 'live' };
+  const plants = { ...(PASSING['controls']?.['plants'] as object), 'raw-value': 'red', 'ring-from-start': 'red', 'static-mod-ring': 'red' };
+  const judged = (change: Record<string, unknown>): number | null => { prove('controls', { display, plants, ...change }); return tick(); };
+  prove('controls');
+  const none = tick();
+  const raw = judged({ display: { ...display, raw_shown: 2 } });
+  const rawUnplanted = judged({ plants: { ...plants, 'raw-value': 'green' } });
+  const ring = judged({ display: { ...display, centred_ring: 'start' } });
+  const ringUnplanted = judged({ plants: { ...plants, 'ring-from-start': 'green' } });
+  const mod = judged({ display: { ...display, mod_ring: 'static' } });
+  const modUnplanted = judged({ plants: { ...plants, 'static-mod-ring': 'green' } });
+  const proved = judged({});
+  return { optedOut, none, raw, rawUnplanted, ring, ringUnplanted, mod, modUnplanted, proved };
 }
