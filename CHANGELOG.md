@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.1.25 (2026-12-29)
+
+- **Faults named:** KWB-567.
+- KWB-567: closed
+- KWB-567: ctest-reach, the tests a change reaches in a CMake and Ninja project
+- KWB-567: the test of ctest-reach, red: the tool does not exist yet
+- KWB-567: log the gap, C++ projects have no tests-a-change-reaches tool
+
 ## 2.1.24 (2026-12-28)
 
 - **Faults named:** KWB-565, KWB-566.

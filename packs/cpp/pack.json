@@ -6,7 +6,9 @@
   "fits": ["cpp", "node", "python", "synth-creator"],
   "requires": [],
   "tests": {
-    "hooks/compile-cache.mts": ["test/hooks/cpp/compile-cache.test.mts"]
+    "hooks/compile-cache.mts": ["test/hooks/cpp/compile-cache.test.mts"],
+    "tools/ctest-reach.mts": ["test/tools/cpp/ctest-reach.test.mts"],
+    "tools/lib/ctest-read.mts": ["test/tools/cpp/ctest-reach.test.mts"]
   },
   "concepts": {
     "native-ui": [
