@@ -2,7 +2,7 @@
 
 What each release adds, changes and fixes. KWB numbers are rows of the kit's fault log, `workflow-bugs.md`.
 
-## 2.1.30 (unreleased: work/2.1.29-coupling)
+## 2.1.30 (2026-12-29)
 
 ### Added
 
