@@ -1,396 +1,364 @@
 # Changelog
 
+What each release adds, changes and fixes. KWB numbers are rows of the kit's fault log, `workflow-bugs.md`.
+
+## 2.1.29 (2026-12-29)
+
+### Added
+
+- README: a Changelog section with the last five releases (KWB-574).
+- `npm run ship`: a release needs a stated change; it refuses a branch with no file in docs/changes/ (KWB-574).
+
+### Changed
+
+- CHANGELOG: every release since 2.0.0 rewritten as Added, Changed, Fixed and Optimized lines (KWB-574).
+
+### Fixed
+
+- global: `global add` installs a library it had left out since 2.1.24, so `version-pin-guard` runs again (KWB-575).
+
 ## 2.1.28 (2026-12-29)
 
-- **Faults named:** KWB-570.
-- audio-core crash-gate: the generated files and the no-op pin
-- audio-core: a plug-in is crash-tested on the host's lifecycle paths before a release
+### Added
+
+- audio-core: hook `crash-gate`, rule `crash-test-the-host-lifecycle` and skill `crash-test`. A plug-in is crash-tested on the host's lifecycle paths before a release (KWB-570).
 
 ## 2.1.27 (2026-12-29)
 
-- **Faults named:** KWB-569.
-- folder-law: a new file in the project's one scratch folder is no product source
+### Fixed
+
+- base: `folder-law` no longer refuses a new source file in the project's scratch folder (KWB-569).
 
 ## 2.1.26 (2026-12-29)
 
-- **Faults named:** KWB-568.
-- KWB-568: every built file a test runs or is handed is followed
-- KWB-568: the test, red: a program handed to a test by its path is not followed
-- KWB-568: log it, a built program handed to a test as an argument is not followed
+### Fixed
+
+- cpp: `ctest-reach` follows every built file a test runs or is handed, so those tests are no longer left out (KWB-568).
 
 ## 2.1.25 (2026-12-29)
 
-- **Faults named:** KWB-567.
-- KWB-567: closed
-- KWB-567: ctest-reach, the tests a change reaches in a CMake and Ninja project
-- KWB-567: the test of ctest-reach, red: the tool does not exist yet
-- KWB-567: log the gap, C++ projects have no tests-a-change-reaches tool
+### Added
+
+- cpp: tool `ctest-reach` names the tests a change reaches in a CMake and Ninja project (KWB-567).
 
 ## 2.1.24 (2026-12-28)
 
-- **Faults named:** KWB-565, KWB-566.
-- protect-vendor no longer refuses a program that only runs a built program: a path an inline program runs, prints or hands to an imported function is not read as written (KWB-565)
-- ship builds the kit's main checkout after moving it to the release, so linked projects run the released code (KWB-566)
+### Fixed
+
+- base: `protect-vendor` no longer refuses a program that only runs a built program (KWB-565).
+- The kit's linked checkout is built after a release, so linked projects run the released code (KWB-566).
 
 ## 2.1.23 (2026-12-28)
 
-- **Faults named:** KWB-529, KWB-531, KWB-532, KWB-533, KWB-535, KWB-536, KWB-537, KWB-551, KWB-552, KWB-561.
-- KWB rows renumbered past every open branch
-- No hardware maker's name in an image prompt or a mock-up
-- WIP, interrupted
-- KWB-551 logged: a firmware-run synth's speed found after the build; nothing asks first what a plug-in never ...
-- KWB-537: stay-inside sends a cleanup of the project's own capture folder to the user; protect-vendor misreads ...
-- KWB-536: render gates time out under the load governor and a WILL_FAIL plant passes vacuously; yamaha_an1x's ...
-- KWB-535: npm's site renders no README for new publishes again
-- KWB-533 logged: placement-law read a sed command's file list
-- KWB-532 logged: brief-guard read a commit hash after 'PER SCENE
+### Added
+
+- audio-core: rule `build-only-what-the-plugin-plays`, skill `plan-for-speed` and hook `speed-plan-first`. A firmware rebuild decides what the plug-in never needs before the engine is written (KWB-551).
+- audio-core: rule `no-maker-name-printed`. An image prompt or mock-up that names a hardware maker is refused (KWB-561).
 
 ## 2.1.22 (2026-12-28)
 
-- **Faults named:** KWB-553.
-- CLAUDE.md: a change to the kit never runs the whole suite again
+### Changed
+
+- Working on the kit: a change runs only the tests it reaches, never the whole suite again (KWB-552).
 
 ## 2.1.21 (2026-12-28)
 
-- **Faults named:** KWB-551.
-- KWB-551: time-guard warns when the disk is filling; worktree prune-builds clears landed worktrees' build trees
+### Added
+
+- synth-creator: `time-guard` warns when the disk is filling (KWB-551).
+- base: `kit.mjs worktree prune-builds` clears the build trees of landed worktrees (KWB-551).
+
+### Optimized
+
+- Working on the kit: the release gate picks far fewer tests (one release had picked 260 of 481) (KWB-552).
 
 ## 2.1.20 (2026-12-28)
 
-- **Faults named:** KWB-549, KWB-550.
-- KWB-549, KWB-550: build-guard names the fixture tests in its count; logs reads every checkout's refusals
+### Fixed
+
+- synth-creator: a `build-guard` refusal of a test run now counts the fixture tests ctest adds (KWB-549).
+- `logs` reads refusals from the main checkout and every worktree (KWB-550).
 
 ## 2.1.19 (2026-12-28)
 
-- **Faults named:** KWB-547, KWB-548.
-- KWB-547: the clocks comment says git is asked before anything is said; noop pin
-- counts and noop pin for KWB-547 and KWB-548
-- KWB-548: kit worktree add and link run under a kit newer than the lock, saying the update is due
-- KWB-547: time-guard judges unsaved work by the worktree's git status and its remote, asked when it is about to ...
+### Fixed
+
+- synth-creator: `time-guard` no longer warns that a committed and pushed worktree holds unsaved work (KWB-547).
+- base: `kit.mjs worktree add` and `worktree link` run when the kit is newer than the project's lock (KWB-548).
 
 ## 2.1.18 (2026-12-28)
 
-- **Faults named:** KWB-543, KWB-544, KWB-545, KWB-546.
-- KWB-544: the linked-kit judge takes its environment from the caller
-- 2.1.18: the generated manifest, the noop pin and the shape-law item page
-- KWB-544: update refuses an unfit linked checkout; the ship leaves the main checkout on main
-- KWB-545: a rule is judged without its generated paths list; the lock keeps each rule's body hash
-- KWB-546: repo-lint leaves out/ scratch alone
-- KWB-543: a member named index is no container; a type needs an indexed collection of it
-- KWB-543..546 logged: the four faults found in vsynthgt
+### Fixed
+
+- `shape-law` no longer reads a member named `index` as a container of instances (KWB-543).
+- `update` refuses a linked kit checkout that is behind, instead of installing an older kit (KWB-544).
+- `update` no longer reports rules as edited when only their generated paths differ (KWB-545).
+- The kit's own lint leaves the `out/` scratch folder alone (KWB-546).
 
 ## 2.1.17 (2026-12-28)
 
-- **Faults named:** KWB-535.
-- KWB-535: the noop pin read and pinned
-- KWB-535: the generated counts and install manifest for lib/full-run.mts and the changed build-guard and skill
-- KWB-535: build-guard judges the lead's scope too; a whole build or test run only when the user's prompt asks ...
-- KWB-535 logged: build-guard judges an agent's scope only, so the lead's build of every target goes through; ...
+### Changed
+
+- synth-creator: `build-guard` judges the lead as it judges an agent. A whole build or test run passes only when the user's prompt asks for a full run (KWB-535).
+
+### Fixed
+
+- An install no longer narrows the Go PATH block in shell profiles (KWB-538).
+- base: scratch advice reads the caller's environment (KWB-537).
+
+### Optimized
+
+- base: hooks start git without macOS's launcher (19 ms a call instead of 200) and the `git-guard` Stop went from 13 s to 0.6 s on one Mac (KWB-536).
 
 ## 2.1.16 (2026-12-27)
 
-- Every skill, rule, lesson check and hook gets its own page under docs/catalog, generated from the packs by ...
+### Added
+
+- A page of its own for every skill, rule, check and hook under docs/catalog.
 
 ## 2.1.15 (2026-12-27)
 
-- README: the AN1x first among the synths, with its panel and four Edit layer pages drawn by the plugin's own ...
+### Changed
+
+- README: the AN1x is shown first among the synths, with its panel and Edit layer pages.
 
 ## 2.1.14 (2026-12-27)
 
-- **Faults named:** KWB-531.
-- KWB-531 follow-up: edits-paced-like-the-panel asks each kind of parameter spaced by its own measured apply
+### Changed
+
+- synth-creator: rule `edits-paced-like-the-panel` spaces each kind of parameter by its own measured apply time (KWB-531).
 
 ## 2.1.13 (2026-12-27)
 
-- **Faults named:** KWB-529.
-- KWB-529: the mock-up studio section and its jump link back in the README, word for word
+### Changed
+
+- README: the mock-up studio section is back; npm's own site was why the page was blank (KWB-529).
 
 ## 2.1.12 (2026-12-27)
 
-- **Faults named:** KWB-529, KWB-530, KWB-531.
-- KWB-531: a unit that runs the machine's real firmware feeds it edits at its own panel's rate
-- KWB-530 logged: a firmware rebuild flooded its emulated firmware with edits faster than the unit's panel scan ...
-- KWB-529 found: npm's site renders no README for any new publish
+### Added
+
+- synth-creator: rule `edits-paced-like-the-panel`. A unit running real firmware gets edits at the rate of its own panel (KWB-531).
 
 ## 2.1.11 (2026-12-27)
 
-- **Faults named:** KWB-530.
-- KWB-530 closed: cause, fix at 039d7b27, test/unit/run-loose.test.mts
-- KWB-530: the status line shows every project's live work, one row a project
-- KWB-530 logged: the status line's RUNS shows no row for a project whose live work is outside any work order
+### Added
+
+- The status line shows one row for every project with live work, also work outside a work order (KWB-530).
 
 ## 2.1.10 (2026-12-27)
 
-- **Faults named:** KWB-529.
-- KWB-529: the mock-up studio section removed from the README for now, its lead paragraph and jump link too
-- KWB-529: the mock-up studio section moves to docs/mockup-studio.md
+### Changed
+
+- README: the mock-up studio section moved to docs/mockup-studio.md, to test why npm showed no README (KWB-529).
 
 ## 2.1.9 (2026-12-27)
 
-- **Faults named:** KWB-527, KWB-529.
-- KWB-529: npmjs.com renders no README for 2.1.7 or 2.1.8
+### Fixed
+
+- README: a code block inside a list was rewritten, a first attempt at npm showing no README (KWB-529).
 
 ## 2.1.8 (2026-12-27)
 
-- **Faults named:** KWB-527, KWB-528.
-- KWB-527: the README fits npm again: npmjs.com showed 'This package does not have a README' for 2.1.7
+### Fixed
+
+- The README is under npm's size limit again (32 KB, from 125 KB); the long parts moved to docs/ (KWB-527).
 
 ## 2.1.7 (2026-12-27)
 
-- **Faults named:** KWB-503, KWB-518.
-- README: the mock-up studio as a featured section
+### Added
+
+- README: a section on the mock-up studio.
 
 ## 2.1.6 (2026-12-27)
 
-- **Faults named:** KWB-526.
-- KWB-526 closed
-- KWB-526: the publish step waits for npm to serve the version
+### Fixed
+
+- `npm run ship` waits until npm serves the new version before it reports a release (KWB-526).
 
 ## 2.1.5 (2026-12-27)
 
-- **Faults named:** KWB-525.
-- KWB-525 closed
-- KWB-525: a page view saves its prompt document first
-- KWB-525: the skill mockup-studio and its decisions
-- KWB-525: pack.json's test map as text
-- KWB-525: the mock-up studio's tool
-- KWB-525: the mock-up studio's tests, written first and seen red
-- KWB-525: no mock-up studio: edit-layer pictures made prompt by prompt in chat
+### Added
+
+- audio-core: skill and tool `mockup-studio`. Edit layer pictures are made and checked as one job, not prompt by prompt in chat (KWB-525).
 
 ## 2.1.4 (2026-12-26)
 
-- **Faults named:** KWB-518, KWB-521, KWB-522, KWB-523, KWB-524.
-- KWB-523: the FILES unit test lists program-flow and program-sites
-- KWB-523: global add carries program-flow and program-sites, closed; KWB-522 closed; KWB-524
-- KWB-523 wip: global add carries program-flow and program-sites; test walks every installed hook's imports
-- KWB-523: the row's time from the clock
-- KWB-522: the rule's title within 110 characters
-- KWB-522: census-first's unit test matches the refusal's quoted row name
-- KWB-522: census-first hook
-- KWB-522 from yamaha_an1x for cs6x: edit-layer prompts written with no census; a hook must refuse a prompt ...
-- KWB-521 from yamaha_an1x
-- KWB-518..520 from yamaha_an1x: emulator-in-the-library refused a read-only brief
+### Added
+
+- audio-core: hook `census-first` and rule `census-before-the-prompt`. An edit layer image prompt is refused when its controls are not the manual's (KWB-522).
+
+### Fixed
+
+- `global add` installs two libraries it had left out, so `version-pin-guard` runs again (KWB-523).
 
 ## 2.1.3 (2026-12-26)
 
-- **Faults named:** KWB-517.
-- KWB-517 closed: protect-vendor leaves out a path a script only lists
-- KWB-517: a path a script only lists is no write: program-flow reads which literals feed an unresolved write's ...
-- WIP KWB-517: program-flow first cut
-- KWB-517 logged: protect-vendor reads a path a script only lists as a write
+### Fixed
+
+- base: `protect-vendor` no longer reads a path a script only lists as a write (KWB-517).
 
 ## 2.1.2 (2026-12-25)
 
-- **Faults named:** KWB-513, KWB-514.
-- KWB-514, 516: a remote branch is read as the remote's own head
-- KWB-514, 515, 516 logged: the stale remote ref class, the look stop that is right, a refused call runs none of ...
-- KWB-513 closed: the registry served 2.1.1 about 17 minutes after the 202
-- KWB-513: the 2.1.1 publish answered 202 and the version is staged or processing; main, tag and GitHub release ...
+### Fixed
+
+- base: a remote branch is read from the remote's own head, not a stale local ref (KWB-514).
+- base: a `git-guard` refusal says that nothing in the call ran (KWB-516).
 
 ## 2.1.1 (2026-12-25)
 
-- **Faults named:** KWB-409, KWB-415, KWB-430, KWB-450, KWB-451, KWB-488, KWB-489, KWB-490, KWB-491, KWB-492, KWB-493, KWB-497, KWB-498, KWB-499, KWB-500, KWB-501, KWB-502, KWB-503, KWB-504, KWB-505, KWB-511, KWB-512.
-- processor-ends-through-the-guard: states code false
-- Counts, README, site, manifest and the noop pin regenerated for the merged rules, skills, checks and hook ...
-- KWB-512: the review of every open row, branch and worktree
-- Close or part-close the open rows this release finishes
-- work-inside-the-project: scratch files go in out/scratch from the first write
-- KWB-505, 507, 508, 509, 510: one patch load behind every entry and a remembered place; guesses marked and ...
-- KWB-450, KWB-451: time-guard says an unchanged stalled worktree once
-- KF-49: output guard as every unit's last stage: rule, processBlock check, opt-in guard proof of app-proof
-- KWB-497: the header rule's title within the pack-content limit
-- Unit measuring
-- and 26 more commits.
+### Added
+
+- sound-design: skills `set-up-a-unit-for-measuring`, `set-the-level-for-a-unit-run` and `compare-a-bank-on-the-unit`, tool `unit-session`, rule `no-unit-session-while-the-user-is-at-it` (KWB-493 to KWB-499, KWB-508).
+- audio-core: rules `output-guard-last-stage`, `the-header-is-the-same-on-every-page` and `a-control-that-does-nothing-is-dimmed`, check `processor-ends-through-the-guard` (KWB-497, KWB-506).
+- synth-creator: `app-proof` can require one patch load path, double click to default and pictures that follow their parameter (KWB-505, KWB-509, KWB-510).
+
+### Changed
+
+- base: unattended runs may fix and land in the house's own repos, and do not sit idle behind their own run (KWB-488, KWB-489).
+- Guesses are marked as guesses and overturned claims are said first (KWB-507).
+
+### Fixed
+
+- False refusals gone in `shape-law`, `brief-guard`, `once-only`, `build-guard`, `emulator-in-the-library` and `folder-law` (KWB-490, KWB-492, KWB-500 to KWB-502, KWB-504).
+- `time-guard` reports an unchanged stalled worktree once, and accepts a shared worktree named in the brief (KWB-450, KWB-451).
 
 ## 2.1.0 (2026-12-22)
 
-- **Faults named:** KWB-487.
-- KWB-487: a machine is never left without Go and language servers. `init` and `update` now run `machine install`: Go's latest stable release from go.dev into `~/.local/go` (SHA-256 checked, no sudo; an older Go elsewhere stays), one marked PATH block in every shell profile and in bash's and zsh's login and interactive files, the language servers' plugins and programs, and proofs that run each one (new login and interactive shells from a bare PATH find every program and the go installed first; Go builds a module; the hook proxy passes its selftest). `machine` alone says what this machine lacks.
-- New base hook `toolchain-ready`: refuses every write and command, but the install itself, while the machine lacks Go or a server the project's languages need; reads pass. It is `onByDefault`, so `update` switches it on in existing projects too, against the usual rule that a new law waits for "enable": the user asked for it everywhere, because a session on a machine without Go noted it and worked on. `"disable": ["hooks/toolchain-ready.mjs"]` turns it off for a project; `CLAUDE_PACKS_MACHINE=off` in Claude Code's environment (a build machine, the kit's tests) leaves the machine alone.
-- The rule `ask-the-language-server`: installing the kit is the user's yes to installing the servers' programs; a server that needs `sudo` is the user's to type.
-- The kit's own install brought level with the packs (27 files earlier releases changed, and the new hook).
+### Added
+
+- `machine install`, run by `init` and `update`: installs Go and the project's language servers and proves each one runs (KWB-487).
+- base: hook `toolchain-ready` refuses writes and commands while Go or a needed server is missing. It is on by default; disable it in layout.json (KWB-487).
 
 ## 2.0.21 (2026-12-22)
 
-- **Faults named:** KWB-88, KWB-484, KWB-485.
-- KWB-484: git-guard's slow-GitHub case judged by order
+### Fixed
+
+- base: the `git-guard` selftest no longer fails on a loaded machine (KWB-484 to KWB-486).
 
 ## 2.0.20 (2026-12-20)
 
-- **Faults named:** KWB-483.
-- KWB-483: the maker's mark is one line after the synth's name, in its lettering; the rule is ...
+### Changed
+
+- instrument-shell: the maker's mark is one line after the synth's name; rule `maker-mark-after-the-name` replaces `maker-mark-top-right` (KWB-483).
 
 ## 2.0.19 (2026-12-20)
 
-- **Faults named:** KWB-482.
-- KWB-482: rule maker-mark-top-right, census row and prompt line
+### Added
+
+- instrument-shell: rule for the maker's mark on a synth's panel (KWB-482).
 
 ## 2.0.18 (2026-12-20)
 
-- **Faults named:** KWB-481.
-- KWB-481: rule main-volume-knob, census row and prompt line
+### Added
+
+- audio-core: rule `main-volume-knob`. Every plug-in has a main volume knob that is never hidden (KWB-481).
 
 ## 2.0.17 (2026-12-20)
 
-- **Faults named:** KWB-477, KWB-478, KWB-479.
-- KWB-477 to KWB-479: counts and the pin
-- KWB-478, KWB-479: the write-an-image-prompt skill
-- KWB-478: design-the-edit-layer step 6 puts every shown text in double quotes
-- KWB-477: chip-search also reads the library's worktrees and unmerged branches and says NOT ON MAIN; six skills ...
+### Added
+
+- base: skill `write-an-image-prompt` (KWB-478 to KWB-480).
+
+### Fixed
+
+- `chip-search` also finds work on the reference library's unmerged branches and says it is not on main (KWB-477).
 
 ## 2.0.16 (2026-12-20)
 
-- **Faults named:** KWB-474, KWB-475, KWB-476.
-- KWB-474 to KWB-476: closed in the log
-- KWB-474: emulator-shape tightened by the measurement on 11,505 tools and tests files
-- KWB-474, KWB-475: emulator-in-the-library hook refuses an emulator or interpreter written in a project's tools ...
-- KWB-476: git-guard's Stop names the unmerged branches of the reference library and guards.git.linked
+### Added
+
+- reverse-engineering: hook `emulator-in-the-library` refuses an emulator written inside a project (KWB-474, KWB-475).
+- base: the `git-guard` Stop names unmerged branches of the reference library and linked repos (KWB-476).
 
 ## 2.0.15 (2026-12-20)
 
-- **Faults named:** KWB-470, KWB-471, KWB-473.
-- KWB-470 to KWB-473 closed with their prevention
-- KWB-470, KWB-471, KWB-473: ledger paths keep a backtick in the name, route reachability ignores back, logs ...
-- WIP KWB-470..473: log the four faults; route-judge unreached without back; cpu-gate reads the report for the ...
+### Fixed
+
+- reverse-engineering: a ledger path keeps a backtick in its name (KWB-470).
+- instrument-shell: route reachability no longer counts a way back as a way in (KWB-471).
+- audio-core: `cpu-gate` judges the report made from the current audio code (KWB-472).
+- `kit.mjs logs` runs when the installed kit differs from the lock (KWB-473).
 
 ## 2.0.14 (2026-12-20)
 
-- **Faults named:** KWB-443, KWB-444, KWB-445, KWB-446, KWB-447, KWB-448, KWB-449, KWB-452, KWB-453, KWB-454, KWB-455, KWB-456, KWB-457, KWB-458, KWB-459, KWB-460, KWB-461, KWB-462, KWB-463, KWB-464, KWB-465, KWB-466, KWB-467.
-- **An `rm` after a `cd` is refused, with the way out.** An agent wrote `cd a && ... ; cd b && rm -f out/scratch/x/*` in one command. Claude Code cannot follow the directory change, so it stopped to ask "Dangerous rm operation" while the user was away, and no permission rule silences that prompt. `shell-traps` (global) now refuses a command that changes directory and removes a relative path or a glob, and says to give `rm` an absolute path in a call of its own, or to run the new base tool `node .claude/tools/clear-scratch.mjs <dir>`. That tool empties a folder only inside the project's scratch folder (`out/scratch`, or the layout's `scratch`), refuses the project root, anything outside it and a link that leads out, and removes links as links. `git rm` and an `rm` with no directory change pass. The kit does not manage the permissions allow list, so the tool needs no entry there (KWB-453).
-- **An edit layer's patch display has previous and next arrows, and a click on it opens the presets page.** An edit layer was built from mock-ups with its main patch display and no arrows, and a click on the display did nothing; it was found only in the finished app. The new rule `patch-display-steps-and-opens` (audio-core) asks for both, with one shared load for the browser and the arrows, proof through the real editor, and two planted faults. `design-the-edit-layer` asks for the arrows in the mock-up prompt and corrects a mock-up that lacks them, and `analyse-reference-look` lists them as a house-law census row the picture may omit, drawn anyway and listed in the waivers. No lesson check holds it: what the display is and what its arrows load is the project's own meaning. Nothing is switched on by `update`; the rule and the two skills arrive with it (KWB-454).
-- **A session can start a new project.** `stay-inside` refuses every write to a folder that is no project yet, so an agent asked for a new sibling project could make the folder and nothing else. The base tool `node .claude/tools/start-project.mjs <name> [--sources <dir>] [--root <dir>] [--packs a,b,c | --like <project>] [--no-kit]` makes `<name>` beside the current project, runs `git init`, writes a `.gitignore` (`sources/`, `out/`, `node_modules/`, `.env`), moves the sources folder in and commits (first commit), then installs the newest published kit, runs `init --auto` and `doctor`, and commits that (second commit). It refuses a bad name, an existing target, and sources that are missing, a link or inside a project, and a failed install leaves the first commit alone. `stay-inside` passes a call that is only that tool's run and names it in its refusal; every other write outside a project is refused as before.
-- **The load governor measures room as free CPU, not the load average.** On an 18-core Mac whose management and security agents hold the load average at 14 to 16 with about 5 cores busy, the governor said "load over the ceiling 13; 0 cores free" for hours with 13 cores idle, and every build waited. The load average counts runnable threads, not busy cores. Room is now the ceiling less the cores busy by the CPU's own time (a 250 ms window, held 5 s, read through `os.cpus()` on every system); the kit's own jobs count as before; the load average is a brake only over twice the core count; the floor for a waiting job (KWB-460) still applies; the grant line says which measure decided (KWB-466).
-- **An `rm` after a `cd` is refused, with the way out.** An agent wrote `cd a && ... ; cd b && rm -f out/scratch/x/*` in one command. Claude Code cannot follow the directory change, so it stopped to ask "Dangerous rm operation" while the user was away, and no permission rule silences that prompt. `shell-traps` (global) now refuses a command that changes directory and removes a relative path or a glob, and says to give `rm` an absolute path in a call of its own, or to run the new base tool `node .claude/tools/clear-scratch.mjs <dir>`. That tool empties a folder only inside the project's scratch folder (`out/scratch`, or the layout's `scratch`), refuses the project root, anything outside it and a link that leads out, and removes links as links. `git rm` and an `rm` with no directory change pass. The kit does not manage the permissions allow list, so the tool needs no entry there (KWB-453).
-- **An edit layer's patch display has previous and next arrows, and a click on it opens the presets page.** An edit layer was built from mock-ups with its main patch display and no arrows, and a click on the display did nothing; it was found only in the finished app. The new rule `patch-display-steps-and-opens` (audio-core) asks for both, with one shared load for the browser and the arrows, proof through the real editor, and two planted faults. `design-the-edit-layer` asks for the arrows in the mock-up prompt and corrects a mock-up that lacks them, and `analyse-reference-look` lists them as a house-law census row the picture may omit, drawn anyway and listed in the waivers. No lesson check holds it: what the display is and what its arrows load is the project's own meaning. Nothing is switched on by `update`; the rule and the two skills arrive with it (KWB-454).
-- **A session can start a new project.** `stay-inside` refuses every write to a folder that is no project yet, so an agent asked for a new sibling project could make the folder and nothing else. The base tool `node .claude/tools/start-project.mjs <name> [--sources <dir>] [--root <dir>] [--packs a,b,c | --like <project>] [--no-kit]` makes `<name>` beside the current project, runs `git init`, writes a `.gitignore` (`sources/`, `out/`, `node_modules/`, `.env`), moves the sources folder in and commits (first commit), then installs the newest published kit, runs `init --auto` and `doctor`, and commits that (second commit). It refuses a bad name, an existing target, and sources that are missing, a link or inside a project, and a failed install leaves the first commit alone. `stay-inside` passes a call that is only that tool's run and names it in its refusal; every other write outside a project is refused as before.
+### Added
 
-- **`npm run ship` publishes the kit.** One command from a work branch: merges origin/main in, bumps the version, writes this section from the faults and commits since the last tag (an unpublished version on main is taken into it), gates against the last release, lands main, publishes to npm, tags and makes the GitHub release, then proves it with `git ls-remote` and `npm view` (KWB-455). The global skill `claude-packs-publish` tells every project's session to end kit work with it, so `global add` now installs four pieces. Its last step updates the projects that use the kit: each one whose installed kit is older gets `kit.mjs update` on a branch `work/kit-<version>` in a worktree inside it, committed and pushed, and a line says which were updated and which skipped and why (`--no-projects` skips it).
-- **The governor's floor.** The first build in the queue gets 2 cores after two minutes whatever the outside load, and time-guard registers an agent by where its writes land (KWB-460, KWB-461).
-- **Tests given the time the machine needs.** The Stop's GitHub look, the status client's fake daemon, the load-ask and live-event latency bounds follow the machine's load instead of failing on it, each with its plant; no hook imports another hook again (`repoOf` is in the hooks lib) (KWB-457, KWB-458, KWB-459).
-- KWB-457: load-ask's end to end bound is measured against a bare process start
-- KWB-456: start-project, the one way a session starts a new project
-- KWB-455: the ship takes an unpublished version on main into its release
-- KWB-448, KWB-449 gate fixes
-- KWB-447 closed with its fix and gate: ends-by-itself, 1523 of 1524 changed-tests green, the one red
-- KWB-443, KWB-444, KWB-445 closed with their fixes and gates; KWB-446 logged: two hook-proxy tests
-- library-first: its worktree case in the every-hook worktree test, and the contract's payload inside the ...
+- base: hooks `learn-as-you-go` and `check-before-doing`, skill `learn-as-you-go`: past bugs are shown before work starts, and a closed bug names what prevents it (KWB-448, KWB-449).
+- base: hook `ends-by-itself` refuses a command with no end and no timer, such as `tail -f` (KWB-447).
+- base: hook `library-first`, so chips and factory banks are filed once, in the reference library (KWB-443 to KWB-445).
+- base: tools `clear-scratch` and `start-project` (KWB-453, KWB-456).
+- audio-core: rule `patch-display-steps-and-opens` (KWB-454).
+- global: skill `claude-packs-publish` and `npm run ship` (KWB-455).
+
+### Changed
+
+- The load governor measures free CPU, not the load average, and the first waiting build gets cores after two minutes (KWB-460, KWB-466).
+- `shell-traps` refuses an `rm` of a relative path in a command that changes directory (KWB-453).
+
+### Fixed
+
+- The status line shows the kit version the project has now (KWB-462).
+- The status line no longer waits on git while it draws (KWB-463).
 
 ## 2.0.4 (2026-12-18)
 
-- **The synth section is corrected.** The Bandwarp pictures are rendered again from its current code, and the Sub 37 is no longer called the least far along, which it is not. Nothing a project installs has changed.
+### Changed
+
+- README: the synth pictures and text corrected (KWB-442).
 
 ## 2.0.3 (2026-12-18)
 
-- **The V-Synth GT and Supernova II sections link videos.** Ten instances of the V-Synth GT open and playing at the same time in Ableton Live, at 30% CPU, and a couple of sounds on the Supernova II. Nothing a project installs has changed.
+### Changed
+
+- README: video links for the V-Synth GT and Supernova II.
 
 ## 2.0.2 (2026-12-18)
 
-- **The README shows synths built with the kit.** A new section, "Synths built with claude-packs", has six of my instruments and effects (Matrix-12, V-Synth GT, Supernova II, Collider, Bandwarp, Sub 37), each with its panel and pages of its Edit layer. Every picture is drawn by the plugin's own code. Nothing a project installs has changed.
+### Added
+
+- README: a section on synths built with the kit.
 
 ## 2.0.1 (2026-12-17)
 
-- **A language server installed outside PATH is said so.** `lsp install` ran `go install` for gopls, Go put it in `~/go/bin`, which no shell has on PATH, and the kit kept reporting gopls as missing and offering the same install. It now says where the program is and the line that adds that folder to PATH, for Go (`GOBIN`, `GOPATH`), Rust (`~/.cargo/bin`) and C# (`~/.dotnet/tools`), and does not install it a second time (KWB-440).
-- **A Docker restart has a limit.** The docker pack told Claude to write `restart_policy: { condition: on-failure }`, and Docker retries without end when `max_attempts` is not set, so a service that was truly broken restarted forever. The rule now gives the policy with `max_attempts` and a `window`, and the new check `compose-restart-has-a-limit` refuses a `restart_policy` without one. A job that must not restart (`condition: none`) passes.
+### Added
 
+- docker: check `compose-restart-has-a-limit`. A restart policy without `max_attempts` is refused.
+
+### Fixed
+
+- `lsp install` says where a language server went when its folder is not on PATH (KWB-440).
 
 ## 2.0.0 (2026-12-17)
 
-The kit is now strict TypeScript, and a project's hooks run in one resident process behind a small Go proxy instead of a fresh node process per hook. A Bash call that waited on seven node starts now waits on one proxy call, and the hooks of an event run side by side. The status line is served live by that process, and a Go sampler watches CPU, memory and stray processes. JavaScript projects get TypeScript and the language server on `init`. Releasing the kit is one command. 1.9.0 was never published on its own and is folded in below (d-1). The README's "What's new in 2.0" has how the proxy works, the speed against 1.8.2, and every hook, rule, check and skill added since.
+### Added
 
-- **WSL: a project on the Windows drive is told to move.** The new `wsl-home` hook says at session start that a project under `/mnt/c` runs far slower than one in the WSL home, with the command that moves it; an install and `doctor` say it too. It is silent on macOS, on Linux and in the WSL home (KWB-435).
-- **A slower machine is no longer a broken install.** `doctor --fresh` and `scan` over their time budget say so as a note, and the resident process's selftest no longer holds limits measured on one Mac (KWB-436).
-- **The page-drawing rules load where pages are drawn.** `page-matches-reference-look` and `depth-is-designed` loaded in every session of every project, about 3,100 tokens. They now load when Claude touches drawing code: the UI folders and files of a C++ plugin (`ui`, `panel`, `editor`, `screen`, `painter`, `*Panel*.cpp`, `*Editor*.h`), web markup and styles, and the project's own `ui` and `painter` concepts.
-- **`look-gate` names panel code no look covers.** A landing that changes C++ drawing code outside every declared look is told which files, and goes through. A plugin that declared no looks never heard from the gate.
-- **Every command is listed, in groups.** `--help` and the README's Commands section read the same text, sorted by what you want to do. `toolchain` was in neither; a test now fails when a command is missing. `logs skills`, `logs rules` and the other forms of `logs` have their own lines.
-- **`no-polling` allows the wait on one process with its pid in a variable** (`tail --pid=$P -f /dev/null`), as it did with the number written out (KWB-434).
-- Language servers: a project is told which of its languages have no working one on this machine, by the new `lsp-ready` hook at every session start and by doctor. `init` installs the Claude Code plugins, `lsp install` adds the programs they start, and the rule `ask-the-language-server` has Claude use them for a definition or a caller. A plugin named in a committed `settings.json` is not installed on a teammate's clone, so the kit reads what Claude Code has really installed, and PATH.
-- A new base skill, `find-the-cause`: one command that shows the fault, then the line that makes it, before any fix is tried.
-- `scripts/compare-releases.mts` measures a published release against this tree, the same events in turn on two fresh installs; the README's speed table and graph are made from its results (`docs/performance/`).
+- base: hooks `no-polling`, `governor-route`, `agents-held`, `ledger-ids`, `lsp-ready`, `wsl-home` and `kit-fresh`; skill `find-the-cause`; rule `ask-the-language-server` (KWB-156, KWB-199, KWB-204, KWB-403, KWB-435).
+- synth-creator: hook `app-proof`. A step that touches sound or UI is proved on the app the user opens (KWB-372 to KWB-377).
+- base: check `gate-never-moves-the-cursor` (KWB-428).
+- admiral: a new pack with the skill `drive-a-session-through-admiral`.
+- `claude-packs top` shows every project's sessions and agents; `worktree add` and `worktree link` make worktrees inside the project (KWB-412).
+- `lsp install` and `load ask`.
 
-- A look report passes only with `frame` rows: no repaint while idle; one edit within its budget at p99, updating no more controls than read the edited value; one load within its budget at p99, laying pages out no more times than there are pages; plant `update-all` seen red (lib/look-frame.mts). `editor-paints-what-changed` says a write updates only what reads it and a load lays each page out once, and `editor-frame-bench` gains the editing and loading cases and times listener callbacks (KWB-433: an edit layer re-checked every control of nine pages on every write and took 1 to 2 s to change patch, under a passing look).
-- A look report passes only with `states` rows: the census, words, units and overlap measured on the state the app opens in (`fresh-open`) and on every factory preset's state (`factory-presets`, checked equal to total), besides any staged state; plant `staged-state-only` seen red (KWB-423).
-- A sixth app-proof gate `acts` presses every clickable element of the launched app (tab, choice control with its list read open, pad, button, layer) through the window's peer and reads the resolved change; "acted N of M" is a floor that only rises, each element not acted has a tagged reason; plant `tab-unhooked`. Owed wherever the project has editor code; `appProof.acts: false` turns it off (KWB-424). The launched-app rule says never shape the product to fit a gate (KWB-425).
-- `launched` takes the unit's headline feature from `appProof.launched.feature` and needs it audible in the launched app on the app's own transport, plant `feature-off` (KWB-426). `layers` needs each layer's way back by its own control pressed through the peer, plant `no-way-back` (KWB-427).
-- A base check `gate-never-moves-the-cursor` and rule refuse a test source that warps the system cursor or posts OS input (`Desktop::setMousePosition`, `CGEventPost`, `osascript`, ...); `test-quietly` says a gate never moves the user's cursor (KWB-428).
-- The write-once evidence law (protect-vendor, layout `writeOnce`) reads a script file a command runs (`python3 tools/x.py <evidence file>`, `node`, `sh run.sh`) and the words a command gives an inline program (`sys.argv`, `process.argv`, `$ARGV`), so a script's `open(p, 'w')` onto an existing evidence file is refused as a redirect is (KWB-431). Every other law still treats a script file as the project's own tool.
-- `code-shape` lets a file in the project's scratch folder through: a throwaway script or data table there is no project source (KWB-432).
-- A page look gates every control inside its container, every value with the reference's unit, the type's weight, and a number printed on a part in its census (KWB-418).
-- `look-stop` signs several looks at once, and `--due` every passing look with no stop for its code (KWB-417).
-- look-gate refuses a run of look-stop, never a read of its source (KWB-415); a report's waivers kept as a map of what to why are read, so the user's stop must accept each (KWB-416).
-- A page look gates every drawn word whole (no clipping, no ellipsis) and no two text labels overlapping, axis labels included, each with a plant: a passing look drew "BANDWAR" (KWB-414).
-- `worktree add|link` links every git-ignored file in a folder holding a look's reference picture, not only the references themselves: a gate reads the pictures beside them too (KWB-413).
-- `claude-packs worktree add <name> --branch <b> --from <ref>` makes a worktree under .claude/worktrees with each look's git-ignored reference picture linked to the main checkout's copy, and `worktree link <name>` fills one already made (KWB-412): a plain `git worktree add` left the pictures behind, so the look gates could not run there.
-- A hook imports only `lib/`, never another hook: git-guard's house laws are `lib/house.mts` (stage-guard calls them there) and the landing reader is `lib/landings.mts` (look-gate, cpu-gate, app-proof), so holding one hook back no longer crashes another (KWB-411). A test refuses a hook that imports a sibling hook.
-- A refusal of a write no law could read (`unread-writes`) is logged in refusals.jsonl like any hook's, by the runner and the daemon, so `logs mark` can judge it (KWB-410).
-- doctor's copy count passes jscpd its ignore list in a config file, not on the command line: a repo with many worktrees or fixture copies overflowed it (`E2BIG`) and doctor was red (KWB-408). `look-gate --key` and `app-proof --key` share one function (`lib/print-key.mts`).
-- On macOS `quiet-test` names the machine's one screen lock in `QUIET_TEST_SCREEN_LOCK` (a file in the load governor's folder, made before the run starts), and `test-quietly` tells a rig that opens a window to hold an exclusive `flock` on it while the window is open, so two gates' windows never cover each other (KWB-407). Linux runs have their own virtual display and get none.
-- Two builds in a row get the same cores: the load of a job that just ended is taken off the load average the governor reads, so an edit-and-build loop is no longer slowed by the build before it (KWB-437).
-- A build gets a third of the cores on a quiet machine (6 of 18), and on a busy one a whole build waits up to two minutes for four cores, since it keeps what it starts with to its end. A rebuild of fewer than four steps starts at once. A whole build takes more when nobody needs the cores: with no key or mouse for 15 minutes (macOS) the whole machine, shared between the projects working, and with somebody there and one Claude Code project working, 80 %. Small jobs pass a build that took the machine, and a budget you set yourself is kept (KWB-438).
-- `buildq` runs one build of a build folder at a time: a `cmake --build` (a folder, or a preset read through CMakePresets.json), a configure (`--preset`, `-B`), `ninja -C` or `make -C` holds its folder for its whole run, and a second job on the same folder waits for it, before it asks for cores; builds of other folders are untouched (KWB-406).
-- New base hook `ledger-ids`: a `git commit` whose staged ledger, or a `git merge <ref>` whose merged tree (built aside with `git merge-tree`), leaves an ID on two rows where HEAD's ledger does not is refused (KWB-403). A merge brought back stale bug rows in bandwarp twice in one day. Doubles a ledger already holds pass; the ledgers are `guards.ledgerIds.files`, default `bugs.md` and `workflow-bugs.md`.
-- The kit's code is strict TypeScript (`.mts`), built with `tsc`; a project gets only the emitted JavaScript. The TypeScript language server ships as a Claude Code plugin, so Claude can go to a definition and list a function's callers.
-- The offline VST3 renderer (`sound-design`, `tools/vst3host`) measures effects: `--in` (raw 32-bit float stereo into input bus 0), `--tempo` (the host's tempo in the process context) and `--change SECONDS:ID=VALUE` (a parameter set at a time in the kept render), taken from a project where they were proved on an effect. And `--state <file>`: the file handed to the component's `setState` as the plugin loads, before the controller mirrors the component (`state_file.h`; an XML file goes as JUCE's copyXmlToBinary block, and the plugin's answer is printed, `taken` or `REFUSED`). A multi-effect whose chain is state, not parameters, renders byte for byte the same with a module switched on until the module is in a slot; measured on a commercial multi-effect's trial: a factory preset loaded through `--state` was taken (48,234 bytes) and changed the sound, where its host parameters could not place a module. `sound-design-pack.test.mts` holds both, each seen red on the old renderer. `bounce-a-plugin` says when to reach for them, and the three traps of measuring an effect: the input's own sample rate, raw input, and globals set explicitly.
-- One resident runner per project serves every hook event, behind `hook-proxy`, a small Go client. A machine with no Go binary for its system gets the TypeScript runner through the same `sh` picker. A hook that runs past its deadline is answered without it, and every process it started is killed (KWB-205).
-- The hooks of one event run side by side, in a pool of 4 warm workers grown on demand to 8.
-- The load governor: `claude-packs load ask` says how much of the machine a job may use right now. Test runs, builds, fuzzers and installs are routed through `governed` and wait for their share, a job asks with a priority, and 20 % of the cores is kept free (a whole build through `buildq` may take them with nobody at the machine).
-- A broken install fixes itself or is refused (KWB-382 to KWB-387): an install from a kit checkout builds a stale build first and refuses a hook registration whose file was not installed; `kit.mjs` refuses a node_modules kit that differs from the lock, and an install from a checkout links the project's dependency to it with a project-root-relative `file:` path; every command answers `--help` with its usage and refuses an unknown flag before writing anything; doctor fails a hook or tool settings.json runs that is not installed, an installed file importing one that is not, and a kit that differs from the lock; time-guard releases a dead session's worktree claim and names the repo's trunk.
-- The status line is served by the resident runner and ticks every second. A project gets one row: its progress, the step its lead is on, how many agents run, and the CPU, memory and processes of all of them added up. A red dot marks a kit older than npm's newest. An agent with no call, no file update and an untouched worktree for an hour leaves the list, and a `status.json` that lags the progress lines no longer shows 0 %.
-- `claude-packs top` is a full-screen monitor of every project: the load governor's grants at the top, then each lead and agent with its step, worktree, CPU, memory, processes, time since its last event and its last action. Enter opens the last 20 actions; q quits. It is one more command of the Go binary, starts in about 10 ms and holds about 10 MB.
-- A Go sampler reads CPU, memory and processes per session and agent. Its watchdog flags a process spinning with no parent and a test run over the cap (KWB-211).
-- `init` gives a JavaScript project TypeScript, a strict `tsconfig.json` and the language server, and `typescript-only` refuses a new `.js` file there.
-- Every pack is built from one template and checked against it. The README's tables, the site's counts and the performance graph are generated from the packs and the measurements.
-- `npm run release patch|minor|major` gates, bumps, lands, publishes, tags and writes the GitHub release in one command, and skips any step already done.
-- `test:changed` picks the tests a change reaches through the import graph and the pack table, and holds a stopped run's children with it (KWB-212).
-- New base hooks: `no-polling` refuses a sleep loop or `tail -f` (KWB-204, KWB-213), and `governor-route` sends heavy commands through the governor. `agents-held` lets a run start agents in the background and refuses to end the turn while one is out (KWB-199).
-- KWB-176: the repo-wide copy count (doctor's ratchet, `dup scan`) no longer counts shared import statements as a copy; a project's count falls by every import header it held.
-- KWB-170 and W1.6: the repetition and size readers read `.mts` and `.cts` (one table of source extensions, `source-exts`), and never take a `.mjs` a TypeScript build emitted beside its source for a copy of it.
-- KWB-169: the landing gate proves a changed `once-only` or `making-check` with the kit's own jscpd; it refused every such gate before a test ran.
-- KWB-168: `suite-once` lets the whole suite run in a session whose prompt grants it ("this session runs the whole suite", as a work order's `run.sh` passes); a complaint that an agent runs it grants nothing.
-- A synth step that touches sound or UI is proved on the app the user opens (KWB-372 to KWB-377). The new synth-creator hook `app-proof` refuses a tick in build.md, a `step finish` and a landing whose branch changed the app's code without four fresh passing reports: `launched` (the processor as the standalone holder makes it, the stored state, no environment, a key at the window's peer and a MIDI note above a floor, every usage description in the built Info.plist), `controls` (one control of each template changing the audio through its real input, held notes following live controls, a floor that only rises, a tagged reason per control not moved, never calls counted), `follows` (every surface after a load from each source equal to a fresh open, by resolved state, in fresh processes) and `voices` (each patch's voice mode by the firmware's law). The rule `the-launched-app-proves-the-step` states the four gates. Like every new hook it comes to an existing project only through `enable`. `can-open --usage <key>` reads the bundle's Info.plist.
-- KWB-379: a full-window layer (EDIT, SETTINGS, any layer over the whole editor) takes the window: an exact 16:9, aspect locked while it shows, as wide as the panel's window unless the display holds less, clamped to the layer's own limits, and closing it gives back the panel's size and resize limits. `ui-is-16-9-resizable` says it, and `app-proof` gains its fifth report, `layers` (the window before, open and after, per layer; plants: the shape not applied, the size not restored), seen red in its selftest and unit test.
-- KWB-376: `look-gate` refuses a passing look report without its detail census: every element the reference shows (icons, displays, typed controls, type names) present in the render, and the census gate seen red on an icon missing, a display missing and a type shown as a number. A report that passes on measures alone no longer lands.
-- The `admiral` pack: one skill, `drive-a-session-through-admiral` (the channel set up and proved, one instruction per message, the session watched with `get_replies(since)` or `watch()`, replies as data), offered in every configuration.
+### Changed
 
-### Fixed before the release
+- The kit is strict TypeScript; `init` gives a JavaScript project TypeScript and the language server, and new `.js` files are refused there.
+- Look reports must pass more measures: repaint cost, every factory preset, a census of every drawn element (KWB-376, KWB-423, KWB-433).
+- Heavy commands wait for their share of the machine, and one build of a build folder runs at a time (KWB-406, KWB-438).
+- `--help` lists every command in groups.
 
-- Four refusals of correct work: a throwaway copy in the scratch folder (template-law and once-only, KWB-422), a kit file taken from its `.pack-new` (code-shape, KWB-400), the frozen instance-ID lock (shape-law, KWB-421) and `ctest --help` (build-guard, KWB-420).
-- git-guard asks GitHub before it refuses a commit as unpushed, in the fast offline check too, and keeps its local answer only when GitHub can't be reached. A push by URL moves no tracking ref, and the old check refused commits GitHub already had (KWB-273).
-- shape-law and brief-guard leave data tables alone (a `.csv` or `.tsv`, or a file in the layout's `data` folder), since that is where the law puts instance literals (KWB-271).
-- fault-logged lets a reply recount a fault already on record: a sentence that cites an id in the project's logs (B-12, WB-7), or a kit id (KWB-224), is not a new admission (KWB-268, KWB-306).
-- `workorder check` refuses a name on a step's Skills line that is not a skill, and says when it is a rule. Before, `workorder compile` refused it after the run had started (KWB-267).
-- time-guard no longer counts a worktree that holds only a tool's `.cache/` folder as unsaved work (KWB-269).
-- `logs refusals --hook <h>` filters again from the command line (the parser took `--hook` for another command's switch and listed every hook), and `--verdict right|wrong` lists a hook's judged refusals with the reason given for each (KWB-266).
-- The kit's TypeScript build-info lives in each checkout's own `build/` folder. Kept in `node_modules`, which every worktree links to the main checkout's, one file served them all, and a build could skip hook libraries without an error (KWB-270).
-- The hook daemon starts 4 warm workers, not 6, each still loading every hook: it idles at 123 MB instead of 147 MB, with Bash and Write calls as fast as before (KWB-309).
-- For working on the kit: `scripts/replay-wrong.mts` runs a project's wrongly refused writes through the hooks as they are now, so a hook fix is measured on the refusals that asked for it.
-- One synth project had 218 refusals of correct work still standing on the 2.0 line, from 74 causes. Each cause is fixed in the one function its refusals passed through, with a case that was refused on the old kit and passes now, and the true positives beside them are still refused (`test/kit-faults-order.test.mts`, KWB-314 to KWB-365):
-  - time-guard judges a worktree by where an agent writes in it, never by a path a command only names. An agent's claim ends when it finishes, and a foreground agent is no slow call. New: `guards.time.agentsCommit` for a project whose agents never commit, and `guards.time.ignoreWorktrees` for worktrees its lead should leave alone.
-  - build-guard and compile-cache read a command once, the way the shell does. A listing, an echo or a word inside a path runs nothing, and a continued line, a loop variable and a `cd` after `then` are followed.
-  - compile-cache reads a `build.ninja` of any size. A JUCE project's is 9 MB, and past 8 MB it read as empty, so a folder that was cached got refused as uncached (KWB-380).
-  - stay-inside and protect-vendor take the project's scratch folder from the layout (`scratch`), with `workFolders` and `withdrawals`.
-  - shape-law and brief-guard leave counts, thousands, ids, addresses, byte strings, compound words and anchors alone, and a refusal of a record's own index now names the `values` route.
-  - template-law no longer takes a named constant, a script's `__main__` guard, an interface's overrides or a moved file for a copy.
-  - Lesson checks take `notForKinds`, `marker`, `except` and `layoutExcept`.
-  - firmware-out-of-git refuses escaped firmware bytes written into evidence, which is kept for ever.
-- `node .claude/tools/kit.mjs <command>` runs the project's own kit from any folder, a worktree included, and in the kit's own checkout. Every message the kit prints names it, where `npx` failed in a worktree with no `node_modules` (KWB-359, KWB-367).
-- governor-route put its `governed` prefix before `do` in `for ...; do npm test; done`, which broke the loop. It now goes after the shell's own words (KWB-369).
+### Fixed
 
-### Folded in from 1.9.0
+- Many false refusals gone, 218 standing ones from 74 causes in one synth project alone (KWB-314 to KWB-365, KWB-420 to KWB-422).
+- A broken or stale install repairs itself or is refused (KWB-382 to KWB-387).
+- The kit runs on Linux (WSL) as on macOS (KWB-152).
 
-The kit on Linux (WSL) and macOS alike (KWB-152, docs/platform-audit.md), after 1.8.2. KWB-165 and KWB-167 shipped there too: the status line names the kit version the project runs, and an agent paused on purpose is never drawn as stuck.
+### Optimized
 
-- KWB-155: making-check judges each checkout's writes against that checkout's own index; a file in one worktree is never a copy of itself in another. `test/worktree-twins.test.mjs`.
-- KWB-147: git-guard counts untracked files only for `git clean`: a checkout, a branch switch, a stash or `reset --hard` never touches them. git-guard's selftest.
-- KWB-157 (a contributor's patch): `guards.git.pushNeedsYes`, every push the owner's.
-- KWB-158: a tool started by a linked path runs (`isMain` by real paths: macOS's `/var`, Windows' `/C:/`); the suite's temp folder is real. `prove-a-bank started through a linked folder`.
-- KWB-159: shape-law finds a call's declaration on macOS (git grep's BSD regex has no `\b`).
-- KWB-156: `kit-fresh`: at every session start, and in a work order's `run.sh` before every session, a project's kit is compared with npm's newest (asked at most once a day) and an older one is said with the update command; a run with nobody there does not start on it. In the kit's own repo, newer work on origin is named and a commit waits until it is merged. Offline, it says what it could not check and blocks nothing.
-- KWB-160: `new` leaves nothing in the user's home: git-guard's selftest no longer starts `gh` (its account is planted).
-- KWB-161: a run is found by its Claude Code session as well as by `run.sh`, so a work order driven from a session shows in the status line and `status` with its agents.
-- KWB-162: the status line shows the version of the kit package the project runs, never the lock's note of the last install.
-- KWB-163: every hook takes its own path from `fileURLToPath`.
-- KWB-164: an agent paused, waiting or finished on purpose is never drawn as stuck: red means something is wrong.
-- The Mac suite's other reds: quiet-test's Linux case asks the Linux plan on any system; the 0.5.x update test fails by name on a missing commit; no-find has its worktree case.
+- One resident process per project runs the hooks behind a small Go proxy, so a tool call no longer starts Node once per hook.
+- The page-drawing rules load only when drawing code is touched, about 3,100 tokens less in other sessions.
+
+## Before 2.0.0: entries kept as they were written
 
 ## 1.8.2 (2026-11-11)
 

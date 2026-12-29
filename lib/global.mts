@@ -28,6 +28,7 @@ export const FILES: readonly (readonly [from: string, to: string])[] = [
   ['../packs/base/hooks/lib/program-writes.mjs', 'hooks/claude-packs/lib/program-writes.mjs'],
   ['../packs/base/hooks/lib/program-flow.mjs', 'hooks/claude-packs/lib/program-flow.mjs'],   // program-writes reads recordedLiterals from it (KWB-517; KWB-523)
   ['../packs/base/hooks/lib/program-sites.mjs', 'hooks/claude-packs/lib/program-sites.mjs'],   // program-writes' site readers, split out (KWB-517; KWB-523)
+  ['../packs/base/hooks/lib/program-handed.mjs', 'hooks/claude-packs/lib/program-handed.mjs'],   // program-flow reads it (KWB-575)
   ['../packs/base/hooks/lib/program-named.mjs', 'hooks/claude-packs/lib/program-named.mjs'],   // program-writes names the paths a program writes through it
   ['../packs/base/hooks/lib/project.mjs', 'hooks/claude-packs/lib/project.mjs'],   // shell-writes reads isMain from it (W10 review, finding 9)
   ['../packs/base/hooks/lib/program-read.mjs', 'hooks/claude-packs/lib/program-read.mjs'],

@@ -10,6 +10,7 @@ import { gitDo, git, registryArgs, remoteArgs, trunkRef, type Ctx, type Facts } 
 import { datedChangelog, notesFor } from './release-version.mts';
 import { publishAndSettle, sleepSync } from './npm-settle.mts';
 import { checkRoot, servedProblems } from './readme-npm.mts';
+import { readmeDrift } from './changelog.mts';
 import { GENERATED } from './counts-render.mts';
 
 /** A path the generators write (scripts/counts-render.mts, and the manifest and noop pin beside the packs). */
@@ -131,7 +132,7 @@ export const STEPS: readonly Step[] = [
   step('land', (_c, f) => (f.landed ? 'done' : 'todo'), (ctx, _f, log) => land(ctx, log)),
   // KWB-527: npm keeps 64 KB of a README and shows none past it; nothing is published with a README npm would not show whole
   step('verify', (_c, f) => (f.published ? 'done' : 'todo'), (ctx, _f, log) => {
-    const problems = checkRoot(ctx.root);
+    const problems = [...checkRoot(ctx.root), ...readmeDrift(ctx.root)];
     if (problems.length > 0) throw new Error(`the README would not show on npm (${problems.length}):\n${problems.map((p) => `  - ${p}`).join('\n')}`);
     sh(ctx, log, [...BUILD, '--check']);
   }),
