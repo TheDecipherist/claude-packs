@@ -7,6 +7,7 @@
 //   freeBytes(dir)                              the free space of the disk a folder is (or will be) on
 import { execFileSync } from 'node:child_process';
 import { existsSync, statfsSync } from 'node:fs';
+import { homedir } from 'node:os';
 import { dirname } from 'node:path';
 import type { Env } from './types.d.mts';
 
@@ -57,7 +58,7 @@ export function ccacheFigures(env: Env): CacheFigures | null {
 }
 
 export function freeBytes(dir: string): number {
-  let at = dir || process.cwd();
+  let at = dir || homedir();
   while (!existsSync(at) && dirname(at) !== at) at = dirname(at);
   const disk = statfsSync(at);
   return disk.bavail * disk.bsize;
