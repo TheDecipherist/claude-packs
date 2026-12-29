@@ -25,6 +25,13 @@ The measurements, how the Go proxy works and everything added since 1.8.2: [What
 The last five releases: what was added, changed, fixed and made faster.
 
 <!-- generated:changelog:start -->
+**2.1.31** (2026-12-29)
+
+- Added: audio-core: the rule `values-shown-by-their-law`: every control shows its value by its parameter's display law, never the raw stored number, and a centred control's ring lights from its zero (KWB-578, KWB-579).
+- Added: audio-core: the rule `modulated-controls-show-it`: a control the modulation matrix, a free envelope recorder or automation reaches shows the applied value on its own ring, and the knob stays put (KWB-580).
+- Added: synth-creator: an opt-in proof in app-proof's controls report, `appProof.controls.display`: no raw value shown, centred rings from their zero, a live modulation ring, and each plant seen red (KWB-578, KWB-579, KWB-580).
+- Changed: audio-core: `design-the-edit-layer`'s census has the columns "zero" and "shown as", and `new-panel-control` asks for the display law and the zero (KWB-578, KWB-579).
+
 **2.1.30** (2026-12-29)
 
 - Added: audio-core: a coupling map of every stateful element (select, lamp, screen, tab, switch, list, page), with rule every-control-is-in-the-coupling-map and skill trace-couplings (KWB-572).
@@ -46,10 +53,6 @@ The last five releases: what was added, changed, fixed and made faster.
 **2.1.27** (2026-12-29)
 
 - Fixed: base: `folder-law` no longer refuses a new source file in the project's scratch folder (KWB-569).
-
-**2.1.26** (2026-12-29)
-
-- Fixed: cpp: `ctest-reach` follows every built file a test runs or is handed, so those tests are no longer left out (KWB-568).
 
 Every release: [CHANGELOG.md](https://github.com/TheDecipherist/claude-packs/blob/main/CHANGELOG.md).
 <!-- generated:changelog:end -->
