@@ -25,6 +25,13 @@ The measurements, how the Go proxy works and everything added since 1.8.2: [What
 The last five releases: what was added, changed, fixed and made faster.
 
 <!-- generated:changelog:start -->
+**2.1.30** (2026-12-29)
+
+- Added: audio-core: a coupling map of every stateful element (select, lamp, screen, tab, switch, list, page), with rule every-control-is-in-the-coupling-map and skill trace-couplings (KWB-572).
+- Added: audio-core: hook coupling-gate refuses a new element with no row, a hand-edited chart, and a step end or landing that does not cite what a touched element reaches; an existing project switches it on in layout.json "enable" (KWB-572).
+- Added: audio-core: tool coupling.mjs checks the map as the test coupling.map, draws one Mermaid chart per area, traces one element and merges what the code and a census show (KWB-572).
+- Fixed: synth-creator: app-proof no longer reads the step tool's words inside a quoted string or a heredoc as ending a step (KWB-573).
+
 **2.1.29** (2026-12-29)
 
 - Added: README: a Changelog section with the last five releases (KWB-574).
@@ -43,10 +50,6 @@ The last five releases: what was added, changed, fixed and made faster.
 **2.1.26** (2026-12-29)
 
 - Fixed: cpp: `ctest-reach` follows every built file a test runs or is handed, so those tests are no longer left out (KWB-568).
-
-**2.1.25** (2026-12-29)
-
-- Added: cpp: tool `ctest-reach` names the tests a change reaches in a CMake and Ninja project (KWB-567).
 
 Every release: [CHANGELOG.md](https://github.com/TheDecipherist/claude-packs/blob/main/CHANGELOG.md).
 <!-- generated:changelog:end -->
