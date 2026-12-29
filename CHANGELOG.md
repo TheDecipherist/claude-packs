@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.1.28 (unreleased: work/2.1.28-crash-test)
+
+- **Faults named:** KWB-570.
+- audio-core crash-gate: the generated files and the no-op pin
+- audio-core: a plug-in is crash-tested on the host's lifecycle paths before a release
+
 ## 2.1.27 (2026-12-29)
 
 - **Faults named:** KWB-569.
