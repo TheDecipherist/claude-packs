@@ -29,11 +29,11 @@ import { trunkRef } from './lib/trunk.mts';
 import type { WorktreeCase } from './lib/selftest.mts';
 import type { Env, Hook, HookContext, HookEvent, Layout, Verdict } from './lib/types.d.mts';
 import { pass, refuse } from './lib/verdict.mts';
+import { stepFinishes } from './lib/step-finish.mts';
 import { judgeVerdict } from './lib/writes.mts';
 import { printKey as printWorkingKey } from './lib/print-key.mts';
 
 const TICKED = /^\s*[-*]\s+\[[xX]\]/;
-const FINISH = /\bstep(?:\.\w+)?\s+finish\b/;
 const git = (root: string, env: Env, ...args: string[]): string | null => gitOut(args, { cwd: root, env });
 const lines = (text: string | null): string[] => (text ?? '').split('\n').filter(Boolean);
 const layoutAt = (root: string, ctx: Pick<HookContext, 'projectDir' | 'cwd'>): Layout => readLayout(claudeRoot(ctx.projectDir, join(root, 'x'), ctx.cwd));
@@ -86,7 +86,7 @@ function command(event: HookEvent, ctx: HookContext): Verdict {
   const cmd = event.tool_input?.command ?? '';
   const root = checkoutRoot(ctx.projectDir, join(event.cwd ?? ctx.cwd, 'x'), ctx.cwd);
   const step = layoutAt(root, ctx).commands?.['step'];
-  const finishing = FINISH.test(cmd) || (!!step && cmd.includes(`${step} finish`));
+  const finishing = stepFinishes(cmd, event.cwd ?? ctx.cwd, ctx.env['HOME'] ?? '', step).length > 0;
   const why = finishing ? workingFaults(root, ctx) : [];
   return why.length ? refuse(blocked('this step', why)) : pass;
 }
