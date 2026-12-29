@@ -101,6 +101,12 @@ function follow(start: string, named: (path: string) => string[]): Set<string> {
 const found = (file: string, folders: readonly string[]): string[] =>
   folders.map((f) => join(f, file)).filter(isFile).slice(0, 1).map(canonical);
 
+/** The files the build makes, by canonical path: what `ninja -t inputs` can be asked about. */
+export function builtFiles(build: string): Set<string> {
+  return new Set(run('ninja', ['-t', 'targets', 'all'], build).split('\n').filter(Boolean)
+    .map((line) => canonical(resolve(build, line.slice(0, line.lastIndexOf(': '))))));
+}
+
 /** Reads every file a built program is made of: its sources and their headers. */
 export function programReader(build: string, root: string): (program: string) => Set<string> {
   const logged = loggedHeaders(build);

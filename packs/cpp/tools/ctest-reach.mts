@@ -10,7 +10,7 @@
 import { existsSync } from 'node:fs';
 import { isAbsolute, join, relative, resolve } from 'node:path';
 import { isMain } from '../hooks/lib/hook-log.mts';
-import { Unmeasured, canonical, programReader, pythonImports, run, testsOf, within } from './lib/ctest-read.mts';
+import { Unmeasured, builtFiles, canonical, programReader, pythonImports, run, testsOf, within } from './lib/ctest-read.mts';
 
 const USAGE = 'usage: ctest-reach <build dir> <base ref> [--batch <n> | --why <test>]';
 
@@ -33,15 +33,17 @@ export function reach(buildDir: string, base: string, from: string): Reach {
   if (tests.size === 0) throw new Unmeasured(`no tests in ${build}: no CTestTestfile.cmake holds an add_test`);
   const changed = changedFiles(root, build, base);
   const program = programReader(build, root);
+  const built = builtFiles(build);
   const used = new Set<string>();
   const reached = new Map<string, string[]>();
   for (const [name, { command, builds }] of [...tests].sort(([a], [b]) => (a < b ? -1 : 1))) {
     // A word of the command may name its path after an `=` (--table=/abs/file).
     const named = command.map((word) => word.slice(word.indexOf('=/') + 1)).filter((word) => isAbsolute(word)).map(canonical);
-    const programs = new Set([...builds, ...command.slice(0, 1)].map(canonical).filter((p) => within(p, build)));
+    // Any file the build makes that the test runs or is handed: its first word, an argument, a CMake build dependency.
+    const programs = new Set([...named, ...builds.map(canonical)].filter((p) => built.has(p)));
     const madeOf = new Set(named);
     for (const script of named.filter((p) => p.endsWith('.py'))) for (const module of pythonImports(script, root)) madeOf.add(module);
-    for (const built of programs) for (const file of program(built)) madeOf.add(file);
+    for (const made of programs) for (const file of program(made)) madeOf.add(file);
     const hit = [...changed].filter((file) => madeOf.has(file));
     for (const file of hit) used.add(file);
     if (hit.length > 0) reached.set(name, hit.map((file) => relative(root, file)).sort());
