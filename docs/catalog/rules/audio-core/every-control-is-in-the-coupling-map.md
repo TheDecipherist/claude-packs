@@ -1,5 +1,5 @@
 <!-- written by node scripts/counts.mts from the packs: edit the item, never this page -->
-# Every stateful element has a row in the coupling map: what a change to it reaches is read before the change, not after
+# Every stateful element has a coupling row: what a change reaches is read before it is made
 
 `every-control-is-in-the-coupling-map`, a rule of the `audio-core` pack. [Every rule](../../../rules.md) | [Its file](../../../../packs/audio-core/rules/every-control-is-in-the-coupling-map.md)
 

@@ -35,7 +35,7 @@ Part of the [claude-packs README](../README.md). Written by `node scripts/counts
 - [`editor-destruction-order`](catalog/rules/audio-core/editor-destruction-order.md): An editor comes apart in order: attachments first, and the processor never holds it
 - [`editor-gate-runs-in-a-fresh-process`](catalog/rules/audio-core/editor-gate-runs-in-a-fresh-process.md): The editor gate runs each case in a fresh process
 - [`editor-paints-what-changed`](catalog/rules/audio-core/editor-paints-what-changed.md): An editor paints and updates only what changed, paced to the display, and its frame time is measured
-- [`every-control-is-in-the-coupling-map`](catalog/rules/audio-core/every-control-is-in-the-coupling-map.md): Every stateful element has a row in the coupling map: what a change to it reaches is read before the change, not after
+- [`every-control-is-in-the-coupling-map`](catalog/rules/audio-core/every-control-is-in-the-coupling-map.md): Every stateful element has a coupling row: what a change reaches is read before it is made
 - [`every-time-control-syncs`](catalog/rules/audio-core/every-time-control-syncs.md): One master clock, and every time-based control has its own sync
 - [`filters-stable-under-modulation`](catalog/rules/audio-core/filters-stable-under-modulation.md): Modulated filters stay stable and accurate under audio-rate modulation
 - [`host-parameter-names`](catalog/rules/audio-core/host-parameter-names.md): A parameter is named for the host as its design names it

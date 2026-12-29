@@ -166,7 +166,7 @@ New since 1.8.2: 33 hooks, 87 rules, 8 lesson checks, 71 skills, and 1 pack (`ad
 - `display-expands-to-a-layer`: Every display can expand into a full-window layer for easy editing
 - `displays-carry-their-scale`: Every display shows its scale, its handles and, where it fits, an assignable morph point
 - `editor-gate-runs-in-a-fresh-process`: The editor gate runs each case in a fresh process
-- `every-control-is-in-the-coupling-map`: Every stateful element has a row in the coupling map: what a change to it reaches is read before the change, not after
+- `every-control-is-in-the-coupling-map`: Every stateful element has a coupling row: what a change reaches is read before it is made
 - `host-parameter-names`: A parameter is named for the host as its design names it
 - `instance-grid`: Instances of one thing sit in a selector grid, told apart by header or cell
 - `interfaces-refuse-mismatches`: A shared oscillator, filter or control interface refuses a mismatch

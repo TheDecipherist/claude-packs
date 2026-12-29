@@ -7,6 +7,14 @@
 
 The map is `design/couplings.json` (or layout.json `"couplings"`); its form is at the top of `.claude/hooks/lib/couplings.mts`.
 
+Always do:
+- Trace an element before changing it, and cite every id the trace reaches.
+- Review every candidate against its source before it goes on a row or into `"rejected"`.
+
+Never do:
+- Edit a drawn chart: change the map and draw again.
+- Count a map as built while the census has not moved its elements.
+
 ## The first map
 1. Start it: `{ "version": 1, "census": "design/couplings-census.json", "couplings": [] }`.
 2. Static pass: `node .claude/tools/coupling.mjs scan`. It lists each element with no row and adds the couplings the code shows as `candidates`. Write a row for each element (one per template), then scan again.

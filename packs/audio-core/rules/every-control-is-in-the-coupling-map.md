@@ -2,7 +2,7 @@
 # hook: coupling-gate.mjs
 ---
 
-# Every stateful element has a row in the coupling map: what a change to it reaches is read before the change, not after
+# Every stateful element has a coupling row: what a change reaches is read before it is made
 
 The same fault keeps coming back: one value changes and what hangs off it is not told. A destination change makes the engine clear a switch the page still shows; a list page does not follow a patch load; a filter is lost when the patch changes. Each element was right alone. The coupling map is the one place its partners are written.
 
