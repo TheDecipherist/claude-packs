@@ -1,8 +1,10 @@
 // KWB-567: the C++ form of test-changed. A real CMake and Ninja project is configured and built here, so what the tool reads
 // (CTestTestfile.cmake, ninja's inputs and dependency log, compile_commands.json) is what those programs write today.
-import { KIT, appendFileSync, assert, execFileSync, fresh, git, join, mkdirSync, spawnSync, test, writeFileSync } from '../../kit-cli.mts';
+import { appendFileSync, assert, execFileSync, fresh, git, join, mkdirSync, spawnSync, test, writeFileSync } from '../../kit-cli.mts';
+import { fixture as installed } from '../../fixtures/installs.mts';
 
-const TOOL = join(KIT, 'packs/cpp/tools/ctest-reach.mjs');
+// the tool runs from an install, as a project runs it
+const TOOL = join(installed('cpp'), '.claude/tools/ctest-reach.mjs');
 
 for (const program of ['cmake', 'ninja', 'python3', 'c++']) {
   if (spawnSync(program, ['--version']).status !== 0) throw new Error(`${program} is not on this machine: ctest-reach cannot be proved without it`);
