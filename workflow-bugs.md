@@ -6,6 +6,7 @@ Faults in how synths are built with this kit, logged before they are fixed, clos
 
 | # | Found | What happens | Where |
 |---|---|---|---|
+| KWB-636 | 2026-12-30 16:49 EST, vsynthgt | The load ceiling was 14 and the load reached 31 on 18 cores: processes an agent starts itself (one script running six Python judges at once) are not admitted by the governor, so a session's own batch pushes the machine past the ceiling | packs/base/hooks/lib/governor* |
 | KWB-629 | 2026-12-30 EST, vsynthgt | brief-guard and shape-law read a word in another sense as one instance of a "many" concept: "XT patch", "GT patch", "PCM phrase", "PCM oscillator", "phrase2", a quoted word in a fault description (refusals d146e25d, 76b21c02, bb1dacff and others, marked wrong) | packs/base/hooks/lib/shape* |
 | KWB-630 | 2026-12-30 EST, vsynthgt KF-1872 | A layout.json "disable" took effect only at the next update: a hook switched off still refused every write | packs/base/hooks/run-hooks.mts |
 | KWB-631 | 2026-12-30 EST, vsynthgt | Hooks are read from the folder the session started in (a worktree), so a fix landed on main reached the session only once that worktree merged main, and nothing said so | packs/base/hooks/kit-fresh.mts |
