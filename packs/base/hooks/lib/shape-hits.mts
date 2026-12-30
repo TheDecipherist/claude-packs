@@ -1,7 +1,7 @@
 // shape-hits: the instance literals one line holds for one concept (split out of shape.mts at its line limit).
 //   lineHits(line, c, shape, aliases, inSwitch, file) -> [{ instance, why, call? }]
 import { escapeRegExp } from './glob.mts';
-import { blankMessages, isFirstMatch, isKnownName, isLibraryCall, isLongerName, isSourceRole, isSum } from './shape-prose.mts';
+import { TYPE_NAMES, afterArticle, blankCommentFiles, blankMessages, isFirstMatch, isKnownName, isLibraryCall, isLongerName, isSourceRole, isSum } from './shape-prose.mts';
 import type { ProseShape } from './shape-prose.mts';
 import { conceptOfExpr, isCountish } from './shape-lines.mts';
 import type { Aliases, ConceptsOf } from './shape-lines.mts';
@@ -69,7 +69,7 @@ function regsOf(c: ShapeConceptData): ConceptRegs {
   const made: ConceptRegs = {
     num: new RegExp(`(?<![A-Za-z0-9])(${W})(?:[ _#-]|\\s+(?:no\\.?|number|#)\\s*)?(\\d+)(?![\\dxX])((?:\\s*(?:-|–|\\.\\.|to|through)\\s*)(\\d+))?`, 'gi'), // 0x18000 is an address (KF-13)
     camel: new RegExp(`(?<=[a-z0-9_])(${c.words.map((w) => escapeRegExp(cap(w))).join('|')})_?(\\d+)(?!\\d)`, 'g'),
-    ord: new RegExp(`(?<![A-Za-z0-9])(${ORDINALS.join('|')}|\\d+(?:st|nd|rd|th))[\\s_-]*(${S})(?![a-z])`, 'gi'),
+    ord: new RegExp(`(?<![A-Za-z0-9])(${ORDINALS.join('|')}|\\d+(?:st|nd|rd|th))(?:\\s+|[_-])?(${S})(?![a-z])`, 'gi'),
     role: new RegExp(`(?<![A-Za-z0-9_])([A-Z][A-Z0-9]+)\\s+(${roleWords})(?![A-Za-z0-9_])`, 'g'),
   };
   REGS.set(c, made);
@@ -157,6 +157,8 @@ function byName(line: string, words: string, c: ShapeConceptData, shape: HitShap
     if (describesAnother(words.slice(at + whole.length), c, shape)) return true;
     // a caps name before a compound qualifies it: "the XT slot record", "the PCM lane slice" (KWB-341)
     if (startsCompound(words.slice(at + whole.length))) return true;
+    // a type, a format or a machine before the word, any one of them after "a", (KWB-629)
+    if (TYPE_NAMES.has(first) || shape.types?.has(first) || afterArticle(words, at)) return true;
     return /\d/.test(first) || NOT_ROLES.has(first) || c.words.includes(first.toLowerCase()) || c.names.has(first) || labelBefore(line, at) || isKnownName(first, word, shape) || isLongerName(words, at + whole.length);
   };
   for (const m of words.matchAll(role)) if (!notARole(m)) add(m[1] ?? '', `names it by a role ("${m[0]}"): the instance is a job or a value, not a ${c.name}`);
@@ -218,7 +220,7 @@ function mentions(line: string, c: ShapeConceptData): boolean {
 export function lineHits(line: string, c: ShapeConceptData, shape: HitShape, aliases: Aliases, inSwitch: string | null, file: string | null | undefined): LineHit[] {
   const hits: LineHit[] = [];
   const add: Add = (instance, why, call) => hits.push(call === undefined ? { instance: String(instance), why } : { instance: String(instance), why, call });
-  const words = blankMessages(line, file).replace(BYTES, (b) => ' '.repeat(b.length)); // a sentence in a string is text (KF-17), bytes are data
+  const words = blankCommentFiles(blankMessages(line, file)).replace(BYTES, (b) => ' '.repeat(b.length)); // a sentence in a string is text (KF-17), bytes are data
   for (const re of c.patterns) for (const m of line.matchAll(re)) add(m[1] ?? m[0], `matches the pattern ${re.source}`);
   // a line with no digit can hit only by an ordinal or a role, and both need one of the concept's singular words: without one, nothing
   // here can hit (KWB-next: shape-law 15 ms at p50 on a new file's Write, every concept read on every line)

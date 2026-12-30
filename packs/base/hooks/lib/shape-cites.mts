@@ -10,6 +10,7 @@ import { languageOf } from './languages.mts';
 // What a cue says: the words after it are quoted from somewhere, not asked for
 const CUE = new RegExp([
   String.raw`\brefus\w*`, String.raw`\bobject(?:ed|s)?\s+to\b`, String.raw`\b(?:flagged|blocked|rejected)\b`, String.raw`\bthe\s+(?:text|words)\b`,   // a refusal's words
+  String.raw`\b(?:brief-guard|shape-law)\b`, String.raw`\b(?:another|other)\s+sense\b`,   // a description of the fault (KWB-629)
   String.raw`\bData\s+List\b`, String.raw`\bvalue\s+names?\b`, String.raw`\bmanual\b`, String.raw`\bdata\s?sheet\b`, String.raw`\[(?:MAN|SVC|SCH|DS|DATA|PUB)\]`,   // a source's words
   String.raw`\bran\b`, String.raw`\bargument\b`, String.raw`\bits\s+reading\b`,   // a command and its reading
 ].join('|'), 'i');

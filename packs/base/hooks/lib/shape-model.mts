@@ -45,6 +45,7 @@ export interface LoadedShape {
   concepts: Record<string, ShapeConceptData>;
   exclude: string[];
   values?: Set<string>;
+  types?: Set<string>;
   json?: unknown;
   error?: string;
 }
@@ -84,12 +85,22 @@ function compile(name: string, row: ShapeRowData): ShapeConceptData {
   };
 }
 
+/** The manifest's "types", and each name a sense puts before its own concept's word ("GT tone"): a machine's name there is one before
+ *  every concept's word (KWB-629). */
+function typesOf(listed: readonly string[], concepts: Readonly<Record<string, ShapeConceptData>>): Set<string> {
+  const sensed = Object.values(concepts).flatMap((c) => strings(c.row.senses).flatMap((s) => {
+    const [, name = '', word = ''] = /^([A-Z][A-Z0-9]+)\s+(\S+)$/.exec(s) ?? [];
+    return c.words.includes(word.toLowerCase()) ? [name] : [];
+  }));
+  return new Set([...listed, ...sensed]);
+}
+
 export function normaliseShape(json: unknown): LoadedShape {
   const top = recordOf(json);
   const concepts: Record<string, ShapeConceptData> = {};
   const raw = isRecord(top.concepts) ? top.concepts : {};
   for (const [name, row] of Object.entries(raw)) concepts[name] = compile(name, recordOf(row));
-  return { concepts, exclude: Array.isArray(top.exclude) ? strings(top.exclude) : [], values: new Set(strings(top.values)), json };
+  return { concepts, exclude: Array.isArray(top.exclude) ? strings(top.exclude) : [], values: new Set(strings(top.values)), types: typesOf(strings(top.types), concepts), json };
 }
 
 const UNPARSED: unique symbol = Symbol('unparsed');
@@ -135,6 +146,7 @@ export function validateShape(shape: LoadedShape | null): string[] {
   if (!isRecord(j.concepts)) out.push(`${SHAPE_FILE}: "concepts" must be an object`);
   if (!Array.isArray(j.exclude)) out.push(`${SHAPE_FILE}: "exclude" must be a list of globs`);
   if (j.values !== undefined && !(Array.isArray(j.values) && j.values.every(nonEmpty))) out.push(`${SHAPE_FILE}: "values" must be a list of type names (strings)`);
+  if (j.types !== undefined && !(Array.isArray(j.types) && j.types.every(nonEmpty))) out.push(`${SHAPE_FILE}: "types" must be a list of machine, format or type names (strings)`);
   for (const c of Object.values(shape.concepts)) out.push(...conceptProblems(c));
   return out;
 }

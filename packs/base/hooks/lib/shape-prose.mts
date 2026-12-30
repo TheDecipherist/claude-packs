@@ -18,6 +18,8 @@ import { languageOf } from './languages.mts';
 export interface ProseShape {
   concepts: Readonly<Record<string, { name: string; selectors: readonly string[]; constants: readonly string[] }>>;
   values?: ReadonlySet<string>;
+  /** The manifest's "types": names of machines, formats and types that may stand before a concept's word (KWB-629). */
+  types?: ReadonlySet<string>;
 }
 
 const SENTENCE_WORDS = 3;
@@ -36,6 +38,15 @@ export const blankPaths = (text: string): string => text.replace(PATH, (p) => ' 
 // key, a binding's field among them, is still judged.
 const LABELS = /"labels"\s*:\s*\[[^\]]*\]/g;
 export const blankLabelLists = (text: string): string => text.replace(LABELS, (m) => m.replace(/[^\n]/g, ' '));
+
+// KWB-629: words that say what kind of thing follows, never which one ("the PCM oscillator", "a MIDI channel")
+export const TYPE_NAMES: ReadonlySet<string> = new Set(['PCM', 'FM', 'PM', 'VA', 'MIDI', 'USB', 'DSP', 'SYSEX']);
+/** "a XT patch", "an XT patch": any one of them, never one in particular (KWB-629). */
+export const afterArticle = (line: string, at: number): boolean => /(?:^|[^\w'])an?\s+$/i.test(line.slice(0, at));
+const COMMENT_LINE = /^\s*(?:\/\/|\/\*|\*|#)/;
+// a file's name in a comment names a file, as a path does in a brief (out/scratch/sync/phrase2.txt, KWB-629)
+const FILE_NAME = /(?<![\w@-])(?:[\w.~@-]*\/)*[\w@-]+(?:\.[\w-]+)*\.(?:md|png|jpe?g|svg|pdf|txt|json|csv|ya?ml|wav|bin|log)(?![\w])/g;
+export const blankCommentFiles = (line: string): string => (COMMENT_LINE.test(line) ? line.replace(FILE_NAME, (p) => ' '.repeat(p.length)) : line);
 
 export function blankMessages(line: string, file: string | null | undefined): string {
   if (!languageOf(extname(file ?? ''))) return line;
