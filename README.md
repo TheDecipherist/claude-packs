@@ -25,6 +25,17 @@ The measurements, how the Go proxy works and everything added since 1.8.2: [What
 The last five releases: what was added, changed, fixed and made faster.
 
 <!-- generated:changelog:start -->
+**2.1.35** (2026-12-30)
+
+- Added: base: `kit.mjs worktree add` switches an idle worktree that already holds a built build folder to the new branch, so its build is incremental; `--fresh` makes a new one, and a new one says why none was reusable (KWB-585).
+- Added: base: inside-the-project names an idle built worktree when `git worktree add` or an agent brief asks for a new one (KWB-585).
+- Added: base: a base worktree per compiled project, on the trunk, made by `init` and `update` and named in layout.json `guards.git.baseWorktree`; `kit.mjs worktree base` brings it up to date and builds it (KWB-586).
+- Added: base: inside-the-project refuses a command that would delete or empty the base worktree or a kept build folder, says what it costs, and allows it when the user asks for it (KWB-586).
+- Added: cpp: `cmake-shared.mjs configure` takes each pinned fetched framework from one folder for the whole machine; `measure` says how many compiles the cache served and how many ran (KWB-585).
+- Added: cpp: compile-cache says when a configure would fetch a checkout's own copy of a framework (KWB-585).
+- Changed: base: `worktree prune-builds` keeps the reuse pool (the base and the `guards.disk.keepBuilt` newest built worktrees), clears oldest first, and clears nothing while the compiler cache is nearly full unless `--force` (KWB-586).
+- Changed: base, cpp: the worktree and compiler cache rules, the load and build-preflight skills: reuse a built build folder; it is not pure cache (KWB-585, KWB-586).
+
 **2.1.34** (2026-12-30)
 
 - Fixed: base `quiet-test`: the Mac focus guard costs close to nothing: one look a second, one `lsappinfo` call while nothing changes, tools spawned by full path (a runner used 70% of a core before) [KWB-583]
@@ -48,13 +59,6 @@ The last five releases: what was added, changed, fixed and made faster.
 - Added: audio-core: the rule `modulated-controls-show-it`: a control the modulation matrix, a free envelope recorder or automation reaches shows the applied value on its own ring, and the knob stays put (KWB-580).
 - Added: synth-creator: an opt-in proof in app-proof's controls report, `appProof.controls.display`: no raw value shown, centred rings from their zero, a live modulation ring, and each plant seen red (KWB-578, KWB-579, KWB-580).
 - Changed: audio-core: `design-the-edit-layer`'s census has the columns "zero" and "shown as", and `new-panel-control` asks for the display law and the zero (KWB-578, KWB-579).
-
-**2.1.30** (2026-12-29)
-
-- Added: audio-core: a coupling map of every stateful element (select, lamp, screen, tab, switch, list, page), with rule every-control-is-in-the-coupling-map and skill trace-couplings (KWB-572).
-- Added: audio-core: hook coupling-gate refuses a new element with no row, a hand-edited chart, and a step end or landing that does not cite what a touched element reaches; an existing project switches it on in layout.json "enable" (KWB-572).
-- Added: audio-core: tool coupling.mjs checks the map as the test coupling.map, draws one Mermaid chart per area, traces one element and merges what the code and a census show (KWB-572).
-- Fixed: synth-creator: app-proof no longer reads the step tool's words inside a quoted string or a heredoc as ending a step (KWB-573).
 
 Every release: [CHANGELOG.md](https://github.com/TheDecipherist/claude-packs/blob/main/CHANGELOG.md).
 <!-- generated:changelog:end -->
