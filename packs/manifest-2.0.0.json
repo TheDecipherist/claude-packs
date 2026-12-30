@@ -48,8 +48,9 @@
         ".claude/hooks/folder-law.mjs": "d1e71e516e575c6202fb0b2ae5fd7e1f5d44fbde6ccd83187fa670f219697243",
         ".claude/hooks/frozen-files.mjs": "0f9fa1738cf66898b1aaa0b313fd055dce32c1c32290119b0310e8ab890c773b",
         ".claude/hooks/git-guard.mjs": "69a35152318941a8ff08cc54946e7d955eae50d825903475ef8a2aa1faff9437",
+        ".claude/hooks/handover-gate.mjs": "53526cf6a1d58ffd8da996a2f6ea55b4ae5061a983b8f333d5d731ae8724cd4f",
         ".claude/hooks/heartbeat.mjs": "2241465e5702118ea8ab829a479bb253914de1c9970990e311930f48b3940f19",
-        ".claude/hooks/hooks.json": "962362ed2fed2162ccc621b5b40c3798666ad7ff6b216ca0c18fb05d32cbc8ab",
+        ".claude/hooks/hooks.json": "a8a560cac16891c92687e1341ac0b57b38b0a6cc0b3b5063c7ddfd515aa8efbc",
         ".claude/hooks/idle-wake.mjs": "3e3c07f72f43a8feca15c78b601098bffee25e75c06a1449eceff6cb78eb9b1b",
         ".claude/hooks/learn-as-you-go.mjs": "526961e49486af8e94adbea53367dd96ebac9d7eaae25e9883ef30c167759149",
         ".claude/hooks/ledger-ids.mjs": "e71d9757a9c818975210cb2daa1a9d54826fe5dd426698d2e98caf429b400d67",
@@ -581,6 +582,7 @@
         ".claude/tools/docs-current.mjs": "9053619a60c60918fa46b11de66655fc79e04416c22dbf6c1bbcee857cbc04d4",
         ".claude/tools/freeze.mjs": "8ba53492c7f061d543686dd4741d7b1b41f63b0f27b92fe572160375b6b7705a",
         ".claude/tools/governed.mjs": "05430bcc0c4b34e258c0a20a63c0f3ff4590f2d96e3fe2f90d5e0ac4412b4b05",
+        ".claude/tools/handover.mjs": "f0c4182766c44d8fefbd6968eea7cd54fa52d099f379e2e898ab7fc4bec13cc9",
         ".claude/tools/kit.mjs": "52e04e3ec73938e60b3ccc8a1ba4ae8fd756b0236e6738092fca21d1869f9c13",
         ".claude/tools/lib/mockup-checks.mjs": "8543351e9b7d54e681cef1df7cd45216b548cecba487833298c70299febca3f3",
         ".claude/tools/lib/mockup-jobs.mjs": "fa1031a8ab085fcca7248cf9f30b8b810b671f38999ee633b1458e630773aa12",
@@ -615,7 +617,7 @@
         ".claude/tools/statusline-version.mjs": "271626ac2e0ec726e74727c58a819dd3de7da171dc004f3ab93b1cd0f31e037c",
         ".claude/tools/statusline-work.mjs": "5084e7c5197f227fe12f4ef50f128c1da3430207d1471c69d25b8e247653a21c",
         ".claude/tools/statusline.mjs": "e7cc47fca4908420b7a652ab84a53390a211551f4d9cb142dd9351f6132e974e",
-        ".claude/tools/test-verdict.mjs": "e6cdc1f88d06a3900cacb270001c6a73d3faf18f2a69751f52d735d6880d5f78",
+        ".claude/tools/test-verdict.mjs": "e85a2421c4f5eb5982818d2da90b22f77017d4424c8326f9e02aef773b85a241",
         ".claude/tools/tone-report.mjs": "2ddef6a3a6b5377fee215face2177c1854cad9240c00c318e184f249ccc327b1",
         "lib/painter/.claude/skills/gpu-capture/SKILL.md": "41f9afef5bd69c888e25e6a78ce99c50e9f2623fc27991cc9286fb4207667da1",
         "lib/painter/.claude/skills/gpu-frame-bench/SKILL.md": "f4137631741552e49e4f1ee7a710b23f9188a9327cd218192e6ba4ab651e6126",
@@ -656,8 +658,9 @@
         ".claude/hooks/folder-law.mjs": "d1e71e516e575c6202fb0b2ae5fd7e1f5d44fbde6ccd83187fa670f219697243",
         ".claude/hooks/frozen-files.mjs": "0f9fa1738cf66898b1aaa0b313fd055dce32c1c32290119b0310e8ab890c773b",
         ".claude/hooks/git-guard.mjs": "69a35152318941a8ff08cc54946e7d955eae50d825903475ef8a2aa1faff9437",
+        ".claude/hooks/handover-gate.mjs": "53526cf6a1d58ffd8da996a2f6ea55b4ae5061a983b8f333d5d731ae8724cd4f",
         ".claude/hooks/heartbeat.mjs": "2241465e5702118ea8ab829a479bb253914de1c9970990e311930f48b3940f19",
-        ".claude/hooks/hooks.json": "566788d07758da7d18e3da6946b1a6efe6e09d627520eb73653bac202b6cd7ec",
+        ".claude/hooks/hooks.json": "2b515797b63e480d616777aef6136c51c18e41b3681d09c4423b0f35b4ee8414",
         ".claude/hooks/learn-as-you-go.mjs": "526961e49486af8e94adbea53367dd96ebac9d7eaae25e9883ef30c167759149",
         ".claude/hooks/ledger-ids.mjs": "e71d9757a9c818975210cb2daa1a9d54826fe5dd426698d2e98caf429b400d67",
         ".claude/hooks/lesson-checks.mjs": "6f7e0e3d67721541b1f51131d71228322b6468e3185660c36024d769e6746e12",
@@ -1166,6 +1169,7 @@
         ".claude/tools/docs-current.mjs": "9053619a60c60918fa46b11de66655fc79e04416c22dbf6c1bbcee857cbc04d4",
         ".claude/tools/freeze.mjs": "8ba53492c7f061d543686dd4741d7b1b41f63b0f27b92fe572160375b6b7705a",
         ".claude/tools/governed.mjs": "05430bcc0c4b34e258c0a20a63c0f3ff4590f2d96e3fe2f90d5e0ac4412b4b05",
+        ".claude/tools/handover.mjs": "f0c4182766c44d8fefbd6968eea7cd54fa52d099f379e2e898ab7fc4bec13cc9",
         ".claude/tools/kit.mjs": "52e04e3ec73938e60b3ccc8a1ba4ae8fd756b0236e6738092fca21d1869f9c13",
         ".claude/tools/lib/mockup-checks.mjs": "8543351e9b7d54e681cef1df7cd45216b548cecba487833298c70299febca3f3",
         ".claude/tools/lib/mockup-jobs.mjs": "fa1031a8ab085fcca7248cf9f30b8b810b671f38999ee633b1458e630773aa12",
@@ -1200,7 +1204,7 @@
         ".claude/tools/statusline-version.mjs": "271626ac2e0ec726e74727c58a819dd3de7da171dc004f3ab93b1cd0f31e037c",
         ".claude/tools/statusline-work.mjs": "5084e7c5197f227fe12f4ef50f128c1da3430207d1471c69d25b8e247653a21c",
         ".claude/tools/statusline.mjs": "e7cc47fca4908420b7a652ab84a53390a211551f4d9cb142dd9351f6132e974e",
-        ".claude/tools/test-verdict.mjs": "e6cdc1f88d06a3900cacb270001c6a73d3faf18f2a69751f52d735d6880d5f78",
+        ".claude/tools/test-verdict.mjs": "e85a2421c4f5eb5982818d2da90b22f77017d4424c8326f9e02aef773b85a241",
         ".claude/tools/tone-report.mjs": "2ddef6a3a6b5377fee215face2177c1854cad9240c00c318e184f249ccc327b1"
       }
     },
@@ -1834,7 +1838,7 @@
         ".claude/tools/statusline-version.mjs": "271626ac2e0ec726e74727c58a819dd3de7da171dc004f3ab93b1cd0f31e037c",
         ".claude/tools/statusline-work.mjs": "5084e7c5197f227fe12f4ef50f128c1da3430207d1471c69d25b8e247653a21c",
         ".claude/tools/statusline.mjs": "e7cc47fca4908420b7a652ab84a53390a211551f4d9cb142dd9351f6132e974e",
-        ".claude/tools/test-verdict.mjs": "e6cdc1f88d06a3900cacb270001c6a73d3faf18f2a69751f52d735d6880d5f78"
+        ".claude/tools/test-verdict.mjs": "e85a2421c4f5eb5982818d2da90b22f77017d4424c8326f9e02aef773b85a241"
       }
     }
   }

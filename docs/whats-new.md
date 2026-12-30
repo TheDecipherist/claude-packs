@@ -98,10 +98,10 @@ There is nothing to set up. `init` and `update` put the right binary in your cac
 ### Everything added since 1.8.2
 
 <!-- generated:new-since:start -->
-New since 1.8.2: 35 hooks, 91 rules, 8 lesson checks, 71 skills, and 1 pack (`admiral`).
+New since 1.8.2: 36 hooks, 92 rules, 8 lesson checks, 71 skills, and 1 pack (`admiral`).
 
 <details>
-<summary><b>35 new hooks</b></summary>
+<summary><b>36 new hooks</b></summary>
 
 **audio-core**
 
@@ -149,11 +149,12 @@ New since 1.8.2: 35 hooks, 91 rules, 8 lesson checks, 71 skills, and 1 pack (`ad
 
 - `app-proof`: Refuses to tick, finish or land a synth step that changed the app until fresh proofs exist from the app the user opens
 - `fault-logged`: Sends a turn back once when its reply admits a fault that no bug log entry records
+- `handover-gate`: Sends back a reply that tells the user a plug-in build is ready to test with no green `handover` report at HEAD
 
 </details>
 
 <details>
-<summary><b>91 new rules</b></summary>
+<summary><b>92 new rules</b></summary>
 
 **audio-core**
 
@@ -226,6 +227,7 @@ New since 1.8.2: 35 hooks, 91 rules, 8 lesson checks, 71 skills, and 1 pack (`ad
 - `a-scope-is-honest`: A scope shows the signal at a fixed scale, triggered by the engine
 - `build-stamp-on-the-panel`: Every plugin shows which build it is, on its panel
 - `caps-are-one-limit`: A pool's cap, its grid and its counter type are one number, and overflow is refused aloud
+- `editor-reopens-where-it-was`: The editor reopens where it was closed
 - `effects-have-an-audition-source`: An effects unit can be heard with no DAW: it carries its own audition source
 - `maker-mark-after-the-name`: Every synth's panel and full-window layers carry the maker's mark on one line after the synth's name
 - `one-owner-of-the-notes`: One owner holds the notes: exclusion between note sources lives in the state

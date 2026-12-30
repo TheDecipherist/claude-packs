@@ -1,6 +1,6 @@
 # Rules
 
-Part of the [claude-packs README](../README.md). Written by `node scripts/counts.mts` from the packs: 365 rules in 39 packs.
+Part of the [claude-packs README](../README.md). Written by `node scripts/counts.mts` from the packs: 366 rules in 39 packs.
 
 **ai**
 
@@ -257,6 +257,7 @@ Part of the [claude-packs README](../README.md). Written by `node scripts/counts
 - [`a-scope-is-honest`](catalog/rules/instrument-shell/a-scope-is-honest.md): A scope shows the signal at a fixed scale, triggered by the engine
 - [`build-stamp-on-the-panel`](catalog/rules/instrument-shell/build-stamp-on-the-panel.md): Every plugin shows which build it is, on its panel
 - [`caps-are-one-limit`](catalog/rules/instrument-shell/caps-are-one-limit.md): A pool's cap, its grid and its counter type are one number, and overflow is refused aloud
+- [`editor-reopens-where-it-was`](catalog/rules/instrument-shell/editor-reopens-where-it-was.md): The editor reopens where it was closed
 - [`effects-have-an-audition-source`](catalog/rules/instrument-shell/effects-have-an-audition-source.md): An effects unit can be heard with no DAW: it carries its own audition source
 - [`fold-keeps-every-route`](catalog/rules/instrument-shell/fold-keeps-every-route.md): A collapse never hides a route
 - [`hidden-under-a-layer-is-idle`](catalog/rules/instrument-shell/hidden-under-a-layer-is-idle.md): What a layer hides does no work: covered parts are not drawn, moved or animated

@@ -5,9 +5,10 @@
   "type": "stock",
   "fits": [],
   "requires": [],
-  "onByDefault": ["hooks/app-proof.mjs", "hooks/chart-first.mjs"],
+  "onByDefault": ["hooks/app-proof.mjs", "hooks/chart-first.mjs", "hooks/handover-gate.mjs"],
   "needs": {
       "hooks/app-proof.mjs": "fresh reports of the launched app (launched, controls, follows, voices, layers) before a step is ticked or landed (layout.json \"appProof\")",
+      "hooks/handover-gate.mjs": "layout.json \"handover\" and a green `handover.mjs` report at HEAD before the user is told a build is ready",
       "hooks/chart-first.mjs": "the module and route chart (docs/**/*.mmd, layout.json \"chart\") committed before source is written"
   },
   "tests": {
@@ -37,6 +38,8 @@
     "hooks/stage-guard.mts": ["test/hooks/synth-creator/stage-guard.test.mts"],
     "hooks/time-guard.mts": ["test/hooks/synth-creator/time-guard.test.mts"],
     "hooks/user-asks.mts": ["test/hooks/synth-creator/user-asks.test.mts"],
+    "hooks/handover-gate.mts": ["test/tools/synth-creator/handover.test.mts"],
+    "tools/handover.mts": ["test/tools/synth-creator/handover.test.mts"],
     "tools/can-open.mts": ["test/tools/synth-creator/can-open.test.mts"],
     "tools/docs-current.mts": ["test/tools/synth-creator/docs-current.test.mts"],
     "tools/buildq.mts": ["test/tools/synth-creator/buildq.test.mts"],
@@ -168,6 +171,13 @@
             "role": "judge",
             "order": 20,
             "timeout": 2000
+          },
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/handover-gate.mjs\"",
+            "role": "judge",
+            "order": 30,
+            "timeout": 30
           }
         ]
       }
