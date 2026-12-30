@@ -7,13 +7,16 @@
 //   splitAlone(files, root) -> { together, alone }   the files that share the machine, and the ones that wait for it
 //   runTests(files, concurrency, root, env) -> the exit code: 0 only when both phases are green
 //   node scripts/run-tests.mjs [file ...]            the whole suite when no file is named
-import { globSync, readFileSync } from 'node:fs';
+// CLAUDE_PACKS_FAILED_TO=<file> (the ship gate): a red run adds there the test files to run again (KWB-596, failed-files.mts).
+import { appendFileSync, globSync, readFileSync, rmSync } from 'node:fs';
 import { loadavg } from 'node:os';
-import { dirname, resolve } from 'node:path';
+import { dirname, extname, resolve } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
+import { readText } from '../packs/base/hooks/lib/files.mts';
 import { isMain } from '../packs/base/hooks/lib/hook-log.mts';
 import type { Env } from '../packs/base/hooks/lib/types.d.mts';
+import { failedFiles } from './failed-files.mts';
 import { runHeld } from './run-held.mts';
 
 const MARK = /^\/\/ runs alone: \S/;
@@ -30,13 +33,20 @@ export function splitAlone(files: readonly string[], root: string): { together: 
 }
 
 /** node's test runner on `files`, with the fresh-tmp preload (KWB-2); `NODE_TEST_CONTEXT` is dropped so a nested run reports its own failures. */
-const phase = (files: readonly string[], concurrency: number, root: string, env: Env): Promise<number> => {
-  if (files.length === 0) return Promise.resolve(0);
-  const { NODE_TEST_CONTEXT: _context, ...nested } = env;
-  const args = ['--import', './test/fresh-tmp.mts', '--test', `--test-concurrency=${concurrency}`, ...files];
+async function phase(files: readonly string[], concurrency: number, root: string, env: Env): Promise<number> {
+  if (files.length === 0) return 0;
+  // the list is this run's alone: a test that starts a run of its own never adds to it
+  const { NODE_TEST_CONTEXT: _context, CLAUDE_PACKS_FAILED_TO: to, ...nested } = env;
+  const events = to ? `${resolve(root, to)}.events` : null;
+  const reporter = new URL(`./failed-reporter${extname(fileURLToPath(import.meta.url))}`, import.meta.url).href;
+  const reporters = events ? ['--test-reporter=spec', '--test-reporter-destination=stdout', `--test-reporter=${reporter}`, `--test-reporter-destination=${events}`] : [];
+  if (events) rmSync(events, { force: true });
+  const args = ['--import', './test/fresh-tmp.mts', '--test', `--test-concurrency=${concurrency}`, ...reporters, ...files];
   console.log(`running: node ${args.join(' ')}`);
-  return runHeld(process.execPath, args, { cwd: root, env: nested });
-};
+  const code = await runHeld(process.execPath, args, { cwd: root, env: nested });
+  if (events && to && code !== 0) appendFileSync(resolve(root, to), `${failedFiles(readText(events) ?? '', files, root).join('\n')}\n`);
+  return code;
+}
 
 /** Waits for the machine to quiet after the shared phase, so an alone file measures itself (a 25-times slower Write was read on a machine still busy). */
 async function settle(): Promise<void> {

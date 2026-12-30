@@ -1,5 +1,6 @@
 // `npm run ship` (KWB-455): the last tag, where the CHANGELOG section goes, the steps a stopped ship skips, the command line, and the tokens read
 // by name from an env file. Judged here without git, npm or GitHub; the release's own steps are judged in release.test.mts.
+import { fileURLToPath } from 'node:url';
 import { chmodSync, readFileSync } from 'node:fs';
 import { assert, join, spawnSync, test } from '../kit-cli.mts';
 import { put, scratchDir } from '../../packs/base/hooks/lib/files.mts';
@@ -51,7 +52,7 @@ test('--no-projects leaves the projects alone, and is no unknown option', () => 
 test('the gate builds, checks and runs the tests the changes reach against the last release tag, and keeps its output in a file', () => {
   const gate = gateFor('/nowhere', 'v2.0.4');
   assert.deepEqual(gate.slice(0, 2), ['sh', '-c']);
-  assert.match(gate[2] ?? '', /npm run build && npm run check && "\$@"/);
+  assert.match(gate[2] ?? '', /npm run build && npm run check && CLAUDE_PACKS_FAILED_TO="\$PWD\/build\/ship-gate\.failed" "\$@"/, 'the run writes the list of red test files (KWB-596)');
   assert.match(gate[2] ?? '', /build\/ship-gate\.log/);
   assert.match(gate[2] ?? '', /re-running alone: \$failed/, 'a red is run again alone, one file at a time');
   assert.match(gate[2] ?? '', /CLAUDE_PACKS_TEST_CORES=1 node \S*run-tests\.mjs \$failed/, 'through the kit\'s one way to start tests, one file at a time');
@@ -109,7 +110,7 @@ test('the gate runs a red file again alone: green alone is load and passes, red 
     put(join(dir, 'test', 'a.test.mts'), alone);
     const gate = gateFor(dir, 'v2.0.4');
     const script = gate[2] ?? '';
-    const said = picker === '' ? `echo "test at ${join(dir, 'test', 'a.test.mts')}:1:1"; exit 1` : picker;
+    const said = picker === '' ? `echo "${join(dir, 'test', 'a.test.mts')}" >> "$CLAUDE_PACKS_FAILED_TO"; exit 1` : picker;
     return spawnSync('sh', ['-c', script, 'sh', 'sh', '-c', said], { cwd: dir, env: { ...process.env, NODE_TEST_CONTEXT: undefined, PATH: `${join(dir, 'bin')}:${process.env.PATH ?? ''}` }, encoding: 'utf8' }).status;
   };
   const green = "import { test } from 'node:test'; test('a', () => {});\n";
@@ -118,4 +119,27 @@ test('the gate runs a red file again alone: green alone is load and passes, red 
   assert.equal(run(red, true), 1, 'red alone too');
   assert.equal(run(green, false, 'echo "error TS2322"; exit 1'), 1, 'a red that names no test file is not run again');
   assert.equal(run(green, false, 'exit 0'), 0);
+  assert.equal(run(green, false, 'echo "! a failure in rig.mts" >> "$CLAUDE_PACKS_FAILED_TO"; exit 1'), 1, 'a failure that maps to no test file refuses (KWB-596)');
+});
+
+// KWB-596: a contract test is declared in a helper (test/hooks/hook-rig.mts); the re-run runs the test file, never the helper
+test('the gate runs again the test file that declared a red contract, never the helper it is written in (KWB-596)', () => {
+  const runner = fileURLToPath(new URL('../../scripts/run-tests.mts', import.meta.url));
+  const run = (body: string): { status: number | null; out: string } => {
+    const dir = scratchDir('ship-gate-rig-');
+    put(join(dir, 'bin', 'npm'), '#!/bin/sh\nexit 0\n');
+    chmodSync(join(dir, 'bin', 'npm'), 0o755);
+    put(join(dir, 'test', 'rig.mts'), "import { test } from 'node:test';\nexport const contract = (body: () => void): void => { test('contract', body); };\n");
+    put(join(dir, 'test', 'a.test.mts'), `import assert from 'node:assert/strict';\nimport { existsSync, writeFileSync } from 'node:fs';\nimport { contract } from './rig.mts';\ncontract(() => { ${body} });\n`);
+    const script = gateFor(dir, 'v2.0.4')[2] ?? '';
+    const env = { ...process.env, NODE_TEST_CONTEXT: undefined, PATH: `${join(dir, 'bin')}:${process.env.PATH ?? ''}` };
+    const r = spawnSync('sh', ['-c', script, 'sh', process.execPath, runner, join(dir, 'test', 'a.test.mts')], { cwd: dir, env, encoding: 'utf8' });
+    return { status: r.status, out: r.stdout };
+  };
+  const red = run('assert.equal(1, 2);');
+  assert.equal(red.status, 1, `a red contract stays red: ${red.out}`);
+  assert.match(red.out, /re-running alone: \S*a\.test\.mts/, 'the test file is run again');
+  assert.doesNotMatch(red.out, /re-running alone:.*rig\.mts/, 'never the helper');
+  const once = run("const seen = new URL('./seen', import.meta.url); if (!existsSync(seen)) { writeFileSync(seen, ''); assert.fail('load'); }");
+  assert.equal(once.status, 0, `green alone passes: ${once.out}`);
 });

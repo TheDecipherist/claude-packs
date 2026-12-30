@@ -34,10 +34,13 @@ export function gateFor(root: string, tag: string | null): string[] {
   const picker = [...quiet, 'node', 'scripts/test-changed.mjs', '--base', tag ?? 'origin/main'];
   // A red is read, not shrugged off: the test files named in it run again alone, one at a time (the kit's rule: after a red, run again only
   // what failed), and only a file that fails alone too is a red gate (a timing test that fails beside five others and passes alone is
-  // load, KWB-469). A red with no test file named (a build, the type check) stops here.
+  // load, KWB-469). A red with no test file named (a build, the type check) stops here. The files are the run's own list of test
+  // files (run-tests.mts, KWB-596), never the `test at` lines: for a contract test those name the helper, which runs nothing alone.
   const rerun = `CLAUDE_PACKS_TEST_CORES=1 node ${existsSync(join(root, '.claude/tools/quiet-test.mjs')) ? '.claude/tools/quiet-test.mjs node ' : ''}${RUN_TESTS} $failed`;
-  const script = 'mkdir -p build && { npm run build && npm run check && "$@"; } > build/ship-gate.log 2>&1 || { '
-    + "failed=$(grep -o '^test at [^:]*' build/ship-gate.log | sed 's/^test at //' | sort -u); "
+  const script = 'mkdir -p build && rm -f build/ship-gate.failed && { npm run build && npm run check && CLAUDE_PACKS_FAILED_TO="$PWD/build/ship-gate.failed" "$@"; } > build/ship-gate.log 2>&1 || { '
+    + "unmapped=$(grep '^! ' build/ship-gate.failed 2>/dev/null); "
+    + '[ -z "$unmapped" ] || { tail -n 80 build/ship-gate.log; echo "$unmapped"; echo "a failure with no test file to run again is red (the whole output: build/ship-gate.log)"; exit 1; }; '
+    + "failed=$(sort -u build/ship-gate.failed 2>/dev/null); "
     + '[ -n "$failed" ] || { tail -n 80 build/ship-gate.log; echo "(the whole output: build/ship-gate.log)"; exit 1; }; '
     + `echo "re-running alone: $failed"; ${rerun} > build/ship-gate-rerun.log 2>&1 || { tail -n 80 build/ship-gate-rerun.log; echo "(failed alone too; the whole output: build/ship-gate-rerun.log)"; exit 1; }; }`;
   return ['sh', '-c', script, 'sh', ...picker];
