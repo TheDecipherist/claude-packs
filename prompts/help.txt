@@ -31,8 +31,8 @@ Set up a project:
   survey             print the prompt that makes Claude write docs/project.md for tailoring
 
 Keep it up to date:
-  update [--all]     re-sync installed packs from this package version, in the project's configuration; --all switches on every
-                     held-back hook and check (but the opt-in and declined ones)
+  update             re-sync installed packs from this package version, in the project's configuration; --all switches on
+                     every held-back hook and check (but the opt-in and declined ones)
   inventory          every hook, check, rule and skill of the installed packs that this project does not run, and why
   update-all <dir...>  update every listed project that already has claude-packs
                      (e.g. update-all ~/projects/*); folders without it are skipped
