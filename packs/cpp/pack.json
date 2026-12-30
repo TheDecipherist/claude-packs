@@ -8,6 +8,7 @@
   "tests": {
     "hooks/compile-cache.mts": ["test/hooks/cpp/compile-cache.test.mts", "test/unit/hooks-lib/ccache-watch.test.mts"],
     "tools/ctest-reach.mts": ["test/tools/cpp/ctest-reach.test.mts"],
+    "tools/cmake-shared.mts": ["test/tools/cpp/cmake-shared.test.mts"],
     "tools/lib/ctest-read.mts": ["test/tools/cpp/ctest-reach.test.mts"]
   },
   "concepts": {

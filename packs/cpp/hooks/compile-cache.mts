@@ -14,12 +14,22 @@ import { fileURLToPath } from 'node:url';
 import { watchCache } from './lib/ccache-watch.mts';
 import { cacheFix, ccacheInstalled, foldersBuiltBy, uncachedBuild } from './lib/compile-cache.mts';
 import { contextOf, isMain, runAsHook } from './lib/hook-log.mts';
+import { missingFlags } from './lib/shared-sources.mts';
+import { commandsIn } from './lib/shell-lex.mts';
 import { toJson } from './lib/json.mts';
 import { scratchDir } from './lib/files.mts';
 import { bashOf, put, scratchProject, snapshot, verdicts, writtenSince } from './lib/selftest.mts';
 import type { WorktreeCase } from './lib/selftest.mts';
 import type { Hook, Verdict } from './lib/types.d.mts';
 import { pass, refuse, say } from './lib/verdict.mts';
+
+/** A configure that names no shared source for a framework it fetches gives this checkout a copy of its own (KWB-585). */
+function unshared(cmd: string, cwd: string, env: Readonly<Record<string, string | undefined>>): string | null {
+  const run = commandsIn(cmd, cwd, env['HOME'] ?? '').find((c) => c.words[0] === 'cmake' && c.words.some((w) => w === '-B' || w === '-S'));
+  const missing = run ? missingFlags(cmd, run.cwd) : [];
+  return missing.length ? `compile-cache: this configure fetches its own copy of ${missing.map((d) => `${d.name} ${d.tag}`).join(', ')}. ` +
+    'Every worktree shares one: run it as `node .claude/tools/cmake-shared.mjs configure <the same arguments>`.' : null;
+}
 
 /** COMPILE_CACHE_FREE_BYTES names the disk's free space, as a selftest does; else the disk is asked. */
 function watched(name: 'SessionStart' | 'PreToolUse', session: string, env: Readonly<Record<string, string | undefined>>): Verdict {
@@ -38,6 +48,8 @@ export const hook: Hook = (event, ctx) => {
   const session = String(event.session_id ?? '');
   if (start) return installed() ? watched('SessionStart', session, ctx.env) : pass;
   const cwd = event.cwd ?? ctx.projectDir;
+  const own = unshared(cmd, cwd, ctx.env);
+  if (own) return say({ hookSpecificOutput: { hookEventName: 'PreToolUse', additionalContext: own } });
   const bare = uncachedBuild(cmd, cwd, installed);
   if (!bare) return foldersBuiltBy(cmd, cwd).length && installed() ? watched('PreToolUse', session, ctx.env) : pass;
   return refuse(`BLOCKED by compile-cache: ${bare} is configured without the shared compiler cache, so every worktree ` +
@@ -81,6 +93,7 @@ export function selftest(): number {
   const self = fileURLToPath(import.meta.url);
   const dir = scratchProject();
   for (const [rel, text] of FOLDERS) put(`${dir}/${rel}`, text);
+  put(`${dir}/CMakeLists.txt`, 'FetchContent_Declare(JUCE GIT_REPOSITORY https://example.com/j.git GIT_TAG 9.0.5)\n');
   const before = snapshot(dir);   // the project as the judge finds it: the rows below must leave it as it is
   const env: Record<string, string | undefined> = { ...contextOf().env, CLAUDE_PACKS_CACHE_DIR: scratchDir('cp-ccache-seen-'), COMPILE_CACHE_FREE_BYTES: '800000000000' };
   // The hook's own process, told by the caller's environment whether ccache is installed (the hook reads that, never the machine, then)
@@ -110,7 +123,10 @@ export function selftest(): number {
   const none = told(start('s5'), 'no');
   stats(5_000_000, 7);
   const grown = told(start('s6'));
+  const said = (cmd: string): boolean => told({ hook_event_name: 'PreToolUse', ...bashOf(cmd, dir) }).includes('its own copy of JUCE 9.0.5');
   return verdicts('compile-cache', [
+    ['KWB-585: a configure with no shared framework source is told', said('cmake -S . -B out'), true],
+    ['KWB-585: with the source folder named, nothing is said', said('cmake -S . -B out -DFETCHCONTENT_SOURCE_DIR_JUCE=/x'), false],
     ['KWB-581: a healthy cache says nothing at a session start', healthy, ''],
     ['KWB-581: 92% full is said, with the command', full.includes('(92%)') && full.includes('ccache -M 100G') && full.includes('additionalContext'), true],
     ['KWB-581: and not again on a build of that session', fullAgain, ''],
