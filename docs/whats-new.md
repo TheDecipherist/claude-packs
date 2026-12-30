@@ -98,14 +98,16 @@ There is nothing to set up. `init` and `update` put the right binary in your cac
 ### Everything added since 1.8.2
 
 <!-- generated:new-since:start -->
-New since 1.8.2: 34 hooks, 92 rules, 8 lesson checks, 71 skills, and 1 pack (`admiral`).
+New since 1.8.2: 36 hooks, 92 rules, 8 lesson checks, 71 skills, and 1 pack (`admiral`).
 
 <details>
-<summary><b>34 new hooks</b></summary>
+<summary><b>36 new hooks</b></summary>
 
 **audio-core**
 
 - `cpu-gate`: Refuses to land a branch that changed audio code without a CPU report for that code, with its worst block inside the budget
+- `time-law`: Refuses a timed parameter or DSP block with no row in `design/time.json`, and a rhythm block that never takes its tempo from the one clock
+- `time-gate`: Refuses a landing or a release while a rhythm destination has no passing sync probe for its code
 - `census-first`: Refuses an edit-layer image prompt until the census (every control, each with its manual page or firmware address) and the pages exist, every quoted label is a census row, and every row is on exactly one page
 - `speed-plan-first`: Refuses the first engine source of a rebuild until the speed plan gives every output, input, port, sensor, control, display, storage and background job of the machine its fate in the plug-in (built, not built, value only, stub, on demand) and why
 - `crash-gate`: Refuses to land or release a plug-in whose host lifecycle paths were not crash-tested, under sanitizers, for the code as it stands

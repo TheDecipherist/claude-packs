@@ -8,6 +8,8 @@ paths:
 
 <constraints>
 Always do:
+- Build sync in from the first line, the DAW host first, then internal, then MIDI clock: a timed parameter or DSP block has its row in `design/time.json` before it is written (`time-law`), rhythm on the one clock (`core::CoreHost`, `tempoNow()` handed to the block as a `const core::Tempo&`), timbre with the reason it must not follow tempo.
+- Before a landing or a release, measure every rhythm row (`node .claude/tools/sync-probe.mjs --all`): `time-gate` refuses without a passing report for the code as it stands.
 - Keep one master clock, the plugin's master clock: `INT` (the tempo field), `HOST` (wins only while the host plays) and `EXT` (MIDI clock, 0xF8; it falls back to `INT` after a beat of silence, and says so). The field shows the effective tempo and its source, read-only under `HOST` and `EXT`.
 - Give every time-based control its own sync, per instance: each delay channel, each LFO's rate (with its division, triplet and dotted forms), an envelope's units in BPM, the arp and clip (swing applies to their steps only).
 - Give every RHYTHM time a sync: the delay, the LFO and arp rates, the envelope's time in BPM. Never sync a TIMBRE time (a chorus or doubler pre-delay, a diffuser, a comb, a short slapback): it follows no tempo.

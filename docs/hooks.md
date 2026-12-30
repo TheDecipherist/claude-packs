@@ -99,7 +99,7 @@ Anything used more than once is one template, and it is tested once. `test-the-t
 | `wsl-home` | Session start | Under WSL, says when the project is on a Windows drive (`/mnt/c`), where everything runs far slower, with the command that moves it to the WSL home; silent everywhere else |
 <!-- generated:base-hooks:end -->
 
-Packs add their own: `realtime-guard`, `param-id-lock`, `cpu-gate`, `release-lock`, `settings-layer`, `crash-gate`, `coupling-gate`, `speed-plan-first` and `census-first` (`audio-core`; `census-first` refuses an edit-layer image prompt written before its control census; every plugin has a settings layer with the standard settings, and its standalone no JUCE Options button), `compile-cache` (`cpp`), `stack-guard` (`full-stack`), `schemas-only` (`zod`), `firmware-out-of-git`, `emulator-in-the-library` (an emulator or interpreter written in a project, or briefed for one there, is refused; the library holds it) and the opt-in `catalog-entry-exists` (`reverse-engineering`), `db-wipe-guard` (`postgres`), `browser-guard` (`gpu-painter`), `no-shipped-images` (`stellix`), and the `synth-creator` set: `build-guard`, `time-guard`, `spec-lock`, `frozen-files`, `protect-vendor`, `stage-guard`, `chart-first`, `app-proof`, and the opt-in `build-sweep`, `idle-wake`, `user-asks` and `fault-logged`.
+Packs add their own: `time-law`, `time-gate`, `realtime-guard`, `param-id-lock`, `cpu-gate`, `release-lock`, `settings-layer`, `crash-gate`, `coupling-gate`, `speed-plan-first` and `census-first` (`audio-core`; `census-first` refuses an edit-layer image prompt written before its control census; every plugin has a settings layer with the standard settings, and its standalone no JUCE Options button), `compile-cache` (`cpp`), `stack-guard` (`full-stack`), `schemas-only` (`zod`), `firmware-out-of-git`, `emulator-in-the-library` (an emulator or interpreter written in a project, or briefed for one there, is refused; the library holds it) and the opt-in `catalog-entry-exists` (`reverse-engineering`), `db-wipe-guard` (`postgres`), `browser-guard` (`gpu-painter`), `no-shipped-images` (`stellix`), and the `synth-creator` set: `build-guard`, `time-guard`, `spec-lock`, `frozen-files`, `protect-vendor`, `stage-guard`, `chart-first`, `app-proof`, and the opt-in `build-sweep`, `idle-wake`, `user-asks` and `fault-logged`.
 
 Every hook is timed to `.claude/hooks.log`, and `doctor` holds each event and each hook to a budget (a Bash call's hooks 100 ms at the median, one hook 10 ms, with a higher limit for the few that read more). Nothing is ever cleared: a log past 1 MB moves to `.claude/logs/` under a dated name (`"guards": { "logs": { "maxKb": 1024 } }`). A hook that crashes refuses that one call and says so, `doctor` is red for it, and the `hook-proof` pack holds hooks to exit 2. All the hooks of an event run in the resident runner, or in one Node process through `run-hooks.mjs` where it is not running.
 
@@ -161,13 +161,15 @@ This project has no working language server for Go, so finding a definition or a
 ## Every hook
 
 <!-- generated:all-hooks:start -->
-78 hooks in 10 packs.
+80 hooks in 10 packs.
 
 **audio-core**
 
 - [`realtime-guard`](catalog/hooks/audio-core/realtime-guard.md): 
 - [`settings-layer`](catalog/hooks/audio-core/settings-layer.md): 
 - [`cpu-gate`](catalog/hooks/audio-core/cpu-gate.md): Refuses to land a branch that changed audio code without a CPU report for that code, with its worst block inside the budget
+- [`time-law`](catalog/hooks/audio-core/time-law.md): Refuses a timed parameter or DSP block with no row in `design/time.json`, and a rhythm block that never takes its tempo from the one clock
+- [`time-gate`](catalog/hooks/audio-core/time-gate.md): Refuses a landing or a release while a rhythm destination has no passing sync probe for its code
 - [`census-first`](catalog/hooks/audio-core/census-first.md): Refuses an edit-layer image prompt until the census (every control, each with its manual page or firmware address) and the pages exist, every quoted label is a census row, and every row is on exactly one page
 - [`speed-plan-first`](catalog/hooks/audio-core/speed-plan-first.md): Refuses the first engine source of a rebuild until the speed plan gives every output, input, port, sensor, control, display, storage and background job of the machine its fate in the plug-in (built, not built, value only, stub, on demand) and why
 - [`crash-gate`](catalog/hooks/audio-core/crash-gate.md): Refuses to land or release a plug-in whose host lifecycle paths were not crash-tested, under sanitizers, for the code as it stands
