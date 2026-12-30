@@ -21,6 +21,7 @@
     "hooks/lib/log-retention.mts": ["test/unit/hooks-lib/log-retention.test.mts"],
     "hooks/lib/checkouts.mts": ["test/unit/lib/logs-checkouts.test.mts"],
     "hooks/lib/background-agents.mts": ["test/hooks/base/agents-held.test.mts"],
+    "hooks/lib/wake.mts": ["test/hooks/base/agents-held.test.mts"],
     "hooks/lib/disk.mts": ["test/unit/kit-prune.test.mts"],
     "hooks/lib/build-census.mts": ["test/unit/lib/kit-clean.test.mts"],
     "hooks/lib/disk-watch.mts": ["test/unit/lib/kit-clean.test.mts"],
@@ -879,7 +880,7 @@
             "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/refusal-watch.mjs\"",
             "role": "judge",
             "order": 15,
-            "timeout": 20
+            "timeout": 10
           },
           {
             "type": "command",

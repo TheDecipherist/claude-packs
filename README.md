@@ -25,6 +25,15 @@ The measurements, how the Go proxy works and everything added since 1.8.2: [What
 The last five releases: what was added, changed, fixed and made faster.
 
 <!-- generated:changelog:start -->
+**2.1.42** (2026-12-30)
+
+- Added: audio-core: the rule `builds-are-signed-stably`, `.claude/tools/make-dev-signing.sh` (the user makes one signing identity per machine) and `.claude/tools/sign-dev.cmake` (signs each built bundle with it), so macOS keeps its permission answers across builds [KWB-602]
+- Added: The project's CLAUDE.md block carries a pack's `notes` lines; audio-core's says builds are signed with one stable local identity [KWB-602]
+
+**2.1.41** (2026-12-30)
+
+- Fixed: base, `agents-held` hook and rule: with someone there, a turn with background agents still running ends only once a job that wakes the session within half an hour is scheduled (CronCreate, ScheduleWakeup), so a user who has left does not come back to unmerged work and a stalled agent [KWB-601]
+
 **2.1.40** (2026-12-30)
 
 - Fixed: base, inside-the-project: the delete guard reads only the commands that run, so a command that writes source or notes naming a delete is no longer refused; a shell's `-c` text and heredoc are still judged [KWB-599].
@@ -44,22 +53,6 @@ The last five releases: what was added, changed, fixed and made faster.
 - Fixed: base: every refusal ends with its id and the command that marks it (KWB-594)
 - Fixed: base, resident daemon: a PostToolUse call a hook complains of is still recorded (the source index, the agent ledger, the skill log, the parameter lock); a full disk left them all unrun (KWB-597)
 - Fixed: the kit's release gate runs again the test file that failed, never the helper a contract test is written in, and refuses a failure it cannot map (KWB-596)
-
-**2.1.37** (2026-12-30)
-
-- Added: cpp: the rule `cpp-a-plant-compiles-only-its-file`: a test plant compiles only the file its fault lives in and links the rest from one shared OBJECT library, the framework is one static library, and the shipped product keeps its own compile (KWB-591).
-- Added: cpp: `build-preflight/build-speed-and-size.md`, the record of the build measures, the targets a project is held to, how to measure each, and what to do when one is missed (KWB-591).
-- Changed: cpp: the size watch also speaks under its total limit: a source compiled by more than 8 targets, or a build folder over 10 GB (`guards.disk.folderGb`), and it names the record. `kit.mjs clean` names them too (KWB-591).
-- Changed: cpp, skill `build-preflight`: one more step, count the targets that compile the app's main source (KWB-591).
-
-**2.1.36** (2026-12-30)
-
-- Added: base: `kit.mjs clean` reports what the disk holds (each worktree's build size, branch, landed, idle or pooled, scratch output, evidence, .pack-new files, the compiler cache, the largest build folder's targets) and deletes nothing; `--apply` clears the build folders of idle worktrees outside the reuse pool and old scratch no tracked file names (KWB-590).
-- Added: cpp: build output past `guards.disk.warnGb` (150 GB) is said once a session, with the largest folder and the objects its targets compile again and again (KWB-590).
-- Added: base: `init`, `add` and `update` end with the `git add` of every file the run wrote, new ones included (KWB-587).
-- Fixed: base: doctor fails when a committed hook or tool imports a file git does not track (KWB-587).
-- Fixed: base: `update` run in a worktree writes that worktree's layout.json and package.json, never the main checkout's (KWB-588).
-- Fixed: base: the resident daemon runs a hook that failed to load on a fresh worker once its files change, with no restart (KWB-589).
 
 Every release: [CHANGELOG.md](https://github.com/TheDecipherist/claude-packs/blob/main/CHANGELOG.md).
 <!-- generated:changelog:end -->
