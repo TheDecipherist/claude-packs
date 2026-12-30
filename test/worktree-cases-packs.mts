@@ -49,6 +49,8 @@ export const PACK_CASES: Record<string, PackCase> = {
   'census-first.mjs': await caseOf('census-first.mjs'),
   'speed-plan-first.mjs': await caseOf('speed-plan-first.mjs'),
   'cpu-gate.mjs': await caseOf('cpu-gate.mjs'),
+  'time-gate.mjs': await caseOf('time-gate.mjs'),
+  'time-law.mjs': await caseOf('time-law.mjs'),
   'crash-gate.mjs': await caseOf('crash-gate.mjs'),
   'coupling-gate.mjs': await caseOf('coupling-gate.mjs'),
   'chart-first.mjs': async (checkouts) => {
