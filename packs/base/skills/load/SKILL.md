@@ -20,7 +20,8 @@ Always do:
 5. Size a wave by the answer: the agents a lead starts at once are at most what `ask --for agent` says, and each agent's brief gives it its share (the test cores from the answer).
 6. Run a heavy command through `governed` yourself, or let the `governor-route` hook do it: it rewrites every heavy Bash command (a build, a test run, a fuzzer, an install, the soak) to `node .claude/tools/governed.mjs --for KIND --want N -- <command>`, which waits for its grant inside the call (one line on stderr every 30 s), runs the command with the granted settings at a low priority and frees the grant when it ends. An agent's start holds one slot, freed when the agent stops. A Bash call that waits keeps its own timeout: give a heavy command `timeout` room for its wait, or run it with `run_in_background`.
 7. Start every heavy job at a low OS scheduling class as well (`taskpolicy -b` on macOS, `nice -n 15` elsewhere) when the project's brief asks for it.
-8. Read the status line's `GOV used/budget` field: `queued` means jobs are waiting their turn (never stuck), `paused` means the watchdog stopped the lowest priority job while the load was over the ceiling, and resumes it when the load falls.
+8. A build through `buildq` is handed `(cores - 1) / builds running` jobs, never over its grant, and a long test run (CTest's recorded time, or what the same command did last) waits there until the load is under half the ceiling: run it in the background and leave your own `-j` out.
+9. Read the status line's `GOV used/budget` field: `queued` means jobs are waiting their turn (never stuck), `paused` means the watchdog stopped the lowest priority job while the load was over the ceiling, and resumes it when the load falls.
 
 Never do:
 - Start a heavy job without asking, or with more cores than the answer gave (`-j` of the machine, every test file at once, a fuzzer at its default worker count).

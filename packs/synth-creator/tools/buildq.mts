@@ -11,13 +11,21 @@
 // KWB-406: one build of a build folder at a time (build-folder.mts): a second job on the same folder waits for the first.
 // KWB-438: a whole build waits up to two minutes for four cores (build-steps.mts), since it keeps what it starts with; a small one never. It takes
 // the whole machine with nobody at it, and 80 % with one project working (governor-room.mts).
+// KWB-582: the job count a build is handed is its share of the machine, (cores - 1) / builds running, never over its grant, on the
+// command line and in the environment, and said; a long test run waits while the load is high (long-run.mts).
 // Typed (typescript order W4): the environment, the folder, the pid and the platform are passed to `main`, never read by it.
 import { spawnSync } from 'node:child_process';
-import { capJobs, coreBudget, gentle, projectLayout } from '../hooks/lib/core-budget.mts';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { coreBudget, gentle, projectLayout } from '../hooks/lib/core-budget.mts';
 import type { Env } from '../hooks/lib/core-budget.mts';
 import { budgetOf, free, grantWhenFree, inFlight, machineHost } from '../hooks/lib/governor.mts';
 import { buildFolderOf, holdFolder } from '../hooks/lib/build-folder.mts';
-import { floorFor } from '../hooks/lib/build-steps.mts';
+import { floorFor, shareFor, withJobs } from '../hooks/lib/build-steps.mts';
+import { settingsFor } from '../hooks/lib/governor-settings.mts';
+import { cpuSecondsOf, holdWhileLoaded, longRun, remember, timed } from '../hooks/lib/long-run.mts';
+import { readText } from '../hooks/lib/files.mts';
 import { watchedHost } from '../hooks/lib/governor-room.mts';
 import { governorDir } from '../hooks/lib/governor-store.mts';
 import type { GovernorHost } from '../hooks/lib/governor.mts';
@@ -39,6 +47,9 @@ export function run(asked: readonly string[], { env, cwd, pid, platform }: Where
   // may ask for, and KWB-150 holds: a build alone takes all of it, a build beside others takes what is free (at least 1 core)
   // W8.8 0b: the build runs at its agent's priority (CLAUDE_PACKS_PRIORITY, set from the brief), the governor's default without one
   const priority = env['CLAUDE_PACKS_PRIORITY'] ? Number(env['CLAUDE_PACKS_PRIORITY']) : undefined;
+  // KWB-582: held before the folder and the queue, so a long run that waits holds neither a folder nor a share
+  const long = longRun(asked, cwd, project, governorDir(host.env, host.home));
+  if (long !== null) holdWhileLoaded(host, project, long, (line) => console.error(line));
   // KWB-406: one build of a build folder at a time, held before the cores are asked for, so a job waiting on the folder holds none
   const folder = buildFolderOf(asked, cwd);
   const release = folder ? holdFolder(governorDir(host.env, host.home), folder, pid, host.alive, (line) => console.error(line)) : () => {};
@@ -58,14 +69,23 @@ function runGranted(asked: readonly string[], { env, pid, platform }: Where, hos
   const started = Date.now();
   // the build's window in the project's hooks.log, so doctor never judges a hook by the time a build took from it
   logHook(project, { event: 'Build', hook: BUILD_START, ms: 0, code: 0, tool: String(pid) });
+  const scratch = platform === 'win32' ? null : mkdtempSync(join(tmpdir(), 'buildq-'));
   try {
-    const command = gentle(capJobs(asked, grant.slots), { platform, env });
-    const [program = '', ...rest] = command;
-    const r = spawnSync(program, rest, { stdio: 'inherit', env: { ...env, ...grant.settings.env } });
+    const builds = inFlight(host).jobs.filter((j) => j.kind === 'build' && j.pausedAt === null).length;
+    const share = Math.min(grant.slots, shareFor(host.cores, builds));
+    const { command: capped, jobs } = withJobs(asked, share);
+    console.error(`buildq: ${jobs} jobs for this run (${host.cores} cores, ${builds} build${builds === 1 ? '' : 's'} running)`);
+    const command = gentle(capped, { platform, env });
+    const times = scratch === null ? null : join(scratch, 'times');
+    const [program = '', ...rest] = times === null ? command : timed(command, times);
+    const r = spawnSync(program, rest, { stdio: 'inherit', env: { ...env, ...settingsFor('build', share).env } });
     if (r.error) console.error(`buildq: ${program}: ${r.error.message}`);
+    const used = { seconds: (Date.now() - started) / 1000, cpu: cpuSecondsOf(times === null ? '' : readText(times) ?? '') };
+    remember(governorDir(host.env, host.home), project, asked, used, share);
     return r.status ?? 1;
   } finally {
     free(host, grant.id);
+    if (scratch !== null) rmSync(scratch, { recursive: true, force: true });
     logHook(project, { event: 'Build', hook: BUILD_END, ms: Date.now() - started, code: 0, tool: String(pid) });
   }
 }
