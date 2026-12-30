@@ -109,7 +109,7 @@ test('what cannot be measured is refused, never an empty answer', () => {
   }
 });
 
-test('KWB-632: a dependency log longer than one string can hold is still read', () => {
+test('KWB-638: a dependency log longer than one string can hold is still read', () => {
   const dir = fixture('built');
   const bin = fresh('ctest-reach-ninja-');
   const real = execFileSync('/bin/sh', ['-c', 'command -v ninja'], { encoding: 'utf8' }).trim();

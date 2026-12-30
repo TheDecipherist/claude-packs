@@ -5,6 +5,6 @@
 - base, kit.mjs worktree add: one add at a time chooses and switches an idle worktree, so two started together never get the same one (KWB-634)
 - base, brief-guard and shape-law: a type or format name before the word (PCM, MIDI), "a"/"an" before it, a name in shape.json "types" or one a sense names, a file name in a comment, a subtraction and words quoted in a description of the guard are no instance (KWB-629)
 - audio-core, sync-probe: a row may be judged by its period, as an echo against the dry strikes or by a duration ("judge"), with its own measured lag and its source ("tolerance"); a long division, such as a recorded loop, makes the cases longer (KWB-633)
-- cpp, ctest-reach: a build graph longer than one string holds is read a line at a time (KWB-632)
+- cpp, ctest-reach: a build graph longer than one string holds is read a line at a time (KWB-638)
 - synth-creator, protect-vendor: a script writing into the scratch folder it names is let through (KWB-635)
 - base, governor: a governed job is held to the cores it was granted, whatever it starts itself (the rest wait their turn), CLAUDE_PACKS_CORES says how many, and a Python script that runs a batch of its own is governed without asking (KWB-636)

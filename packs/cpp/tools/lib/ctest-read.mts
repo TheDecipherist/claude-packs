@@ -60,7 +60,7 @@ export function testsOf(build: string): Map<string, CTest> {
 const CHUNK = 1 << 20;
 
 /** A program's output a line at a time, through a file: a large tree's `ninja -t deps` is longer than the longest string
- *  Node holds (ERR_STRING_TOO_LONG, KWB-632), so it is never one string. */
+ *  Node holds (ERR_STRING_TOO_LONG, KWB-638), so it is never one string. */
 export function eachLine(program: string, args: readonly string[], cwd: string, take: (line: string) => void): void {
   const folder = mkdtempSync(join(tmpdir(), 'ctest-reach-'));
   try {
