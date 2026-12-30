@@ -1,6 +1,5 @@
-// A piece of an installed pack that does not run is never silent (KWB-610): `update` ends red and `doctor` fails while a hook or
-// check is held back with no answer; `update --all` brings the project level, a reason in layout.json declines one, and
-// `inventory` lists every piece that does not run. A logged bug whose kit prevention does not run here says so (KWB-611).
+// A piece of an installed pack that does not run is never silent (KWB-610): every piece comes on at update unless the pack holds it
+// off or the project declines it with a reason (KWB-626), and `inventory` lists every piece that does not run. A logged bug whose kit prevention does not run here says so (KWB-611).
 import { existsSync, readFileSync, rmSync } from 'node:fs';
 import { parseJson, toJson } from '../../packs/base/hooks/lib/json.mts';
 import { notRunning } from '../../packs/base/hooks/lib/bug-running.mts';
@@ -22,28 +21,29 @@ function before(): string {
 }
 const said = (r: { stdout: string; stderr: string }): string => r.stdout + r.stderr;
 
-test('a held-back hook ends update red and fails doctor until it is declined with a reason (KWB-610)', () => {
+test('a new hook of a pack the project had switches on at update; a decline with its reason keeps it off, a bare one does not (KWB-610, KWB-626)', () => {
   const dir = before();
-  const update = cli(dir, 'update');
-  assert.equal(update.status, 1, said(update));
-  assert.match(said(update), /PROBLEM: hooks\/file-size-guard\.mjs \(pack base\) is held back/);
-  assert.equal(cli(dir, 'doctor').status, 1);
-  withLayout(dir, () => ({ declined: { [HOOK]: '' } }));
-  assert.equal(cli(dir, 'update').status, 1, 'no reason, no answer');
   withLayout(dir, () => ({ declined: { [HOOK]: 'this project searches its archive by hand' } }));
   const declined = cli(dir, 'update');
   assert.equal(declined.status, 0, said(declined));
   assert.equal(existsSync(join(dir, '.claude', HOOK)), false);
   assert.match(said(cli(dir, 'inventory')), /hooks\/file-size-guard\.mjs: declined: this project searches/);
+  withLayout(dir, () => ({ declined: { [HOOK]: '' } }));
+  const bare = cli(dir, 'update');
+  assert.equal(bare.status, 0, said(bare));
+  assert.ok(existsSync(join(dir, '.claude', HOOK)), 'no reason, no decline: it comes on');
 });
 
-test('`update --all` brings the project level (KWB-610)', () => {
+test('a plain update brings the project level, and so does `update --all` (KWB-610, KWB-626)', () => {
   const dir = before();
-  assert.match(said(cli(dir, 'inventory')), /hooks\/file-size-guard\.mjs: held back/);
-  const r = cli(dir, 'update', '--all');
+  assert.match(said(cli(dir, 'inventory')), /hooks\/file-size-guard\.mjs: not installed/);
+  const r = cli(dir, 'update');
   assert.equal(r.status, 0, said(r));
   assert.ok(existsSync(join(dir, '.claude', HOOK)));
   assert.equal(cli(dir, 'inventory').status, 0);
+  const all = before();
+  assert.equal(cli(all, 'update', '--all').status, 0);
+  assert.ok(existsSync(join(all, '.claude', HOOK)));
 });
 
 test('a kit prevention that does not run here is reported, by the lookup and by doctor, until it runs (KWB-611)', () => {

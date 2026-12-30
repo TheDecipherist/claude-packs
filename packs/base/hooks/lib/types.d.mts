@@ -230,11 +230,9 @@ export interface PackManifest {
   kinds?: Record<string, LayoutKind>;
   hooks?: SettingsHooks;
   optIn?: readonly string[];
-  /** The pieces a pack holds off, each with its reason (KWB-626); readPack lists them in optIn. */
-  offByDefault?: Readonly<Record<string, string>>;
+  offByDefault?: Readonly<Record<string, string>>; // the pieces held off, each with its reason (KWB-626); readPack lists them in optIn
   skillsIn?: string;
-  /** Hooks that switch on even in a project that already has the pack (an update), named here by their file. */
-  onByDefault?: readonly string[];
+  onByDefault?: readonly string[]; // hooks on in every project, new or updated (since KWB-626 every piece is, but those held off)
   requires?: readonly string[]; notes?: readonly string[]; // notes: CLAUDE.md "Always do" lines while the pack is installed
   /** The configurations the pack may join (W7: replaces the configurations' `choose` lists). */
   fits?: readonly string[];

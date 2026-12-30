@@ -1,6 +1,6 @@
 // idle-wake (opt-in): a turn that ends with work named and not started is woken. The hook's contract, then the refusals that sat in the
 // old root test files.
-import { existsSync } from 'node:fs';
+import { existsSync, rmSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { test } from 'node:test';
 import { join } from 'node:path';
@@ -35,6 +35,8 @@ holdsTheContract({
 // KWB-135: user-asks is opt-in too; idle-wake enabled alone must still pass its own selftest (it once crashed on the import).
 test('idle-wake enabled alone passes its selftest', () => {
   const dir = enabledFixture('idle-wake-alone', 'synth-creator', 'hooks/idle-wake.mjs');
+  // user-asks is on by default since KWB-626: take it away, so the selftest shows idle-wake needs nothing of it
+  rmSync(join(dir, '.claude/hooks/user-asks.mjs'), { force: true });
   assert.equal(existsSync(join(dir, '.claude/hooks/user-asks.mjs')), false);
   const ran = spawnSync(process.execPath, [join(dir, '.claude/hooks/idle-wake.mjs'), '--selftest'], { encoding: 'utf8' });
   assert.equal(ran.status, 0, ran.stdout + ran.stderr);

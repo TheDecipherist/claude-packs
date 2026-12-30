@@ -111,3 +111,16 @@ export function verdicts(name: string, cases: readonly VerdictRow[]): number {
   if (!bad.length) console.log(`${name} selftest: OK (${cases.length} cases)`);
   return bad.length ? 1 : 0;
 }
+
+/** A fixture's files: `base`, with each of `over` put in (a text) or taken out (null). */
+export const withFiles = (base: Record<string, string>, over: Record<string, string | null>): Record<string, string> => {
+  const files = { ...base };
+  for (const [rel, text] of Object.entries(over)) { if (text === null) delete files[rel]; else files[rel] = text; }
+  return files;
+};
+
+/** A payload's verdict: the exit code, or 99 when the hook refused for a reason other than every one of `names`. */
+export const judgedBy = (hook: string) => (dir: string, payload: unknown, ...names: string[]): number | null => {
+  const r = runHook(hook, dir, payload);
+  return r.status === 2 && !names.every((n) => r.stderr.includes(n)) ? 99 : r.status;
+};

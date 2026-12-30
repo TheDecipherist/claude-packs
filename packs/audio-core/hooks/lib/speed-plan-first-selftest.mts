@@ -3,7 +3,7 @@
 // no why, a part twice. Each must be refused FOR ITS REASON (the refusal names it); the correct plan, a file outside the engine
 // folders, a layout with no engine folder, a plan written in the same call and the layout's own plan file pass.
 import { join } from 'node:path';
-import { bashOf, editOf, runHook, scratchProject, snapshot, verdicts, writeOf, writtenSince } from './selftest.mts';
+import { bashOf, editOf, judgedBy, scratchProject, snapshot, verdicts, withFiles, writeOf, writtenSince } from './selftest.mts';
 import { PLAN_HEADER } from './speed-plan-judge.mts';
 import type { VerdictRow } from './types.d.mts';
 
@@ -17,16 +17,11 @@ const SOURCE = 'src/audio/Voice.cpp';
 type Files = Record<string, string | null>;
 
 const fixture = (over: Files = {}, layout: Record<string, unknown> = LAYOUT): string => {
-  const files: Record<string, string> = { 'docs/speed-plan.md': PLAN, [SOURCE]: '// voice\n' };
-  for (const [rel, text] of Object.entries(over)) { if (text === null) delete files[rel]; else files[rel] = text; }
-  return scratchProject(files, layout);
+  return scratchProject(withFiles({ 'docs/speed-plan.md': PLAN, [SOURCE]: '// voice\n' }, over), layout);
 };
 
 export function selftest(hook: string): number {
-  const judged = (dir: string, payload: unknown, ...names: string[]): number | null => {
-    const r = runHook(hook, dir, payload);
-    return r.status === 2 && !names.every((n) => r.stderr.includes(n)) ? 99 : r.status;
-  };
+  const judged = judgedBy(hook);
   const source = (plan: string | null, ...names: string[]): number | null => {
     const dir = fixture({ 'docs/speed-plan.md': plan });
     return judged(dir, writeOf(join(dir, SOURCE), '// voice, changed\n'), ...names);
