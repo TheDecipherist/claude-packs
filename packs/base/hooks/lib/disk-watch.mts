@@ -60,4 +60,7 @@ export function watchDisk({ env, session, main, now = Date.now(), start = behind
     '`node .claude/tools/kit.mjs clean` (it deletes nothing; `--apply` does).', ...(seen.cause ?? [])].join('\n') : '';
 }
 
-if (isMain(import.meta.url) && process.argv[2] === '--measure' && process.argv[3]) measure(process.argv[3], process.env);
+if (isMain(import.meta.url)) {
+  const [flag, project] = process.argv.slice(2);
+  if (flag === '--measure' && project) measure(project, process.env);
+}

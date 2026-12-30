@@ -2,16 +2,16 @@
 // trunk held hooks importing files it lacked. KWB-588 (KF-1831): run in a worktree, it wrote the main checkout's files.
 // Planted: an install committed without one hook lib (as an older kit's was), updated; the printed `git add` is run as it stands.
 import { unlinkSync } from 'node:fs';
-import { CLI, assert, cli, execFileSync, existsSync, fresh, git, join, put, readFileSync, run, spawnSync, test } from '../kit-cli.mts';
+import { CLI, assert, cli, execFileSync, existsSync, git, join, put, readFileSync, run, spawnSync, test } from '../kit-cli.mts';
+import { fixture } from '../fixtures/installs.mts';
 
 const LIB = '.claude/hooks/lib/verdict.mjs';
 
 /** A compiled project with the base pack installed and committed. */
 function project(): string {
-  const dir = fresh('commit-list-');
+  const dir = fixture('base');
   put(join(dir, 'CMakeLists.txt'), 'project(p)\n');
   git(dir, 'init', '-q', '-b', 'main');
-  run(dir, 'init', 'base');
   git(dir, 'add', '-A');
   git(dir, 'commit', '-q', '-m', 'installed');
   return dir;
