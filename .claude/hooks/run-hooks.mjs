@@ -131,7 +131,7 @@ export async function runAll(args, text, root, caller, arrival = { at: Date.now(
     if (halts(outs))
         code = 0; // a halt wins: Claude Code reads JSON only from an exit 0
     const wall = Date.now() - arrival.at;
-    logCall(root, text, judged, appendRotated, wall);
+    err.push(logCall(root, text, judged, appendRotated, wall));
     logHook(root, { event: ev.hook_event_name, hook: 'event', ms: wall, code, tool: ev.tool_name ?? ev.source, queue, source: arrival.source });
     return { code, stdout: mergeOut(outs), stderr: err.join('') };
 }
@@ -207,6 +207,7 @@ async function selftest(real) {
     const refused = lines('refusals.jsonl');
     cases.push(['every call is a line of events.jsonl', lines('events.jsonl').length, 4]);
     cases.push(['a refusal keeps its reason and what was tried', refused[0]?.hook === 'refuses' && String(refused[0]?.reason).includes('BLOCKED by refuses') && refused[0]?.command === 'rm x', true]);
+    cases.push(['KWB-594: the refusal prints the id it is logged under, to be marked', r1.stderr.includes(`refusal id ${String(refused[0]?.id)} (refuses): mark it with \`logs mark ${String(refused[0]?.id)} right|wrong`), true]);
     cases.push(['a crash is kept, in its own log', !refused.some((r) => r.hook === 'throws') && lines('crashes.jsonl').some((r) => r.hook === 'throws' && r.code === 1), true]);
     const r5 = await runAll([talk, veto], bash, dir, caller);
     cases.push(['a hook that returns a Verdict is judged by it: its code, its stderr, its stdout', r5.code === 2 && r5.stderr.includes('VERDICT refusal') && r5.stdout.includes('"v"'), true]);

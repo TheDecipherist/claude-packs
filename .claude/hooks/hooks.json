@@ -1,5 +1,115 @@
 [
   {
+    "hook": "git-guard",
+    "events": [
+      "PreToolUse"
+    ],
+    "matcher": "Bash",
+    "timeout": 15,
+    "order": 20,
+    "role": "judge"
+  },
+  {
+    "hook": "kit-fresh",
+    "events": [
+      "PreToolUse"
+    ],
+    "matcher": "Bash",
+    "timeout": 10,
+    "order": 30,
+    "role": "judge"
+  },
+  {
+    "hook": "suite-once",
+    "events": [
+      "PreToolUse"
+    ],
+    "matcher": "Bash",
+    "timeout": 10,
+    "order": 50,
+    "role": "judge"
+  },
+  {
+    "hook": "no-find",
+    "events": [
+      "PreToolUse"
+    ],
+    "matcher": "Bash",
+    "timeout": 10,
+    "order": 60,
+    "role": "judge"
+  },
+  {
+    "hook": "no-zsh-only",
+    "events": [
+      "PreToolUse"
+    ],
+    "matcher": "Bash",
+    "timeout": 10,
+    "order": 62,
+    "role": "judge"
+  },
+  {
+    "hook": "no-polling",
+    "events": [
+      "PreToolUse"
+    ],
+    "matcher": "Bash",
+    "timeout": 10,
+    "order": 65,
+    "role": "judge"
+  },
+  {
+    "hook": "ends-by-itself",
+    "events": [
+      "PreToolUse"
+    ],
+    "matcher": "Bash",
+    "timeout": 10,
+    "order": 66,
+    "role": "judge"
+  },
+  {
+    "hook": "rules-reach-the-shell",
+    "events": [
+      "PreToolUse"
+    ],
+    "matcher": "Bash",
+    "timeout": 10,
+    "order": 70,
+    "role": "judge"
+  },
+  {
+    "hook": "repo-litter",
+    "events": [
+      "PreToolUse"
+    ],
+    "matcher": "Bash",
+    "timeout": 10,
+    "order": 70,
+    "role": "judge"
+  },
+  {
+    "hook": "ledger-ids",
+    "events": [
+      "PreToolUse"
+    ],
+    "matcher": "Bash",
+    "timeout": 15,
+    "order": 75,
+    "role": "judge"
+  },
+  {
+    "hook": "governor-route",
+    "events": [
+      "PreToolUse"
+    ],
+    "matcher": "Bash",
+    "timeout": 10,
+    "order": 90,
+    "role": "judge"
+  },
+  {
     "hook": "heartbeat",
     "events": [
       "PreToolUse",
@@ -211,6 +321,16 @@
     "role": "judge"
   },
   {
+    "hook": "inside-the-project",
+    "events": [
+      "PreToolUse"
+    ],
+    "matcher": "Agent|Task",
+    "timeout": 10,
+    "order": 25,
+    "role": "judge"
+  },
+  {
     "hook": "brief-guard-count",
     "events": [
       "PreToolUse"
@@ -249,116 +369,6 @@
     "timeout": 10,
     "order": 50,
     "role": "recorder"
-  },
-  {
-    "hook": "git-guard",
-    "events": [
-      "PreToolUse"
-    ],
-    "matcher": "Bash",
-    "timeout": 15,
-    "order": 20,
-    "role": "judge"
-  },
-  {
-    "hook": "kit-fresh",
-    "events": [
-      "PreToolUse"
-    ],
-    "matcher": "Bash",
-    "timeout": 10,
-    "order": 30,
-    "role": "judge"
-  },
-  {
-    "hook": "suite-once",
-    "events": [
-      "PreToolUse"
-    ],
-    "matcher": "Bash",
-    "timeout": 10,
-    "order": 50,
-    "role": "judge"
-  },
-  {
-    "hook": "no-find",
-    "events": [
-      "PreToolUse"
-    ],
-    "matcher": "Bash",
-    "timeout": 10,
-    "order": 60,
-    "role": "judge"
-  },
-  {
-    "hook": "no-zsh-only",
-    "events": [
-      "PreToolUse"
-    ],
-    "matcher": "Bash",
-    "timeout": 10,
-    "order": 62,
-    "role": "judge"
-  },
-  {
-    "hook": "no-polling",
-    "events": [
-      "PreToolUse"
-    ],
-    "matcher": "Bash",
-    "timeout": 10,
-    "order": 65,
-    "role": "judge"
-  },
-  {
-    "hook": "ends-by-itself",
-    "events": [
-      "PreToolUse"
-    ],
-    "matcher": "Bash",
-    "timeout": 10,
-    "order": 66,
-    "role": "judge"
-  },
-  {
-    "hook": "rules-reach-the-shell",
-    "events": [
-      "PreToolUse"
-    ],
-    "matcher": "Bash",
-    "timeout": 10,
-    "order": 70,
-    "role": "judge"
-  },
-  {
-    "hook": "repo-litter",
-    "events": [
-      "PreToolUse"
-    ],
-    "matcher": "Bash",
-    "timeout": 10,
-    "order": 70,
-    "role": "judge"
-  },
-  {
-    "hook": "ledger-ids",
-    "events": [
-      "PreToolUse"
-    ],
-    "matcher": "Bash",
-    "timeout": 15,
-    "order": 75,
-    "role": "judge"
-  },
-  {
-    "hook": "governor-route",
-    "events": [
-      "PreToolUse"
-    ],
-    "matcher": "Bash",
-    "timeout": 10,
-    "order": 90,
-    "role": "judge"
   },
   {
     "hook": "skill-first",
@@ -463,6 +473,15 @@
     ],
     "timeout": 30,
     "order": 10,
+    "role": "judge"
+  },
+  {
+    "hook": "refusal-watch",
+    "events": [
+      "SessionStart"
+    ],
+    "timeout": 10,
+    "order": 15,
     "role": "judge"
   },
   {

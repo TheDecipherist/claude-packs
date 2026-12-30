@@ -18,6 +18,7 @@ import { toJson } from './json.mjs';
 import { logRefusal } from './hook-log.mjs';
 import { matchesAny } from './glob.mjs';
 import { readLayout } from './layout.mjs';
+import { blankCites, isValueEncoding } from './shape-cites.mjs';
 import { blankLabelLists, blankPaths } from './shape-prose.mjs';
 import { handLists } from './shape-lists.mjs';
 import { aliasesOf, classify, conceptOfExpr } from './shape-lines.mjs';
@@ -72,7 +73,8 @@ export function findInstanceLiterals(text, file, shape, { only = null } = {}) {
         for (const q of c.quotes)
             if (q)
                 body = body.replace(new RegExp(escapeRegExp(q), 'gi'), (m) => ' '.repeat(m.length));
-    const lines = body.split('\n');
+    body = blankCites(body, file); // a quoted refusal, a manual's words, a command's argument (KWB-490)
+    const lines = body.split('\n').map((l) => (isValueEncoding(l, file) ? ' '.repeat(l.length) : l)); // a register's value encoding (KWB-490)
     const shown = text.split('\n');
     const aliases = aliasesOf(body, shape);
     const out = [];

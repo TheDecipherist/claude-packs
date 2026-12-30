@@ -1,10 +1,11 @@
-// Stop: a session with nobody there ends when its lead ends its turn, and every agent it started in the background is stopped
-// with it (KWB-124: a rebuild run's session launched four agents with run_in_background, ended its turn 15 minutes later, and all
-// four were stopped mid-work, two with work uncommitted). A background agent lives as long as the turn is open, and its completion
-// reaches the lead at its next tool-call boundary (KWB-199, build/evidence/KWB-199/summary.md), so a background start passes and
-// the end of the turn is what is refused while an agent this session started in the background has not returned. The session's
-// transcript says which (lib/background-agents.mts). The refusal repeats while any is pending, also when the Stop hook is already
-// active: a turn never ends on a pending agent.
+// Stop, with agents started in the background still running, two ways a turn must not simply end.
+// Nobody there (`claude -p`, a work order): the session ends when its lead ends its turn, and every background agent is stopped
+// with it (KWB-124: four agents stopped mid-work, two with work uncommitted). A background start passes; the end of the turn is
+// refused while one has not returned (the transcript says which, lib/background-agents.mts), also when the Stop hook is already
+// active: a turn never ends on a pending agent (KWB-199).
+// Someone there: the agents live on, but a lead that ends its turn does nothing until spoken to, and a user who has gone to bed
+// says nothing for hours (KWB-601: seven hours unmerged, one agent stalled for 2.5). The turn ends only once a job that wakes
+// the session within half an hour is scheduled (lib/wake.mts).
 // Unattended means CLAUDE_PACKS_UNATTENDED=1 (a work order's run.sh sets it), or the nearest claude among the session's parent
 // processes is a `claude -p` / `claude --print`. CLAUDE_PACKS_UNATTENDED=0 says someone is there, and the parents are not read.
 // A judge on the hook contract (typescript order W4): the environment and the session's process come from the event's context
@@ -13,21 +14,31 @@ import { spawnSync } from 'node:child_process';
 import { chmodSync } from 'node:fs';
 import { join } from 'node:path';
 import { pendingIn } from './lib/background-agents.mjs';
+import { agentsInFlight, mayStop } from './lib/wake.mjs';
 import { printSession, unattended } from './lib/unattended.mjs';
 import { contextOf, isMain, runAsHook } from './lib/hook-log.mjs';
+import { toJson } from './lib/json.mjs';
 import { put, scratchProject, snapshot, verdicts, writtenSince } from './lib/selftest.mjs';
 import { pass, refuse } from './lib/verdict.mjs';
 import { fileURLToPath } from 'node:url';
+const names = (agents) => agents.map((a) => `"${a.description}"`).join(', ');
 export const hook = (event, ctx) => {
     if (event.hook_event_name !== 'Stop')
         return pass;
-    const pending = pendingIn(event.transcript_path);
-    if (!pending.length || !unattended(ctx))
-        return pass;
-    return refuse('BLOCKED by agents-held: this session runs with nobody there, and it ends when its turn ends: an agent still running in the '
-        + 'background is stopped with it, mid-work (KWB-124). Still running: ' + pending.map((a) => `"${a.description}"`).join(', ')
-        + '. Keep working with short calls of your own (merge, read, start the next item) until each one\'s notification arrives, '
-        + 'or wait for them in the foreground; end the turn when none is left.');
+    if (unattended(ctx)) {
+        const pending = pendingIn(event.transcript_path);
+        return pending.length ? refuse('BLOCKED by agents-held: this session runs with nobody there, and it ends when its turn ends: an agent still running in the '
+            + 'background is stopped with it, mid-work (KWB-124). Still running: ' + names(pending)
+            + '. Keep working with short calls of your own (merge, read, start the next item) until each one\'s notification arrives, '
+            + 'or wait for them in the foreground; end the turn when none is left.') : pass;
+    }
+    const running = agentsInFlight(event);
+    return running.length && !mayStop(event, ctx) ? refuse('BLOCKED by agents-held: agents are still running (' + names(running) + ') and nothing will wake this session: if the user has '
+        + 'left, nobody merges their work, fills a free slot or sees a stalled one (KWB-601). Keep the turn open with work of your own, '
+        + 'or schedule a wake-up and end the turn: load CronCreate (ToolSearch "select:CronCreate,CronDelete") and create a job with '
+        + 'cron "7,27,47 * * * *", recurring true, and as its prompt: "Wake-up for running agents: merge each finished one\'s work, '
+        + 'start the next ready item in each free slot, check any agent with no commit or push in 45 minutes. When none is running and '
+        + 'no work is ready, delete this job with CronDelete." A wake-up due within 35 minutes lets the turn end.') : pass;
 };
 /** A Stop with nothing pending passes in a worktree; the unattended refusal needs the environment said, which a case as data
  *  cannot set (worktree-cases-commands.mjs keeps that step). */
@@ -71,11 +82,20 @@ export function selftest() {
     const t3 = transcript('done.jsonl', launch('t3', true), ack('t3'), back('t3'));
     const t4 = transcript('result.jsonl', launch('t4', true), JSON.stringify({ type: 'user', message: { content: [{ type: 'tool_result', tool_use_id: 't4', content: 'DONE' }] } }));
     const t5 = transcript('fg.jsonl', launch('t5', false));
+    // Someone there (KWB-601): the Stop event as Claude Code sends it, with the agents in flight and the jobs that will wake it
+    const running = [{ id: 'a1', type: 'subagent', status: 'running', description: 'W3 part' }];
+    const due = (minutes) => [{ id: 'c1', schedule: '7,27,47 * * * *', recurring: true, prompt: 'x', next_fire_at: Date.now() + minutes * 60_000 }];
+    const there = (extra, file = pendingFile) => as('0', stop(file, { background_tasks: running, session_crons: [], ...extra }));
+    const cronOff = (payload) => {
+        const verdict = hook(payload, contextOf({ projectDir: dir, cwd: dir, env: { CLAUDE_PROJECT_DIR: dir, CLAUDE_PACKS_UNATTENDED: '0', CLAUDE_CODE_DISABLE_CRON: '1' } }));
+        return verdict instanceof Promise ? 1 : verdict.code;
+    };
+    const noCron = transcript('nocron.jsonl', launch('n1', true), ack('n1'), toJson({ type: 'assistant', message: { content: [{ type: 'tool_use', id: 'k1', name: 'CronCreate', input: {} }] } }), toJson({ type: 'user', message: { content: [{ type: 'tool_result', tool_use_id: 'k1', is_error: true, content: 'refused' }] } }));
     const before = snapshot(dir); // the project as the judge finds it: the rows below must leave it as it is
     const cases = [
         ['a pending background agent at Stop under a claude -p parent', underPrint('-p'), 2],
-        ['a pending background agent at Stop under an interactive claude parent', underPrint('--resume'), 0],
-        ['an interactive claude under a claude -p: the nearer one decides', underPrint('-p', 'outer'), 0],
+        ['a pending background agent at Stop under an interactive claude parent, no wake-up', underPrint('--resume'), 2],
+        ['an interactive claude under a claude -p: the nearer one decides (refused for the wake-up)', underPrint('-p', 'outer'), 2],
         ['a pending background agent at Stop in an unattended run', as('1', stop(pendingFile)), 2],
         ['a pending background Task at Stop in an unattended run', as('1', stop(t1)), 2],
         ['the same with the Stop hook already active: never ends on a pending agent', as('1', stop(pendingFile, { stop_hook_active: true })), 2],
@@ -84,7 +104,15 @@ export function selftest() {
         ['a background agent whose result came back', as('1', stop(t4)), 0],
         ['a foreground agent never counts', as('1', stop(t5)), 0],
         ['no transcript to read', as('1', stop(join(dir, 'missing.jsonl'))), 0],
-        ['a pending background agent with someone there', as('0', stop(pendingFile)), 0],
+        ['someone there, an agent running and no wake-up', there({}), 2],
+        ['the same with the Stop hook already active', there({ stop_hook_active: true }), 2],
+        ['a wake-up due in 20 minutes lets the turn end', there({ session_crons: due(20) }), 0],
+        ['a wake-up hours away does not', there({ session_crons: due(180) }), 2],
+        ['no agent in flight, whatever the transcript says', there({ background_tasks: [] }), 0],
+        ['a running shell is no agent', there({ background_tasks: [{ id: 'b', type: 'shell', status: 'running' }] }), 0],
+        ['a Claude Code that sends neither list is refused once', as('0', stop(pendingFile)), 2],
+        ['and then let through', as('0', stop(pendingFile, { stop_hook_active: true })), 0],
+        ['CronCreate refused: not trapped', there({ stop_hook_active: true }, noCron), 0],
         ['a background start in an unattended run passes', as('1', agent({ run_in_background: true })), 0],
         ['a background Task start in an unattended run passes', as('1', { ...agent({ run_in_background: true }), tool_name: 'Task' }), 0],
         ['a foreground agent in an unattended run', as('1', agent({})), 0],
@@ -93,6 +121,7 @@ export function selftest() {
         ['node running claude -p', printSession('node /home/u/.nvm/bin/claude -p x'), true],
         ['an interactive claude', printSession('claude --dangerously-skip-permissions --resume'), false],
         ['-p of another program', printSession('vim -p a b'), false],
+        ['cron switched off: no wake-up can be asked for', cronOff(stop(pendingFile, { background_tasks: running, session_crons: [] })), 0],
         ['a judge writes no file (the write trap)', writtenSince(dir, before).join(','), ''],
     ];
     return verdicts('agents-held', cases);

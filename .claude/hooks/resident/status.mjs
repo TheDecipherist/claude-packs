@@ -7,6 +7,7 @@
 import { execFile } from 'node:child_process';
 import { join } from 'node:path';
 import { put } from '../lib/files.mjs';
+import { gitBin } from '../lib/git-run.mjs';
 import { toJson } from '../lib/json.mjs';
 import { statKey, versionFiles } from '../lib/kit-version.mjs';
 import { KIT, cacheDir, parseVersion } from '../lib/kit-fresh-look.mjs';
@@ -21,7 +22,7 @@ const run = (file, args, cwd) => new Promise((done) => {
     execFile(file, args, { cwd, timeout: NPM_TIMEOUT_MS, encoding: 'utf8' }, (error, out) => done(error === null ? out.trim() : null));
 });
 const npmNewest = async () => { const v = await run('npm', ['view', KIT, 'version'], '/'); return v !== null && parseVersion(v) !== null ? v : null; };
-const gitStatus = (cwd) => run('git', ['--no-optional-locks', 'status', '--porcelain=v2', '--branch', '--untracked-files=normal'], cwd);
+const gitStatus = (cwd) => run(gitBin(process.env), ['--no-optional-locks', 'status', '--porcelain=v2', '--branch', '--untracked-files=normal'], cwd);
 export class StatusKeeper {
     board;
     newest = null;

@@ -101,7 +101,7 @@ export function sessionOrders({ ps = '', cwds = cwdsOf, platform, nowMs, trees =
     const pids = claudesIn(ps);
     const where = cwds(pids, platform);
     if (where === null)
-        return { runs: [], unsupported: UNSUPPORTED };
+        return { runs: [], projects: [], unsupported: UNSUPPORTED };
     const runs = [];
     const seen = new Set();
     for (const pid of pids) {
@@ -113,5 +113,5 @@ export function sessionOrders({ ps = '', cwds = cwdsOf, platform, nowMs, trees =
         for (const order of liveOrdersIn(project, nowMs, () => trees(project)))
             runs.push({ project, order, pid });
     }
-    return { runs };
+    return { runs, projects: [...seen] };
 }

@@ -8,7 +8,7 @@ import { DAEMON_START, readHookLog } from '../lib/hook-log.mjs';
 import { toJson } from '../lib/json.mjs';
 import { judgesThatWrite } from './judge-check.mjs';
 import { PLANTS, MSG, WRITER } from './selftest-plants.mjs';
-import { EXT, client, dropRig, eventText, filesOf, makeRig, start, stopAll, waitFor } from './selftest-rig.mjs';
+import { EXT, client, dropRig, eventText, filesOf, makeRig, reasons, start, stopAll, waitFor } from './selftest-rig.mjs';
 const nap = (ms) => new Promise((done) => setTimeout(done, ms));
 async function raceCase(cases) {
     const rig = makeRig(PLANTS, {}, 'resident-race-');
@@ -16,7 +16,7 @@ async function raceCase(cases) {
         // no daemon: eight clients at once, each starts one behind its event; the first event of a session is judged all the same
         const all = await Promise.all(Array.from({ length: 8 }, () => client(rig, eventText(rig, 'Race'))));
         const pids = readdirSync(rig.cache).filter((f) => f.endsWith('.pid'));
-        cases.push(['eight clients racing to start: all eight events judged (refused by the judge)', all.filter((j) => j.reply.code === 2 && j.reply.stderr === 'rm refused\n').length, 8]);
+        cases.push(['eight clients racing to start: all eight events judged (refused by the judge)', all.filter((j) => j.reply.code === 2 && reasons(j.reply.stderr) === 'rm refused\n').length, 8]);
         cases.push(['and exactly one daemon came of it: one ready, one pid file, the other seven said busy', [all.filter((j) => j.started?.kind === 'ready').length, pids.length, all.filter((j) => j.started?.kind === 'busy').length].join(), '1,1,7']);
         cases.push(['the next event is served by that daemon', (await client(rig, eventText(rig, 'Race'))).path, 'daemon']);
     }
@@ -99,7 +99,24 @@ async function writerCase(cases) {
     dropRig(rig);
     dropRig(clean);
 }
+// KWB-589 (vsynthgt KF-1832): a hook whose import was missing stayed unloadable after the file arrived, until the daemon was killed
+async function lateImportCase(cases) {
+    const late = { name: 'late', source: `import { pass } from './late-lib${EXT}';\nexport async function hook(event, ctx) { return pass; }\n`, row: { events: ['PreToolUse'], matcher: 'Late', role: 'judge', order: 10 } };
+    const rig = makeRig([late], {}, 'resident-late-');
+    try {
+        await start(rig);
+        const missing = await client(rig, eventText(rig, 'Late'));
+        put(join(rig.hooks, `late-lib${EXT}`), "export const pass = { code: 0, stdout: '', stderr: '' };\n");
+        const there = await client(rig, eventText(rig, 'Late'));
+        cases.push(['a planted missing import: the call says the hook could not be loaded', [missing.path, missing.reply.stderr.includes('could not be loaded')].join(), 'daemon,true']);
+        cases.push(['once the file is there, the next call of the same daemon loads it', [there.path, there.reply.code, there.reply.stderr, there.started === undefined].join(), 'daemon,0,,true']);
+    }
+    finally {
+        await stopAll(rig);
+    }
+}
 export async function lifecycleCases(cases) {
+    await lateImportCase(cases);
     await raceCase(cases);
     await lockCase(cases);
     await killCase(cases);

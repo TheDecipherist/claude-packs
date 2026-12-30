@@ -10,7 +10,10 @@ var __rewriteRelativeImportExtension = (this && this.__rewriteRelativeImportExte
 // event at a time with the event and a context built from the client's request, and says `{hook, ms, code}` and the hook's words.
 // A hook never writes to a stream here: it returns a Verdict (review-2-go 2.1). A hook that throws, or returns none, is a crash with
 // the runner's own message. A promise a hook rejects after it returned is logged to the main thread, not left to end the worker.
+// A hook that failed to load is not this worker's answer for good (KWB-589): when a file of the hooks has changed since, the job
+// goes back to the pool for a fresh worker, whose module map holds none of the failed import.
 import { parentPort, workerData } from 'node:worker_threads';
+import { readdirSync, statSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { join } from 'node:path';
 import { childError } from '../lib/files.mjs';
@@ -21,12 +24,30 @@ const data = workerData;
 const say = (m) => port?.postMessage(m);
 watchGroups((e) => say({ type: 'group', ...e })); // the children a hook starts are the main thread's to end (KWB-205)
 const loaded = new Map();
+const failedAt = new Map();
 const waiting = new Map();
 let asked = 0;
 const hookOf = (mod) => {
     const fn = typeof mod === 'object' && mod !== null ? mod.hook : undefined;
     return typeof fn === 'function' && fn.length >= 2 ? fn : null;
 };
+/** The hooks' and tools' files as they stand (name, time, size): a failed import may come right only when this differs. Read only
+ *  around a failure, so a call that loads pays nothing for it. */
+function filesNow() {
+    const seen = [];
+    for (const root of [data.dir, join(data.dir, '..', 'tools')]) {
+        try {
+            for (const name of readdirSync(root, { recursive: true, encoding: 'utf8' })) {
+                if (!name.endsWith(data.ext))
+                    continue;
+                const at = statSync(join(root, name), { throwIfNoEntry: false });
+                seen.push(`${root}/${name} ${at?.mtimeMs} ${at?.size}`);
+            }
+        }
+        catch { /* no such folder */ }
+    }
+    return seen.sort().join('\n');
+}
 /** Imports one hook the first time this worker is asked for it (W8.4: a worker holds only the hooks it has run, so 16 warm workers do not
  *  each carry all of them). The import's time is no part of the hook's `ms`. */
 async function ensure(name) {
@@ -37,6 +58,7 @@ async function ensure(name) {
         loaded.set(name, fn ?? `${name} exports no hook(event, ctx)`);
     }
     catch (e) {
+        failedAt.set(name, filesNow());
         loaded.set(name, `${name} could not be loaded: ${e instanceof Error ? e.message : childError(e)}`);
     }
 }
@@ -55,6 +77,11 @@ const candidates = (hashes) => new Promise((done) => {
 });
 async function run(id, { hook, event, ctx }) {
     await ensure(hook);
+    const stood = failedAt.get(hook);
+    if (stood !== undefined && stood !== filesNow()) {
+        say({ type: 'stale', id });
+        return;
+    }
     const t0 = performance.now();
     const lines = [];
     const full = { ...ctx, log: (line) => { lines.push(`${line}\n`); }, candidates };

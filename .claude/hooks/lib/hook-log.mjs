@@ -2,8 +2,7 @@
 // one rm and nothing said which). A line: ISO time, event, hook, ms, exit code, tool, tab-separated. The node hooks write it
 // through this file (the runner for the hooks it runs, asHook for a hook run on its own); the python ones through
 // lib/house.py's log_hook, the same line. doctor reads it (median and worst per hook over its last 100 calls).
-// Nothing is ever cleared. Past LOG_MAX_BYTES a log moves whole to .claude/logs/ under a dated name and a new one starts (appendRotated).
-// Until a project knows which hooks earn their place it needs all of its history, so no rotated file is deleted.
+// No log is ever deleted; old rotated ones are archived (log-retention.mts). Past LOG_MAX_BYTES a log moves whole to .claude/logs/ under a dated name and a new one starts (appendRotated).
 // lib/event-log.mjs keeps the detail: every call, and every refusal with its reason.
 //   asHook(name, fn): a hook run as its own process: stdin to fn(text), the time since the process began, logged; the exit code
 //   isMain(import.meta.url): true when this module is the program node was started with (never when the runner imports it)
@@ -12,9 +11,10 @@
 //   logHook(root, { event, hook, ms, code, tool })    readHookLog(root) -> [{ time, event, hook, ms, code, tool }]
 // This file is the hooks' process boundary (typescript order d-23): it alone reads the process (argv, env, cwd, stdin, stderr,
 // exit), so the repo lint's gates 11 and 12 leave it out by name.
-import { appendFileSync, existsSync, mkdirSync, readFileSync, readdirSync, renameSync, statSync, writeSync } from 'node:fs';
+import { appendFileSync, existsSync, mkdirSync, readFileSync, renameSync, statSync, writeSync } from 'node:fs';
 import { basename, extname, join, resolve } from 'node:path';
 import { logCall } from './event-log.mjs';
+import { archiveLogs, logFiles, readLogText } from './log-retention.mjs';
 import { readJson } from './json.mjs';
 import { readLayout } from './layout.mjs';
 import { isMain } from './project.mjs';
@@ -66,6 +66,7 @@ function rotate(root, file) {
     for (let n = 1; existsSync(to); n += 1)
         to = join(dir, `${name}-${stamp()}-${n}${ext}`);
     renameSync(file, to);
+    archiveLogs(dir, { limit: 4 }); // KWB-606: old rotated logs move to the archive, none is deleted
 }
 /** One or more lines onto a log, rotating it when full. Never throws, never creates .claude: a hook is never stopped by its own log. */
 export function appendRotated(root, rel, text) {
@@ -100,19 +101,9 @@ export function logRefusal(root, hook, concepts) {
     }
     catch { /* the count is a report, never a reason to fail the hook */ }
 }
-const readOrEmpty = (file) => { try {
-    return readFileSync(file, 'utf8');
-}
-catch {
-    return '';
-} };
+const readOrEmpty = readLogText;
 function rotatedHookLogs(root) {
-    try {
-        return readdirSync(join(root, LOGS)).filter((f) => /^hooks-.*\.log$/.test(f)).sort().map((f) => join(root, LOGS, f));
-    }
-    catch {
-        return [];
-    }
+    return logFiles(join(root, LOGS), (f) => /^hooks-.*\.log$/.test(f));
 }
 /** The rotated logs' texts, oldest first, back to the newest one that begins before `since`: a window opened in a log that rotated is
  *  still open in the live one (KWB-252), and the logs before the install are never read (a project keeps about 100 MB of them). */
@@ -220,7 +211,7 @@ export async function asHook(name, fn, readStdin = readStdinText) {
         const hook = name ?? basename(process.argv[1] ?? '-').replace(/\.\w+$/, '');
         const root = projectRoot();
         logHook(root, { ...eventOf(text), hook, ms: performance.now(), code: code ?? 1 });
-        logCall(root, text, [{ hook, ms: performance.now(), code: code ?? 1, reason: said.join('') }], appendRotated);
+        process.stderr.write(logCall(root, text, [{ hook, ms: performance.now(), code: code ?? 1, reason: said.join('') }], appendRotated));
     }
     return code ?? 0;
 }

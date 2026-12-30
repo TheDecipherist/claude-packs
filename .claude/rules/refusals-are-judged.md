@@ -14,6 +14,6 @@ Always do:
 - Treat a crash as its own thing: it refused nothing, so it has no verdict. `logs crashes` lists them, and `logs clear <hook>|all fixed|superseded "<why>"` clears them, for doctor, once they are.
 
 Never do:
-- Delete or edit a log. Logs rotate, and `.claude/logs/` keeps them all.
+- Delete or edit a log. Logs rotate and `.claude/logs/` keeps them all; after 14 days a rotated one moves to `.claude/logs/archive/<month>/` gzipped, where `logs` still reads it and `gzip -cd` shows it. Only a person deletes an archive.
 - Mark a refusal right or wrong without reading what it refused.
 </constraints>

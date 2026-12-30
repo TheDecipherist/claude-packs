@@ -7,13 +7,15 @@ import { chmodSync, existsSync, mkdirSync, readdirSync, renameSync, rmSync, syml
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { put } from './files.mjs';
+import { gitBin } from './git-run.mjs';
 import { hubRepo } from './hub-rig.mjs';
 import { toJson } from './json.mjs';
+import { git } from './selftest.mjs';
 const sleep = (s) => { spawnSync('sleep', [String(s)]); };
 /** A GIT_EXEC_PATH folder whose git-upload-pack holds its answer until `<root>/release` exists (a minute at most), then writes
  *  `<root>/slow-done`: a GitHub that is slow for exactly as long as the test says, whatever the machine's load (KWB-484). */
 function slowGitHub(root) {
-    const real = spawnSync('git', ['--exec-path'], { encoding: 'utf8' }).stdout.trim();
+    const real = spawnSync(gitBin(process.env), ['--exec-path'], { encoding: 'utf8' }).stdout.trim();
     const shim = join(root, 'slow-exec');
     mkdirSync(shim);
     for (const f of readdirSync(real))
@@ -61,6 +63,7 @@ export function stopCacheCases(hookFile) {
         sleep(0.25); // up to a minute: the refresh waits on the slow GitHub too
     cases.push(['the detached refresh took the look and kept it for the next Stop', existsSync(kept), true]);
     rmSync(join(top, 'slow-done'), { force: true });
+    rmSync(join(top, 'release'), { force: true }); // GitHub holds its answer again: the kept refusal is read against it once (KWB-514), and stands when it cannot answer in the second
     const warm = stop();
     const quick = !existsSync(join(top, 'slow-done')); // returned before the slow GitHub could end, so it did not ask it
     if (was === undefined)
@@ -69,9 +72,15 @@ export function stopCacheCases(hookFile) {
         process.env['GIT_EXEC_PATH'] = was;
     cases.push(['the next Stop is answered from it, whole: the commit GitHub lacks is refused', warm.status, 2]);
     cases.push(['and without waiting on the slow GitHub', quick, true]);
+    put(join(dir, '.claude/layout.json'), toJson({ folders: {}, guards: { git: { house: true, stopLiveMs: 20_000 } } })); // the cap is proved: a Stop waits for GitHub again, or a loaded machine fails the cases below (KWB-542)
     const sawPush = runAt(hookFile, { hook_event_name: 'PreToolUse', tool_name: 'Bash', tool_input: { command: 'git push origin main' } });
     cases.push(['a push the hook saw passes its laws', sawPush.status, 0]);
     cases.push(['and drops the kept look (a push by URL moves no ref)', existsSync(kept), false]);
+    // KWB-514: a kept refusal is keyed on local refs, and a push by URL (the house's only push form) moves none
+    cases.push(['a commit GitHub lacks: refused, and the refusal is kept', stop().status === 2 && existsSync(kept), true]);
+    git(dir, 'push', '-q', hub, 'main'); // by URL, as the house pushes: no tracking ref moves, no push command seen by the hook
+    const byUrl = stop();
+    cases.push(['pushed by URL since the kept refusal: Stop reads GitHub and passes (the plant: the kept look served for 60 s)', byUrl.status, 0]);
     rmSync(top, { recursive: true, force: true, maxRetries: 20, retryDelay: 250 }); // a detached refresh may still be writing in it (KWB-486)
     return cases;
 }

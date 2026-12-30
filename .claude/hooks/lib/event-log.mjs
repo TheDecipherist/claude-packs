@@ -2,7 +2,7 @@
 // is also a line of .claude/logs/refusals.jsonl, with an id, the branch and commit, the kit's version and the hash of the hook that decided, so it can be judged
 // later: `claude-packs logs mark <id> right|wrong "<why>"`. A crash refused nothing and is no verdict on the work, so it has its own log, crashes.jsonl (KF-40). Bug logs only record the refusals somebody complained about; this records them all. Secrets are masked. File
 // contents are not kept, only their size. Logs rotate and are never cleared.
-//   logCall(root, text, [{ hook, ms, code, reason, out }], append, total)
+//   logCall(root, text, [{ hook, ms, code, reason, out }], append, total) -> the lines a refused call is told its ids with (KWB-594)
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { shortHash } from './hash.mjs';
@@ -71,8 +71,11 @@ export function haltReason(out) {
 /** True for a line of refusals.jsonl that refused something: an exit 2, or a halt (code 0, `halt: true`). Any other code there is an old
  *  crash line. Every reader of the refusal log decides by this, so a halt is judged like a refusal and never counted a crash. */
 export const isRefusalRow = (r) => r['code'] === 2 || r['halt'] === true;
-/** One call's lines in the logs: the call itself, and each hook that did not let it through (a refusal, a halt, a crash). Never throws. */
+/** One call's lines in the logs: the call itself, and each hook that did not let it through (a refusal, a halt, a crash). Never throws.
+ *  Returns a line per exit-2 refusal naming its id, for the caller to add to what the refused one reads (KWB-594: a refusal could be
+ *  marked only by whoever went looking for it in the log); '' where nothing was refused, or the project has no .claude to log in. */
 export function logCall(root, text, hooks, append, total) {
+    let notes = '';
     try {
         const parsed = parseJson(text);
         const ev = parsed !== null && typeof parsed === 'object' ? parsed : {}; // a line with no event is still a line
@@ -88,7 +91,10 @@ export function logCall(root, text, hooks, append, total) {
             const id = shortHash(`${t}${h.hook}${reason ?? ''}`, 8);
             const file = h.code === 2 || halt !== undefined ? REFUSALS : CRASHES;
             append(root, file, `${toJson({ id, t, hook: h.hook, code: h.code, reason, ...(halt === undefined ? {} : { halt: true }), ...where, ...what, ...checkoutHead(ev.cwd ?? root), ...lawOf(root, h.hook) })}\n`);
+            if (h.code === 2 && existsSync(join(root, '.claude')))
+                notes += `refusal id ${id} (${h.hook}): mark it with \`logs mark ${id} right|wrong "<why>"\` (node .claude/tools/kit.mjs)\n`;
         }
     }
     catch { /* the log never stops a hook */ }
+    return notes;
 }

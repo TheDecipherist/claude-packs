@@ -95,7 +95,7 @@ export function judgeWrite(w, rel, ctx, asked = null) {
     if (matchesAny(rel, skip) || isContent(rel, layout))
         return null;
     const root = checkoutRoot(ctx.projectDir, w.path, ctx.cwd);
-    if (inScratch(root, layout, rel))
+    if (inScratch(root, layout, rel, ctx.env ?? {}))
         return null;
     const entries = asked ? without(asked, [...TESTS, ...skip]) : repoIndex(root, [...TESTS, ...skip], layout, ctx.env ?? {});
     const others = copiesElsewhere(entries, rel);

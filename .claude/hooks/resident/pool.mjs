@@ -57,6 +57,16 @@ export function startPool(o) {
                 else
                     pump();
             }
+            else if (m.type === 'stale') { // a fresh worker takes the job first in line; this one's module map keeps the failed import
+                const job = s.busy;
+                s.busy = null;
+                drop(s);
+                if (job)
+                    queue.unshift({ ...job, at: Date.now() });
+                if (!closing)
+                    spawn(s.preload);
+                pump();
+            }
             else if (m.type === 'group') {
                 if (m.kind === 'started')
                     s.groups.add(m.pid);

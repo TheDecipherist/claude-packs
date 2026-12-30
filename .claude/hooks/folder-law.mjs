@@ -8,7 +8,7 @@ import { existsSync } from 'node:fs';
 import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { isMain, runAsHook } from './lib/hook-log.mjs';
-import { codeFolders, readLayout } from './lib/layout.mjs';
+import { codeFolders, readLayout, scratchFolder } from './lib/layout.mjs';
 import { claudeRoot, relInCheckout } from './lib/project.mjs';
 import { bashOf, editOf, runHook, scratchProject, snapshot, verdicts, writeOf, writtenSince } from './lib/selftest.mjs';
 import { judgeVerdict } from './lib/writes.mjs';
@@ -23,6 +23,10 @@ function outsideLayout(file, layout, ctx) {
         return null;
     const folders = codeFolders(layout);
     if (folders.length === 0)
+        return null;
+    // The one scratch folder is no part of the product: stay-inside and work-inside-the-project send probes there (KWB-569)
+    const scratch = scratchFolder(layout);
+    if (rel === scratch || rel.startsWith(`${scratch}/`))
         return null;
     if (folders.some((f) => rel.startsWith(`${f}/`))) {
         // Inside src/, the file must be in one of the named subfolders, not loose in src/ itself.
@@ -71,6 +75,8 @@ export function selftest() {
         ['a new file in a layout folder', w('src/core/Svf.cpp'), 0],
         ['a new file outside the layout', w('stray/New.cpp'), 2],
         ['a new file loose in src/', w('src/Loose.cpp'), 2],
+        ['a new probe in the scratch folder, where stay-inside sends it (KWB-569)', w('out/scratch/bench/probe.cpp'), 0],
+        ['and a new file in out/ beside the scratch folder (plant)', w('out/other/probe.cpp'), 2],
         ['a layout that names nothing inside src/: a file in src/ (KWB-78)', runHook(hookFile, plain, writeOf(join(plain, 'src/app.py'))).status, 0],
         ['and a file outside it', runHook(hookFile, plain, writeOf(join(plain, 'stray/app.py'))).status, 2],
         ['an existing file outside the layout', w('stray/Old.cpp'), 0],
