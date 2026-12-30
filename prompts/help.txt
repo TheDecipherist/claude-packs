@@ -2,6 +2,7 @@ usage: npx --no-install @thedecipherist/claude-packs <command> [options]
 
 Set up a project:
   suggest            which configuration and packs this project needs, read from its own files, with the evidence
+  decline <pack> "<why>"  a pack the project was told it needs and does not want: remembered, never said again
   init [pack...]     install packs or presets (e.g. init node-api; list shows them); base always comes too;
                      it also makes the layout's folders
                      --config <name>   the configuration (configs lists them; stored in layout.json
