@@ -15,6 +15,7 @@
     "hooks/lib/step-finish.mts": ["test/unit/hooks-lib/step-finish.test.mts", "test/hooks/synth-creator/app-proof.test.mts", "test/hooks/audio-core/coupling-gate.test.mts"],
     "hooks/lib/asked-index.mts": [],
     "hooks/lib/background-agents.mts": ["test/hooks/base/agents-held.test.mts"],
+    "hooks/lib/wake.mts": ["test/hooks/base/agents-held.test.mts"],
     "hooks/lib/disk.mts": ["test/unit/kit-prune.test.mts"],
     "hooks/lib/build-census.mts": ["test/unit/lib/kit-clean.test.mts"],
     "hooks/lib/disk-watch.mts": ["test/unit/lib/kit-clean.test.mts"],

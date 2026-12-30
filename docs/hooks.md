@@ -83,7 +83,7 @@ Anything used more than once is one template, and it is tested once. `test-the-t
 | `repo-litter` | Bash | Refuses `git add` of a big file, a working screenshot in the root, or a debug dump |
 | `ledger-ids` | Bash | Refuses a `git commit` or `git merge` that leaves one ledger ID (`bugs.md`, `workflow-bugs.md`) on two rows: a merge reviving a stale row, two branches on one number |
 | `skill-first` | Read, Bash | Refuses a read of a schematic, a service manual, a data sheet or a design reference until its skill is loaded, where that skill is installed |
-| `agents-held` | Stop | Refuses the end of a turn in a session with nobody there (`claude -p`, a work order's runner) while an agent it started in the background has not returned: the session's end would stop it mid-work |
+| `agents-held` | Stop | Refuses the end of a turn while agents started in the background are still running: with nobody there (`claude -p`, a work order's runner) always, since the session's end would stop them mid-work; with someone there until a job that wakes the session within half an hour is scheduled, since they may have left |
 | `making-check` | Stop | Sends a turn back when what it wrote is not what it said |
 | `making-check-count` | Stop | Counts the times a turn was sent back, so a repeat is known |
 | `refusals-judged` | Stop | Opt-in. Refuses the end of a turn while a refusal this session met has no verdict (`logs mark <id> right\|wrong`); its own send-backs left out, and a turn already sent back ends |
@@ -210,7 +210,7 @@ This project has no working language server for Go, so finding a definition or a
 - [`repo-litter`](catalog/hooks/base/repo-litter.md): Refuses `git add` of a big file, a working screenshot in the root, or a debug dump
 - [`ledger-ids`](catalog/hooks/base/ledger-ids.md): Refuses a `git commit` or `git merge` that leaves one ledger ID (`bugs.md`, `workflow-bugs.md`) on two rows: a merge reviving a stale row, two branches on one number
 - [`skill-first`](catalog/hooks/base/skill-first.md): Refuses a read of a schematic, a service manual, a data sheet or a design reference until its skill is loaded, where that skill is installed
-- [`agents-held`](catalog/hooks/base/agents-held.md): Refuses the end of a turn in a session with nobody there (`claude -p`, a work order's runner) while an agent it started in the background has not returned: the session's end would stop it mid-work
+- [`agents-held`](catalog/hooks/base/agents-held.md): Refuses the end of a turn while agents started in the background are still running: with nobody there (`claude -p`, a work order's runner) always, since the session's end would stop them mid-work; with someone there until a job that wakes the session within half an hour is scheduled, since they may have left
 - [`making-check`](catalog/hooks/base/making-check.md): Sends a turn back when what it wrote is not what it said
 - [`making-check-count`](catalog/hooks/base/making-check-count.md): Counts the times a turn was sent back, so a repeat is known
 - [`refusals-judged`](catalog/hooks/base/refusals-judged.md): Opt-in. Refuses the end of a turn while a refusal this session met has no verdict (`logs mark <id> right|wrong`); its own send-backs left out, and a turn already sent back ends
