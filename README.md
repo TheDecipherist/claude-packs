@@ -25,6 +25,12 @@ The measurements, how the Go proxy works and everything added since 1.8.2: [What
 The last five releases: what was added, changed, fixed and made faster.
 
 <!-- generated:changelog:start -->
+**2.1.47** (2026-12-30)
+
+- Added: base, git-guard: credential.helper store, and an echo, printf, cat or tee of a token into git's config or a credentials file, are refused (KWB-627)
+- Fixed: base, git-guard: a push of a branch whose name holds a word such as config is no longer refused as a token stored in a config file (KWB-627)
+- Fixed: base, git-guard: the end-of-session check asks only for a push the guard itself takes; one it would refuse is told to the user instead (KWB-627)
+
 **2.1.46** (2026-12-30)
 
 - Added: audio-core: `design/time.json`, the time destinations manifest every audio project keeps (each timed parameter and block: rhythm or timbre, host then internal then MIDI, divisions, default, probe); `init` writes it and its first probe into a new project and `doctor` fails an audio project without them (KWB-625).
@@ -57,11 +63,6 @@ The last five releases: what was added, changed, fixed and made faster.
 - Added: `logs mark` takes several ids at once [KWB-607]
 - Changed: Rotated logs stay plain for 14 days, then move to `.claude/logs/archive/<month>/`, a gzip per file, checked byte for byte before the plain copy goes; every reader reads both; the kit deletes no log, and `clean` says how to delete archives by hand [KWB-606]
 - Optimized: `logs` reads a rotated log once and keeps its totals: on 800 MB of logs, over two minutes became 4 s, then 1 s [KWB-605]
-
-**2.1.42** (2026-12-30)
-
-- Added: audio-core: the rule `builds-are-signed-stably`, `.claude/tools/make-dev-signing.sh` (the user makes one signing identity per machine) and `.claude/tools/sign-dev.cmake` (signs each built bundle with it), so macOS keeps its permission answers across builds [KWB-602]
-- Added: The project's CLAUDE.md block carries a pack's `notes` lines; audio-core's says builds are signed with one stable local identity [KWB-602]
 
 Every release: [CHANGELOG.md](https://github.com/TheDecipherist/claude-packs/blob/main/CHANGELOG.md).
 <!-- generated:changelog:end -->
