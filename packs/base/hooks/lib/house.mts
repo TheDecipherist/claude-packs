@@ -6,9 +6,12 @@ import { ghLaw, pushLaw } from './git-auth.mts';
 import type { HouseEnv } from './git-guard-selftest.mts';
 import { baseName, gitParts } from './git-parts.mts';
 import { escapeRegExp } from './glob.mts';
-import { ownerPushes, unpushedMessage } from './pushed.mts';
+// not through pushed.mts: stop-verdict asks this module to judge its push, and the barrel would close a cycle
+import { ownerPushes } from './branches-ahead.mts';
+import { unpushedMessage } from './push-form.mts';
 import { failed } from './remote-heads.mts';
 import type { GitGuards } from './remote-heads.mts';
+import { storedToken, writtenToken } from './token-store.mts';
 
 /** guards.git as the house laws read it. */
 export interface HouseCfg extends GitGuards { neverStage?: readonly string[] }
@@ -110,10 +113,11 @@ export function house(cmd: string, cwd: string, env: HouseEnv, cfg: HouseCfg = {
     const ghRefused = ghLaw(cmd, p, c, env.vars ?? {}, env.login);   // env.login: gh's own account, asked only when a gh call is refused
     if (ghRefused) return ghRefused;
     if (/\bgh\s+repo\s+create\b/.test(p) && ((owner && !p.includes(`${owner}/`)) || !p.includes('--private'))) return `A repo is created as ${owner ? `${owner}/` : ''}<name> --private.`;
-    if (/\bgit\b.*\b(remote\s+(add|set-url)|config)\b/.test(p) && new RegExp(`x-access-token|ghp_|github_pat_|${escapeRegExp(tok)}`).test(p)) {
-      return 'The token is never stored in a remote URL or a config file. Name it on the push only.';
-    }
+    const stored = sub === undefined ? null : storedToken(p, sub, tok);
+    if (stored) return stored;
   }
+  const written = writtenToken(cmd, tok);
+  if (written) return written;
   if (/\b(ghp_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,})/.test(cmd)) return `A literal GitHub token is in this command. Use $${tok} from ~/.env.`;
   return null;
 }
