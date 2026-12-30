@@ -5,9 +5,11 @@
   "type": "stock",
   "fits": ["synth-creator"],
   "requires": [],
-  "notes": ["Sign every macOS app and plugin build with one stable local identity, never ad-hoc (`.claude/tools/sign-dev.cmake`; the user makes the identity once per machine: `! bash .claude/tools/make-dev-signing.sh`)."],
-  "onByDefault": ["hooks/coupling-gate.mjs", "hooks/crash-gate.mjs", "hooks/cpu-gate.mjs", "hooks/census-first.mjs", "hooks/speed-plan-first.mjs", "hooks/settings-layer.mjs", "hooks/release-lock.mjs"],
+  "notes": ["Sync is built in, the DAW's tempo first: every timed part has its row in design/time.json before it is written (time-law), and nothing lands without its measured sync probe (time-gate, `.claude/tools/sync-probe.mjs`).", "Sign every macOS app and plugin build with one stable local identity, never ad-hoc (`.claude/tools/sign-dev.cmake`; the user makes the identity once per machine: `! bash .claude/tools/make-dev-signing.sh`)."],
+  "onByDefault": ["hooks/time-law.mjs", "hooks/time-gate.mjs", "hooks/coupling-gate.mjs", "hooks/crash-gate.mjs", "hooks/cpu-gate.mjs", "hooks/census-first.mjs", "hooks/speed-plan-first.mjs", "hooks/settings-layer.mjs", "hooks/release-lock.mjs"],
   "needs": {
+      "hooks/time-law.mjs": "design/time.json, one row per timed parameter and block (rhythm on the one clock, DAW first; timbre with its reason)",
+      "hooks/time-gate.mjs": "a passing sync-probe report for every rhythm row of design/time.json before a landing or a release (`sync-probe.mjs --all`; \"render\" in the manifest)",
       "hooks/coupling-gate.mjs": "a coupling map (layout.json \"couplings\") and `couplings: checked <ids>` in build.md or a commit before a step finish or a landing",
       "hooks/crash-gate.mjs": "a passing crash-test report for the code as it stands before a landing or a release (skill crash-test; layout.json \"crash\")",
       "hooks/cpu-gate.mjs": "a fresh CPU report within budget before a branch that changed audio code lands (layout.json \"cpu\")",
@@ -17,6 +19,12 @@
       "hooks/release-lock.mjs": "`release-lock.mjs --release` at the first release"
   },
   "tests": {
+    "hooks/time-law.mts": ["test/hooks/audio-core/time-law.test.mts"],
+    "hooks/lib/time-manifest.mts": ["test/hooks/audio-core/time-law.test.mts"],
+    "hooks/lib/time-detect.mts": ["test/hooks/audio-core/time-law.test.mts"],
+    "hooks/time-gate.mts": ["test/hooks/audio-core/time-law.test.mts"],
+    "hooks/lib/sync-report.mts": ["test/hooks/audio-core/time-law.test.mts"],
+    "tools/sync-probe.mts": ["test/hooks/audio-core/time-law.test.mts"],
     "tools/make-dev-signing.sh": ["test/tools/audio-core/dev-signing.test.mts"],
     "tools/sign-dev.cmake": ["test/tools/audio-core/dev-signing.test.mts"],
     "hooks/coupling-gate.mts": ["test/hooks/audio-core/coupling-gate.test.mts"],
@@ -179,6 +187,20 @@
             "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/cpu-gate.mjs\"",
             "role": "judge",
             "order": 170,
+            "timeout": 20
+          },
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/time-law.mjs\"",
+            "role": "judge",
+            "order": 165,
+            "timeout": 20
+          },
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/time-gate.mjs\"",
+            "role": "judge",
+            "order": 171,
             "timeout": 20
           },
           {

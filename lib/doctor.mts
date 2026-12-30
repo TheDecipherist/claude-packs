@@ -30,6 +30,7 @@ import { applyPaths } from './rules.mts';
 import { proved, remember, selftestKey, sharedHash } from './selftest-cache.mts';
 import { shapeProblems } from './shape-cli.mts';
 import { symmetryProblems } from './symmetry-doctor.mts';
+import { timeProblems } from './time-seed.mts';
 import { typescriptProblems } from './ts-project.mts';
 import { sayLsp } from './lsp-cli.mts';
 import { wslNotice } from '../packs/base/hooks/lib/wsl.mts';
@@ -202,6 +203,7 @@ export async function doctor(projectDir: string, log: Logger = console.log, { st
   sayLsp(projectDir, { log, env }); // a language with no working server on this machine: a note, never a problem
   problems.push(...tokenProblems(projectDir, layout.siblings ?? []));
   problems.push(...shapeProblems(projectDir, packs)); // the shape law: a synth has design/shape.json, and its rows keep the contract
+  toDo(timeProblems(projectDir, packs)); // sync built in: an audio project has design/time.json and its probe (KWB-625)
   problems.push(...onceOnlyDoctor(projectDir, log, env)); // making's cost per turn, the duplicate count (0.9.0)
   // each event and each hook at it held to the budget table, a full pool named, not a hook (W8.4); each hook's median and worst from
   // .claude/hooks.log, a median over 500 ms (KWB-24). With timingWarns (the order check) they are said, never a reason to stop the work:

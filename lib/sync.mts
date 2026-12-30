@@ -32,6 +32,7 @@ import { isSkillFile, renderSkill } from './skill-render.mts';
 import { readSettings, syncSettings, unshippedHooks } from './settings.mts';
 import { reportSwitches, switches } from './switches.mts';
 import { SYNTH_CONFIG, synthBecause, synthPacks } from './synth.mts';
+import { seedTimeManifest } from './time-seed.mts';
 import { TS_CHECK, enforceTypeScript } from './ts-project.mts';
 
 const NEW_SUFFIX = '.pack-new';
@@ -201,6 +202,7 @@ export async function sync(projectDir: string, requested: readonly string[] | nu
   // KWB-381: the scratch folder stay-inside advises is ignored by git, so a file put there is never untracked litter
   if (!gitIgnores(projectDir, scratchFolder(layout), process.env)) ensureGitignore(projectDir, [`${scratchFolder(layout)}/`]);
   if (mkdirs) createFolders(projectDir, layout);
+  if (!lock.packs.length && packNames.includes('audio-core')) seedTimeManifest(projectDir, log);
   // New hooks and checks switch on only where the project chose them; the lists are printed first. A configuration's own
   // packs count as had while the project keeps its configuration (before 0.10.0 their files were base's).
   const kept = lock.packs.length > 0 && (!before?.configuration || before.configuration === config.name);
