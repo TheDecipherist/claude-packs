@@ -37,6 +37,9 @@ CNF
 
 security import "$work/identity.p12" -k "$keychain" -P "$pass" -T /usr/bin/codesign
 security add-trusted-cert -p codeSign -k "$keychain" "$work/cert.pem"
+# codesign may use the key with no dialog: without this each signing asks for the login password again, one dialog per build,
+# and several builds at once look like a dialog that keeps coming back
+security set-key-partition-list -S apple-tool:,apple:,codesign: -s -l "$name" "$keychain" >/dev/null
 
 security find-identity -v -p codesigning | grep "\"$name\""
 echo "made: $name (builds are signed with it from the next build on)"

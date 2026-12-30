@@ -29,6 +29,8 @@ test('the script makes the identity once, and a second run says it is made (KWB-
   const first = spawnSync('bash', [MAKE], { env: s.env, encoding: 'utf8' });
   assert.equal(first.status, 0, first.stdout + first.stderr);
   assert.match(s.calls(), /security import\n[\s\S]*security add-trusted-cert/);
+  // without the partition list every codesign asks for the login password again, one dialog per build (KWB-614)
+  assert.match(s.calls(), /security add-trusted-cert\n[\s\S]*security set-key-partition-list/);
   const again = spawnSync('bash', [MAKE], { env: s.env, encoding: 'utf8' });
   assert.equal(again.status, 0, again.stderr);
   assert.match(again.stdout, /already made: Local Dev Signing/);

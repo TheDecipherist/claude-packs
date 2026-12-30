@@ -11,6 +11,7 @@ A build signed ad-hoc has a new code signature each time, so macOS (TCC) forgets
 <constraints>
 Always do:
 - Sign every macOS app and plugin bundle after it is built with the machine's stable identity: a `POST_BUILD` command that runs `.claude/tools/sign-dev.cmake` with `-DBUNDLE=<the bundle>`.
+- Every build on the machine shares one identity, and signing never puts a dialog in front of the user: the script lets `codesign` use the key without asking (`set-key-partition-list`). A dialog per build is a fault, not a thing to answer.
 - Make the identity once per machine with `.claude/tools/make-dev-signing.sh`. It writes to the login keychain and asks for the password, so ask the user to run it: `! bash .claude/tools/make-dev-signing.sh`.
 
 Never do:
