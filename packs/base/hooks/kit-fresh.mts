@@ -5,6 +5,7 @@
 //   (CLAUDE_PACKS_UNATTENDED), the session does not start: `--check` exits 2 and run.sh stops before the session.
 //   In the kit's own repo: `git fetch`, then the checkout against origin/main and every origin/work/<version>-* newer than its own
 //   version. Newer work is named at SessionStart, and a commit here is refused until it is switched to or merged.
+//   In a session started in a worktree whose .claude lags the trunk's: said, with the merge command (KWB-631).
 //   Offline or not reachable: what could not be checked is said, and nothing is blocked.
 //   node kit-fresh.mjs              the hook (the event on stdin)
 //   node kit-fresh.mjs --check      for run.sh: says what is outdated, exits 2 when the session must not start
@@ -13,6 +14,7 @@
 // two places outside the project, npm's answer for a day (the user's cache folder) and the fetch of origin (.git).
 import { join } from 'node:path';
 import { contextOf, isMain, runAsHook, writeVerdict } from './lib/hook-log.mts';
+import { lagNote } from './lib/kit-fresh-lag.mts';
 import { atCommit, atStart } from './lib/kit-fresh-look.mts';
 import { selftest as selftestOf } from './lib/kit-fresh-selftest.mts';
 import { claudeRoot } from './lib/project.mts';
@@ -25,8 +27,9 @@ const rootOf = (cwd: string, ctx: Pick<HookContext, 'projectDir' | 'cwd'>): stri
 /** What a session's start says: a notice on stdout, or a refusal when nobody is there and the kit is outdated. */
 function startVerdict(ctx: HookContext, cwd: string): Verdict {
   const v = atStart(rootOf(cwd, ctx), { env: ctx.env, now: ctx.now });
-  if (!v) return pass;
-  return v.block ? refuse(v.say) : say(`${v.say}\n`);
+  const words = [v?.say, lagNote(ctx.projectDir, ctx.env)].filter(Boolean).join('\n');
+  if (!words) return pass;
+  return v?.block ? refuse(words) : say(`${words}\n`);
 }
 
 export const hook: Hook = (event, ctx) => {
