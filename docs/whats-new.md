@@ -98,7 +98,7 @@ There is nothing to set up. `init` and `update` put the right binary in your cac
 ### Everything added since 1.8.2
 
 <!-- generated:new-since:start -->
-New since 1.8.2: 33 hooks, 90 rules, 8 lesson checks, 71 skills, and 1 pack (`admiral`).
+New since 1.8.2: 33 hooks, 91 rules, 8 lesson checks, 71 skills, and 1 pack (`admiral`).
 
 <details>
 <summary><b>33 new hooks</b></summary>
@@ -151,13 +151,14 @@ New since 1.8.2: 33 hooks, 90 rules, 8 lesson checks, 71 skills, and 1 pack (`ad
 </details>
 
 <details>
-<summary><b>90 new rules</b></summary>
+<summary><b>91 new rules</b></summary>
 
 **audio-core**
 
 - `a-control-that-does-nothing-is-dimmed`: A control that does nothing in the current patch is dimmed, and follows the patch at once
 - `asset-format-and-reader`: Changing an asset format is two changes: the files and the reader
 - `build-only-what-the-plugin-plays`: Build only what the plug-in plays: every part of the machine gets its fate before the engine is written
+- `builds-are-signed-stably`: A macOS build is signed with one stable local identity, never ad-hoc
 - `census-before-the-prompt`: An edit-layer prompt prints only census text: sourced rows, every label a row, every row on one page
 - `column-names`: Each functional block is a column, named at its foot
 - `crash-test-the-host-lifecycle`: Before a release the plug-in is crash-tested on every path a host drives it through

@@ -1,6 +1,6 @@
 # Rules
 
-Part of the [claude-packs README](../README.md). Written by `node scripts/counts.mts` from the packs: 364 rules in 39 packs.
+Part of the [claude-packs README](../README.md). Written by `node scripts/counts.mts` from the packs: 365 rules in 39 packs.
 
 **ai**
 
@@ -17,6 +17,7 @@ Part of the [claude-packs README](../README.md). Written by `node scripts/counts
 - [`boundary-tests-cross-the-boundary`](catalog/rules/audio-core/boundary-tests-cross-the-boundary.md): A thread or process boundary is tested from both sides at once
 - [`build-flags-safe`](catalog/rules/audio-core/build-flags-safe.md): Build flags: warnings are errors, no fast-math
 - [`build-only-what-the-plugin-plays`](catalog/rules/audio-core/build-only-what-the-plugin-plays.md): Build only what the plug-in plays: every part of the machine gets its fate before the engine is written
+- [`builds-are-signed-stably`](catalog/rules/audio-core/builds-are-signed-stably.md): A macOS build is signed with one stable local identity, never ad-hoc
 - [`cached-parameter-pointers`](catalog/rules/audio-core/cached-parameter-pointers.md): Parameter pointers are looked up once, never per block
 - [`census-before-the-prompt`](catalog/rules/audio-core/census-before-the-prompt.md): An edit-layer prompt prints only census text: sourced rows, every label a row, every row on one page
 - [`clang-tidy-core-guidelines`](catalog/rules/audio-core/clang-tidy-core-guidelines.md): General C++ hygiene is checked by clang-tidy, not by memory

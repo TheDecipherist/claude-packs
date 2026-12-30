@@ -234,6 +234,8 @@ export interface PackManifest {
   /** Hooks that switch on even in a project that already has the pack (an update), named here by their file. */
   onByDefault?: readonly string[];
   requires?: readonly string[];
+  /** Lines the project's CLAUDE.md block carries under "Always do" while the pack is installed. */
+  notes?: readonly string[];
   /** The configurations the pack may join (W7: replaces the configurations' `choose` lists). */
   fits?: readonly string[];
   tests?: Record<string, readonly string[]>;

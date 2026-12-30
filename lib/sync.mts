@@ -23,7 +23,7 @@ import { withFoundFolders } from './found-folders.mts';
 import { buildLayout } from './layout.mts';
 import { bodyHash, hashFile, isModified, readLock, unpathed, writeLock } from './manifest.mts';
 import { gitRun } from '../packs/base/hooks/lib/git-run.mts';
-import { PACKS_DIR, normalisePacks, planFiles } from './packs.mts';
+import { PACKS_DIR, normalisePacks, planFiles, readPack } from './packs.mts';
 import { linkKit, linkedRefusal } from './kit-link.mts';
 import { installBinary } from './proxy-install.mts';
 import { applyPaths, renderRule } from './rules.mts';
@@ -216,7 +216,9 @@ export async function sync(projectDir: string, requested: readonly string[] | nu
   if (retired.length) log(`  retired settings entries (merged into protect-vendor, or global by design): ${retired.join(', ')}`);
   if (statusLine === 'kept') log('  status line: the project has its own, kept; the kit\'s is .claude/tools/statusline.mjs, to wire by hand');
   const { stale } = await applyPaths(projectDir, { skip: untouchable });
-  writeClaudeMd(projectDir, layout, listed, preambleOf(config));
+  const preamble = preambleOf(config);
+  const packNotes = [...new Set([...listed, ...config.packs.always])].flatMap((name) => readPack(name).notes ?? []);
+  writeClaudeMd(projectDir, layout, listed, { ...preamble, always: [...preamble.always, ...packNotes] });
 
   const bodies = recordRules(projectDir, files, untouchable, lock);
   const fetched = Object.fromEntries(Object.entries({ ...lock.sources, ...sources }).filter(([name]) => listed.includes(name)));

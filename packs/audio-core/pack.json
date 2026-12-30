@@ -5,7 +5,10 @@
   "type": "stock",
   "fits": ["synth-creator"],
   "requires": [],
+  "notes": ["Sign every macOS app and plugin build with one stable local identity, never ad-hoc (`.claude/tools/sign-dev.cmake`; the user makes the identity once per machine: `! bash .claude/tools/make-dev-signing.sh`)."],
   "tests": {
+    "tools/make-dev-signing.sh": ["test/tools/audio-core/dev-signing.test.mts"],
+    "tools/sign-dev.cmake": ["test/tools/audio-core/dev-signing.test.mts"],
     "hooks/coupling-gate.mts": ["test/hooks/audio-core/coupling-gate.test.mts"],
     "hooks/lib/couplings.mts": ["test/hooks/audio-core/coupling-gate.test.mts"],
     "hooks/lib/couplings-chart.mts": ["test/hooks/audio-core/coupling-gate.test.mts"],
