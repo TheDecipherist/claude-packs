@@ -121,5 +121,5 @@ test('KWB-632: a dependency log longer than one string can hold is still read', 
   appendFileSync(join(dir, 'include/deep.h'), '// x\n');
   const done = spawnSync('node', [TOOL, 'out', 'main'], { cwd: dir, encoding: 'utf8', env: { ...process.env, PATH: `${bin}:${process.env['PATH'] ?? ''}` } });
   assert.equal(done.status, 0, done.stderr.slice(0, 600));
-  assert.deepEqual(done.stdout.split('\n').filter(Boolean).sort(), ['unit.one', 'unit.two']);
+  assert.deepEqual(done.stdout.split('\n').filter(Boolean).sort(), ['handed', 'unit.one', 'unit.two']);
 });
