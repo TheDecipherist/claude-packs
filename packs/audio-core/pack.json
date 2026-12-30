@@ -5,6 +5,8 @@
   "type": "stock",
   "fits": ["synth-creator"],
   "requires": [],
+  "detect": {"files": ["**/PluginProcessor.{h,cpp}", "**/*.jucer"], "contains": [{"files": "**/CMakeLists.txt", "pattern": "juce_add_(plugin|gui_app)"}], "asks": ["\\b(VST3?|audio plug-?in|synth)\\b"]},
+  "reports": {"hooks/coupling-gate.mjs": ["layout:couplings"], "hooks/crash-gate.mjs": ["layout:crash"], "hooks/cpu-gate.mjs": ["layout:cpu"], "hooks/census-first.mjs": ["docs/editor/census.md"], "hooks/speed-plan-first.mjs": ["docs/speed-plan.md"], "hooks/settings-layer.mjs": ["layout:settingsLayer"]},
   "notes": ["Sign every macOS app and plugin build with one stable local identity, never ad-hoc (`.claude/tools/sign-dev.cmake`; the user makes the identity once per machine: `! bash .claude/tools/make-dev-signing.sh`)."],
   "onByDefault": ["hooks/coupling-gate.mjs", "hooks/crash-gate.mjs", "hooks/cpu-gate.mjs", "hooks/census-first.mjs", "hooks/speed-plan-first.mjs", "hooks/settings-layer.mjs", "hooks/release-lock.mjs"],
   "needs": {

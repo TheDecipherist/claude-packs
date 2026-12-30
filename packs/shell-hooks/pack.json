@@ -5,6 +5,7 @@
   "type": "stock",
   "fits": ["cpp", "full-stack", "node"],
   "requires": [],
+  "detect": {"files": ["**/hooks/*.{sh,mjs,js,cjs}"]},
   "tests": {},
   "author": "claude-packs",
   "license": "MIT",

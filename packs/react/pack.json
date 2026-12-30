@@ -5,6 +5,7 @@
   "type": "stock",
   "fits": ["full-stack", "node"],
   "requires": [],
+  "detect": {"files": ["**/*.{jsx,tsx}"], "contains": [{"files": "**/package.json", "pattern": "\"(react)\"\\s*:"}]},
   "tests": {},
   "concepts": {},
   "folders": {},

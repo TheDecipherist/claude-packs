@@ -6,6 +6,7 @@
   "fits": [],
   "requires": [],
   "tests": {},
+  "detect": {"files": ["**/{blog,posts}/**/*.{md,mdx}"], "asks": ["\\b(reddit|blog post|linkedin)\\b"]},
   "author": "claude-packs",
   "license": "MIT",
   "homepage": "https://github.com/TheDecipherist/claude-packs",

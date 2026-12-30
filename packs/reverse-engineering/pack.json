@@ -5,6 +5,7 @@
   "type": "stock",
   "fits": ["base", "cpp", "synth-creator"],
   "requires": [],
+  "detect": {"layout": ["guards.instrument.kind=reproduction"], "files": ["docs/firmware/**"], "asks": ["\\b(firmware|reverse[- ]engineer)"]},
   "tests": {
     "hooks/catalog-entry-exists.mts": ["test/hooks/reverse-engineering/catalog-entry-exists.test.mts"],
     "hooks/emulator-in-the-library.mts": ["test/hooks/reverse-engineering/emulator-in-the-library.test.mts"],

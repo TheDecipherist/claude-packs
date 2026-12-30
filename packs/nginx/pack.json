@@ -5,6 +5,7 @@
   "type": "stock",
   "fits": ["full-stack", "node"],
   "requires": [],
+  "detect": {"files": ["**/nginx*.conf*", "**/nginx/**/*.conf"], "asks": ["\\bnginx\\b"]},
   "tests": {},
   "author": "claude-packs",
   "license": "MIT",

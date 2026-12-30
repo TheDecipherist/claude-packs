@@ -6,6 +6,7 @@
   "fits": ["base", "full-stack", "go", "node", "python", "rust"],
   "requires": [],
   "tests": {},
+  "detect": {"files": ["**/*.{tsx,jsx,vue,svelte,html}"], "contains": [{"files": "**/package.json", "pattern": "\"(next|react|vue|svelte)\"\\s*:"}]},
   "author": "claude-packs",
   "license": "MIT",
   "homepage": "https://github.com/TheDecipherist/claude-packs",

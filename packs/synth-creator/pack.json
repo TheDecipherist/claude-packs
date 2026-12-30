@@ -42,6 +42,8 @@
     "tools/buildq.mts": ["test/tools/synth-creator/buildq.test.mts"],
     "tools/freeze.mts": ["test/tools/synth-creator/freeze.test.mts"]
   },
+  "detect": {"layout": ["guards.instrument"], "contains": [{"files": "**/CMakeLists.txt", "pattern": "\\b(IS_SYNTH|NEEDS_MIDI_INPUT)\\s+(TRUE|ON|YES)\\b"}]},
+  "reports": {"hooks/app-proof.mjs": ["layout:appProof"], "hooks/chart-first.mjs": ["docs/**/*.mmd"]},
   "author": "claude-packs",
   "license": "MIT",
   "homepage": "https://github.com/TheDecipherist/claude-packs",

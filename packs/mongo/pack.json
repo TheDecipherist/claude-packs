@@ -5,6 +5,7 @@
   "type": "stock",
   "fits": ["full-stack", "node", "python"],
   "requires": [],
+  "detect": {"contains": [{"files": "**/package.json", "pattern": "\"(mongodb|mongoose)\"\\s*:"}], "asks": ["\\bMongoDB\\b"]},
   "tests": {},
   "author": "claude-packs",
   "license": "MIT",

@@ -8,6 +8,7 @@
     "synth-creator"
   ],
   "requires": [],
+  "detect": {"files": ["**/*.{syx,mid}"], "contains": [{"files": "**/*.{h,hpp,cpp,cc}", "pattern": "\\b(MidiMessage|isNoteOn|getSysExData)\\b"}], "asks": ["\\b(MIDI|sysex)\\b"]},
   "tests": {
     "tools/open-default-probe.mts": [
       "test/tools/midi/open-default-probe.test.mts"

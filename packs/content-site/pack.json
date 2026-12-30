@@ -5,6 +5,7 @@
   "type": "stock",
   "fits": ["base", "full-stack", "go", "node", "python", "rust"],
   "requires": [],
+  "detect": {"files": ["**/{sitemap.xml,robots.txt}"], "asks": ["\\b(blog|marketing page|docs site)\\b"]},
   "tests": {},
   "concepts": {},
   "folders": {},

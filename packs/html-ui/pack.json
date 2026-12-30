@@ -5,6 +5,7 @@
   "type": "stock",
   "fits": ["node"],
   "requires": [],
+  "detect": {"files": ["**/{views,templates}/**/*.ts", "**/*.view.ts"]},
   "tests": {},
   "author": "claude-packs",
   "license": "MIT",

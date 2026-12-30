@@ -6,6 +6,7 @@
   "fits": ["full-stack", "node"],
   "requires": [],
   "tests": {},
+  "detect": {"contains": [{"files": "**/package.json", "pattern": "\"(marked|markdown-it|sanitize-html|dompurify|isomorphic-dompurify)\"\\s*:"}]},
   "author": "claude-packs",
   "license": "MIT",
   "homepage": "https://github.com/TheDecipherist/claude-packs",

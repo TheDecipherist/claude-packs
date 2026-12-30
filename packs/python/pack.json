@@ -5,6 +5,7 @@
   "type": "stock",
   "fits": ["cpp", "go", "node", "python", "rust", "synth-creator"],
   "requires": [],
+  "detect": {"files": ["**/*.py"]},
   "tests": {},
   "folders": {},
   "hooks": {},

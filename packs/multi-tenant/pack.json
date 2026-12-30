@@ -5,6 +5,7 @@
   "type": "stock",
   "fits": ["full-stack", "go", "node", "python", "rust"],
   "requires": [],
+  "detect": {"files": ["**/*{tenant,Tenant}*"], "asks": ["\\bmulti-?tenant\\b"]},
   "tests": {},
   "concepts": {},
   "folders": {},

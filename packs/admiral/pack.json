@@ -5,6 +5,7 @@
   "type": "stock",
   "fits": ["base", "cpp", "full-stack", "go", "node", "python", "rust", "synth-creator"],
   "requires": [],
+  "detect": {"files": [".claude/admiralmcp.json"], "asks": ["\\badmiral\\b"]},
   "tests": {},
   "concepts": {},
   "folders": {},

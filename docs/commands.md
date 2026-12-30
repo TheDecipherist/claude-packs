@@ -12,6 +12,7 @@ Each is `npx @thedecipherist/claude-packs <command>`, or `npx --no-install @thed
 | Command | What it does |
 |---|---|
 | `suggest` | Which configuration and packs this project needs, read from its own files, with the evidence |
+| `decline <pack> "<why>"` | A pack the project was told it needs and does not want: remembered, never said again |
 | `init [pack...]` | Install packs or presets (e.g. init node-api; list shows them); base always comes too; it also makes the layout's folders |
 | `new <name>` | A new project in `<dir>`/`<name>`: the house files (CLAUDE.md, build.md, bugs.md, workflow-bugs.md, docs/versions.md), a git repo on a work/ branch, the kit installed |
 | `add <pack...>` | Add packs to an existing install |

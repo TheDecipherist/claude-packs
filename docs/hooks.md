@@ -49,6 +49,7 @@ Anything used more than once is one template, and it is tested once. `test-the-t
 <!-- generated:base-hooks:start -->
 | Hook | When | What it does |
 |---|---|---|
+| `pack-needs` | Write, Prompt, Session start | Says which pack the project's files call for and it lacks, and which installed gate has no first report; never refuses |
 | `heartbeat` | Every call | Records what each agent did last and when, for the status line; refuses nothing |
 | `toolchain-ready` | Write, Bash | Refuses every write and command, but the install itself (`machine install`), while this machine lacks Go or a language server the project's languages need; reads still work |
 | `stay-inside` | Write, Bash | Stops the session (`continue: false`, the call denied) when a call writes outside the project and outside every other git repository: /tmp and loose folders are work that left the kit's laws; another project (the kit, the reference library) is updating it and passes |
@@ -161,7 +162,7 @@ This project has no working language server for Go, so finding a definition or a
 ## Every hook
 
 <!-- generated:all-hooks:start -->
-78 hooks in 10 packs.
+79 hooks in 10 packs.
 
 **audio-core**
 
@@ -177,6 +178,7 @@ This project has no working language server for Go, so finding a definition or a
 
 **base**
 
+- [`pack-needs`](catalog/hooks/base/pack-needs.md): Says which pack the project's files call for and it lacks, and which installed gate has no first report; never refuses
 - [`heartbeat`](catalog/hooks/base/heartbeat.md): Records what each agent did last and when, for the status line; refuses nothing
 - [`toolchain-ready`](catalog/hooks/base/toolchain-ready.md): Refuses every write and command, but the install itself (`machine install`), while this machine lacks Go or a language server the project's languages need; reads still work
 - [`stay-inside`](catalog/hooks/base/stay-inside.md): Stops the session (`continue: false`, the call denied) when a call writes outside the project and outside every other git repository: /tmp and loose folders are work that left the kit's laws; another project (the kit, the reference library) is updating it and passes

@@ -8,6 +8,7 @@
   "tests": {
     "hooks/no-shipped-images.mts": ["test/hooks/stellix/no-shipped-images.test.mts"]
   },
+  "detect": {"files": ["**/stellix*/**", "**/*stellix*"], "asks": ["\\bstellix\\b"]},
   "author": "claude-packs",
   "license": "MIT",
   "homepage": "https://github.com/TheDecipherist/claude-packs",

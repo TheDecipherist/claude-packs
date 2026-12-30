@@ -75,6 +75,7 @@
   "folders": {},
   "hooks": {},
   "skillsIn": null,
+  "detect": {"files": ["**/*{Voice,Oscillator,Filter,Reverb,Envelope,Lfo}*.{h,hpp,cpp,cc}"], "asks": ["\\b(reverb|oscillator|preset)\\b"]},
   "author": "claude-packs",
   "license": "MIT",
   "homepage": "https://github.com/TheDecipherist/claude-packs",

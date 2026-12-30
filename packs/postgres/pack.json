@@ -5,6 +5,7 @@
   "type": "stock",
   "fits": ["full-stack", "go", "node", "python", "rust"],
   "requires": [],
+  "detect": {"contains": [{"files": "**/package.json", "pattern": "\"(pg|postgres|pg-promise)\"\\s*:"}, {"files": "**/*compose*.{yml,yaml}", "pattern": "image:\\s*\\S*(postgres|postgis|pgvector)"}], "asks": ["\\bPostgres"]},
   "tests": {
     "hooks/db-wipe-guard.mts": ["test/hooks/postgres/db-wipe-guard.test.mts"]
   },

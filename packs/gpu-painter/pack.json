@@ -5,6 +5,7 @@
   "type": "stock",
   "fits": ["synth-creator"],
   "requires": [],
+  "detect": {"files": ["**/*.wgsl"], "asks": ["\\b(Dawn|WebGPU|shader)\\b"]},
   "tests": {
     "hooks/browser-guard.mts": ["test/hooks/gpu-painter/browser-guard.test.mts"]
   },

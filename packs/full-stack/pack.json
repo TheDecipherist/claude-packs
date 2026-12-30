@@ -5,6 +5,7 @@
   "type": "stock",
   "fits": [],
   "requires": [],
+  "detect": {"layout": ["configuration=full-stack"]},
   "tests": {
     "hooks/stack-guard.mts": ["test/hooks/full-stack/stack-guard.test.mts"]
   },

@@ -5,6 +5,7 @@
   "type": "stock",
   "fits": ["base", "full-stack", "go", "node", "python", "rust"],
   "requires": [],
+  "detect": {"files": ["**/*.{ts,tsx,js,jsx,mjs,cjs,mts}"]},
   "tests": {},
   "author": "claude-packs",
   "license": "MIT",

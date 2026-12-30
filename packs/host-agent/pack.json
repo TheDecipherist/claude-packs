@@ -5,6 +5,7 @@
   "type": "stock",
   "fits": ["full-stack", "go", "node", "rust"],
   "requires": [],
+  "detect": {"files": ["**/*.service"], "contains": [{"files": "**/package.json", "pattern": "\"(ssh2)\"\\s*:"}]},
   "tests": {},
   "concepts": {},
   "folders": {},

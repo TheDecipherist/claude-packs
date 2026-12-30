@@ -5,6 +5,7 @@
   "type": "stock",
   "fits": ["node"],
   "requires": [],
+  "detect": {"contains": [{"files": "**/package.json", "pattern": "\"(fastify)\"\\s*:"}]},
   "tests": {},
   "author": "claude-packs",
   "license": "MIT",

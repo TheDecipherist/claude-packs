@@ -6,6 +6,7 @@
   "fits": ["node"],
   "requires": [],
   "tests": {},
+  "detect": {"contains": [{"files": "**/package.json", "pattern": "\"(ink|blessed|terminal-kit)\"\\s*:"}]},
   "author": "claude-packs",
   "license": "MIT",
   "homepage": "https://github.com/TheDecipherist/claude-packs",

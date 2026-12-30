@@ -5,6 +5,7 @@
   "type": "stock",
   "fits": ["full-stack", "node", "python"],
   "requires": [],
+  "detect": {"contains": [{"files": "**/package.json", "pattern": "\"(@anthropic-ai/sdk|openai|ai)\"\\s*:"}], "asks": ["\\b(LLM|Claude API|model call)\\b"]},
   "tests": {},
   "author": "claude-packs",
   "license": "MIT",

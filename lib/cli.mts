@@ -22,6 +22,7 @@ import { daemonCommand } from './daemon-cli.mts';
 import { topCommand } from './top-cli.mts';
 import { inventory } from './inventory.mts';
 import { logsCommand } from './logs.mts';
+import { declineCommand } from './decline.mts';
 import { finish } from './install-finish.mts';
 import { lspCommand } from './lsp-cli.mts';
 import { machineCommand } from './machine-cli.mts';
@@ -254,6 +255,7 @@ const COMMANDS: Record<string, Command> = {
   top: (run) => topCommand(run.dir, run.rest),
   status: (run) => statusCommand(run.argv.includes('--dir') ? [...run.rest, '--dir', run.dir] : run.rest), // no --dir: every run on the machine
   suggest: (run) => { suggest(run.dir); return 0; },
+  decline: (run) => declineCommand(run.dir, run.rest[0], run.rest[1], console.log),
   lsp: (run) => lspCommand(run.dir, run.rest[0]),
   machine: (run) => machineCommand(run.dir, run.rest[0]),
   fix: async (run) => { await fixPlan(run.dir, { from: pathOf(run, '--from'), out: pathOf(run, '--out') }); return 0; },

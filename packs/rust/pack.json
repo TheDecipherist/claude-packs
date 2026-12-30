@@ -5,6 +5,7 @@
   "type": "stock",
   "fits": ["cpp", "go", "node", "python", "rust"],
   "requires": [],
+  "detect": {"files": ["**/Cargo.toml", "**/*.rs"]},
   "tests": {},
   "folders": {},
   "hooks": {},

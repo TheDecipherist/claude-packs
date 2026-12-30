@@ -5,6 +5,7 @@
   "type": "stock",
   "fits": ["go", "node", "python", "rust"],
   "requires": [],
+  "detect": {"files": ["**/routes/*.{js,ts}", "**/app/api/**/route.ts"], "contains": [{"files": "**/package.json", "pattern": "\"(express|fastify|koa|hono|@nestjs/core|next)\"\\s*:"}]},
   "tests": {},
   "folders": {},
   "hooks": {},

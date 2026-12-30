@@ -5,6 +5,7 @@
   "type": "stock",
   "fits": ["base", "cpp", "go", "node", "python", "rust"],
   "requires": [],
+  "detect": {"files": ["**/Dockerfile*", "**/*compose*.{yml,yaml}"], "asks": ["\\b(docker|container)\\b"]},
   "tests": {},
   "author": "claude-packs",
   "license": "MIT",

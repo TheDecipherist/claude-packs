@@ -5,6 +5,7 @@
   "type": "stock",
   "fits": [],
   "requires": [],
+  "detect": {"files": ["**/hooks/*.{sh,mjs,js,cjs,py}"]},
   "tests": {},
   "author": "claude-packs",
   "license": "MIT",

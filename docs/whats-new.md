@@ -98,10 +98,10 @@ There is nothing to set up. `init` and `update` put the right binary in your cac
 ### Everything added since 1.8.2
 
 <!-- generated:new-since:start -->
-New since 1.8.2: 34 hooks, 91 rules, 8 lesson checks, 71 skills, and 1 pack (`admiral`).
+New since 1.8.2: 35 hooks, 91 rules, 8 lesson checks, 71 skills, and 1 pack (`admiral`).
 
 <details>
-<summary><b>34 new hooks</b></summary>
+<summary><b>35 new hooks</b></summary>
 
 **audio-core**
 
@@ -114,6 +114,7 @@ New since 1.8.2: 34 hooks, 91 rules, 8 lesson checks, 71 skills, and 1 pack (`ad
 
 **base**
 
+- `pack-needs`: Says which pack the project's files call for and it lacks, and which installed gate has no first report; never refuses
 - `toolchain-ready`: Refuses every write and command, but the install itself (`machine install`), while this machine lacks Go or a language server the project's languages need; reads still work
 - `stay-inside`: Stops the session (`continue: false`, the call denied) when a call writes outside the project and outside every other git repository: /tmp and loose folders are work that left the kit's laws; another project (the kit, the reference library) is updating it and passes
 - `library-first`: Refuses a chip page, a data sheet or a circuit report kept as a copy in a project, a chip filed again in the reference library under another maker's number or a package suffix (the library's own resolver answers), and a factory bank written into the library; a delete passes

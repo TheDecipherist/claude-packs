@@ -5,6 +5,7 @@
   "type": "stock",
   "fits": ["full-stack", "go", "node", "python", "rust"],
   "requires": [],
+  "detect": {"files": ["**/*{entity-definition,field-config,page-builder}*"], "asks": ["\\b(CMS|admin generator|low-code)\\b"]},
   "tests": {},
   "concepts": {},
   "folders": {},
