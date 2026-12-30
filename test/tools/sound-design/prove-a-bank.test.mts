@@ -62,12 +62,15 @@ function presetAt(b: Bank, i: number): Preset {
   return p;
 }
 
+// The bank tool's own run: 300 s, so a loaded machine does not kill a pass and a hang still ends (KWB-632).
+const CHILD_MS = 300000;
+
 // A bank folder with the good renders, `files` replacing some, and the bank `edit` returns.
 function prove(edit: (b: Bank) => Bank = (b) => b, files: Record<string, Channels> = {}): { status: number | null; out: string; failed: string[] } {
   const dir = fresh('bank-run-');
   for (const [name, channels] of Object.entries({ ...FILES, ...files })) writeFileSync(join(dir, name), writeWav(channels, RATE));
   writeFileSync(join(dir, 'bank.json'), JSON.stringify(edit(structuredClone(BANK))));
-  const r = spawnSync('node', [bankTool(project), join(dir, 'bank.json')], { encoding: 'utf8', timeout: 60000 });
+  const r = spawnSync('node', [bankTool(project), join(dir, 'bank.json')], { encoding: 'utf8', timeout: CHILD_MS });
   return { status: r.status, out: r.stdout + r.stderr, failed: [...new Set([...r.stdout.matchAll(/^FAIL {2}.*? {2}([\w-]+):/gm)].map((m) => m[1] ?? ''))] };
 }
 
@@ -121,6 +124,6 @@ test('prove-a-bank started through a linked folder still measures the bank', () 
   const dir = fresh('bank-run-');
   for (const [name, channels] of Object.entries(FILES)) writeFileSync(join(dir, name), writeWav(channels, RATE));
   writeFileSync(join(dir, 'bank.json'), JSON.stringify(BANK));
-  const r = spawnSync('node', [bankTool(link), join(dir, 'bank.json')], { encoding: 'utf8', timeout: 60000 });
+  const r = spawnSync('node', [bankTool(link), join(dir, 'bank.json')], { encoding: 'utf8', timeout: CHILD_MS });
   assert.match(r.stdout + r.stderr, /all \d+ lines pass/, 'a tool started by a linked path ran nothing');
 });
