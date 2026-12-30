@@ -26,10 +26,12 @@ import { freshRemoteRef } from '../packs/base/hooks/lib/remote-ref.mts';
 import type { RefFresh, RefStale } from '../packs/base/hooks/lib/remote-ref.mts';
 import type { HeadsOptions } from '../packs/base/hooks/lib/remote-heads.mts';
 import type { Logger } from '../packs/base/hooks/lib/types.d.mts';
+import { waitHold } from './clean-lock.mts';
 import { refreshBase } from './kit-base.mts';
 import { pruneBuilds } from './kit-prune.mts';
 
 export const WORKTREES = join('.claude', 'worktrees');
+const REUSE_WAIT_MS = 5 * 60_000;
 
 /** The main checkout of the repo `dir` is in: the folder its shared git dir belongs to. */
 export function mainCheckout(dir: string): string {
@@ -104,7 +106,12 @@ export function addWorktree(dir: string, name: string, branch: string, from: str
     const sha = gitRun(['rev-parse', '--verify', '-q', `${from}^{commit}`], { cwd: main, env: process.env }).stdout.trim();
     if (!sha) throw new Error(`no commit at --from ${from}`);
     if (gitRun(['rev-parse', '--verify', '-q', `refs/heads/${branch}`], { cwd: main, env: process.env }).status === 0) throw new Error(`branch ${branch} exists already`);
-    const tried = reuse(main, branch, sha, { caller: dir, ...how });
+    const hold = waitHold(main, 'reuse', REUSE_WAIT_MS);
+    let tried: ReturnType<typeof reuse>;
+    try {
+      tried = hold.by === null ? reuse(main, branch, sha, { caller: dir, ...how })
+        : { found: null, because: [`another worktree add (pid ${hold.by}) has been choosing one for too long`] };
+    } finally { hold.release(); }
     if (tried.found) return { tree: tried.found.tree, linked: linkReferences(main, tried.found.tree), fresh, reused: tried.found.built, because: [] };
     because = tried.because;
   }

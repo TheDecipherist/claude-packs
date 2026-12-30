@@ -100,3 +100,20 @@ test('a process whose working folder is in the worktree keeps it', () => {
   const [found] = [...survey(dir, { env: process.env, processes: { rows: [], cwds: new Map([[7, join(idle, 'out')]]) } })];
   assert.equal(found?.why, 'a process runs in it (pid 7)');
 });
+
+test('KWB-634: a second add waits for the one that is switching, and never takes the worktree it was just given', async () => {
+  const dir = repo();
+  const idle = tree(dir, 'idle');
+  const lock = join(dir, '.git/claude-packs-reuse.lock');
+  // another agent's add, mid-way: it holds the reuse lock, and switches the idle worktree while this add is already asking
+  const first = `const fs = require('node:fs'); const cp = require('node:child_process'); fs.writeFileSync(process.argv[1], String(process.pid));
+    setTimeout(() => { cp.execFileSync('git', ['-C', process.argv[2], 'switch', '-q', '-c', 'work/first']); fs.rmSync(process.argv[1]); }, 1500);`;
+  const other = spawn(process.execPath, ['-e', first, lock, idle], { stdio: 'inherit' });
+  const ended = new Promise((done) => other.once('exit', done));
+  while (!existsSync(lock)) await new Promise((done) => setTimeout(done, 20));
+  const added = addWorktree(dir, 'second', 'work/second', 'main', { processes: NOBODY });
+  await ended;
+  assert.equal(added.reused, null);
+  assert.equal(branchOf(idle), 'work/first');
+  assert.equal(existsSync(lock), false);
+});

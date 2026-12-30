@@ -11,10 +11,10 @@ const alive = (pid: number): boolean => {
   try { process.kill(pid, 0); return true; } catch (err) { return (err as NodeJS.ErrnoException).code === 'EPERM'; }
 };
 
-export function holdClean(main: string): CleanHold {
+export function holdClean(main: string, name = 'clean'): CleanHold {
   const common = gitRun(['rev-parse', '--git-common-dir'], { cwd: main, env: process.env, timeoutMs: 30_000 }).stdout.trim();
   if (!common) return { by: null, release: () => {} };
-  const path = join(resolve(main, common), 'claude-packs-clean.lock');
+  const path = join(resolve(main, common), `claude-packs-${name}.lock`);
   for (let attempt = 0; attempt < 2; attempt += 1) {
     try {
       writeFileSync(path, String(process.pid), { flag: 'wx' });
@@ -28,4 +28,15 @@ export function holdClean(main: string): CleanHold {
     rmSync(path, { force: true });
   }
   return { by: 0, release: () => {} };
+}
+
+/** The same lock, waited for: one `worktree add` judges and switches an idle worktree at a time, or two adds started together both take
+ *  the one they both saw idle (KWB-634). Gives up after `ms`, then `by` names the holder. */
+export function waitHold(main: string, name: string, ms: number): CleanHold {
+  const until = Date.now() + ms;
+  for (;;) {
+    const hold = holdClean(main, name);
+    if (hold.by === null || Date.now() >= until) return hold;
+    Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 100);
+  }
 }
