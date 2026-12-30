@@ -25,6 +25,12 @@ The measurements, how the Go proxy works and everything added since 1.8.2: [What
 The last five releases: what was added, changed, fixed and made faster.
 
 <!-- generated:changelog:start -->
+**2.1.34** (2026-12-30)
+
+- Fixed: base `quiet-test`: the Mac focus guard costs close to nothing: one look a second, one `lsappinfo` call while nothing changes, tools spawned by full path (a runner used 70% of a core before) [KWB-583]
+- Fixed: base `quiet-test`: an app a test run brought to the front is sent back again on macOS 27, whose `lsappinfo` words the answer differently [KWB-583]
+- Fixed: global `gnu-shell`: a session's PATH no longer grows by eight entries at every resume, clear and compact; run `npx @thedecipherist/claude-packs global add` to take it [KWB-584]
+
 **2.1.33** (2026-12-30)
 
 - Fixed: synth-creator, `buildq`: each running build is handed its share of the cores, (cores - 1) / builds running, never over its grant, on its command line (`--parallel`, `-j`) and in its environment, and says the count; a lower count the command names stays (KWB-582).
@@ -49,13 +55,6 @@ The last five releases: what was added, changed, fixed and made faster.
 - Added: audio-core: hook coupling-gate refuses a new element with no row, a hand-edited chart, and a step end or landing that does not cite what a touched element reaches; an existing project switches it on in layout.json "enable" (KWB-572).
 - Added: audio-core: tool coupling.mjs checks the map as the test coupling.map, draws one Mermaid chart per area, traces one element and merges what the code and a census show (KWB-572).
 - Fixed: synth-creator: app-proof no longer reads the step tool's words inside a quoted string or a heredoc as ending a step (KWB-573).
-
-**2.1.29** (2026-12-29)
-
-- Added: README: a Changelog section with the last five releases (KWB-574).
-- Added: `npm run ship`: a release needs a stated change; it refuses a branch with no file in docs/changes/ (KWB-574).
-- Changed: CHANGELOG: every release since 2.0.0 rewritten as Added, Changed, Fixed and Optimized lines (KWB-574).
-- Fixed: global: `global add` installs a library it had left out since 2.1.24, so `version-pin-guard` runs again (KWB-575).
 
 Every release: [CHANGELOG.md](https://github.com/TheDecipherist/claude-packs/blob/main/CHANGELOG.md).
 <!-- generated:changelog:end -->

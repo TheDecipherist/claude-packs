@@ -27,6 +27,7 @@ Never do:
 - Poll `load ask` in a sleep loop: a governed job waits in the queue inside its own call, and a lead asks again only when the answer says.
 - Raise the budget in a project: `.claude/layout.json` `"guards": { "governor": { "budget": N } }` may only lower it. The machine's own budget is the user's, in `~/.config/claude-packs/governor.json` (`{ "budget": 0.6, "ceiling": 0.7 }`, a share or a count).
 - Free a grant you did not take.
+- Free disk by deleting the base worktree or a reuse-pool build folder: every build then starts from nothing (KWB-586); `kit.mjs worktree prune-builds` deletes only beyond the pool, oldest first.
 
 ## The answer, as data
 

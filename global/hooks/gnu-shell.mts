@@ -14,7 +14,7 @@
 // puts only ~/.claude/bin first, and the shell is still checked for bash 5 (any bash 5, not Homebrew's).
 //   node gnu-shell.mjs --selftest
 import { execFileSync } from 'node:child_process';
-import { appendFileSync, chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, join } from 'node:path';
 import { finish, isFolder, isMain, stdinText } from './lib/global-hook.mts';
@@ -38,13 +38,22 @@ const shellSaid = (sh: string | undefined, mac: boolean): string => `gnu-shell: 
 const shellOk = (sh: string | undefined): boolean => basename(sh ?? '') === 'bash' && bashMajor(sh ?? '') >= 5;
 const ZSH_WARNING = '[ -n "$ZSH_VERSION" ] && echo "gnu-shell: THIS SESSION RUNS ZSH, not bash 5 (variables are not split into words, an unmatched glob is an error). Restart Claude Code to get bash 5." >&2\n';
 
+const OURS = 'export PATH="$HOME/.claude/bin:';
+
+/** Writes this hook's two lines once. KWB-584: SessionStart fires again on a resume, a clear and a compact, and the file is
+    sourced before every Bash call, so a line appended each time put one session's PATH at 794 entries. The lines an earlier
+    firing left are cut; anything else in the file is kept. */
+function writeEnv(envFile: string, path: string): void {
+  const had = existsSync(envFile) ? readFileSync(envFile, 'utf8').split('\n') : [];
+  const kept = had.filter((line) => line !== '' && !line.startsWith(OURS) && line !== ZSH_WARNING.trimEnd());
+  writeFileSync(envFile, [...kept, path, ZSH_WARNING].join('\n'));
+}
+
 // Linux: the tools are GNU already; ~/.claude/bin first, the zsh warning, and the shell checked.
 function runLinux(envFile: string | undefined, shell: string | undefined): string[] {
   const said: string[] = [];
-  if (envFile) {
-    appendFileSync(envFile, 'export PATH="$HOME/.claude/bin:${PATH}"\n');
-    appendFileSync(envFile, ZSH_WARNING);
-  } else said.push('gnu-shell: CLAUDE_ENV_FILE is not set, so ~/.claude/bin could not be put first on the Bash tool\'s PATH.');
+  if (envFile) writeEnv(envFile, `${OURS}\${PATH}"`);
+  else said.push('gnu-shell: CLAUDE_ENV_FILE is not set, so ~/.claude/bin could not be put first on the Bash tool\'s PATH.');
   if (!shellOk(shell)) said.push(shellSaid(shell, false));
   return said;
 }
@@ -63,10 +72,7 @@ export function run(envFile: string | undefined, shell: string | undefined, { pl
   }
   const have = FORMULAS.filter((f) => isFolder(gnubin(found, f))).map((f) => gnubin(found, f));
   const missing = FORMULAS.filter((f) => !isFolder(gnubin(found, f)));
-  if (envFile && have.length) {
-    appendFileSync(envFile, `export PATH="$HOME/.claude/bin:${have.join(':')}:\${PATH}"\n`);
-    appendFileSync(envFile, ZSH_WARNING);
-  }
+  if (envFile && have.length) writeEnv(envFile, `${OURS}${have.join(':')}:\${PATH}"`);
   if (missing.length) {
     said.push(`gnu-shell: GNU formula(s) not installed: ${missing.join(', ')}; those tools are the macOS (BSD) builds this session. ` +
       `Install them with: brew install ${missing.join(' ')}`);

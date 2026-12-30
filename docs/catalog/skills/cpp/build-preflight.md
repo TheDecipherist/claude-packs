@@ -5,6 +5,8 @@
 
 > Use when a C or C++ project is about to have its first build, in a new worktree, when its CMake setup changes, when a build seems slow, or when compile-cache refused a build.
 
+Reuse a built build folder first (`kit.mjs worktree add` does); a fresh worktree's first build is the slow path. A cleanup keeps the reuse pool (the base worktree and the `guards.disk.keepBuilt` newest built, 3), goes oldest first, and raises a full compiler cache before deleting objects.
+
 A build's cost is mostly work it did not need to do: files compiled again in every worktree, a framework built into every target, tests run for code the change never touched. Answer these with numbers before the build, and write the answers down (the step's evidence folder).
 
 Always do:
@@ -16,6 +18,8 @@ Always do:
    - `ccache -s` also shows the cache size against its limit: a full cache evicts what the next worktree needs (`ccache -M <size>`, on the user's yes).
    - The kit does the setup and the watch: `node .claude/tools/kit.mjs machine install` sets `base_dir`, `hash_dir = false` and the size; `compile-cache` says when the cache is nearly full or began to evict. Pass that on to the user, with its command.
 3. **Is a large dependency built once?**
+   - Configure through the kit: `node .claude/tools/cmake-shared.mjs configure <cmake arguments>` passes one machine-wide source per pinned framework and names what it cannot share. An existing folder moved onto it compiles the framework once more.
+   - Measure: `node .claude/tools/cmake-shared.mjs measure -- <build command>` says how many compiles came from the cache and how many ran, and warns when they are far past the change.
    - A fetched framework comes from one shared source folder (`-DFETCHCONTENT_SOURCE_DIR_<NAME>=...`), never fetched per worktree.
    - Where the framework allows it, it is its own static library that every target links. For JUCE: one static library target of the modules the project uses, linked by the plugin, the standalone and every gate, not `juce_add_*` sources in each target.
    - Heavy headers it includes everywhere are precompiled (`target_precompile_headers`), where the compiler supports it.

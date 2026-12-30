@@ -54,7 +54,7 @@ The kit is strict about what counts as proof:
 Every project with the kit shows, under the prompt, what is working and where it is:
 
 ```
-claude-packs 2.1.33 | opus md | CTX 41% (1.0M) | 5h 38% | 7d 81%
+claude-packs 2.1.34 | opus md | CTX 41% (1.0M) | 5h 38% | 7d 81%
 ⎇ work/panel ✱3 ↑1↓0 | Edit src/ui/Panel.cpp | $ npm run test:changed
 BANDWARP               ███████████░░░░░░░░░  55%  34 of 76 items left · W3b The cluster · 4 agents  ⚙ 30 proc · 3.6 cpu · 1.8G ram
 ```
@@ -205,6 +205,15 @@ writes `dist/<skill>.zip` for each of the five skills, each its `SKILL.md` and i
 ## Fitting a real repo
 
 Run `survey` and give the printed prompt to Claude Code. It writes `docs/project.md`: the real folder tree, where every concern lives, and how the code is built. The layout, concepts and rules are then tuned to it. A new project starts with `new <name>`.
+
+## Builds are shared and reused
+
+A new worktree's first build configures and compiles everything, so the kit reuses what is built.
+
+- `kit.mjs worktree add` switches an idle worktree that already holds a built build folder to the new branch (`--fresh` makes a new one).
+- One base worktree per compiled project stays on the trunk: `guards.git.baseWorktree` in `.claude/layout.json` (`base`), made by `init` and `update`, brought up to date and built by `kit.mjs worktree base`.
+- The reuse pool is the base and the `guards.disk.keepBuilt` (3) most recently built worktrees. A command that would delete it is refused with what it costs, unless you ask for it yourself ("delete the base worktree").
+- `node .claude/tools/cmake-shared.mjs configure ...` takes each pinned fetched framework from one folder for the whole machine; `measure -- <build>` says how many compiles the cache served.
 
 ## Working across projects
 
