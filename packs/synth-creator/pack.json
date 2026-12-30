@@ -26,6 +26,7 @@
     "hooks/lib/time-claims-selftest.mts": ["test/hooks/synth-creator/time-guard.test.mts"],
     "hooks/lib/time-guard-selftest.mts": ["test/hooks/synth-creator/time-guard.test.mts"],
     "hooks/lib/time-state.mts": ["test/hooks/synth-creator/time-guard.test.mts"],
+    "hooks/lib/protect-vendor-selftest.mts": ["test/hooks/synth-creator/protect-vendor.test.mts"],
     "hooks/protect-vendor.mts": ["test/hooks/synth-creator/protect-vendor.test.mts"],
     "hooks/spec-lock.mts": ["test/hooks/synth-creator/spec-lock.test.mts"],
     "hooks/stage-guard.mts": ["test/hooks/synth-creator/stage-guard.test.mts"],

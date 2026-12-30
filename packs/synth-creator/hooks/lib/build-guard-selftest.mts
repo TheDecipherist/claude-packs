@@ -1,7 +1,7 @@
 // build-guard's selftest: each law planted (its refused commands and its quiet twins), then the hook itself through the runner.
 // The hook hands in its own laws (importing it here would be a cycle: it imports this file to run its selftest).
 import { existsSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 import { bashOf, promptFile, put, runHook, scratchProject, snapshot, verdicts, writtenSince } from './selftest.mts';
 import type { VerdictRow } from './types.d.mts';
 
@@ -111,6 +111,22 @@ function adviceRows(hookFile: string): VerdictRow[] {
   ];
 }
 
+/** KWB-593: a build run in a folder without the wrapper (a linked library) is given the project's by its full path, which passes. */
+function linkedRows(hookFile: string): VerdictRow[] {
+  const linked = scratchProject();
+  return ['buildq.mjs', 'governed.mjs'].flatMap((tool): VerdictRow[] => {
+    const dir = scratchProject({ [`.claude/tools/${tool}`]: '//\n' });
+    const command = `cd ${linked} && cmake --build out/x --target X`;
+    const advice = runHook(hookFile, dir, bashOf(command, dir)).stderr;
+    const named = advice.match(/node (\S+?\.claude\/tools\/[\w.-]+)/)?.[1] ?? '';
+    const through = tool === 'buildq.mjs' ? runHook(hookFile, dir, bashOf(`cd ${linked} && node ${named} cmake --build out/x --target X`, dir)).status : 0;
+    return [
+      [`advice in a linked library without ${tool} (KWB-593): the named file exists from there`, named !== '' && existsSync(resolve(linked, named)) ? 1 : 0, 1],
+      [`the build through that ${tool} path passes (KWB-593)`, through, 0],
+    ];
+  });
+}
+
 /** KWB-549: a count past the cap says what ctest added to the tests the pattern picks. */
 function fixtureRows(laws: BuildLaws, dir: string): VerdictRow[] {
   const why = (picked: number, run: number): string => laws.tooWide("ctest --test-dir b -R 'x'", dir, (_dir, _pat, only) => (only ? picked : run)) ?? '';
@@ -147,6 +163,7 @@ export function selftest(hookFile: string, laws: BuildLaws): number {
       runHook(hookFile, dir, { ...bashOf('buildq cmake --build build -j8', dir), transcript_path: full, agent_id: 'a1' }).status, 2],
     ...fixtureRows(laws, dir),
     ...adviceRows(hookFile),
+    ...linkedRows(hookFile),
     ['a judge writes no file (the write trap)', writtenSince(dir, before).join(','), ''],
   ]);
 }

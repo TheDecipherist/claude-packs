@@ -87,6 +87,8 @@
     "hooks/lib/code-shapes.mts": ["test/unit/hooks-lib/code-shapes.test.mts"],
     "hooks/lib/command-prefix.mts": ["test/unit/hooks-lib/command-prefix.test.mts"],
     "hooks/lib/commands.mts": ["test/unit/hooks-lib/shell-lex.test.mts"],
+    "hooks/lib/build-tree-selftest.mts": ["test/hooks/cpp/compile-cache.test.mts"],
+    "hooks/lib/build-tree.mts": ["test/hooks/cpp/compile-cache.test.mts"],
     "hooks/lib/compile-cache.mts": ["test/unit/hooks-lib/compile-cache.test.mts"],
     "hooks/lib/content.mts": ["test/unit/hooks-lib/content.test.mts"],
     "hooks/lib/core-budget.mts": ["test/unit/hooks-lib/core-budget.test.mts"],

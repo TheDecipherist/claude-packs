@@ -119,12 +119,27 @@ function collected(code: string): Set<number> {
   return inside;
 }
 
+// the value given to a record's field: `r['evidence'] = 'a/b'` (KWB-594)
+const FIELD = /^[A-Za-z_$][\w$.]*(?:\s*\[\s*\x01\d+\x02\s*\])+\s*=\s*\x01(\d+)\x02\s*;?$/;
+const BLOCK = /^(?:if|elif|else|for|while|try|except|finally|def|class|match|async)\b|^@/;
+
+/** True where `name`'s value at each statement is its last plain assignment: a python program with no block and no function
+ *  (a comprehension binds nothing outside itself), and nothing but `name = ...` binding it (KWB-594). */
+export function straightLine(stmts: readonly string[], name: string, lang: Lang): boolean {
+  if (lang !== 'python') return false;
+  const word = `(?<![\\w.])${escape(name)}(?![\\w])`;
+  // bound another way: unpacked, chained, by `as`, by `:=`
+  const other = new RegExp(`^[^=(\\x01]*(?:${word}[^=(\\x01]*,|,[^=(\\x01]*${word})[^=(\\x01]*=(?!=)|=\\s*${word}\\s*=(?!=)|\\bas\\s+${word}|${word}\\s*:=`);
+  return !stmts.some((s) => BLOCK.test(s) || /\blambda\b/.test(s) || other.test(s));
+}
+
 /** The literals a guess must leave out, of those that feed none of the unresolved paths: the ones in a list or dict the program
- *  builds, and the ones it only runs or hands to imported code (KWB-565). */
+ *  builds, a record's field (KWB-594), and the ones it only runs or hands to imported code (KWB-565). */
 export function recordedLiterals(code: string, stmts: readonly string[], exprs: readonly PathExpr[], lang: Lang): Set<number> {
   const feeding = feedingLiterals(stmts, scopesOf(code, stmts), exprs);
   if (feeding === null) return new Set();
-  const listed = new Set([...collected(code), ...handedLiterals(code, stmts, lang)]);
+  const fields = stmts.flatMap((s) => { const m = FIELD.exec(s); return m ? [Number(m[1])] : []; });
+  const listed = new Set([...collected(code), ...fields, ...handedLiterals(code, stmts, lang)]);
   for (const i of feeding) listed.delete(i);
   return listed;
 }

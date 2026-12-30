@@ -7,7 +7,7 @@ import { put, readText } from '../lib/files.mts';
 import { parseJson } from '../lib/json.mts';
 import { asRecord } from '../lib/merge-out.mts';
 import { PLANTS, asks, INTRUDER } from './selftest-plants.mts';
-import { alive, ask, dropRig, eventText, filesOf, makeRig, request, start, stopAll, waitFor } from './selftest-rig.mts';
+import { alive, ask, dropRig, eventText, filesOf, makeRig, request, start, stopAll, waitFor, reasons } from './selftest-rig.mts';
 import { BUSY_CALM_MS } from './event.mts';
 import { readState } from './state.mts';
 import type { VerdictRow } from '../lib/types.d.mts';
@@ -55,9 +55,10 @@ export async function eventCases(cases: VerdictRow[]): Promise<void> {
     const runs: { code: number; stderr: string }[] = [];
     for (let i = 0; i < 20; i += 1) runs.push(await ask(rig, eventText(rig, 'Ref')));
     const both = 'REFUSED by ref-slow\nREFUSED by ref-fast\n';
-    const whole = runs.filter((r) => r.stderr === both).length;
+    const whole = runs.filter((r) => reasons(r.stderr) === both).length;
     cases.push(['two refusing hooks at 5 and 20 ms: refused every run, one reason or both in table order',
-      runs.every((r) => r.code === 2 && [both, 'REFUSED by ref-slow\n', 'REFUSED by ref-fast\n'].includes(r.stderr)), true]);
+      runs.every((r) => r.code === 2 && [both, 'REFUSED by ref-slow\n', 'REFUSED by ref-fast\n'].includes(reasons(r.stderr))), true]);
+    cases.push(['KWB-594: the daemon\'s refusal prints the id to mark', runs.every((r) => /^refusal id \w+ \(ref-/m.test(r.stderr)), true]);
     cases.push(['and both reasons come back', whole > 0, true]);
     cases.push(['the recorder of a PreToolUse call ran for each refused call', (readText(join(rig.dir, 'rec.txt')) ?? '').split('\n').filter(Boolean).length, 20]);
 

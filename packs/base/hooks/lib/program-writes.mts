@@ -18,7 +18,7 @@ import { basename, join } from 'node:path';
 import { closeOf, evaluate, scan, splitArgs, statements } from './program-read.mts';
 import type { EvalContext, Lang, Value } from './program-read.mts';
 import { isDir } from './files.mts';
-import { recordedLiterals } from './program-flow.mts';
+import { recordedLiterals, straightLine } from './program-flow.mts';
 import { kw, modeOp, receiverBefore } from './program-sites.mts';
 import type { PathExpr } from './program-flow.mts';
 import { addNamedWrites, searchedLiterals } from './program-named.mts';
@@ -228,7 +228,7 @@ export function programWrites(
     const target = a?.[1];
     if (target !== undefined) {
       let v: Value | null;
-      if (branchy && (count.get(target) ?? 0) > 1) v = null;
+      if (branchy && (count.get(target) ?? 0) > 1 && !straightLine(stmts, target, lang)) v = null;
       else if (a?.[2]) { const x = env.get(target); const rhs = val(a[3]); v = x?.t === 'str' && rhs?.t === 'str' ? { t: 'str', v: x.v + rhs.v } : null; } else v = val(a?.[3]);
       if (v) env.set(target, v); else env.delete(target);
     }

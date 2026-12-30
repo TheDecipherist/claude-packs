@@ -6,6 +6,8 @@
 // with no C++ and a machine without ccache pass. The rule builds-share-one-compiler-cache says why.
 // It also watches the cache (KWB-581), at a session's start and on a build it lets through: nearly full, or entries thrown out
 // since the last look, is said once a session with the command that raises it. It never blocks for that (lib/ccache-watch.mts).
+// A build of a folder that cannot build (CMakeFiles gone, a compiler or header folder that is stale) is refused with the
+// reconfigure (KWB-592, lib/build-tree.mts).
 // With it, the project's build output past `guards.disk.warnGb` (KWB-590, lib/disk-watch.mts).
 // `--selftest` proves it.
 import { spawnSync } from 'node:child_process';
@@ -19,6 +21,8 @@ import { contextOf, isMain, runAsHook } from './lib/hook-log.mts';
 import { missingFlags } from './lib/shared-sources.mts';
 import { commandsIn } from './lib/shell-lex.mts';
 import { toJson } from './lib/json.mts';
+import { treeFault } from './lib/build-tree.mts';
+import { plantTrees, treeRows } from './lib/build-tree-selftest.mts';
 import { scratchDir } from './lib/files.mts';
 import { bashOf, put, scratchProject, snapshot, verdicts, writtenSince } from './lib/selftest.mts';
 import type { WorktreeCase } from './lib/selftest.mts';
@@ -52,6 +56,8 @@ export const hook: Hook = (event, ctx) => {
   const session = String(event.session_id ?? '');
   if (start) return watched('SessionStart', session, ctx.env, ctx.projectDir, installed());
   const cwd = event.cwd ?? ctx.projectDir;
+  const broken = treeFault(cmd, cwd, ctx.env);
+  if (broken) return refuse(`BLOCKED by compile-cache: ${broken}\n`);
   const own = unshared(cmd, cwd, ctx.env);
   if (own) return say({ hookSpecificOutput: { hookEventName: 'PreToolUse', additionalContext: own } });
   const bare = uncachedBuild(cmd, cwd, installed);
@@ -71,7 +77,8 @@ export const worktreeCase: WorktreeCase = {
   ],
 };
 
-const C = 'CMAKE_CXX_COMPILER:FILEPATH=/usr/bin/c++\n';
+// the compiler is a file every machine has: a cached compiler that is gone is judged (KWB-592)
+const C = `CMAKE_CXX_COMPILER:FILEPATH=${process.execPath}\n`;
 // The build folders a selftest builds. A launcher set in the CMakeLists is only in the generated rules, never in CMakeCache.txt
 // (the Matrix-12, Stellix, Tabula); or only in build.ninja, as a LAUNCHER variable, with rules.ninja beside it naming none (the
 // Matrix-12's main checkout).
@@ -98,6 +105,7 @@ export function selftest(): number {
   const dir = scratchProject();
   for (const [rel, text] of FOLDERS) put(`${dir}/${rel}`, text);
   put(`${dir}/CMakeLists.txt`, 'FetchContent_Declare(JUCE GIT_REPOSITORY https://example.com/j.git GIT_TAG 9.0.5)\n');
+  plantTrees(dir);
   const before = snapshot(dir);   // the project as the judge finds it: the rows below must leave it as it is
   const env: Record<string, string | undefined> = { ...contextOf().env, CLAUDE_PACKS_CACHE_DIR: scratchDir('cp-ccache-seen-'), COMPILE_CACHE_FREE_BYTES: '800000000000' };
   // The hook's own process, told by the caller's environment whether ccache is installed (the hook reads that, never the machine, then)
@@ -141,7 +149,12 @@ export function selftest(): number {
   measure(plants, env);
   const shape = spawnSync(process.execPath, [self], { cwd: plants, input: toJson({ ...start('s8'), cwd: plants }), encoding: 'utf8', env: { ...env, CLAUDE_PROJECT_DIR: plants, COMPILE_CACHE_INSTALLED: 'no' } }).stdout ?? '';
   const said = (cmd: string): boolean => told({ hook_event_name: 'PreToolUse', ...bashOf(cmd, dir) }).includes('its own copy of JUCE 9.0.5');
+  const tree = treeRows(dir, (cmd, toolEnv) => {
+    const r = spawnSync(process.execPath, [self], { cwd: dir, input: toJson(bashOf(cmd, dir)), encoding: 'utf8', env: { ...env, ...toolEnv, CLAUDE_PROJECT_DIR: dir, COMPILE_CACHE_INSTALLED: 'no' } });
+    return { status: r.status, stderr: r.stderr ?? '' };
+  });
   return verdicts('compile-cache', [
+    ...tree,
     ['KWB-585: a configure with no shared framework source is told', said('cmake -S . -B out'), true],
     ['KWB-585: with the source folder named, nothing is said', said('cmake -S . -B out -DFETCHCONTENT_SOURCE_DIR_JUCE=/x'), false],
     ['KWB-581: a healthy cache says nothing at a session start', healthy, ''],

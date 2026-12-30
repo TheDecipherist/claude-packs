@@ -60,13 +60,16 @@ function runsOf(cmd: string, cwd: string): { program: string[]; through: string[
   return commandsIn(cmd, cwd, homedir()).filter((r) => !asks(r.words)).map((r) => ({ ...whatRuns(r.words), cwd: r.cwd }));
 }
 
-export function offending(cmd: string): string | null {
-  for (const { program, through } of runsOf(cmd, '.')) {
+/** The first heavy command of a line that goes round the queue, and the folder it runs in. */
+export function offendingRun(cmd: string, cwd: string): { what: string; cwd: string } | null {
+  for (const run of runsOf(cmd, cwd)) {
+    const { program, through } = run;
     if (!program.length || WRAPPERS.includes(base(program[0] ?? '')) || through.some((t) => COMMAND_TOOLS.has(t))) continue;
-    if (heavy(program)) return program.slice(0, 3).join(' ');
+    if (heavy(program)) return { what: program.slice(0, 3).join(' '), cwd: run.cwd };
   }
   return null;
 }
+export const offending = (cmd: string): string | null => offendingRun(cmd, '.')?.what ?? null;
 
 // Opening an .app or running the binary inside one (kept for the agent-jobs rule; the refusal itself is off: The user,
 // 2026-10-11, agents may open the app; the fault was one agent doing it on repeat).
@@ -173,10 +176,11 @@ export const hook: Hook = (event, ctx) => {
     return refuse('build-guard: this agent was started as KIND: light, and light agents do not build or run tests (at most 3 build agents run at once, ' +
       '). Do the light part, and say in your report what needs building.');
   }
-  const what = offending(cmd);
-  if (!what) return pass;
+  const found = offendingRun(cmd, event.cwd ?? ctx.cwd);
+  if (!found) return pass;
+  const { what } = found;
   return refuse(`build-guard: \`${what}\` straight from the shell is refused. Nothing may take the whole machine. Run it through the ` +
-    `machine-wide queue, which waits for a free slot by itself:\n    ${wrapperAdvice(ctx.projectDir, `${what} ...`)}\n` +
+    `machine-wide queue, which waits for a free slot by itself:\n    ${wrapperAdvice(ctx.projectDir, `${what} ...`, found.cwd)}\n` +
     'or the project\'s own wrapper if it has one (the build and test commands in .claude/layout.json). Do not wrap it in a loop.');
 };
 

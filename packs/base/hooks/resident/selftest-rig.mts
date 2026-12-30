@@ -91,6 +91,8 @@ export const waitFor = async (what: () => boolean, ms = 5000): Promise<boolean> 
 };
 
 /** A rig no daemon was started for: its folders removed. */
+/** A reply's words without the refusal id lines, which differ on every call (KWB-594). */
+export const reasons = (stderr: string): string => stderr.replace(/^refusal id .*\n/gm, '');
 export const dropRig = (rig: Rig): void => { rmSync(rig.cache, { recursive: true, force: true }); rmSync(rig.dir, { recursive: true, force: true }); };
 
 /** Every daemon the rig's cache holds a pid file for, and every one it started: stopped, and waited for. */

@@ -19,6 +19,7 @@ Always do:
    - Prove it: `ccache -z`, build in a second worktree, `ccache -s`. Most compile steps should be hits; a low hit rate means the paths or flags differ between worktrees.
    - `ccache -s` also shows the cache size against its limit: a full cache evicts what the next worktree needs (`ccache -M <size>`, on the user's yes).
    - The kit does the setup and the watch: `node .claude/tools/kit.mjs machine install` sets `base_dir`, `hash_dir = false` and the size; `compile-cache` says when the cache is nearly full or began to evict. Pass that on to the user, with its command.
+   - A folder that cannot build is refused by `compile-cache` with the reconfigure to run: its `CMakeFiles` gone, its cached compiler gone, or a cached SDK include of another developer folder than the compiler's (after `xcode-select` changed). Run the line it prints.
 3. **Is a large dependency built once?**
    - Configure through the kit: `node .claude/tools/cmake-shared.mjs configure <cmake arguments>` passes one machine-wide source per pinned framework and names what it cannot share. An existing folder moved onto it compiles the framework once more.
    - Measure: `node .claude/tools/cmake-shared.mjs measure -- <build command>` says how many compiles came from the cache and how many ran, and warns when they are far past the change.

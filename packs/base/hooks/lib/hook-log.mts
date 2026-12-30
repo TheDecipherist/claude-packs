@@ -208,7 +208,7 @@ export async function asHook(name: string | null | undefined, fn: HookFn, readSt
     const hook = name ?? basename(process.argv[1] ?? '-').replace(/\.\w+$/, '');
     const root = projectRoot();
     logHook(root, { ...eventOf(text), hook, ms: performance.now(), code: code ?? 1 });
-    logCall(root, text, [{ hook, ms: performance.now(), code: code ?? 1, reason: said.join('') }], appendRotated);
+    process.stderr.write(logCall(root, text, [{ hook, ms: performance.now(), code: code ?? 1, reason: said.join('') }], appendRotated));
   }
   return code ?? 0;
 }

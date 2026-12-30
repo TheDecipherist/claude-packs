@@ -8,7 +8,7 @@ import { DAEMON_START, readHookLog } from '../lib/hook-log.mts';
 import { toJson } from '../lib/json.mts';
 import { judgesThatWrite } from './judge-check.mts';
 import { PLANTS, MSG, WRITER } from './selftest-plants.mts';
-import { EXT, client, dropRig, eventText, filesOf, makeRig, start, stopAll, waitFor } from './selftest-rig.mts';
+import { EXT, client, dropRig, eventText, filesOf, makeRig, reasons, start, stopAll, waitFor } from './selftest-rig.mts';
 import type { VerdictRow } from '../lib/types.d.mts';
 
 const nap = (ms: number): Promise<void> => new Promise((done) => setTimeout(done, ms));
@@ -19,7 +19,7 @@ async function raceCase(cases: VerdictRow[]): Promise<void> {
     // no daemon: eight clients at once, each starts one behind its event; the first event of a session is judged all the same
     const all = await Promise.all(Array.from({ length: 8 }, () => client(rig, eventText(rig, 'Race'))));
     const pids = readdirSync(rig.cache).filter((f) => f.endsWith('.pid'));
-    cases.push(['eight clients racing to start: all eight events judged (refused by the judge)', all.filter((j) => j.reply.code === 2 && j.reply.stderr === 'rm refused\n').length, 8]);
+    cases.push(['eight clients racing to start: all eight events judged (refused by the judge)', all.filter((j) => j.reply.code === 2 && reasons(j.reply.stderr) === 'rm refused\n').length, 8]);
     cases.push(['and exactly one daemon came of it: one ready, one pid file, the other seven said busy', [all.filter((j) => j.started?.kind === 'ready').length, pids.length, all.filter((j) => j.started?.kind === 'busy').length].join(), '1,1,7']);
     cases.push(['the next event is served by that daemon', (await client(rig, eventText(rig, 'Race'))).path, 'daemon']);
   } finally { await stopAll(rig); }
