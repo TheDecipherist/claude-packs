@@ -1,5 +1,5 @@
 // A session reads its hooks from the folder it started in ($CLAUDE_PROJECT_DIR). Started in a worktree, it runs that branch's
-// .claude, so a fix landed on the trunk reaches it only once the worktree merges the trunk (KWB-631): the session start says so.
+// .claude, so a fix landed on the trunk reaches it only once the worktree merges the trunk (KWB-637): the session start says so.
 //   lagNote(projectDir, env) -> what to say | null (no worktree, or its .claude holds everything the trunk's does)
 import { gitOut } from './git-run.mts';
 import { commonGitDir, isWorktreeOfProject } from './project.mts';

@@ -131,7 +131,7 @@ export function selftest(): number {
   cases.push(['an unreachable origin is said as not checked', /could not fetch origin/.test(say(lostSays)), true]);
   cases.push(['an unreachable origin blocks nothing', Boolean(atCommit(lost, COMMIT, { env: process.env })), false]);
 
-  // KWB-631: a session started in a worktree whose .claude lags the trunk's is told, with the command; a worktree level is not
+  // KWB-637: a session started in a worktree whose .claude lags the trunk's is told, with the command; a worktree level is not
   const main = scratchProject({ '.claude/hooks/a.mjs': '// one\n' });
   git(main, 'init', '-q', '-b', 'main');
   commitFiles(main, 'start', {});
