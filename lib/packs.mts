@@ -4,7 +4,10 @@ import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { notInstalled, readText, slash, walk } from '../packs/base/hooks/lib/files.mts';
 import { readJson } from '../packs/base/hooks/lib/json.mts';
+import { isDisabled } from '../packs/base/hooks/lib/layout.mts';
 import type { Layout, PackManifest } from '../packs/base/hooks/lib/types.d.mts';
+
+export { isDisabled };
 
 // A hook's file as a project holds it: the emitted .mjs (its .mts source never installs, d-2) or a Python hook (W2.5).
 export const HOOK_FILE = /\.(?:mjs|py)$/;
@@ -79,13 +82,6 @@ export function kitHookScripts(): Set<string> {
     if (existsSync(dir)) for (const f of readdirSync(dir)) if (HOOK_FILE.test(f)) out.add(f);
   }
   return out;
-}
-
-// layout.disable lists pack items a project switches off because it already has its own:
-// "checks/one-seeded-random.json", "hooks/no-shipped-images.mjs", "rules/x.md", "skills/gpu-capture".
-export function isDisabled(layout: Partial<Pick<Layout, 'disable'>>, packRel: string): boolean {
-  const p = slash(packRel);
-  return (layout.disable ?? []).some((d) => p === d || p.startsWith(`${d.replace(/\/$/, '')}/`));
 }
 
 // A preset names a stack; `init node-api` installs exactly the packs that stack needs (v7 additions 0.11.0, v8 0.12.0). The

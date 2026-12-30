@@ -3,7 +3,7 @@
 // Rules, lesson checks, the folder-law hook and the CLAUDE.md layout section all read it. Nothing is kept between calls:
 // a layout read is always the file as it is now (no memo, so no stale one).
 import { join } from 'node:path';
-import { readText } from './files.mts';
+import { readText, slash } from './files.mts';
 import { allWithModuleForms } from './glob.mts';
 import { parseJson } from './json.mts';
 import type { Layout, LayoutFolder } from './types.d.mts';
@@ -16,6 +16,14 @@ export function readLayout(root: string): Layout {
   if (text === null) return EMPTY();
   const parsed = parseJson<Layout | null>(text, null);
   return parsed !== null && typeof parsed === 'object' ? parsed : EMPTY();
+}
+
+// layout.disable lists pack items a project switches off because it already has its own:
+// "checks/one-seeded-random.json", "hooks/no-shipped-images.mjs", "rules/x.md", "skills/gpu-capture". Read by the install
+// (lib/packs.mts) and, so a disable holds at once and not only at the next update (KWB-630), by the runner and lesson-checks.
+export function isDisabled(layout: Partial<Pick<Layout, 'disable'>>, packRel: string): boolean {
+  const p = slash(packRel);
+  return (layout.disable ?? []).some((d) => p === d || p.startsWith(`${d.replace(/\/$/, '')}/`));
 }
 
 // A concept entry is a folder name (expands to "<path>/**"), "kind:<k>" (every folder whose

@@ -22,7 +22,8 @@ import { keepGitState, noteEventGitState } from './lib/git-state.mts';
 import { appendRotated, isMain, logHook, projectRoot, readHookLog, readStdinText, writeVerdict } from './lib/hook-log.mts';
 import { hookRowsFor, readHookTable } from './lib/hook-table.mts';
 import { parseJson, toJson } from './lib/json.mts';
-import { readLayout } from './lib/layout.mts';
+import { isDisabled, readLayout } from './lib/layout.mts';
+import { claudeRoot } from './lib/project.mts';
 import { OUT_CAP, asRecord, capOut, halts, mergeOut, type Json } from './lib/merge-out.mts';
 import { verdicts } from './lib/selftest.mts';
 import { unreadRefusal, unreadRow } from './lib/unread-writes.mts';
@@ -73,6 +74,15 @@ interface Judged { hook: string; ms: number; code: number; reason: string; out: 
  *  in a resident process is its age (review-2 1.7). */
 export interface Arrival { at: number; source: 'runner' | 'daemon' | 'proxy' }
 
+/** Whether a hook is switched off now (KWB-630): `disable` in the layout of the checkout the call works in (the file it names, else
+ *  its folder), read for this event, so a disable holds at once, before any update regenerates the table. */
+function switchedOff(ev: HookEvent, ctx: Pick<HookContext, 'projectDir' | 'cwd' | 'layout'>): (name: string) => boolean {
+  const file = ev.tool_input?.file_path ?? ev.tool_input?.notebook_path;
+  const at = claudeRoot(ctx.projectDir, typeof file === 'string' ? file : join(ev.cwd ?? ctx.cwd, 'x'), ctx.cwd);
+  const layout = at === ctx.projectDir ? ctx.layout : readLayout(at);
+  return (name) => isDisabled(layout, `hooks/${name}.mjs`);
+}
+
 // -> { code, stdout, stderr }. Each hook's own time is logged (its module's first import included), then one `event` line.
 export async function runAll(args: readonly string[], text: string, root: string, caller: Caller, arrival: Arrival = { at: Date.now(), source: 'runner' }): Promise<RunResult> {
   const queue = Date.now() - arrival.at;
@@ -86,8 +96,10 @@ export async function runAll(args: readonly string[], text: string, root: string
     log: (line: string): void => { caller.stderr.write(`${line}\n`); },
   };
   let code = 0;
+  const off = switchedOff(ev, ctx);
   for (const arg of args) {
     const name = nameOf(arg);
+    if (off(name)) continue;
     const out: string[] = [];
     const before = err.length;
     const t0 = performance.now();
@@ -168,6 +180,10 @@ async function tableCases(dir: string, caller: Caller, cases: Case[]): Promise<v
   const first = await judge();
   put(layoutFile, toJson({ folders: { marker: { path: 'm' } }, concepts: {} }));
   cases.push(['the layout changed between two events of one process: the second is judged by the new one', `${first}${await judge()}`, '02']);
+  put(layoutFile, toJson({ folders: { marker: { path: 'm' } }, concepts: {}, disable: ['hooks/t-layout.mjs'] }));
+  cases.push(['KWB-630: a hook the layout disables is not run, before any update', await judge(), 0]);
+  put(layoutFile, toJson({ folders: { marker: { path: 'm' } }, concepts: {} }));
+  cases.push(['KWB-630: and runs again once the disable is taken out', await judge(), 2]);
   await new Promise((done) => setTimeout(done, 400));
   await runEvent(layoutTable, dir, toJson({ hook_event_name: 'PreToolUse', tool_name: 'Bash' }), dir, caller);
   const last = readHookLog(dir).filter((r) => r.hook === 'event').at(-1);
