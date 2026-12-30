@@ -25,6 +25,12 @@ The measurements, how the Go proxy works and everything added since 1.8.2: [What
 The last five releases: what was added, changed, fixed and made faster.
 
 <!-- generated:changelog:start -->
+**2.1.39** (2026-12-30)
+
+- Added: base: `guards.disk.keep` in layout.json lists paths no cleanup takes, for what a scan of tests and tools cannot see (KWB-598).
+- Fixed: base: `kit.mjs clean`, `worktree prune-builds` and the delete guard of `inside-the-project` keep a test's input cache: a folder under build/ that a tracked test or tool reads (by its path, its parent, its name as a path part or a pattern), each reported with its size and the file that reads it (KWB-598).
+- Fixed: base: `clean --apply` takes nothing in a folder holding committed evidence (KWB-598).
+
 **2.1.38** (2026-12-30)
 
 - Fixed: cpp, compile-cache: a build of a folder that cannot build is refused with the reconfigure to run: its CMakeFiles folder gone, its cached compiler gone, or a cached SDK include of another developer folder than its compiler's (KWB-592)
@@ -60,12 +66,6 @@ The last five releases: what was added, changed, fixed and made faster.
 - Added: cpp: compile-cache says when a configure would fetch a checkout's own copy of a framework (KWB-585).
 - Changed: base: `worktree prune-builds` keeps the reuse pool (the base and the `guards.disk.keepBuilt` newest built worktrees), clears oldest first, and clears nothing while the compiler cache is nearly full unless `--force` (KWB-586).
 - Changed: base, cpp: the worktree and compiler cache rules, the load and build-preflight skills: reuse a built build folder; it is not pure cache (KWB-585, KWB-586).
-
-**2.1.34** (2026-12-30)
-
-- Fixed: base `quiet-test`: the Mac focus guard costs close to nothing: one look a second, one `lsappinfo` call while nothing changes, tools spawned by full path (a runner used 70% of a core before) [KWB-583]
-- Fixed: base `quiet-test`: an app a test run brought to the front is sent back again on macOS 27, whose `lsappinfo` words the answer differently [KWB-583]
-- Fixed: global `gnu-shell`: a session's PATH no longer grows by eight entries at every resume, clear and compact; run `npx @thedecipherist/claude-packs global add` to take it [KWB-584]
 
 Every release: [CHANGELOG.md](https://github.com/TheDecipherist/claude-packs/blob/main/CHANGELOG.md).
 <!-- generated:changelog:end -->
