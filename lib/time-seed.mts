@@ -9,7 +9,7 @@ import type { TimeManifest } from '../packs/audio-core/hooks/lib/time-manifest.m
 import type { Logger } from '../packs/base/hooks/lib/types.d.mts';
 import { readLayout } from '../packs/base/hooks/lib/layout.mts';
 
-// the probe goes in the project's own test folder (KWB-627): its layout's tests, else its probes, else tests/
+// the probe goes in the project's own test folder (KWB-631): its layout's tests, else its probes, else tests/
 export const probeOf = (projectDir: string): string => {
   const folders = readLayout(projectDir).folders ?? {};
   const root = (folders['tests']?.path ?? folders['probes']?.path ?? 'tests').replace(/\/+$/, '');
