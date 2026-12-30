@@ -2,7 +2,7 @@
 
 What each release adds, changes and fixes. KWB numbers are rows of the kit's fault log, `workflow-bugs.md`.
 
-## 2.1.34 (unreleased: work/2.1.34-quiet-poll)
+## 2.1.34 (2026-12-30)
 
 ### Fixed
 
