@@ -4,8 +4,9 @@
 import { existsSync, readFileSync, rmSync } from 'node:fs';
 import { parseJson, toJson } from '../../packs/base/hooks/lib/json.mts';
 import { notRunning } from '../../packs/base/hooks/lib/bug-running.mts';
+import { synthBecause, synthPacks } from '../../lib/synth.mts';
 import { fixture, withLayout } from '../fixtures/installs.mts';
-import { assert, cli, join, test, writeFileSync } from '../kit-cli.mts';
+import { assert, cli, fresh, join, test, writeFileSync } from '../kit-cli.mts';
 
 const HOOK = 'hooks/file-size-guard.mjs';   // one that is not on by default
 /** The install as a project set up before the hook existed holds it: no file, no lock entry. */
@@ -53,4 +54,18 @@ test('a kit prevention that does not run here is reported, by the lookup and by 
   assert.equal(cli(dir, 'update', '--all').status, 0);
   assert.deepEqual(notRunning('kit: file-size-guard @ abc1234', dir), []);
   assert.deepEqual(notRunning('kit: the CLAUDE.md block', dir), [], 'words that name no kit item are not judged');
+});
+
+test('a synth gets synth-creator and its packs whatever init was told, and doctor fails one without them (KWB-613)', () => {
+  const synth = 'juce_add_plugin(A IS_SYNTH TRUE NEEDS_MIDI_INPUT TRUE)\n';
+  assert.equal(synthBecause(fresh('x-'), { guards: { instrument: { kind: 'reproduction' } } } as never), 'layout.json has guards.instrument');
+  assert.ok(synthPacks({ guards: { instrument: { kind: 'reproduction' } } } as never).includes('reverse-engineering'));
+  const dir = fresh('synth-');
+  writeFileSync(join(dir, 'CMakeLists.txt'), synth);
+  const r = cli(dir, 'init', 'cpp');
+  const lock = parseJson<{ installed: string[] }>(readFileSync(join(dir, '.claude/claude-packs.lock.json'), 'utf8'));
+  for (const pack of ['synth-creator', 'audio-core', 'instrument-shell', 'midi', 'sound-design']) assert.ok(lock?.installed.includes(pack), `${pack}\n${said(r)}`);
+  const plain = fixture('base');
+  writeFileSync(join(plain, 'CMakeLists.txt'), synth);
+  assert.match(said(cli(plain, 'doctor')), /a synth .* without synth-creator/);
 });

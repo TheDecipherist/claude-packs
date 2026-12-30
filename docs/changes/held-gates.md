@@ -1,12 +1,8 @@
 ## Fixed
 
-- `update` no longer holds a hook or check back silently: it ends red and `doctor` fails until each is switched on (`update --all`, or `enable`) or declined with a reason (`"declined"` in layout.json) [KWB-610]
-- base, `check-before-doing`, `learn-as-you-go` and `doctor`: a logged bug's `kit:` prevention that does not run in the project is said, with the command that switches it on, instead of being taken as done [KWB-611]
-
-## Added
-
+- A flaw in how packs were installed, now fixed (1 of 3): `update` held back every hook added to a pack after a project was set up and said so in one quiet line, so projects ran without gates the kit had while the gates' rules and libraries looked installed. Now `update` ends red and `doctor` fails until each held-back hook or check is switched on (`update --all`, or `enable`) or declined with a reason (`"declined"` in layout.json) [KWB-610]
+- A flaw in how packs were installed (2 of 3): a synth could be set up without the synth-creator pack, so its laws never ran. Now a project with `juce_add_plugin` for a synth or MIDI input, or `guards.instrument` in layout.json, always gets the synth-creator configuration with audio-core, instrument-shell, midi and sound-design (and reverse-engineering for a reproduction), and `doctor` fails a synth without them [KWB-613]
+- A flaw in how packs were installed (3 of 3): `check-before-doing` and `learn-as-you-go` took a fault as prevented when the kit's version held the fix, without checking that the fix ran in the project, so fixed faults came back and nothing said so. Now prevented means running: the lookup and `doctor` say which `kit:` prevention is not on, and how to switch it on [KWB-611]
 - `inventory`: every hook, check, rule and skill of the installed packs that the project does not run, and why [KWB-610]
-
-## Changed
-
-- audio-core: `coupling-gate`, `crash-gate`, `cpu-gate`, `census-first`, `speed-plan-first`, `settings-layer` and `release-lock`, and synth-creator: `app-proof` and `chart-first`, are on by default, in existing projects too; `update` says which report each needs. See docs/decisions.md [KWB-612]
+- After updating an existing project: run `update`, then `inventory`, and `update --all` to bring it level. The gates that now come in, and the report each asks for, are in the next line [KWB-610]
+- Gates now on by default, in existing projects too, with the report each asks for: `app-proof` (fresh reports of the launched app before a step is ticked or landed), `chart-first` (the module chart committed before source is written), `coupling-gate` (a coupling map, and `couplings: checked` before a finish or landing), `crash-gate` (a passing crash test before a landing or release), `cpu-gate` (a fresh CPU report within budget before audio code lands), `census-first` (docs/editor/census.md before an edit-layer image prompt), `speed-plan-first` (docs/speed-plan.md before engine source), `settings-layer` (the standard settings layer), `release-lock` (locked at the first release). See docs/decisions.md [KWB-612]

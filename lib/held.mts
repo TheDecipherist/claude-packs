@@ -4,6 +4,7 @@ import { readPack, availablePacks } from './packs.mts';
 import { resolveConfig } from './configs.mts';
 import { readLock } from './manifest.mts';
 import { switches } from './switches.mts';
+import { SYNTH_CONFIG, synthBecause, synthPacks } from './synth.mts';
 import { join } from 'node:path';
 import { notRunning } from '../packs/base/hooks/lib/bug-running.mts';
 import { parseLog } from '../packs/base/hooks/lib/bug-parse.mts';
@@ -42,6 +43,16 @@ function unprevented(projectDir: string): string[] {
   });
 }
 
+// A synth without the synth configuration or one of its packs (KWB-613).
+function synthProblems(projectDir: string): string[] {
+  const lock = readLock(join(projectDir, '.claude'));
+  const layout = readLayout(projectDir);
+  const why = synthBecause(projectDir, layout);
+  if (!why) return [];
+  const have = new Set(lock.installed ?? lock.packs);
+  return [SYNTH_CONFIG, ...synthPacks(layout)].filter((p) => !have.has(p)).map((p) => `a synth (${why}) without ${p}: run update`);
+}
+
 export function heldProblems(projectDir: string, log: (line: string) => void): string[] {
   const { always, usual } = missingPacks(projectDir);
   if (usual.length) log(`  note: this configuration usually takes ${usual.join(', ')} (\`add ${usual.join(' ')}\`)`);
@@ -49,5 +60,6 @@ export function heldProblems(projectDir: string, log: (line: string) => void): s
     ...unanswered(projectDir).map(({ piece, pack }) => `${piece} (pack ${pack}) is held back, so this project does not run it: ${LEVEL} switches it on, or decline it in .claude/layout.json: "declined": { "${piece}": "why" }`),
     ...always.map((p) => `pack ${p} belongs to this configuration and is not installed (run update)`),
     ...unprevented(projectDir),
+    ...synthProblems(projectDir),
   ];
 }

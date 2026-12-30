@@ -31,6 +31,7 @@ import { applyPaths, renderRule } from './rules.mts';
 import { isSkillFile, renderSkill } from './skill-render.mts';
 import { readSettings, syncSettings, unshippedHooks } from './settings.mts';
 import { reportSwitches, switches } from './switches.mts';
+import { SYNTH_CONFIG, synthBecause, synthPacks } from './synth.mts';
 import { TS_CHECK, enforceTypeScript } from './ts-project.mts';
 
 const NEW_SUFFIX = '.pack-new';
@@ -179,8 +180,12 @@ export async function sync(projectDir: string, requested: readonly string[] | nu
   const claudeDir = join(projectDir, '.claude');
   const lock = readLock(claudeDir);
   const before = currentLayout(claudeDir);
-  const asked = normalisePacks(requested ?? lock.packs);
-  const { config, how } = resolveConfig({ named, layout: before ?? seedLayout ?? {}, packs: asked });
+  // a synth gets its configuration and packs whatever was asked for (KWB-613)
+  const known = before ?? seedLayout ?? {};
+  const synth = synthBecause(projectDir, known);
+  const asked = normalisePacks([...(requested ?? lock.packs), ...(synth ? synthPacks(known) : [])]);
+  const { config, how } = resolveConfig({ named: named ?? (synth ? SYNTH_CONFIG : null), layout: known, packs: asked });
+  if (synth) log(`  a synth (${synth}): the ${SYNTH_CONFIG} configuration and ${synthPacks(known).join(', ')} are installed`);
   const packNames = packsFor(config, asked); // base, the configuration's own packs, the chosen ones; refuses a pack it does not take
   const listed = listedPacks(config, packNames);
   const hadClaude = existsSync(claudeDir);
