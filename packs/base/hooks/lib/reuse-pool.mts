@@ -12,11 +12,11 @@ export const POOL = { base: 'base', keepBuilt: 3 } as const;
 
 export interface PoolConfig { base: string; keepBuilt: number }
 
-/** `guards.disk`: the build output that is said as too much, and the age past which `clean --apply` takes unnamed scratch. */
-export function diskConfig(main: string): { warnGb: number; scratchDays: number } {
-  const disk = (readLayout(main).guards ?? {})['disk'] as { warnGb?: unknown; scratchDays?: unknown } | undefined;
+/** `guards.disk`: the build output, in all and in one folder, that is said as too much, and the age past which `clean --apply` takes unnamed scratch. */
+export function diskConfig(main: string): { warnGb: number; folderGb: number; scratchDays: number } {
+  const disk = (readLayout(main).guards ?? {})['disk'] as { warnGb?: unknown; folderGb?: unknown; scratchDays?: unknown } | undefined;
   const or = (value: unknown, otherwise: number): number => (typeof value === 'number' && value >= 0 ? value : otherwise);
-  return { warnGb: or(disk?.warnGb, 150), scratchDays: or(disk?.scratchDays, 7) };
+  return { warnGb: or(disk?.warnGb, 150), folderGb: or(disk?.folderGb, 10), scratchDays: or(disk?.scratchDays, 7) };
 }
 
 export function poolConfig(main: string): PoolConfig {

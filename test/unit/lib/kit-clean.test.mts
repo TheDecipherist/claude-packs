@@ -2,7 +2,7 @@
 // takes the build folders of idle worktrees outside the reuse pool and old scratch nothing names. Planted: a base, a pooled, an
 // idle, a dirty, an unpushed and a busy worktree, one another build reads from, scratch named, tracked, new and old.
 import assert from 'node:assert/strict';
-import { existsSync, realpathSync, utimesSync } from 'node:fs';
+import { existsSync, readFileSync, realpathSync, utimesSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { cleanCommand } from '../../../lib/kit-clean.mts';
@@ -124,4 +124,48 @@ test('build output past its limit is said once a session; under it, never', () =
   assert.match(watch('s2'), /disk-watch/);
   put(join(dir, '.claude/layout.json'), JSON.stringify({ folders: {} }));
   assert.equal(watch('s3'), '', 'under 150 GB');
+});
+
+/** A build folder in which one source is compiled by `count` targets. */
+function compiledBy(count: number, dirOf: (at: number) => string = () => ''): string {
+  const folder = scratchDir('census-many-');
+  for (let at = 0; at < count; at += 1) put(join(folder, dirOf(at), 'CMakeFiles', `plant_${at}.dir`, 'src/app/Editor.cpp.o'), 'x');
+  return folder;
+}
+
+const RECORD = '.claude/skills/build-preflight/build-speed-and-size.md';
+
+test('KWB-591: one source in 60 targets is named, with the rule and the record; 8 targets are not', () => {
+  const said = causeLines(compiledBy(60)).join('\n');
+  assert.match(said, /1 source\(s\) are compiled by more than 8 targets \(Editor\.cpp\.o in 60\)/);
+  assert.match(said, /cpp-a-plant-compiles-only-its-file/);
+  assert.ok(said.includes(RECORD), said);
+  assert.doesNotMatch(causeLines(compiledBy(8)).join('\n'), /cpp-a-plant-compiles-only-its-file/);
+});
+
+test('KWB-591: sources of the same name in different folders are different sources', () => {
+  assert.equal(census(compiledBy(12, (at) => `tests/t${at}`)).shared, 0);
+});
+
+test('KWB-591: the watch says a missed target under the total limit, and names the record', () => {
+  const said = (layout: object, targets: number): string => {
+    const dir = realpathSync(projectWith({ '.claude/layout.json': JSON.stringify({ folders: {}, ...layout }), 'out/dev/CMakeCache.txt': 'x' }, 'watch-many-'));
+    for (let at = 0; at < targets; at += 1) put(join(dir, 'out/dev/CMakeFiles', `plant_${at}.dir`, 'src/Editor.cpp.o'), 'x');
+    const env = { CLAUDE_PACKS_CACHE_DIR: scratchDir('watch-cache-') };
+    measure(dir, env);
+    return watchDisk({ env, session: 's1', main: dir, start: () => undefined });
+  };
+  const many = said({}, 60);
+  assert.match(many, /a build target is missed[\s\S]*Editor\.cpp\.o in 60/);
+  assert.ok(many.includes(RECORD), many);
+  const big = said({ guards: { disk: { folderGb: 0 } } }, 1);
+  assert.match(big, /a build folder is [\d.]+ GB, over 0\.0 GB/);
+  assert.ok(big.includes(RECORD), big);
+  assert.equal(said({}, 1), '');
+});
+
+test('KWB-591: the record ships beside the build-preflight skill, which points at it', () => {
+  const at = new URL('../../../packs/cpp/skills/build-preflight/', import.meta.url);
+  assert.match(readFileSync(new URL('build-speed-and-size.md', at), 'utf8'), /# Build speed and size/);
+  assert.match(readFileSync(new URL('SKILL.md', at), 'utf8'), /build-speed-and-size\.md/);
 });

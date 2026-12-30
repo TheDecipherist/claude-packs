@@ -9,6 +9,8 @@ Reuse a built build folder first (`kit.mjs worktree add` does); a fresh worktree
 
 A build's cost is mostly work it did not need to do: files compiled again in every worktree, a framework built into every target, tests run for code the change never touched. Answer these with numbers before the build, and write the answers down (the step's evidence folder).
 
+The build measures, the targets a project is held to and how to take each are in `build-speed-and-size.md`, beside this file. A measure back over its target is logged as a bug and fixed until it is back under.
+
 <constraints>
 Always do:
 1. **What am I building?** List the targets the change needs and count their compile steps: `ninja -C <dir> -n <targets> | grep -c Building` (a dry run compiles nothing). Count the files the branch changed: `git diff --name-only origin/main`. Write both numbers down. A build that will compile hundreds of files for a change to a few is a missing reuse.
@@ -24,10 +26,11 @@ Always do:
    - A fetched framework comes from one shared source folder (`-DFETCHCONTENT_SOURCE_DIR_<NAME>=...`), never fetched per worktree.
    - Where the framework allows it, it is its own static library that every target links. For JUCE: one static library target of the modules the project uses, linked by the plugin, the standalone and every gate, not `juce_add_*` sources in each target.
    - Heavy headers it includes everywhere are precompiled (`target_precompile_headers`), where the compiler supports it.
-4. **Is the build within the machine's budget?** Ninja, through the project's build queue, never `-j` above what the queue allows.
-5. **Will the tests run only what the change reaches?** One test binary that holds every check runs them all for any change: name it as a candidate to split by area. A gate's twin (the planted run) that repeats the clean checks before its plants does the clean run twice.
-6. **Write the estimate**: compile steps expected, and the test time the reached tests took last time. After the build, compare: more work or more time than estimated, by far, is something to find out, not to wait out.
-7. **Was a source file added?** A source list made with a glob is read at configure time: configure again after adding or removing a file, and a plain rebuild is not enough.
+4. **How many targets compile the app's main source?** `ninja -C <dir> -t commands | grep -c -- '-c .*/<MainSource>.cpp$'`. The product and one shared library are two. More is the fault of the rule `cpp-a-plant-compiles-only-its-file`: a plant or gate target compiling the app again.
+5. **Is the build within the machine's budget?** Ninja, through the project's build queue, never `-j` above what the queue allows.
+6. **Will the tests run only what the change reaches?** One test binary that holds every check runs them all for any change: name it as a candidate to split by area. A gate's twin (the planted run) that repeats the clean checks before its plants does the clean run twice.
+7. **Write the estimate**: compile steps expected, and the test time the reached tests took last time. After the build, compare: more work or more time than estimated, by far, is something to find out, not to wait out.
+8. **Was a source file added?** A source list made with a glob is read at configure time: configure again after adding or removing a file, and a plain rebuild is not enough.
 
 Never do:
 - Start a project's first build, or a new worktree's, without step 2's answer.

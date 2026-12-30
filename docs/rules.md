@@ -1,6 +1,6 @@
 # Rules
 
-Part of the [claude-packs README](../README.md). Written by `node scripts/counts.mts` from the packs: 363 rules in 39 packs.
+Part of the [claude-packs README](../README.md). Written by `node scripts/counts.mts` from the packs: 364 rules in 39 packs.
 
 **ai**
 
@@ -156,6 +156,7 @@ Part of the [claude-packs README](../README.md). Written by `node scripts/counts
 
 **cpp**
 
+- [`cpp-a-plant-compiles-only-its-file`](catalog/rules/cpp/cpp-a-plant-compiles-only-its-file.md): A test plant compiles only the file its fault lives in
 - [`cpp-absent-and-failed-are-types`](catalog/rules/cpp/cpp-absent-and-failed-are-types.md): "Maybe absent" and "may fail" are in the type
 - [`cpp-builds-everywhere`](catalog/rules/cpp/cpp-builds-everywhere.md): A project builds on every platform it claims, from a fresh clone
 - [`cpp-builds-share-one-compiler-cache`](catalog/rules/cpp/cpp-builds-share-one-compiler-cache.md): Compile once: every build uses one shared compiler cache and compiles only what its change reaches

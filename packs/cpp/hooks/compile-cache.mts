@@ -133,6 +133,13 @@ export function selftest(): number {
   put(`${big}/out/dev/CMakeCache.txt`, C);
   measure(big, env);
   const disk = spawnSync(process.execPath, [self], { cwd: big, input: toJson({ ...start('s7'), cwd: big }), encoding: 'utf8', env: { ...env, CLAUDE_PROJECT_DIR: big, COMPILE_CACHE_INSTALLED: 'no' } }).stdout ?? '';
+  // KWB-591: one source compiled by 60 targets is named at a session's start, however small the build output is
+  const plants = scratchDir('cp-plants-');
+  put(`${plants}/.claude/layout.json`, toJson({ folders: {} }));
+  put(`${plants}/out/dev/CMakeCache.txt`, C);
+  for (let at = 0; at < 60; at += 1) put(`${plants}/out/dev/CMakeFiles/plant_${at}.dir/src/app/Editor.cpp.o`, 'x');
+  measure(plants, env);
+  const shape = spawnSync(process.execPath, [self], { cwd: plants, input: toJson({ ...start('s8'), cwd: plants }), encoding: 'utf8', env: { ...env, CLAUDE_PROJECT_DIR: plants, COMPILE_CACHE_INSTALLED: 'no' } }).stdout ?? '';
   const said = (cmd: string): boolean => told({ hook_event_name: 'PreToolUse', ...bashOf(cmd, dir) }).includes('its own copy of JUCE 9.0.5');
   return verdicts('compile-cache', [
     ['KWB-585: a configure with no shared framework source is told', said('cmake -S . -B out'), true],
@@ -145,6 +152,7 @@ export function selftest(): number {
     ['KWB-581: no ccache on the machine: the watch is silent', none, ''],
     ['KWB-581: cleanups that grew are said', grown.includes('0 -> 7'), true],
     ['KWB-590: build output past its limit is said, with the command, ccache or not', disk.includes('disk-watch') && disk.includes('kit.mjs clean'), true],
+    ['KWB-591: one source in 60 targets is named with the rule and the record', shape.includes('Editor.cpp.o in 60') && shape.includes('cpp-a-plant-compiles-only-its-file') && shape.includes('build-speed-and-size.md'), true],
     ['a build of an uncached folder, through the queue', run('node .claude/tools/buildq.mjs cmake --build bare --target X', 'yes'), true],
     ['ninja in an uncached folder', run('node .claude/tools/buildq.mjs ninja -C bare X', 'yes'), true],
     ['a cached folder builds', run('node .claude/tools/buildq.mjs cmake --build cached --target X', 'yes'), false],

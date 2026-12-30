@@ -98,7 +98,7 @@ There is nothing to set up. `init` and `update` put the right binary in your cac
 ### Everything added since 1.8.2
 
 <!-- generated:new-since:start -->
-New since 1.8.2: 33 hooks, 89 rules, 8 lesson checks, 71 skills, and 1 pack (`admiral`).
+New since 1.8.2: 33 hooks, 90 rules, 8 lesson checks, 71 skills, and 1 pack (`admiral`).
 
 <details>
 <summary><b>33 new hooks</b></summary>
@@ -151,7 +151,7 @@ New since 1.8.2: 33 hooks, 89 rules, 8 lesson checks, 71 skills, and 1 pack (`ad
 </details>
 
 <details>
-<summary><b>89 new rules</b></summary>
+<summary><b>90 new rules</b></summary>
 
 **audio-core**
 
@@ -214,6 +214,7 @@ New since 1.8.2: 33 hooks, 89 rules, 8 lesson checks, 71 skills, and 1 pack (`ad
 
 **cpp**
 
+- `cpp-a-plant-compiles-only-its-file`: A test plant compiles only the file its fault lives in
 - `cpp-names-are-unique-in-the-tree`: A name that several units share is prefixed with its unit
 - `cpp-no-pointer-into-growing-container`: Never keep a pointer into a container that can grow
 
