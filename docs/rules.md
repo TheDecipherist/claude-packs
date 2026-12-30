@@ -105,7 +105,7 @@ Part of the [claude-packs README](../README.md). Written by `node scripts/counts
 - [`a-gate-measures-the-real-thing`](catalog/rules/base/a-gate-measures-the-real-thing.md): A gate opens, names and counts what it measures, so it cannot pass on nothing
 - [`a-step-cites-what-it-was-shown`](catalog/rules/base/a-step-cites-what-it-was-shown.md): A step or a brief cites the past bugs it was shown
 - [`agent-model`](catalog/rules/base/agent-model.md): Every agent names its model, and Opus names its reason
-- [`agents-held`](catalog/rules/base/agents-held.md): A session with nobody there never ends its turn with an agent running
+- [`agents-held`](catalog/rules/base/agents-held.md): A lead with agents running keeps its turn open, or is woken
 - [`ask-the-language-server`](catalog/rules/base/ask-the-language-server.md): A definition or a caller is asked of the language server, not searched for as text
 - [`behaviour-lives-with-its-kind`](catalog/rules/base/behaviour-lives-with-its-kind.md): Behaviour lives with its kind: objects and tables, not branches
 - [`bug-fix-starts-red`](catalog/rules/base/bug-fix-starts-red.md): A bug fix starts with a test that fails for that bug
