@@ -2,6 +2,13 @@
 
 What each release adds, changes and fixes. KWB numbers are rows of the kit's fault log, `workflow-bugs.md`.
 
+## 2.1.40 (unreleased: work/2.1.40-kwb599)
+
+### Fixed
+
+- base, inside-the-project: the delete guard reads only the commands that run, so a command that writes source or notes naming a delete is no longer refused; a shell's `-c` text and heredoc are still judged [KWB-599].
+- base, stay-inside: the selftest starts 11 git processes instead of 66, and none through macOS's git launcher, so it stays far from doctor's time limit on a loaded machine [KWB-600].
+
 ## 2.1.39 (2026-12-30)
 
 ### Added
