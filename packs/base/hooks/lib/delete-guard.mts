@@ -1,11 +1,13 @@
 // delete-guard: a command that would delete or empty the base worktree or a build folder of the reuse pool is refused with a plain
-// warning of what it costs (KWB-586). Deliberate: the user asks for it in their own prompt that turn. Judged by inside-the-project.
+// warning of what it costs (KWB-586), and so is one that reaches a test's input cache (lib/kept-caches.mts, KWB-598). Deliberate: the user asks for it in their own prompt that turn. Judged by inside-the-project.
 //   deletedPaths(command, cwd, home)     each path a command deletes or empties
 //   judgeDelete(command, at, prompt)     the warning, or null
 import { existsSync, readdirSync } from 'node:fs';
 import { basename, dirname, join, relative, resolve } from 'node:path';
 import { bareWords } from './command-prefix.mts';
-import { folderSizes, gigabytes } from './disk.mts';
+import { folderSizes, gigabytes, listWorktrees } from './disk.mts';
+import { cacheFinder } from './kept-caches.mts';
+import type { Kept } from './kept-caches.mts';
 import { commonGitDir, real } from './project.mts';
 import { baseTree, reusePool } from './reuse-pool.mts';
 import type { Pooled } from './reuse-pool.mts';
@@ -82,8 +84,34 @@ function reached(path: string, pool: readonly Pooled[]): Pooled[] {
 
 // The user's own words for it: a request to delete, not a question and not a "do not"
 const ASKS = /\b(?:delete|remove|clear|wipe|empty)\b[^.?!\n]{0,60}\b(?:base (?:worktree|build)|reuse pool|warm build folders?)\b/i;
-export const askedToDelete = (prompt: string): boolean => prompt.split(/(?<=[.?!\n])\s*/)
-  .some((s) => ASKS.test(s) && !/\?\s*$/.test(s) && !/\b(?:don'?t|do not|never|not|without)\b/i.test(s));
+const ASKS_CACHE = /\b(?:delete|remove|clear|wipe|empty)\b[^.?!\n]{0,60}\b(?:test|input|run)s?[ -]caches?\b/i;
+const asked = (prompt: string, asks: (sentence: string) => boolean): boolean => prompt.split(/(?<=[.?!\n])\s*/)
+  .some((s) => asks(s) && !/\?\s*$/.test(s) && !/\b(?:don'?t|do not|never|not|without)\b/i.test(s));
+export const askedToDelete = (prompt: string): boolean => asked(prompt, (s) => ASKS.test(s));
+/** The user asked for a test cache to go: by those words, or by a delete word and each folder's own name. */
+const askedForCache = (prompt: string, names: readonly string[]): boolean => asked(prompt,
+  (s) => ASKS_CACHE.test(s) || (/\b(?:delete|remove|clear|wipe|empty)\b/i.test(s) && names.every((n) => s.includes(n))));
+
+/** The test caches a deletion reaches: the path holds one, or lies inside one. Only checkouts whose build/ or out/ it touches are read. */
+function cachesReached(main: string, targets: readonly string[]): Kept[] {
+  const paths = targets.map((t) => real(t));
+  const touched = [main, ...listWorktrees(main)].filter((c) => ['build', 'out'].some((root) => {
+    const at = real(join(c, root));
+    return existsSync(at) && paths.some((p) => under(p, at) || under(at, p));
+  }));
+  const find = cacheFinder(main);
+  return touched.flatMap(find).filter((k) => !k.evidence && paths.some((p) => under(p, real(k.path)) || under(real(k.path), p)));
+}
+
+function cacheWarning(main: string, caches: readonly Kept[], env: Env): string {
+  const sizes = folderSizes(caches.map((c) => c.path), env, 4000);
+  return [
+    "BLOCKED by inside-the-project: this would delete a test's input cache:",
+    ...caches.map((c) => `  ${relative(real(main), real(c.path))} (${sizes.has(c.path) ? gigabytes(sizes.get(c.path) ?? 0) : 'size not measured'}): ${c.why}`),
+    'Tell the user in plain words: making it again can take hours, and the tests that read it fail or skip until then. It is not "pure cache".',
+    'To delete it anyway, the user says so in their own prompt, for example "delete the test cache".',
+  ].join('\n');
+}
 
 export function judgeDelete(command: string, at: { root: string; cwd: string; home: string | undefined }, prompt: () => string, env: Env): string | null {
   if (!/\b(rm|rmdir|trash|mv|find|ninja|make|cmake|git|rmtree|rmSync|rm_rf|remove_tree)\b/.test(command)) return null;
@@ -94,7 +122,11 @@ export function judgeDelete(command: string, at: { root: string; cwd: string; ho
   const main = dirname(resolve(at.root, common));
   const pool = reusePool(main);
   const hit = [...new Set(targets.flatMap((t) => reached(t, pool.filter((w) => w.kept))))];
-  if (!hit.length || askedToDelete(prompt())) return null;
+  const reachedCaches = cachesReached(main, targets);
+  if (!hit.length && !reachedCaches.length) return null;
+  const words = prompt();
+  const refused = askedForCache(words, reachedCaches.map((c) => basename(c.path))) ? [] : reachedCaches;
+  if (!hit.length || askedToDelete(words)) return refused.length ? cacheWarning(main, refused, env) : null;
   const sizes = folderSizes(hit.flatMap((w) => w.built), env, 4000);
   const held = [...sizes.values()].reduce((a, b) => a + b, 0);
   const base = real(baseTree(main));

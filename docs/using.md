@@ -213,6 +213,7 @@ A new worktree's first build configures and compiles everything, so the kit reus
 - `kit.mjs worktree add` switches an idle worktree that already holds a built build folder to the new branch (`--fresh` makes a new one).
 - One base worktree per compiled project stays on the trunk: `guards.git.baseWorktree` in `.claude/layout.json` (`base`), made by `init` and `update`, brought up to date and built by `kit.mjs worktree base`.
 - The reuse pool is the base and the `guards.disk.keepBuilt` (3) most recently built worktrees. A command that would delete it is refused with what it costs, unless you ask for it yourself ("delete the base worktree").
+- A test's input cache is kept by `clean`, `prune-builds` and the delete guard: a folder under `build/` that a tracked test or tool reads, by its path, its parent, its name as a path part (`"build" / "runs-8"`, `${DIR}/runs-8`) or a pattern (`build/runs-*`). Each is reported with its size and the file that reads it. A folder holding committed evidence is kept too. List what a scan cannot see in `guards.disk.keep` (paths from the project root, `*` allowed). To delete a cache, ask for it yourself ("delete the test cache").
 - `node .claude/tools/cmake-shared.mjs configure ...` takes each pinned fetched framework from one folder for the whole machine; `measure -- <build>` says how many compiles the cache served.
 
 ## Working across projects

@@ -1,6 +1,6 @@
 // The scratch output `clean` may take (KWB-590): a file older than `guards.disk.scratchDays` that no tracked file of any checkout
-// names, that git does not track and that no process names. A build folder inside the scratch is one unit: all of it or none, so a
-// build is never left half there.
+// names, that git does not track, that no process names and that no kept cache (KWB-598) holds or lies in. A build folder inside the
+// scratch is one unit: all of it or none, so a build is never left half there.
 import { existsSync, lstatSync, readdirSync, rmSync } from 'node:fs';
 import { basename, join, relative } from 'node:path';
 import { slash } from '../packs/base/hooks/lib/files.mts';
@@ -51,7 +51,7 @@ export function namedIn(checkouts: readonly string[], scratch: string, names: re
   return { paths, names: found };
 }
 
-export interface ScratchRule { days: number; now: number; processes: Running; checkouts: readonly string[] }
+export interface ScratchRule { days: number; now: number; processes: Running; checkouts: readonly string[]; kept?: readonly string[] }
 
 /** The units of one checkout's scratch folder that may go: old, untracked, unnamed and in no process's hands. */
 export function oldScratch(checkout: string, scratch: string, rule: ScratchRule): Unit[] {
@@ -63,7 +63,9 @@ export function oldScratch(checkout: string, scratch: string, rule: ScratchRule)
   const kept = tracked.stdout.split('\0').filter(Boolean).map((p) => join(checkout, p));
   const named = namedIn(rule.checkouts, scratch, old.map((u) => basename(u.path)));
   const held = (path: string): boolean => rule.processes.rows.some((r) => r.cmd.includes(path)) || [...rule.processes.cwds.values()].some((d) => d === path || d.startsWith(`${path}/`));
+  const cached = (path: string): boolean => (rule.kept ?? []).some((k) => path === k || path.startsWith(`${k}/`) || k.startsWith(`${path}/`));
   return old.filter((u) => {
+    if (cached(u.path)) return false;
     const rel = slash(relative(root, u.path));
     return !kept.some((k) => k === u.path || k.startsWith(`${u.path}/`)) && !named.names.has(basename(u.path)) && !held(u.path) &&
       ![...named.paths].some((p) => rel === p || rel.startsWith(`${p}/`) || p.startsWith(`${rel}/`));

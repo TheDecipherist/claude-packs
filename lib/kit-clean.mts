@@ -1,8 +1,9 @@
 // clean (KWB-590): the one cleanup. Run bare it reports and deletes nothing: each worktree's build size, branch, whether it has
 // landed, is idle, is the base or in the reuse pool; the scratch output, evidence copies, .pack-new files and the compiler cache;
 // the largest build folder's targets. With --apply it deletes only what costs no build: the build folders of idle worktrees
-// outside the pool (oldest first; never one another kept build reads from) and old scratch nothing names. An idle worktree has
-// nothing uncommitted, nothing unpushed and no process in it (lib/idle-worktree.mts), and is judged again just before it goes.
+// outside the pool (oldest first; never one another kept build reads from) and old scratch nothing names. A folder a tracked test
+// or tool reads, one layout.json keeps and one holding committed evidence stay (lib/kept-caches.mts, KWB-598), each reported.
+// An idle worktree has nothing uncommitted, nothing unpushed and no process in it (lib/idle-worktree.mts), and is judged again just before it goes.
 //   claude-packs clean [--apply] [--force]     --force: clear although the compiler cache is nearly full
 import { existsSync } from 'node:fs';
 import { basename, join, relative } from 'node:path';
@@ -14,12 +15,13 @@ import { readText } from '../packs/base/hooks/lib/files.mts';
 import { gitRun } from '../packs/base/hooks/lib/git-run.mts';
 import { running, whyBusy } from '../packs/base/hooks/lib/idle-worktree.mts';
 import type { Running } from '../packs/base/hooks/lib/idle-worktree.mts';
+import { cacheFinder } from '../packs/base/hooks/lib/kept-caches.mts';
 import { readLayout, scratchFolder } from '../packs/base/hooks/lib/layout.mts';
 import { baseTree, builtAt, diskConfig, reusePool } from '../packs/base/hooks/lib/reuse-pool.mts';
 import { trunkOf } from '../packs/base/hooks/lib/trunk.mts';
 import type { Logger } from '../packs/base/hooks/lib/types.d.mts';
 import { oldScratch, removeScratch, scratchUnits } from './clean-scratch.mts';
-import { clear, staying } from './kit-prune.mts';
+import { clear, keptIn, saidKept, staying } from './kit-prune.mts';
 import { mainCheckout } from './kit-worktree.mts';
 
 const CACHE_FULL = 0.9;
@@ -88,23 +90,28 @@ export function cleanCommand(dir: string, log: Logger, { apply = false, force = 
   const largest = [...sizes].sort((a, b) => b[1] - a[1])[0];
   if (largest) for (const line of [`largest build folder: ${relative(main, largest[0])} (${gigabytes(largest[1])})`, ...causeLines(largest[0])]) log(line);
 
+  const find = cacheFinder(main);
+  const caches = new Map([main, ...trees].map((c) => [c, find(c)]));
+  const held = saidKept(main, [...caches.values()].flat(), log);
+
   const full = figures !== null && figures.max > 0 && figures.used >= figures.max * CACHE_FULL && !force;
   if (full) log('the compiler cache is nearly full: it does not hold what a cleared build held, so no build folder is cleared (raise it, or --force)');
   const open = rows.filter((r) => !full && !r.pooled && r.why === null && r.folders.length).sort((a, b) => builtAt(a.folders) - builtAt(b.folders));
   const doomed = open.flatMap((r) => r.folders);
   const read = readByOthers(doomed, all);
   const scratched = rows.filter((r) => !r.pooled && r.why === null).map((r) => r.tree);
-  const rule = { days: diskConfig(main).scratchDays, now, processes: asked.processes, checkouts: [main, ...trees] };
+  const rule = { days: diskConfig(main).scratchDays, now, processes: asked.processes, checkouts: [main, ...trees],
+    kept: [...caches.values()].flat().map((c) => c.path) };
   for (const folder of read) log(`kept ${relative(main, folder)}: another build reads from it`);
   let freed = 0;
   for (const r of open) {
     const why = apply ? whyBusy(main, r.tree, how()) : null;   // judged again: someone may have started in it since
     if (why !== null) { log(`kept ${basename(r.tree)}: ${why}`); continue; }
-    const keep = apply ? staying(r.tree) : [];
+    const keep = apply ? staying(r.tree, caches.get(r.tree) ?? []) : [];
     for (const folder of r.folders.filter((f) => !read.has(f))) {
       const before = sizes.get(folder) ?? 0;
       if (apply) clear(r.tree, folder, keep);
-      const gone = before - (apply ? total(folderSizes([folder].filter((f) => existsSync(f)), process.env), [folder]) : 0);
+      const gone = Math.max(before - (apply ? total(folderSizes([folder].filter((f) => existsSync(f)), process.env), [folder]) : keptIn(folder, held)), 0);
       freed += gone;
       log(`${apply ? 'cleared' : 'would clear'} ${relative(main, folder)} (${gigabytes(gone)})`);
     }

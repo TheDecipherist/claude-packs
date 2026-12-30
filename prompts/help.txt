@@ -106,12 +106,13 @@ The machine:
                      what the disk holds: each worktree's build size, branch, landed, idle or pooled, the scratch output,
                      evidence, .pack-new files, the compiler cache and the largest build folder's targets. Deletes nothing
                      without --apply, which clears the build folders of idle worktrees outside the reuse pool (oldest
-                     first) and scratch older than guards.disk.scratchDays (7) that no tracked file names
+                     first) and scratch older than guards.disk.scratchDays (7) that no tracked file names. Kept, and reported:
+                     folders under build/ that a tracked test or tool reads, guards.disk.keep, committed evidence
   worktree prune-builds [--dry-run] [--force]
                      keeps the reuse pool (the base and the guards.disk.keepBuilt newest built, 3), oldest first, and
                      not while the compiler cache is nearly full (--force)
                      clears the CMake build trees under out/ and build/ of worktrees whose work is on origin/<trunk> and
-                     that hold no tracked change (--dry-run lists them); never build/evidence or the main checkout
+                     that hold no tracked change (--dry-run lists them); never build/evidence, a kept cache or the main checkout
   global add|remove|doctor
                      the global part, exactly three pieces: latest-versions (skill and
                      version-pin-guard), gnu-shell, shell-traps, in ~/.claude (never

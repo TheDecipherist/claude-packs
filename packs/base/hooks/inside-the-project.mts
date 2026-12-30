@@ -167,6 +167,10 @@ export function selftest(): number {
   const fromInner = (command: string): number | null => runHook(hookFile, inner, bashOf(command, inner)).status;
   git(proj, 'worktree', 'add', '-q', '--detach', join(proj, '.claude/worktrees/base'));   // KWB-586: the base worktree
   put(join(parent, 'yes.jsonl'), '{"type":"user","message":{"role":"user","content":"Delete the base worktree."}}\n');
+  put(join(proj, 'tests/read.py'), 'RUNS = ROOT / "build" / "runs-1"\n');   // KWB-598: a tracked test reads a cache in build/
+  git(proj, 'add', 'tests/read.py');
+  put(join(proj, 'build/runs-1/out.tsv'), 'x');
+  put(join(proj, 'build/trial-2/out.tsv'), 'x');
   const before = snapshot(parent);   // the folders as the judge finds them: the rows below must leave them as they are
   const run = (payload: unknown): number | null => runHook(hookFile, proj, payload).status;
   const sh = (command: string): number | null => run(bashOf(command, proj));
@@ -193,6 +197,9 @@ export function selftest(): number {
     ['KWB-586: the base worktree removed by git', sh('git worktree remove --force .claude/worktrees/base'), 2],
     ['KWB-586: an unrelated delete', sh('rm -rf src/a.ts'), 0],
     ['KWB-586: the user asked for it in their own words', run({ ...(bashOf('rm -rf .claude/worktrees/base', proj) as object), transcript_path: join(parent, 'yes.jsonl') }), 0],
+    ["KWB-598: a test's input cache deleted", sh('rm -rf build/runs-1'), 2],
+    ['KWB-598: the folder over it deleted', sh('rm -rf build'), 2],
+    ['KWB-598: build output nothing reads deleted', sh('rm -rf build/trial-2'), 0],
     ['a judge writes no file (the write trap)', writtenSince(parent, before).join(','), ''],
   ]);
 }

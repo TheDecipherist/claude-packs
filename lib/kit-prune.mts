@@ -2,7 +2,8 @@
 // worktrees kept about 60 GB of them, and nothing said so until the disk was full. A worktree is cleared only when all hold: it is a
 // worktree of this repo under .claude/worktrees (never the main checkout), its HEAD is on origin/<trunk>, no tracked file is changed,
 // and its branch is not one made and not yet worked on. In it, only folders under out/ and build/ holding a CMakeCache.txt go;
-// build/evidence, every tracked file and any worktree nested there stay. A tree that is cleared is built again by the next build.
+// build/evidence, every tracked file, any worktree nested there and every kept cache (lib/kept-caches.mts, KWB-598) stay. A tree
+// that is cleared is built again by the next build.
 // The reuse pool is never cleared (KWB-586: the base worktree and the newest built ones; a new task builds in them), the oldest goes
 // first, and while the shared compiler cache is nearly full nothing is cleared: what it does not hold is compiled from nothing.
 import { existsSync, lstatSync, readdirSync, rmSync } from 'node:fs';
@@ -13,6 +14,8 @@ import { folderSizes, gigabytes, listWorktrees } from '../packs/base/hooks/lib/d
 import { gitRun } from '../packs/base/hooks/lib/git-run.mts';
 import { buildTrees, hasOwnCommit } from '../packs/base/hooks/lib/idle-worktree.mts';
 import { poolConfig, reusePool } from '../packs/base/hooks/lib/reuse-pool.mts';
+import { cacheFinder } from '../packs/base/hooks/lib/kept-caches.mts';
+import type { Kept } from '../packs/base/hooks/lib/kept-caches.mts';
 import { isWorktreeOfProject, real } from '../packs/base/hooks/lib/project.mts';
 import { freshRemoteRef } from '../packs/base/hooks/lib/remote-ref.mts';
 import type { HeadsOptions } from '../packs/base/hooks/lib/remote-heads.mts';
@@ -42,22 +45,34 @@ export function keptBecause(main: string, worktree: string, trunk: string): stri
 }
 
 /** What inside a build tree stays: build/evidence, tracked files, and any worktree registered inside this one (paths from `worktree`). */
-export function staying(worktree: string): string[] {
+export function staying(worktree: string, caches: readonly Kept[]): string[] {
   const tracked = git(worktree, ['ls-files', '-z', '--', ...ROOTS]);
   if (!tracked.ok) throw new Error(`git ls-files failed in ${worktree}: nothing cleared there`);
   const nested = git(worktree, ['worktree', 'list', '--porcelain']).stdout.split('\n').filter((l) => l.startsWith('worktree '))
     .map((l) => relative(real(worktree), real(l.slice('worktree '.length)))).filter((p) => !p.startsWith('..'));
-  return [...tracked.stdout.split('\0'), ...nested, ...(existsSync(join(worktree, KEPT)) ? [KEPT] : [])].filter(Boolean);
+  const kept = caches.map((c) => relative(worktree, c.path));
+  return [...tracked.stdout.split('\0'), ...nested, ...kept, ...(existsSync(join(worktree, KEPT)) ? [KEPT] : [])].filter(Boolean);
 }
 
 /** Removes `at` but for what stays. Refuses any path that is not under the worktree's own out/ or build/. */
 export function clear(worktree: string, at: string, keep: readonly string[]): void {
   const rel = relative(worktree, at);
   if (!/^(out|build)(\/|$)/.test(rel)) throw new Error(`refused to remove "${at}": not under out/ or build/ of ${worktree}`);
-  if (!keep.some((k) => k === rel || k.startsWith(`${rel}/`))) { rmSync(at, { recursive: true, force: true }); return; }
-  if (keep.includes(rel)) return;
+  if (keep.some((k) => rel === k || rel.startsWith(`${k}/`))) return;
+  if (!keep.some((k) => k.startsWith(`${rel}/`))) { rmSync(at, { recursive: true, force: true }); return; }
   for (const name of readdirSync(at)) clear(worktree, join(at, name), keep);
 }
+
+/** Says each kept path of one checkout with its size and why it stays, and gives the sizes by path. */
+export function saidKept(main: string, caches: readonly Kept[], log: Logger): Map<string, number> {
+  const sizes = folderSizes(caches.map((c) => c.path), process.env);
+  for (const c of caches) log(`kept cache ${relative(main, c.path)} (${gigabytes(sizes.get(c.path) ?? 0)}): ${c.why}`);
+  return sizes;
+}
+
+/** What of `folder`'s size stays because a kept path lies in it. */
+export const keptIn = (folder: string, sizes: ReadonlyMap<string, number>): number =>
+  [...sizes].reduce((sum, [path, bytes]) => sum + (path === folder || path.startsWith(`${folder}/`) ? bytes : 0), 0);
 
 /** Lists, and without `dryRun` clears, the build trees of every landed worktree of the project whose main checkout is `main`. */
 export function pruneBuilds(main: string, gitGuards: HeadsOptions, dryRun: boolean, log: Logger, force = false,
@@ -78,16 +93,20 @@ export function pruneBuilds(main: string, gitGuards: HeadsOptions, dryRun: boole
   const kept = new Set(pool.filter((w) => w.kept).map((w) => w.tree));
   log(`the reuse pool is kept: the base worktree and the ${poolConfig(main).keepBuilt} most recently built (layout.json guards.disk.keepBuilt)`);
   const oldestFirst = [...pool].reverse().map((w) => w.tree);
+  const find = cacheFinder(main);
+  saidKept(main, find(main), log);
   for (const worktree of [...oldestFirst, ...listWorktrees(main).filter((t) => !oldestFirst.includes(t))]) {
+    const caches = find(worktree);
+    const held = saidKept(main, caches, log);
     const trees = buildTrees(worktree);
     if (!trees.length) continue;
     const why = kept.has(worktree) ? 'it is in the reuse pool: the next task builds in it' : keptBecause(main, worktree, trunk);
     if (why !== null) { log(`kept ${basename(worktree)}: ${why}`); continue; }
     const sizes = folderSizes(trees, process.env);
-    const keep = staying(worktree);
+    const keep = staying(worktree, caches);
     for (const tree of trees) {
       if (!dryRun) clear(worktree, tree, keep);
-      const bytes = sizes.get(tree) ?? 0;
+      const bytes = Math.max((sizes.get(tree) ?? 0) - keptIn(tree, held), 0);
       total += bytes;
       count += 1;
       log(`${dryRun ? 'would clear' : 'cleared'} ${relative(main, tree)} (${gigabytes(bytes)})`);

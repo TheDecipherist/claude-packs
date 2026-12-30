@@ -1,7 +1,7 @@
 // reuse-pool: the build folders a project keeps (KWB-586: a disk cleanup deleted the objects of 24 idle worktrees as "pure cache",
 // and every build after it started from nothing). Kept: the base worktree and the most recently built worktrees. Read by the
 // guard (lib/delete-guard.mts), by `worktree prune-builds` and by the idle-worktree survey.
-//   layout.json "guards": { "git": { "baseWorktree": "base" }, "disk": { "keepBuilt": 3, "warnGb": 150, "scratchDays": 7 } }
+//   layout.json "guards": { "git": { "baseWorktree": "base" }, "disk": { "keepBuilt": 3, "warnGb": 150, "scratchDays": 7, "keep": [] } }
 import { existsSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { builtFolders } from './built.mts';
@@ -12,11 +12,12 @@ export const POOL = { base: 'base', keepBuilt: 3 } as const;
 
 export interface PoolConfig { base: string; keepBuilt: number }
 
-/** `guards.disk`: the build output, in all and in one folder, that is said as too much, and the age past which `clean --apply` takes unnamed scratch. */
-export function diskConfig(main: string): { warnGb: number; folderGb: number; scratchDays: number } {
-  const disk = (readLayout(main).guards ?? {})['disk'] as { warnGb?: unknown; folderGb?: unknown; scratchDays?: unknown } | undefined;
+/** `guards.disk`: the build output, in all and in one folder, that is said as too much, the age past which `clean --apply` takes unnamed scratch, and the paths no cleanup takes. */
+export function diskConfig(main: string): { warnGb: number; folderGb: number; scratchDays: number; keep: string[] } {
+  const disk = (readLayout(main).guards ?? {})['disk'] as { warnGb?: unknown; folderGb?: unknown; scratchDays?: unknown; keep?: unknown } | undefined;
   const or = (value: unknown, otherwise: number): number => (typeof value === 'number' && value >= 0 ? value : otherwise);
-  return { warnGb: or(disk?.warnGb, 150), folderGb: or(disk?.folderGb, 10), scratchDays: or(disk?.scratchDays, 7) };
+  const keep = Array.isArray(disk?.keep) ? disk.keep.filter((k): k is string => typeof k === 'string') : [];
+  return { warnGb: or(disk?.warnGb, 150), folderGb: or(disk?.folderGb, 10), scratchDays: or(disk?.scratchDays, 7), keep };
 }
 
 export function poolConfig(main: string): PoolConfig {
