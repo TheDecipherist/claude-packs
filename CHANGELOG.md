@@ -10,6 +10,8 @@ What each release adds, changes and fixes. KWB numbers are rows of the kit's fau
 - synth-creator, build-guard: the build queue it names is a path that exists where the command runs, so a build in a linked library goes through it (KWB-593)
 - synth-creator, protect-vendor and base's write guards: a straight-line program's reassigned path name is read, and a record's field naming a file is no write (KWB-594)
 - base: every refusal ends with its id and the command that marks it (KWB-594)
+- base, resident daemon: a PostToolUse call a hook complains of is still recorded (the source index, the agent ledger, the skill log, the parameter lock); a full disk left them all unrun (KWB-597)
+- the kit's release gate runs again the test file that failed, never the helper a contract test is written in, and refuses a failure it cannot map (KWB-596)
 
 ## 2.1.37 (2026-12-30)
 

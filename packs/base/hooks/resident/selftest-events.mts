@@ -66,7 +66,9 @@ export async function eventCases(cases: VerdictRow[]): Promise<void> {
     cases.push(['two serial hooks (30 ms, then 0) keep their order', readText(join(rig.dir, 'ser.txt')), 'ababab']);
 
     const post = await ask(rig, eventText(rig, 'PostRef', {}, 'PostToolUse'));
-    cases.push(['a refused PostToolUse call: its recorder does not run', post.code === 2 && !existsSync(join(rig.dir, 'post.txt')), true]);
+    // KWB-597: the call has run, so a hook's complaint about it (time-guard, the disk filling) leaves it to be recorded all the same
+    await waitFor(() => existsSync(join(rig.dir, 'post.txt')), 3000);
+    cases.push(['a refused PostToolUse call: its recorder still runs, the call having happened', post.code === 2 && existsSync(join(rig.dir, 'post.txt')), true]);
 
     // a refused Stop is a send-back that happened, and its recorder counts it (making-check-count; KWB-next, forty send-backs never
     // reached the limit of three); a refused SubagentStop is not: the agent goes on
