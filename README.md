@@ -25,6 +25,11 @@ The measurements, how the Go proxy works and everything added since 1.8.2: [What
 The last five releases: what was added, changed, fixed and made faster.
 
 <!-- generated:changelog:start -->
+**2.1.40** (2026-12-30)
+
+- Fixed: base, inside-the-project: the delete guard reads only the commands that run, so a command that writes source or notes naming a delete is no longer refused; a shell's `-c` text and heredoc are still judged [KWB-599].
+- Fixed: base, stay-inside: the selftest starts 11 git processes instead of 66, and none through macOS's git launcher, so it stays far from doctor's time limit on a loaded machine [KWB-600].
+
 **2.1.39** (2026-12-30)
 
 - Added: base: `guards.disk.keep` in layout.json lists paths no cleanup takes, for what a scan of tests and tools cannot see (KWB-598).
@@ -55,17 +60,6 @@ The last five releases: what was added, changed, fixed and made faster.
 - Fixed: base: doctor fails when a committed hook or tool imports a file git does not track (KWB-587).
 - Fixed: base: `update` run in a worktree writes that worktree's layout.json and package.json, never the main checkout's (KWB-588).
 - Fixed: base: the resident daemon runs a hook that failed to load on a fresh worker once its files change, with no restart (KWB-589).
-
-**2.1.35** (2026-12-30)
-
-- Added: base: `kit.mjs worktree add` switches an idle worktree that already holds a built build folder to the new branch, so its build is incremental; `--fresh` makes a new one, and a new one says why none was reusable (KWB-585).
-- Added: base: inside-the-project names an idle built worktree when `git worktree add` or an agent brief asks for a new one (KWB-585).
-- Added: base: a base worktree per compiled project, on the trunk, made by `init` and `update` and named in layout.json `guards.git.baseWorktree`; `kit.mjs worktree base` brings it up to date and builds it (KWB-586).
-- Added: base: inside-the-project refuses a command that would delete or empty the base worktree or a kept build folder, says what it costs, and allows it when the user asks for it (KWB-586).
-- Added: cpp: `cmake-shared.mjs configure` takes each pinned fetched framework from one folder for the whole machine; `measure` says how many compiles the cache served and how many ran (KWB-585).
-- Added: cpp: compile-cache says when a configure would fetch a checkout's own copy of a framework (KWB-585).
-- Changed: base: `worktree prune-builds` keeps the reuse pool (the base and the `guards.disk.keepBuilt` newest built worktrees), clears oldest first, and clears nothing while the compiler cache is nearly full unless `--force` (KWB-586).
-- Changed: base, cpp: the worktree and compiler cache rules, the load and build-preflight skills: reuse a built build folder; it is not pure cache (KWB-585, KWB-586).
 
 Every release: [CHANGELOG.md](https://github.com/TheDecipherist/claude-packs/blob/main/CHANGELOG.md).
 <!-- generated:changelog:end -->
