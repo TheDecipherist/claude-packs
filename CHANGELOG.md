@@ -11,6 +11,7 @@ What each release adds, changes and fixes. KWB numbers are rows of the kit's fau
 ### Fixed
 
 - synth-creator pack, `buildq`: a build of a project with `CONFIGURE_DEPENDS` globs is sized (the glob check runs first), links are not counted, and a build with no work starts at once and takes no cores (KWB-615).
+- `inside-the-project`, `clean`, `worktree add`: a process working in a worktree is seen on a machine whose process list is over 1 MB (KWB-622).
 - `clean`: each tracked content is read once, only worktrees with something to clear are judged, it says what it is reading, stops at 60 s with nothing deleted, and one run at a time (KWB-617).
 - global `version-pin-guard`: a copy of a dependency file into a git-ignored folder pins nothing (KWB-618).
 
