@@ -5,7 +5,7 @@
 // granted to one build), so no test waits on the machine's real
 // jobs or load. First test for the command (W5).
 import { spawn } from 'node:child_process';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { chmodSync, mkdirSync, writeFileSync } from 'node:fs';
 import { assert, fresh, join, readFileSync, spawnSync, test } from '../../kit-cli.mts';
 import { put } from '../../../packs/base/hooks/lib/files.mts';
 import { plantGovernorJob } from '../../governor-plant.mts';
@@ -104,6 +104,66 @@ test('two builds of one build folder run one after the other; builds of two fold
   writeFileSync(log, '');
   assert.deepEqual(await Promise.all([job('one', 'c'), job('two', 'd')]), [0, 0]);
   assert.deepEqual(ends(), ['start', 'start', 'end', 'end'], 'two folders: side by side');
+});
+
+// KWB-582 (vsynthgt KF-1820): two builds let in at once loaded the machine to 15-20, since neither was told its share. On a
+// planted 8-core machine: stand-ins for cmake, ninja, make and ctest on the PATH print what they were handed.
+const EIGHT = configOf(0.8);
+const BIN = fresh('buildq-bin-');
+for (const tool of ['cmake', 'ninja', 'make', 'ctest']) {
+  put(join(BIN, tool), '#!/bin/sh\necho "ran $* level=$CMAKE_BUILD_PARALLEL_LEVEL"\n');
+  chmodSync(join(BIN, tool), 0o755);
+}
+const eight = (governor: string, load = '0'): NodeJS.ProcessEnv => ({ ...envOf(governor, EIGHT), CLAUDE_PACKS_GOVERNOR_CORES: '8',
+  CLAUDE_PACKS_GOVERNOR_LOAD: load, BUILDQ_CORES: '16', PATH: `${BIN}:${process.env['PATH'] ?? ''}` });
+/** The tool with `builds` builds running, its own counted: the others planted with one core each. */
+const among = (builds: number, args: readonly string[]) => {
+  const governor = fresh('buildq-share-');
+  if (builds === 2) plantGovernorJob(governor, process.pid, 1);
+  return spawnSync('node', [TOOL, ...args], { encoding: 'utf8', cwd: governor, env: eight(governor) });
+};
+
+test('one build is given its share as a job count on its command line, and the count is said (KWB-582)', () => {
+  const r = among(1, ['cmake', '--build', 'out']);
+  assert.equal(r.stdout.trim(), 'ran --build out --parallel 6 level=6', r.stderr);
+  assert.match(r.stderr, /buildq: 6 jobs .*8 cores, 1 build running/);
+});
+
+test('with two builds running each is given (cores - 1) / 2: cmake, ninja, make and a wrapper\'s environment (KWB-582)', () => {
+  const r = among(2, ['cmake', '--build', 'out', '--', '-k']);
+  assert.equal(r.stdout.trim(), 'ran --build out --parallel 3 -- -k level=3', r.stderr);
+  assert.match(r.stderr, /buildq: 3 jobs .*2 builds running/);
+  assert.equal(among(2, ['ninja', 'x']).stdout.trim(), 'ran -j3 x level=3');
+  assert.equal(among(2, ['make', 'x']).stdout.trim(), 'ran -j3 x level=3');
+  assert.equal(among(2, ['sh', '-c', 'echo $CMAKE_BUILD_PARALLEL_LEVEL']).stdout.trim(), '3');
+});
+
+test('a command that names a lower job count keeps it; a higher one or a bare --parallel gets the share (KWB-582)', () => {
+  const low = among(2, ['cmake', '--build', 'out', '--parallel', '2']);
+  assert.equal(low.stdout.trim(), 'ran --build out --parallel 2 level=3', low.stderr);
+  assert.match(low.stderr, /buildq: 2 jobs/);
+  assert.equal(among(2, ['cmake', '--build', 'out', '--', '-j2']).stdout.trim(), 'ran --build out -- -j2 level=3');
+  assert.equal(among(2, ['ninja', '-j1']).stdout.trim(), 'ran -j1 level=3');
+  assert.equal(among(2, ['cmake', '--build', 'out', '-j', '16']).stdout.trim(), 'ran --build out -j 3 level=3');
+  assert.equal(among(2, ['cmake', '--build', 'out', '--parallel']).stdout.trim(), 'ran --build out --parallel 3 level=3');
+});
+
+/** A build folder whose ctest recorded this test as taking `seconds`. */
+const testFolder = (seconds: number): string => {
+  const dir = fresh('buildq-cost-');
+  put(join(dir, 'Testing', 'Temporary', 'CTestCostData.txt'), `editor.reach 3 ${seconds}\n---\n`);
+  return dir;
+};
+
+test('a ctest known slow is held while the load is high, and says why; a quick one and a quiet machine start (KWB-582)', async () => {
+  const slow = testFolder(3600);
+  const run = (folder: string, load: string) => spawnSync('node', [TOOL, 'ctest', '--test-dir', folder, '-R', 'editor'],
+    { encoding: 'utf8', env: eight(fresh('buildq-long-'), load), timeout: 4000 });
+  assert.match(run(testFolder(2), '4').stdout, /^ran --test-dir/, 'a quick test starts at this load');
+  assert.match(run(slow, '0').stdout, /^ran --test-dir/, 'a slow test starts on a quiet machine');
+  const held = run(slow, '4');
+  assert.equal(held.stdout, '', 'the slow test is not started at this load');
+  assert.match(held.stderr, /buildq: held: .*editor\.reach.*load 4\.0/);
 });
 
 test('no command says how to use it and exits 2', () => {
