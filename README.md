@@ -25,6 +25,15 @@ The measurements, how the Go proxy works and everything added since 1.8.2: [What
 The last five releases: what was added, changed, fixed and made faster.
 
 <!-- generated:changelog:start -->
+**2.1.38** (2026-12-30)
+
+- Fixed: cpp, compile-cache: a build of a folder that cannot build is refused with the reconfigure to run: its CMakeFiles folder gone, its cached compiler gone, or a cached SDK include of another developer folder than its compiler's (KWB-592)
+- Fixed: synth-creator, build-guard: the build queue it names is a path that exists where the command runs, so a build in a linked library goes through it (KWB-593)
+- Fixed: synth-creator, protect-vendor and base's write guards: a straight-line program's reassigned path name is read, and a record's field naming a file is no write (KWB-594)
+- Fixed: base: every refusal ends with its id and the command that marks it (KWB-594)
+- Fixed: base, resident daemon: a PostToolUse call a hook complains of is still recorded (the source index, the agent ledger, the skill log, the parameter lock); a full disk left them all unrun (KWB-597)
+- Fixed: the kit's release gate runs again the test file that failed, never the helper a contract test is written in, and refuses a failure it cannot map (KWB-596)
+
 **2.1.37** (2026-12-30)
 
 - Added: cpp: the rule `cpp-a-plant-compiles-only-its-file`: a test plant compiles only the file its fault lives in and links the rest from one shared OBJECT library, the framework is one static library, and the shipped product keeps its own compile (KWB-591).
@@ -57,12 +66,6 @@ The last five releases: what was added, changed, fixed and made faster.
 - Fixed: base `quiet-test`: the Mac focus guard costs close to nothing: one look a second, one `lsappinfo` call while nothing changes, tools spawned by full path (a runner used 70% of a core before) [KWB-583]
 - Fixed: base `quiet-test`: an app a test run brought to the front is sent back again on macOS 27, whose `lsappinfo` words the answer differently [KWB-583]
 - Fixed: global `gnu-shell`: a session's PATH no longer grows by eight entries at every resume, clear and compact; run `npx @thedecipherist/claude-packs global add` to take it [KWB-584]
-
-**2.1.33** (2026-12-30)
-
-- Fixed: synth-creator, `buildq`: each running build is handed its share of the cores, (cores - 1) / builds running, never over its grant, on its command line (`--parallel`, `-j`) and in its environment, and says the count; a lower count the command names stays (KWB-582).
-- Fixed: synth-creator, `buildq`: a long test run (CTest's recorded time, or what the same command took last time) waits until the load is under half the governor's ceiling and says why (KWB-582).
-- Fixed: base and synth-creator, skills `load` and `build-through-the-queue`: a line on the job share and the held long run (KWB-582).
 
 Every release: [CHANGELOG.md](https://github.com/TheDecipherist/claude-packs/blob/main/CHANGELOG.md).
 <!-- generated:changelog:end -->
