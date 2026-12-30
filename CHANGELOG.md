@@ -2,6 +2,15 @@
 
 What each release adds, changes and fixes. KWB numbers are rows of the kit's fault log, `workflow-bugs.md`.
 
+## 2.1.38 (unreleased: work/2.1.38-kf1840)
+
+### Fixed
+
+- cpp, compile-cache: a build of a folder that cannot build is refused with the reconfigure to run: its CMakeFiles folder gone, its cached compiler gone, or a cached SDK include of another developer folder than its compiler's (KWB-592)
+- synth-creator, build-guard: the build queue it names is a path that exists where the command runs, so a build in a linked library goes through it (KWB-593)
+- synth-creator, protect-vendor and base's write guards: a straight-line program's reassigned path name is read, and a record's field naming a file is no write (KWB-594)
+- base: every refusal ends with its id and the command that marks it (KWB-594)
+
 ## 2.1.37 (2026-12-30)
 
 ### Added
