@@ -15,6 +15,7 @@ import { fixPlan } from './fix-plan.mts';
 import { globalAdd, globalDoctor, globalRemove } from './global.mts';
 import { blockPacks, installFrom, readInstallBlock } from './install-block.mts';
 import { lockCommand } from './kit-lock.mts';
+import { ensureBase } from './kit-base.mts';
 import { worktreeCommand } from './kit-worktree.mts';
 import { daemonCommand } from './daemon-cli.mts';
 import { topCommand } from './top-cli.mts';
@@ -228,6 +229,7 @@ const COMMANDS: Record<string, Command> = {
   update: async (run) => {
     if (run.installed.length === 0) throw new Error('nothing installed here; run init first');
     await sync(run.dir, run.installed, { force: run.force, mkdirs: true, sources: run.fetched });
+    ensureBase(run.dir, console.log);
     return finish(run.dir);
   },
   'update-all': updateAll,
@@ -264,7 +266,7 @@ const COMMANDS: Record<string, Command> = {
     if (run.rest[0] !== 'scan') throw new Error('use `dup scan [--dir <project>]`');
     return dupScan(run.dir);
   },
-  worktree: (run) => worktreeCommand(run.dir, run.rest, run.value, console.log, run.dryRun, run.fresh),
+  worktree: (run) => worktreeCommand(run.dir, run.rest, run.value, console.log, run.dryRun, run.fresh, run.force),
   lock: (run) => lockCommand(run.rest[0] ?? '', run.dir, { force: run.force, branch: run.value['--branch'] }),
   list: () => listPacks(),
 };

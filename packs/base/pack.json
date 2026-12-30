@@ -6,6 +6,11 @@
   "fits": [],
   "requires": [],
   "tests": {
+    "hooks/lib/built.mts": ["test/unit/idle-worktree.test.mts"],
+    "hooks/lib/idle-worktree.mts": ["test/unit/idle-worktree.test.mts"],
+    "hooks/lib/reuse-pool.mts": ["test/unit/hooks-lib/delete-guard.test.mts", "test/unit/kit-prune.test.mts"],
+    "hooks/lib/delete-guard.mts": ["test/unit/hooks-lib/delete-guard.test.mts"],
+    "hooks/lib/worktree-advice.mts": ["test/unit/hooks-lib/delete-guard.test.mts"],
     "hooks/lib/step-finish.mts": ["test/unit/hooks-lib/step-finish.test.mts", "test/hooks/synth-creator/app-proof.test.mts", "test/hooks/audio-core/coupling-gate.test.mts"],
     "hooks/lib/asked-index.mts": [],
     "hooks/lib/background-agents.mts": ["test/hooks/base/agents-held.test.mts"],
@@ -56,7 +61,7 @@
     "hooks/git-guard.mts": ["test/hooks/base/git-guard.test.mts"],
     "hooks/governor-route.mts": ["test/hooks/base/governor-route.test.mts"],
     "hooks/heartbeat.mts": ["test/hooks/base/heartbeat.test.mts"],
-    "hooks/inside-the-project.mts": ["test/hooks/base/inside-the-project.test.mts"],
+    "hooks/inside-the-project.mts": ["test/hooks/base/inside-the-project.test.mts", "test/unit/hooks-lib/delete-guard.test.mts"],
     "hooks/kit-fresh.mts": ["test/hooks/base/kit-fresh.test.mts"],
     "hooks/lesson-checks.mts": ["test/hooks/base/lesson-checks-articles.test.mts", "test/hooks/base/lesson-checks.test.mts"],
     "hooks/lib/apply-edit.mts": ["test/unit/hooks-lib/apply-edit.test.mts"],
@@ -545,6 +550,13 @@
       {
         "matcher": "Agent|Task",
         "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/inside-the-project.mjs\"",
+            "role": "judge",
+            "order": 25,
+            "timeout": 10
+          },
           {
             "type": "command",
             "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/agent-model.mjs\"",

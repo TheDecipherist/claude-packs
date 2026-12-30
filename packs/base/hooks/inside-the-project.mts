@@ -6,18 +6,24 @@
 //   - `git worktree add` or `git worktree move` to a path outside the project;
 //   - a write into a checkout of this repo that lies outside the project;
 //   - a `cd`, `pushd`, `git -C`, `make -C`, `ninja -C` or `cmake --build` into one.
+// It also refuses a command that would delete or empty the base worktree or a kept build folder, unless the user asked for it that
+// turn (KWB-586, lib/delete-guard.mts), and names an idle built worktree when a new one is asked for (KWB-585, lib/worktree-advice.mts).
 // A sibling project (another repo) is never judged here: editing other projects from one session stays allowed.
 // A judge on the hook contract (W4): the project, the folder and HOME come from `ctx`; it writes nothing.
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { bareWords } from './lib/command-prefix.mts';
+import { judgeDelete } from './lib/delete-guard.mts';
 import { isMain, runAsHook } from './lib/hook-log.mts';
 import { commonGitDir, insideProject } from './lib/project.mts';
 import { bashOf, git, put, runHook, scratchProject, snapshot, verdicts, writeOf, writtenSince } from './lib/selftest.mts';
 import type { WorktreeCase } from './lib/selftest.mts';
 import type { Hook } from './lib/types.d.mts';
-import { refuse as refusing, pass } from './lib/verdict.mts';
+import type { GitGuards } from './lib/remote-heads.mts';
+import { lastPrompt } from './lib/turn.mts';
+import { refuse as refusing, pass, say } from './lib/verdict.mts';
+import { worktreeAdvice } from './lib/worktree-advice.mts';
 import { writesOf } from './lib/writes.mts';
 
 /** What a judgement is measured from: the project's root, the folder the command runs in, and the caller's HOME. */
@@ -124,11 +130,15 @@ export const hook: Hook = (event, ctx) => {
   const at: Where = { root: ctx.projectDir, cwd, home: ctx.env.HOME };
   const said = (msg: string) => refusing(`BLOCKED by inside-the-project: ${msg}`);
   if (event.tool_name === 'Bash') {
-    const msg = judgeCommand(event.tool_input?.command ?? '', at);
+    const command = event.tool_input?.command ?? '';
+    const msg = judgeCommand(command, at);
     if (msg) return said(msg);
+    const warned = judgeDelete(command, at, () => (event.transcript_path ? lastPrompt(event.transcript_path) : ''), ctx.env);
+    if (warned) return refusing(warned);
   }
   for (const w of writesOf(event, cwd, ctx.env)) if (besideTheProject(w.path, at)) return said(why(w.path));
-  return pass;
+  const advice = worktreeAdvice(event, ctx.projectDir, cwd, ctx.env, (ctx.layout.guards?.['git'] ?? {}) as GitGuards);
+  return advice ? say({ hookSpecificOutput: { hookEventName: 'PreToolUse', additionalContext: advice } }) : pass;
 };
 
 /** A worktree inside the project is the project's: work there passes (the worktree kept beside it is outside the kit, a case
@@ -155,6 +165,8 @@ export function selftest(): number {
   git(proj, 'worktree', 'add', '-q', join(proj, '.claude/worktrees/in'), '-b', 'in');
   const inner = join(proj, '.claude/worktrees/in');   // a session started in a worktree inside the project (KWB-137)
   const fromInner = (command: string): number | null => runHook(hookFile, inner, bashOf(command, inner)).status;
+  git(proj, 'worktree', 'add', '-q', '--detach', join(proj, '.claude/worktrees/base'));   // KWB-586: the base worktree
+  put(join(parent, 'yes.jsonl'), '{"type":"user","message":{"role":"user","content":"Delete the base worktree."}}\n');
   const before = snapshot(parent);   // the folders as the judge finds them: the rows below must leave them as they are
   const run = (payload: unknown): number | null => runHook(hookFile, proj, payload).status;
   const sh = (command: string): number | null => run(bashOf(command, proj));
@@ -177,6 +189,10 @@ export function selftest(): number {
     ['a plain command', sh('git status'), 0],
     ['KWB-137: git -C the main checkout from a worktree session inside it', fromInner(`git -C ${proj} status`), 0],
     ['KWB-137: a worktree session still refused a worktree beside the project', fromInner(`git -C ${join(parent, 'proj-W3')} status`), 2],
+    ['KWB-586: the base worktree deleted', sh('rm -rf .claude/worktrees/base'), 2],
+    ['KWB-586: the base worktree removed by git', sh('git worktree remove --force .claude/worktrees/base'), 2],
+    ['KWB-586: an unrelated delete', sh('rm -rf src/a.ts'), 0],
+    ['KWB-586: the user asked for it in their own words', run({ ...(bashOf('rm -rf .claude/worktrees/base', proj) as object), transcript_path: join(parent, 'yes.jsonl') }), 0],
     ['a judge writes no file (the write trap)', writtenSince(parent, before).join(','), ''],
   ]);
 }

@@ -1,0 +1,100 @@
+// KWB-586: a cleanup deleted the build folders of 24 idle worktrees. Every delete form of the base worktree or a kept build folder is
+// refused with the warning, an unrelated delete passes, and the user's own words allow it. KWB-585: a new worktree asked for by git or
+// a brief is met with the idle built one. The base is made by the kit, and prune-builds keeps the pool.
+import assert from 'node:assert/strict';
+import { existsSync, readFileSync, realpathSync, utimesSync } from 'node:fs';
+import { join } from 'node:path';
+import { test } from 'node:test';
+import { ensureBase } from '../../../lib/kit-base.mts';
+import { pruneBuilds } from '../../../lib/kit-prune.mts';
+import { askedToDelete, judgeDelete } from '../../../packs/base/hooks/lib/delete-guard.mts';
+import { put } from '../../../packs/base/hooks/lib/files.mts';
+import { survey } from '../../../packs/base/hooks/lib/idle-worktree.mts';
+import { reusePool } from '../../../packs/base/hooks/lib/reuse-pool.mts';
+import { worktreeAdvice } from '../../../packs/base/hooks/lib/worktree-advice.mts';
+import { git, projectWith } from '../../kit-cli.mts';
+
+const LAYOUT = JSON.stringify({ folders: {}, guards: { disk: { keepBuilt: 1 } } });
+
+/** A compiled project with its base, and two landed built worktrees, `old` built before `new`. */
+function project(): { dir: string; base: string } {
+  const dir = realpathSync(projectWith({ '.claude/layout.json': LAYOUT, '.gitignore': 'out/\n.claude/worktrees/\n', 'CMakeLists.txt': 'project(p)\n' }, 'pool-'));
+  git(dir, 'init', '-q', '-b', 'main');
+  git(dir, 'add', '.claude/layout.json', '.gitignore', 'CMakeLists.txt');
+  git(dir, 'commit', '-q', '-m', 'one');
+  git(dir, 'init', '-q', '--bare', '-b', 'main', `${dir}.hub.git`);
+  git(dir, 'remote', 'add', 'origin', `${dir}.hub.git`);
+  git(dir, 'push', '-q', 'origin', 'main');
+  const base = ensureBase(dir, () => {});
+  assert.ok(base);
+  for (const name of ['old', 'new']) {
+    git(dir, 'worktree', 'add', '-q', join(dir, '.claude/worktrees', name), '-b', `work/${name}`, 'main');
+    git(join(dir, '.claude/worktrees', name), 'commit', '-q', '--allow-empty', '-m', name);
+    git(join(dir, '.claude/worktrees', name), 'push', '-q', 'origin', `work/${name}`);
+  }
+  git(dir, 'merge', '-q', '-m', 'land', 'work/old', 'work/new');
+  git(dir, 'push', '-q', 'origin', 'main');
+  for (const [name, at] of [['base', 500], ['old', 1000], ['new', 2000]] as const) {
+    const out = join(dir, '.claude/worktrees', name, 'out/dev');
+    put(join(out, 'build.ninja'), '');
+    put(join(out, 'CMakeCache.txt'), '');
+    put(join(out, 'CMakeFiles/a.o'), 'o');
+    utimesSync(join(out, 'build.ninja'), at, at);
+  }
+  return { dir, base };
+}
+
+test('the kit makes the base on the trunk and records it; the base is never switched; the pool is the base and the newest', () => {
+  const { dir, base } = project();
+  assert.equal(JSON.parse(readFileSync(join(dir, '.claude/layout.json'), 'utf8')).guards.git.baseWorktree, 'base');
+  assert.equal(ensureBase(dir, () => assert.fail('a second base')), base);
+  assert.deepEqual(reusePool(dir).map((w) => [w.tree.split('/').pop(), w.kept]), [['new', true], ['old', false], ['base', true]]);
+  const why = new Map([...survey(dir, { env: process.env, processes: { rows: [], cwds: new Map() } })].map((s) => [s.tree, s.why]));
+  assert.equal(why.get(base), 'it is the base worktree, which stays on the trunk');
+});
+
+test('every delete form of the base or a kept build folder is refused with the warning; others pass', () => {
+  const { dir } = project();
+  const judge = (command: string, prompt = '') => judgeDelete(command, { root: dir, cwd: dir, home: undefined }, () => prompt, process.env);
+  for (const command of [
+    'rm -rf .claude/worktrees/base', 'rm -rf .claude/worktrees/base/out', 'rm -rf .claude/worktrees/base/out/dev/CMakeFiles',
+    'rm -rf .claude/worktrees', 'rm -rf .claude/worktrees/*/out/dev/CMakeFiles', 'cd .claude/worktrees/new && rm -r out',
+    'git worktree remove --force .claude/worktrees/base', 'git worktree remove .claude/worktrees/new',
+    'find .claude/worktrees -name "*.o" -delete', 'ninja -C .claude/worktrees/base/out/dev -t clean',
+    'cmake --build .claude/worktrees/base/out/dev --target clean', 'git -C .claude/worktrees/base clean -xdf',
+    'mv .claude/worktrees/base ../x', `python3 -c "import shutil; shutil.rmtree('.claude/worktrees/base')"`,
+  ]) {
+    const said = judge(command);
+    assert.match(said ?? '', /makes every build start over from nothing/, command);
+    assert.match(said ?? '', /oldest first/, command);
+  }
+  for (const command of ['rm -rf .claude/worktrees/old/out', 'git worktree remove .claude/worktrees/old', 'rm -rf .claude/worktrees/base-notes',
+    'rm out.txt', 'cmake --build .claude/worktrees/base/out/dev', 'git worktree prune', 'ls .claude/worktrees/base']) {
+    assert.equal(judge(command), null, command);
+  }
+  assert.equal(judge('rm -rf .claude/worktrees/base', 'Yes, delete the base worktree.'), null);
+  assert.equal(askedToDelete('should we delete the base worktree?'), false);
+  assert.equal(askedToDelete('clean up, but never remove the base worktree'), false);
+});
+
+test('a worktree asked for by git or by a brief is met with the idle built one', () => {
+  const { dir } = project();
+  const advise = (tool_name: string, tool_input: Record<string, unknown>) => worktreeAdvice({ tool_name, tool_input }, dir, dir, process.env);
+  assert.match(advise('Bash', { command: 'git worktree add .claude/worktrees/x -b x' }) ?? '', /\.claude\/worktrees\/(old|new) is idle/);
+  assert.match(advise('Agent', { prompt: 'Work in a new worktree.' }) ?? '', /is idle/);
+  assert.equal(advise('Agent', { prompt: 'Read the manual.' }), null);
+  assert.equal(advise('Bash', { command: 'git worktree list' }), null);
+});
+
+test('prune-builds keeps the pool, and clears nothing while the compiler cache is nearly full', () => {
+  const { dir } = project();
+  const said: string[] = [];
+  const full = () => ({ used: 10e9, max: 10e9, cleanups: 3, dir: '' });
+  assert.equal(pruneBuilds(dir, {}, false, (l) => said.push(l), false, full), 1);
+  assert.equal(existsSync(join(dir, '.claude/worktrees/old/out/dev')), true);
+  assert.match(said.join('\n'), /Raise it first/);
+  assert.equal(pruneBuilds(dir, {}, false, (l) => said.push(l), false, () => null), 0);
+  assert.equal(existsSync(join(dir, '.claude/worktrees/old/out/dev')), false);
+  assert.equal(existsSync(join(dir, '.claude/worktrees/new/out/dev')), true);
+  assert.equal(existsSync(join(dir, '.claude/worktrees/base/out/dev')), true);
+});

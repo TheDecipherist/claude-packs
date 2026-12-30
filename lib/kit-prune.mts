@@ -3,17 +3,23 @@
 // worktree of this repo under .claude/worktrees (never the main checkout), its HEAD is on origin/<trunk>, no tracked file is changed,
 // and its branch is not one made and not yet worked on. In it, only folders under out/ and build/ holding a CMakeCache.txt go;
 // build/evidence, every tracked file and any worktree nested there stay. A tree that is cleared is built again by the next build.
+// The reuse pool is never cleared (KWB-586: the base worktree and the newest built ones; a new task builds in them), the oldest goes
+// first, and while the shared compiler cache is nearly full nothing is cleared: what it does not hold is compiled from nothing.
 import { existsSync, lstatSync, readdirSync, rmSync } from 'node:fs';
 import { basename, join, relative } from 'node:path';
+import { ccacheFigures } from '../packs/base/hooks/lib/ccache.mts';
+import type { CacheFigures } from '../packs/base/hooks/lib/ccache.mts';
 import { folderSizes, gigabytes, listWorktrees } from '../packs/base/hooks/lib/disk.mts';
 import { gitRun } from '../packs/base/hooks/lib/git-run.mts';
 import { buildTrees, hasOwnCommit } from '../packs/base/hooks/lib/idle-worktree.mts';
+import { poolConfig, reusePool } from '../packs/base/hooks/lib/reuse-pool.mts';
 import { isWorktreeOfProject, real } from '../packs/base/hooks/lib/project.mts';
 import { freshRemoteRef } from '../packs/base/hooks/lib/remote-ref.mts';
 import type { HeadsOptions } from '../packs/base/hooks/lib/remote-heads.mts';
 import { trunkOf } from '../packs/base/hooks/lib/trunk.mts';
 import type { Logger } from '../packs/base/hooks/lib/types.d.mts';
 
+const CACHE_FULL = 0.9;
 const ROOTS = ['out', 'build'] as const;
 const KEPT = 'build/evidence';   // write-once proofs: never listed, never cleared
 
@@ -54,17 +60,28 @@ function clear(worktree: string, at: string, keep: readonly string[]): void {
 }
 
 /** Lists, and without `dryRun` clears, the build trees of every landed worktree of the project whose main checkout is `main`. */
-export function pruneBuilds(main: string, gitGuards: HeadsOptions, dryRun: boolean, log: Logger): number {
+export function pruneBuilds(main: string, gitGuards: HeadsOptions, dryRun: boolean, log: Logger, force = false,
+  cache: () => CacheFigures | null = () => ccacheFigures(process.env)): number {
+  const figures = cache();
+  if (figures && figures.max > 0 && figures.used >= figures.max * CACHE_FULL) {
+    log(`the compiler cache is nearly full (${gigabytes(figures.used)} of ${gigabytes(figures.max)}): it does not hold what a cleared folder held. ` +
+      `Raise it first (ccache -M ${Math.ceil((figures.max * 2) / 1e9)}G, the user's setting); --force clears anyway`);
+    if (!dryRun && !force) return 1;
+  }
   const trunk = `origin/${trunkOf(main, process.env).name}`;
   const fresh = freshRemoteRef(main, process.env, trunk, gitGuards);
   if (git(main, ['rev-parse', '--verify', '-q', trunk]).status !== 0) throw new Error(`prune-builds: no ${trunk} here, so nothing can be shown to have landed`);
   if (fresh && 'error' in fresh) log(`warning: ${trunk} could not be checked against the remote (${fresh.error}); judged by the local ref`);
   let total = 0;
   let count = 0;
-  for (const worktree of listWorktrees(main)) {
+  const pool = reusePool(main);
+  const kept = new Set(pool.filter((w) => w.kept).map((w) => w.tree));
+  log(`the reuse pool is kept: the base worktree and the ${poolConfig(main).keepBuilt} most recently built (layout.json guards.disk.keepBuilt)`);
+  const oldestFirst = [...pool].reverse().map((w) => w.tree);
+  for (const worktree of [...oldestFirst, ...listWorktrees(main).filter((t) => !oldestFirst.includes(t))]) {
     const trees = buildTrees(worktree);
     if (!trees.length) continue;
-    const why = keptBecause(main, worktree, trunk);
+    const why = kept.has(worktree) ? 'it is in the reuse pool: the next task builds in it' : keptBecause(main, worktree, trunk);
     if (why !== null) { log(`kept ${basename(worktree)}: ${why}`); continue; }
     const sizes = folderSizes(trees, process.env);
     const keep = staying(worktree);

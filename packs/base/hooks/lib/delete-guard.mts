@@ -1,0 +1,110 @@
+// delete-guard: a command that would delete or empty the base worktree or a build folder of the reuse pool is refused with a plain
+// warning of what it costs (KWB-586). Deliberate: the user asks for it in their own prompt that turn. Judged by inside-the-project.
+//   deletedPaths(command, cwd, home)     each path a command deletes or empties
+//   judgeDelete(command, at, prompt)     the warning, or null
+import { existsSync, readdirSync } from 'node:fs';
+import { basename, dirname, join, relative, resolve } from 'node:path';
+import { bareWords } from './command-prefix.mts';
+import { folderSizes, gigabytes } from './disk.mts';
+import { commonGitDir, real } from './project.mts';
+import { baseTree, reusePool } from './reuse-pool.mts';
+import type { Pooled } from './reuse-pool.mts';
+import type { Env } from './types.d.mts';
+
+const unquote = (w: string): string => w.replace(/^(['"])(.*)\1$/, '$2');
+
+/** A path with `*` in a segment, as the paths that exist there; a plain path as it is. */
+function expand(path: string): string[] {
+  if (!path.includes('*')) return [path];
+  let found = ['/'];
+  for (const part of path.split('/').filter(Boolean)) {
+    const like = new RegExp(`^${part.replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*')}$`);
+    found = found.flatMap((dir) => {
+      if (!part.includes('*')) return [join(dir, part)];
+      try { return readdirSync(dir).filter((n) => like.test(n)).map((n) => join(dir, n)); } catch { return []; }
+    }).filter((p) => existsSync(p));
+  }
+  return found;
+}
+
+interface Call { verb: string; args: string[]; raw: string }
+
+/** The folder a `-C <dir>` of make or ninja names, else the one it runs in. */
+const atFlag = (args: readonly string[]): string => (args.includes('-C') ? args[args.indexOf('-C') + 1] ?? '.' : '.');
+
+/** What one program deletes or empties, as the words it names them by. */
+function removes({ verb, args, raw }: Call): string[] {
+  const operands = args.filter((w) => !w.startsWith('-'));
+  if (verb === 'rm' || verb === 'rmdir' || verb === 'trash') return operands;
+  if (verb === 'mv') return operands.slice(0, -1);
+  if (verb === 'find' && (args.includes('-delete') || /-exec(dir)?\s+(\S*\/)?rm\b/.test(raw))) {
+    const first = args.findIndex((w) => w.startsWith('-') || w === '(');
+    return args.slice(0, Math.max(first, 0));
+  }
+  if (verb === 'ninja' && /-t\s+clean\b/.test(raw)) return [atFlag(args)];
+  if (verb === 'make' && operands.includes('clean')) return [atFlag(args)];
+  if (verb === 'cmake' && args[0] === '--build' && (args.includes('--clean-first') || /(--target|-t)\s+clean\b/.test(raw))) return [args[1] ?? '.'];
+  return [];
+}
+
+export function deletedPaths(command: string, cwd: string, home: string | undefined): string[] {
+  const found: string[] = [];
+  let here = cwd;
+  const from = (p: string, dir: string): string => resolve(dir, p.replace(/^~(?=\/|$)/, home ?? '~'));
+  const add = (paths: readonly string[], dir: string): void => { for (const p of paths) found.push(...expand(from(p, dir))); };
+  for (const raw of command.split(/&&|\|\||;|\n|\|/)) {
+    const [verb, ...args] = bareWords(raw.trim().split(/\s+/).filter(Boolean).map(unquote));
+    if (verb === undefined) continue;
+    if (verb === 'cd' || verb === 'pushd') { if (args[0]) here = from(args[0], here); continue; }
+    if (verb !== 'git') { add(removes({ verb, args, raw }), here); continue; }
+    let dir = here;
+    let i = 0;
+    for (; args[i] === '-C' || args[i] === '-c'; i += 2) if (args[i] === '-C') dir = from(args[i + 1] ?? '.', dir);
+    const [sub, ...rest] = args.slice(i);
+    const named = rest.filter((w) => !w.startsWith('-'));
+    if (sub === 'worktree' && (rest[0] === 'remove' || rest[0] === 'move')) add(named.slice(1, 2), dir);
+    if (sub === 'clean' && rest.some((a) => /^-[a-z]*[xX]/.test(a))) add(named.length ? named : ['.'], dir);
+  }
+  // a program that deletes, naming the path as a string
+  if (/\b(rmtree|rmSync|rm_rf|remove_tree)\b/.test(command)) {
+    for (const m of command.matchAll(/['"]([^'"\n]*(?:worktrees|out|build)[^'"\n]*)['"]/g)) add([m[1] ?? ''], cwd);
+  }
+  return found;
+}
+
+const under = (child: string, parent: string): boolean => child === parent || child.startsWith(`${parent}/`);
+
+/** The kept worktrees a deletion reaches: the path holds the worktree or a build folder of it, or lies inside a build folder. */
+function reached(path: string, pool: readonly Pooled[]): Pooled[] {
+  const at = real(path);
+  return pool.filter((w) => under(real(w.tree), at) || w.built.map((f) => real(f)).some((f) => under(f, at) || under(at, f)));
+}
+
+// The user's own words for it: a request to delete, not a question and not a "do not"
+const ASKS = /\b(?:delete|remove|clear|wipe|empty)\b[^.?!\n]{0,60}\b(?:base (?:worktree|build)|reuse pool|warm build folders?)\b/i;
+export const askedToDelete = (prompt: string): boolean => prompt.split(/(?<=[.?!\n])\s*/)
+  .some((s) => ASKS.test(s) && !/\?\s*$/.test(s) && !/\b(?:don'?t|do not|never|not|without)\b/i.test(s));
+
+export function judgeDelete(command: string, at: { root: string; cwd: string; home: string | undefined }, prompt: () => string, env: Env): string | null {
+  if (!/\b(rm|rmdir|trash|mv|find|ninja|make|cmake|git|rmtree|rmSync|rm_rf|remove_tree)\b/.test(command)) return null;
+  const targets = deletedPaths(command, at.cwd, at.home);
+  if (!targets.length) return null;
+  const common = commonGitDir(at.root);
+  if (!common) return null;
+  const main = dirname(resolve(at.root, common));
+  const pool = reusePool(main);
+  const hit = [...new Set(targets.flatMap((t) => reached(t, pool.filter((w) => w.kept))))];
+  if (!hit.length || askedToDelete(prompt())) return null;
+  const sizes = folderSizes(hit.flatMap((w) => w.built), env, 4000);
+  const held = [...sizes.values()].reduce((a, b) => a + b, 0);
+  const base = real(baseTree(main));
+  const beyond = pool.filter((w) => !w.kept).reverse().slice(0, 5).map((w) => relative(main, w.tree));
+  return [
+    `BLOCKED by inside-the-project: this would delete or empty ${hit.map((w) => (real(w.tree) === base ? `the base worktree (${basename(w.tree)})` : relative(main, w.tree))).join(', ')}.`,
+    'Tell the user in plain words: deleting the base worktree or a kept build folder, even to free disk space, makes every build start over from nothing',
+    `(a full rebuild in every worktree) until it is built again. ${held ? `Its build folders hold ${gigabytes(held)}.` : 'Its size was not measured here.'} A build folder is not "pure cache" when the next build would reuse it.`,
+    beyond.length ? `Delete this instead, oldest first: the build folders beyond the reuse pool: ${beyond.join(', ')} (kit.mjs worktree prune-builds --dry-run).`
+      : 'No build folder lies beyond the reuse pool, so there is none to delete oldest first: look for space outside the worktrees, and raise the compiler cache.',
+    'To delete it anyway, the user says so in their own prompt, for example "delete the base worktree" or "clear the reuse pool".',
+  ].join('\n');
+}

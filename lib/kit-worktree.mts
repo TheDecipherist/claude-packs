@@ -5,7 +5,8 @@
 //                                                   an idle worktree that already holds a built build folder is switched to the new
 //                                                   branch (KWB-585: its build is incremental); else, or with --fresh,
 //                                                   .claude/worktrees/<name> on a new branch. Then `worktree link`
-//   worktree prune-builds [--dry-run]               the build trees of landed worktrees, listed and cleared (kit-prune.mts, KWB-551)
+//   worktree base                                   the base worktree made, brought to the trunk and built (kit-base.mts, KWB-586)
+//   worktree prune-builds [--dry-run] [--force]     the build trees of landed worktrees beyond the reuse pool (kit-prune.mts, KWB-551)
 //   worktree link <name>                            each git-ignored file in a folder holding a look's reference picture, linked
 //                                                   to the main checkout's copy (a gate reads pictures beside its references too:
 //                                                   bandwarp's page looks read the panel pictures for their depth, KWB-413)
@@ -25,6 +26,7 @@ import { freshRemoteRef } from '../packs/base/hooks/lib/remote-ref.mts';
 import type { RefFresh, RefStale } from '../packs/base/hooks/lib/remote-ref.mts';
 import type { HeadsOptions } from '../packs/base/hooks/lib/remote-heads.mts';
 import type { Logger } from '../packs/base/hooks/lib/types.d.mts';
+import { refreshBase } from './kit-base.mts';
 import { pruneBuilds } from './kit-prune.mts';
 
 export const WORKTREES = join('.claude', 'worktrees');
@@ -112,15 +114,16 @@ export function addWorktree(dir: string, name: string, branch: string, from: str
   return { tree, linked: linkReferences(main, tree), fresh, reused: null, because };
 }
 
-/** `worktree add|link|prune-builds`: what it made or cleared, one line each. */
-export function worktreeCommand(dir: string, rest: readonly string[], value: Readonly<Record<string, string | undefined>>, log: Logger, dryRun = false, forceNew = false): number {
+/** `worktree add|link|base|prune-builds`: what it made or cleared, one line each. */
+export function worktreeCommand(dir: string, rest: readonly string[], value: Readonly<Record<string, string | undefined>>, log: Logger, dryRun = false, forceNew = false, force = false): number {
   const [verb, name] = rest;
   if (verb === 'prune-builds') {
     const main = mainCheckout(dir);
-    return pruneBuilds(main, gitGuards(main), dryRun || rest.includes('--dry-run'), log);
+    return pruneBuilds(main, gitGuards(main), dryRun || rest.includes('--dry-run'), log, force);
   }
+  if (verb === 'base') return refreshBase(dir, log);
   if (name === undefined || (verb !== 'add' && verb !== 'link')) {
-    throw new Error('use `worktree add <name> --branch <b> --from <ref> [--fresh]`, `worktree link <name>` or `worktree prune-builds [--dry-run]`');
+    throw new Error('use `worktree add <name> --branch <b> --from <ref> [--fresh]`, `worktree link <name>`, `worktree base` or `worktree prune-builds [--dry-run]`');
   }
   let tree: string;
   let linked: string[];
