@@ -2,7 +2,7 @@
 
 What each release adds, changes and fixes. KWB numbers are rows of the kit's fault log, `workflow-bugs.md`.
 
-## 2.1.37 (unreleased: work/2.1.37-plants-share-lib)
+## 2.1.37 (2026-12-30)
 
 ### Added
 
