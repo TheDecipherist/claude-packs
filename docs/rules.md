@@ -1,6 +1,6 @@
 # Rules
 
-Part of the [claude-packs README](../README.md). Written by `node scripts/counts.mts` from the packs: 365 rules in 39 packs.
+Part of the [claude-packs README](../README.md). Written by `node scripts/counts.mts` from the packs: 366 rules in 39 packs.
 
 **ai**
 
@@ -164,6 +164,7 @@ Part of the [claude-packs README](../README.md). Written by `node scripts/counts
 - [`cpp-faults-only-in-the-test-build`](catalog/rules/cpp/cpp-faults-only-in-the-test-build.md): A planted fault and a test lever compile only in the test build
 - [`cpp-find-with-the-library`](catalog/rules/cpp/cpp-find-with-the-library.md): Find with the library: a search loop is written once, if at all
 - [`cpp-gates-share-one-reader`](catalog/rules/cpp/cpp-gates-share-one-reader.md): Gates, probes and tests share one reader: find, press, drag and read are written once
+- [`cpp-generators-declare-their-inputs`](catalog/rules/cpp/cpp-generators-declare-their-inputs.md): A code generator runs when an input changed, and only then
 - [`cpp-headers-declare`](catalog/rules/cpp/cpp-headers-declare.md): A header declares and stands alone; a class that outgrows a file gets fewer jobs
 - [`cpp-names-are-unique-in-the-tree`](catalog/rules/cpp/cpp-names-are-unique-in-the-tree.md): A name that several units share is prefixed with its unit
 - [`cpp-no-pointer-into-growing-container`](catalog/rules/cpp/cpp-no-pointer-into-growing-container.md): Never keep a pointer into a container that can grow

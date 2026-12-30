@@ -153,7 +153,7 @@ New since 1.8.2: 35 hooks, 91 rules, 8 lesson checks, 71 skills, and 1 pack (`ad
 </details>
 
 <details>
-<summary><b>91 new rules</b></summary>
+<summary><b>92 new rules</b></summary>
 
 **audio-core**
 
@@ -218,6 +218,7 @@ New since 1.8.2: 35 hooks, 91 rules, 8 lesson checks, 71 skills, and 1 pack (`ad
 **cpp**
 
 - `cpp-a-plant-compiles-only-its-file`: A test plant compiles only the file its fault lives in
+- `cpp-generators-declare-their-inputs`: A code generator runs when an input changed, and only then
 - `cpp-names-are-unique-in-the-tree`: A name that several units share is prefixed with its unit
 - `cpp-no-pointer-into-growing-container`: Never keep a pointer into a container that can grow
 

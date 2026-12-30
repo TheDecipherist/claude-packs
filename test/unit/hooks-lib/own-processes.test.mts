@@ -1,7 +1,8 @@
 // own-processes.mts: the session's own processes, with its pid passed in (W3.3).
 import assert from 'node:assert/strict';
+import { spawn } from 'node:child_process';
 import { test } from 'node:test';
-import { descendants, etimeS, ownProcesses, sessionPid } from '../../../packs/base/hooks/lib/own-processes.mts';
+import { descendants, etimeS, ownProcesses, processTable, sessionPid } from '../../../packs/base/hooks/lib/own-processes.mts';
 import type { ProcessRow } from '../../../packs/base/hooks/lib/own-processes.mts';
 
 const row = (pid: number, ppid: number, cmd: string): ProcessRow => ({ pid, ppid, age: 0, cmd });
@@ -22,4 +23,18 @@ test('sessionPid and ownProcesses: from the pid the caller gives; another sessio
   assert.equal(ownProcesses(table, 11)?.has(31), false);
   assert.equal(ownProcesses([row(5, 1, 'bash')], 5), null);
   assert.deepEqual([...descendants(table, 30)], [31]);
+});
+
+// KWB-622: a machine of many long command lines gives `ps` more than the 1 MB default, and the table came back empty: every
+// "a process runs in it" answered no, on the very guard that keeps a busy worktree from being switched or cleared
+test('processTable reads a table past a megabyte', { skip: process.platform === 'win32' ? 'no ps' : false }, async () => {
+  const long = 'x'.repeat(120_000);
+  const children = Array.from({ length: 10 }, () => spawn(process.execPath, ['-e', 'setTimeout(() => {}, 30000)', long], { stdio: 'ignore' }));
+  try {
+    await Promise.all(children.map((c) => new Promise((done) => c.once('spawn', done))));
+    const rows = processTable();
+    assert.ok(children.every((c) => rows.some((r) => r.pid === c.pid)), `${rows.length} rows`);
+  } finally {
+    for (const c of children) c.kill();
+  }
 });

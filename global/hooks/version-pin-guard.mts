@@ -6,6 +6,7 @@
 // command, and the shell writing the file (>, >>, tee, sed -i, cp, mv, a heredoc; lib/shell-writes.mjs).
 // The dependency files are read in lib/manifest-pins.mts, the install commands in lib/command-pins.mts.
 // `node version-pin-guard.mjs --selftest` proves every extractor and the age check.
+import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 import { changedPins, extractorFor, fromCargo, fromCmake, fromDockerfile, fromGoMod, fromPackageJson, fromPyproject, fromRequirements, fromWorkflow } from './lib/manifest-pins.mts';
@@ -81,6 +82,13 @@ function newText(input: ToolInput, current: string): string {
   return text;
 }
 
+/** True for a file git ignores: a copy in a scratch or build folder is no dependency of the project (KWB-618). */
+function ignored(path: string): boolean {
+  let folder = dirname(resolve(path));
+  while (!existsSync(folder) && dirname(folder) !== folder) folder = dirname(folder);
+  return spawnSync('git', ['-C', folder, 'check-ignore', '-q', resolve(path)], { timeout: 5000 }).status === 0;
+}
+
 /** The pins a call adds and the folder they are judged from; none when it touches no dependency file and runs no install. */
 function pinsOf(event: HookEvent, cwd: string, env: Env): { pins: Pin[]; where: string } {
   const input = event.tool_input ?? {};
@@ -92,7 +100,7 @@ function pinsOf(event: HookEvent, cwd: string, env: Env): { pins: Pin[]; where: 
     where = installDir(command, event.cwd ?? cwd, env.HOME);
     for (const w of shellWrites(command, where, env)) {
       const extract = extractorFor(w.path);
-      if (!extract) continue;
+      if (!extract || ignored(w.path)) continue;
       const { before, after } = afterText(w);
       if (after !== null) pins.push(...changedPins(extract, before, after));
       where = dirname(w.path);
@@ -101,7 +109,7 @@ function pinsOf(event: HookEvent, cwd: string, env: Env): { pins: Pin[]; where: 
   }
   const file = input.file_path;
   const extract = file ? extractorFor(file) : null;
-  if (!file || !extract) return { pins, where };
+  if (!file || !extract || ignored(file)) return { pins, where };
   const before = existsSync(file) ? readFileSync(file, 'utf8') : '';
   return { pins: changedPins(extract, before, newText(input, before)), where: dirname(file) };
 }

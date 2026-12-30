@@ -60,9 +60,19 @@ export function run(asked: readonly string[], { env, cwd, pid, platform }: Where
   }
 }
 
+/** A build ninja has no work for takes no slot and waits for none (KWB-615): one job, straight away. */
+function runIdle(asked: readonly string[], env: Env): number {
+  const [program = '', ...rest] = withJobs(asked, 1).command;
+  console.error('buildq: nothing to build, so it starts at once and takes no cores');
+  const r = spawnSync(program, rest, { stdio: 'inherit', env: { ...env, ...settingsFor('build', 1).env } });
+  if (r.error) console.error(`buildq: ${program}: ${r.error.message}`);
+  return r.status ?? 1;
+}
+
 /** The job on its grant, the grant given back after. */
 function runGranted(asked: readonly string[], { env, pid, platform }: Where, host: GovernorHost,
   { project, priority, atLeast }: { project: string; priority: number | undefined; atLeast: number }): number {
+  if (atLeast === 0) return runIdle(asked, env);
   const layout = projectLayout(project);
   const grow = atLeast > 1 && env.BUILDQ_CORES === undefined && layout.guards?.buildq?.cores === undefined;
   const grant = grantWhenFree(host, { kind: 'build', upTo: coreBudget(env, layout), atLeast, grow, priority, pid, project, command: asked.join(' ') });

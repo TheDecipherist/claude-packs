@@ -25,6 +25,14 @@ The measurements, how the Go proxy works and everything added since 1.8.2: [What
 The last five releases: what was added, changed, fixed and made faster.
 
 <!-- generated:changelog:start -->
+**2.1.45** (2026-12-30)
+
+- Added: cpp pack: the rule `cpp-generators-declare-their-inputs` and the tool `build-idle`, which judges a built Ninja folder: every generator has `restat` and declares its script and imports, a build with nothing changed does nothing, one touched file is one compile (KWB-616).
+- Fixed: synth-creator pack, `buildq`: a build of a project with `CONFIGURE_DEPENDS` globs is sized (the glob check runs first), links are not counted, and a build with no work starts at once and takes no cores (KWB-615).
+- Fixed: `inside-the-project`, `clean`, `worktree add`: a process working in a worktree is seen on a machine whose process list is over 1 MB (KWB-622).
+- Fixed: `clean`: each tracked content is read once, only worktrees with something to clear are judged, it says what it is reading, stops at 60 s with nothing deleted, and one run at a time (KWB-617).
+- Fixed: global `version-pin-guard`: a copy of a dependency file into a git-ignored folder pins nothing (KWB-618).
+
 **2.1.44** (2026-12-30)
 
 - Fixed: A flaw in how packs were installed, now fixed (1 of 3): `update` held back every hook added to a pack after a project was set up and said so in one quiet line, so projects ran without gates the kit had while the gates' rules and libraries looked installed. Now `update` ends red and `doctor` fails until each held-back hook or check is switched on (`update --all`, or `enable`) or declined with a reason (`"declined"` in layout.json) [KWB-610]
@@ -52,11 +60,6 @@ The last five releases: what was added, changed, fixed and made faster.
 **2.1.41** (2026-12-30)
 
 - Fixed: base, `agents-held` hook and rule: with someone there, a turn with background agents still running ends only once a job that wakes the session within half an hour is scheduled (CronCreate, ScheduleWakeup), so a user who has left does not come back to unmerged work and a stalled agent [KWB-601]
-
-**2.1.40** (2026-12-30)
-
-- Fixed: base, inside-the-project: the delete guard reads only the commands that run, so a command that writes source or notes naming a delete is no longer refused; a shell's `-c` text and heredoc are still judged [KWB-599].
-- Fixed: base, stay-inside: the selftest starts 11 git processes instead of 66, and none through macOS's git launcher, so it stays far from doctor's time limit on a loaded machine [KWB-600].
 
 Every release: [CHANGELOG.md](https://github.com/TheDecipherist/claude-packs/blob/main/CHANGELOG.md).
 <!-- generated:changelog:end -->
@@ -275,7 +278,7 @@ A few things are worth knowing:
 <!-- generated:inside:start -->
 40 packs hold 365 rules, 365 lesson checks, 79 hooks and 164 skills, with 8 configurations to start a project from.
 
-- **365 rules**: how this kind of project is done, read by Claude in every session. [Every rule, each on its own page](https://github.com/TheDecipherist/claude-packs/blob/main/docs/rules.md)
+- **366 rules**: how this kind of project is done, read by Claude in every session. [Every rule, each on its own page](https://github.com/TheDecipherist/claude-packs/blob/main/docs/rules.md)
 - **365 lesson checks**: patterns that refuse an edit bringing back a bug the house already met. [Every check, each on its own page](https://github.com/TheDecipherist/claude-packs/blob/main/docs/checks.md)
 - **79 hooks**: code that runs on Claude's tool calls and refuses a bad write before it reaches the disk. [Every hook, each on its own page](https://github.com/TheDecipherist/claude-packs/blob/main/docs/hooks.md#every-hook)
 - **164 skills**: step-by-step procedures Claude loads for one job. [Every skill, each on its own page](https://github.com/TheDecipherist/claude-packs/blob/main/docs/skills.md)

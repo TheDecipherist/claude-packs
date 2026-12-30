@@ -64,8 +64,8 @@ export function clear(worktree: string, at: string, keep: readonly string[]): vo
 }
 
 /** Says each kept path of one checkout with its size and why it stays, and gives the sizes by path. */
-export function saidKept(main: string, caches: readonly Kept[], log: Logger): Map<string, number> {
-  const sizes = folderSizes(caches.map((c) => c.path), process.env);
+export function saidKept(main: string, caches: readonly Kept[], log: Logger, timeoutMs?: number): Map<string, number> {
+  const sizes = folderSizes(caches.map((c) => c.path), process.env, timeoutMs);
   for (const c of caches) log(`kept cache ${relative(main, c.path)} (${gigabytes(sizes.get(c.path) ?? 0)}): ${c.why}`);
   return sizes;
 }
