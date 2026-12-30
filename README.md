@@ -25,6 +25,10 @@ The measurements, how the Go proxy works and everything added since 1.8.2: [What
 The last five releases: what was added, changed, fixed and made faster.
 
 <!-- generated:changelog:start -->
+**2.1.49** (2026-12-30)
+
+- Fixed: synth-creator, build-sweep: only a build tree goes (a folder with CMakeCache.txt, build.ninja or the like), never scratch, evidence, a tracked file, the base worktree or the reuse pool; it removes nothing until layout.json says "guards": { "disk": { "sweep": true } }, saying what it would take; each removal is logged in .claude/logs/build-sweep.jsonl (KWB-640)
+
 **2.1.48** (2026-12-30)
 
 - Changed: A pack's pieces are on by default: `update` switches on every hook and check of an installed pack, the new ones included; a piece stays off only by a decision with its reason, the pack's `offByDefault` or the project's `declined` in `.claude/layout.json` (KWB-626)
@@ -52,16 +56,6 @@ The last five releases: what was added, changed, fixed and made faster.
 - Fixed: `inside-the-project`, `clean`, `worktree add`: a process working in a worktree is seen on a machine whose process list is over 1 MB (KWB-622).
 - Fixed: `clean`: each tracked content is read once, only worktrees with something to clear are judged, it says what it is reading, stops at 60 s with nothing deleted, and one run at a time (KWB-617).
 - Fixed: global `version-pin-guard`: a copy of a dependency file into a git-ignored folder pins nothing (KWB-618).
-
-**2.1.44** (2026-12-30)
-
-- Fixed: A flaw in how packs were installed, now fixed (1 of 3): `update` held back every hook added to a pack after a project was set up and said so in one quiet line, so projects ran without gates the kit had while the gates' rules and libraries looked installed. Now `update` ends red and `doctor` fails until each held-back hook or check is switched on (`update --all`, or `enable`) or declined with a reason (`"declined"` in layout.json) [KWB-610]
-- Fixed: A flaw in how packs were installed (2 of 3): a synth could be set up without the synth-creator pack, so its laws never ran. Now a project with `juce_add_plugin` for a synth or MIDI input, or `guards.instrument` in layout.json, always gets the synth-creator configuration with audio-core, instrument-shell, midi and sound-design (and reverse-engineering for a reproduction), and `doctor` fails a synth without them [KWB-613]
-- Fixed: A flaw in how packs were installed (3 of 3): `check-before-doing` and `learn-as-you-go` took a fault as prevented when the kit's version held the fix, without checking that the fix ran in the project, so fixed faults came back and nothing said so. Now prevented means running: the lookup and `doctor` say which `kit:` prevention is not on, and how to switch it on [KWB-611]
-- Fixed: `inventory`: every hook, check, rule and skill of the installed packs that the project does not run, and why [KWB-610]
-- Fixed: After updating an existing project: run `update`, then `inventory`, and `update --all` to bring it level. The gates that now come in, and the report each asks for, are in the next line [KWB-610]
-- Fixed: Gates now on by default, in existing projects too, with the report each asks for: `app-proof` (fresh reports of the launched app before a step is ticked or landed), `chart-first` (the module chart committed before source is written), `coupling-gate` (a coupling map, and `couplings: checked` before a finish or landing), `crash-gate` (a passing crash test before a landing or release), `cpu-gate` (a fresh CPU report within budget before audio code lands), `census-first` (docs/editor/census.md before an edit-layer image prompt), `speed-plan-first` (docs/speed-plan.md before engine source), `settings-layer` (the standard settings layer), `release-lock` (locked at the first release). See docs/decisions.md [KWB-612]
-- Fixed: audio-core, `make-dev-signing.sh`: codesign uses the identity's key with no dialog (`set-key-partition-list`); it had asked for the login password at every build. A machine whose identity was made before this needs `security set-key-partition-list -S apple-tool:,apple:,codesign: -s -l "Local Dev Signing" ~/Library/Keychains/login.keychain-db` once [KWB-614]
 
 Every release: [CHANGELOG.md](https://github.com/TheDecipherist/claude-packs/blob/main/CHANGELOG.md).
 <!-- generated:changelog:end -->
