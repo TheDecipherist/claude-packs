@@ -96,6 +96,13 @@ export function startPool(o: PoolOptions): Pool {
         s.idleSince = clock();
         job?.take(m.done);
         if (s.events >= o.recycleAfter) { drop(s); if (!closing) spawn(s.preload); } else pump();
+      } else if (m.type === 'stale') {   // a fresh worker takes the job first in line; this one's module map keeps the failed import
+        const job = s.busy;
+        s.busy = null;
+        drop(s);
+        if (job) queue.unshift({ ...job, at: Date.now() });
+        if (!closing) spawn(s.preload);
+        pump();
       } else if (m.type === 'group') {
         if (m.kind === 'started') s.groups.add(m.pid); else s.groups.delete(m.pid);
       } else if (m.type === 'ask') {

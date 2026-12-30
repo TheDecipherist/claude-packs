@@ -26,6 +26,7 @@ export type ToWorker =
 export type FromWorker =
   | { type: 'ready'; failed: readonly string[]; loaded: readonly string[] }
   | { type: 'done'; id: number; done: Done }
+  | { type: 'stale'; id: number }   // its failed import may load now: run the job on a fresh worker (KWB-589)
   | { type: 'ask'; id: number; hashes: readonly string[] }
   | { type: 'group'; kind: 'started' | 'ended'; pid: number }
   | { type: 'log'; line: string };

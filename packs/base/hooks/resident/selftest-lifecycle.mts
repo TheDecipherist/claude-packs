@@ -91,7 +91,22 @@ async function writerCase(cases: VerdictRow[]): Promise<void> {
   dropRig(clean);
 }
 
+// KWB-589 (vsynthgt KF-1832): a hook whose import was missing stayed unloadable after the file arrived, until the daemon was killed
+async function lateImportCase(cases: VerdictRow[]): Promise<void> {
+  const late = { name: 'late', source: `import { pass } from './late-lib${EXT}';\nexport async function hook(event, ctx) { return pass; }\n`, row: { events: ['PreToolUse' as const], matcher: 'Late', role: 'judge' as const, order: 10 } };
+  const rig = makeRig([late], {}, 'resident-late-');
+  try {
+    await start(rig);
+    const missing = await client(rig, eventText(rig, 'Late'));
+    put(join(rig.hooks, `late-lib${EXT}`), "export const pass = { code: 0, stdout: '', stderr: '' };\n");
+    const there = await client(rig, eventText(rig, 'Late'));
+    cases.push(['a planted missing import: the call says the hook could not be loaded', [missing.path, missing.reply.stderr.includes('could not be loaded')].join(), 'daemon,true']);
+    cases.push(['once the file is there, the next call of the same daemon loads it', [there.path, there.reply.code, there.reply.stderr, there.started === undefined].join(), 'daemon,0,,true']);
+  } finally { await stopAll(rig); }
+}
+
 export async function lifecycleCases(cases: VerdictRow[]): Promise<void> {
+  await lateImportCase(cases);
   await raceCase(cases);
   await lockCase(cases);
   await killCase(cases);
