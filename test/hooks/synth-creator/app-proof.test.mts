@@ -31,14 +31,18 @@ const fault = (name: string, report: Record<string, unknown>, previous?: unknown
 const without = (o: Record<string, unknown>, key: string): Record<string, unknown> => Object.fromEntries(Object.entries(o).filter(([k]) => k !== key));
 
 test('app-proof: the proofs default to the folders that make sound and UI; a project names its own or turns one off', () => {
-  assert.deepEqual(proofsOf(LAYOUT).map((p) => p.name), ['launched', 'controls', 'follows', 'voices', 'layers']);
+  assert.deepEqual(proofsOf(LAYOUT).map((p) => p.name), ['launched', 'controls', 'follows', 'voices', 'layers', 'guard']);
+  // KWB-626: every proof and every part of one is owed unless the layout turns it off; pacing applies only where the firmware runs
+  assert.ok(proof('follows').entries && proof('follows').pictures && proof('controls').reset && proof('controls').display, 'the parts are owed by default');
   assert.ok(proof('launched').code.includes('src/audio/**') && proof('launched').code.includes('src/app/**') && proof('launched').code.includes('data/**'));
   assert.ok(!proof('launched').code.includes('docs/**'), 'docs make no sound');
-  assert.deepEqual(proof('controls').code, ['src/audio/**', 'src/engines/**', 'src/dsp/**', 'src/params/**']);
+  // the display part is owed by default (KWB-626), and it reads what is drawn, so the drawing folders owe controls too (KWB-578)
+  assert.deepEqual(proof('controls').code, ['src/audio/**', 'src/engines/**', 'src/dsp/**', 'src/params/**', 'src/app/**', 'panel/**']);
+  assert.deepEqual(proofsOf({ ...LAYOUT, appProof: { controls: { display: false } } }).find((p) => p.name === 'controls')?.code, ['src/audio/**', 'src/engines/**', 'src/dsp/**', 'src/params/**']);
   assert.equal(proof('follows').report, 'build/evidence/app/follows.json');
-  assert.deepEqual(proofsFor(LAYOUT).map((p) => p.name), ['launched', 'controls', 'follows', 'voices', 'layers', 'acts'].filter((n) => n !== 'acts' || uiGlobs(LAYOUT).length > 0));
+  assert.deepEqual(proofsFor(LAYOUT).map((p) => p.name), ['launched', 'controls', 'follows', 'voices', 'layers', 'acts', 'guard'].filter((n) => n !== 'acts' || uiGlobs(LAYOUT).length > 0));
   const own = proofsOf({ ...LAYOUT, appProof: { voices: false, follows: { code: ['src/ui/**'], sources: ['ui', 'program-change'] } } });
-  assert.deepEqual(own.map((p) => p.name), ['launched', 'controls', 'follows', 'layers']);
+  assert.deepEqual(own.map((p) => p.name), ['launched', 'controls', 'follows', 'layers', 'guard']);
   assert.deepEqual(own.find((p) => p.name === 'follows')?.code, ['src/ui/**']);
   assert.deepEqual(proofsOf({ folders: { docs: { path: 'docs' } }, concepts: {} }), [], 'a project with no app folders has nothing to prove');
 });
@@ -47,7 +51,8 @@ test('app-proof (KWB-391): the editor folders are found by what they are, so a c
   const owes = (layout: object, name: string, file: string): boolean => proofsFor({ concepts: {}, ...layout } as typeof LAYOUT).find((p) => p.name === name)?.code.some((g) => file.startsWith(g.replace('**', ''))) ?? false;
   const ui = { folders: { ...FOLDERS, ui: { path: 'src/ui' } } };
   for (const name of ['launched', 'follows', 'layers', 'acts']) assert.ok(owes(ui, name, 'src/ui/Main.cpp'), `a change in the folder "ui" owes ${name}`);
-  assert.ok(!owes(ui, 'controls', 'src/ui/Main.cpp') && !owes(ui, 'voices', 'src/ui/Main.cpp'), 'the editor changes no control or voice');
+  assert.ok(owes(ui, 'controls', 'src/ui/Main.cpp'), 'the editor draws the values and rings, so it owes the controls display (KWB-578, KWB-626)');
+  assert.ok(!owes(ui, 'voices', 'src/ui/Main.cpp'), 'the editor changes no voice');
   const marked = { folders: { ...FOLDERS, shell: { path: 'src/shell' } }, concepts: { painter: ['shell'] } };
   const kinded = { folders: { ...FOLDERS, shell: { path: 'src/shell' } }, concepts: {}, kinds: { editor: { in: 'shell', concepts: ['ui', 'tests'] } } };
   const looked = { folders: FOLDERS, looks: [{ name: 'home', reference: 'r.png', code: ['src/faces/**'] }] };
@@ -215,9 +220,9 @@ test('app-proof --key prints a proof\'s working key, which moves with its code a
   assert.match(none.stderr, /app-proof: no proof named "nosuch" \(launched, controls, follows, voices, layers/);
 });
 
-// KF-49: the output guard's proof is opt-in, and each fault of its report is named.
-test('app-proof guard (KF-49): owed only where the layout asks, and each fault of its report is judged', () => {
-  assert.ok(!proofsOf(LAYOUT).some((p) => p.name === 'guard'), 'an existing project owes no guard proof until it asks');
+// KF-49: the output guard's proof is owed unless the layout turns it off (KWB-626), and each fault of its report is named.
+test('app-proof guard (KF-49): owed by default, off only by the layout, and each fault of its report is judged', () => {
+  assert.ok(proofsOf(LAYOUT).some((p) => p.name === 'guard'), 'a project that says nothing owes the guard proof (KWB-626)');
   assert.ok(!proofsOf({ ...LAYOUT, appProof: { guard: false } }).some((p) => p.name === 'guard'));
   const asked = proofsOf({ ...LAYOUT, appProof: { guard: true } }).find((p) => p.name === 'guard');
   assert.deepEqual(asked?.code, ['src/audio/**', 'src/dsp/**', 'src/app/**']);
@@ -246,16 +251,19 @@ test('app-proof guard (KF-49): owed only where the layout asks, and each fault o
 });
 
 // KWB-578, KWB-579: opt-in; what a control shows comes from its display law, and a centred ring starts at its zero
-test('app-proof controls display (KWB-578, KWB-579): owed only where asked; no raw value, a centred ring from its zero, both plants red', () => {
+test('app-proof controls display (KWB-578, KWB-579): owed by default (KWB-626); no raw value, a centred ring from its zero, both plants red', () => {
   const asked = { ...LAYOUT, appProof: { controls: { display: true } } };
   const on = proofsOf(asked, uiGlobs(asked)).find((p) => p.name === 'controls');
   assert.ok(on);
   assert.ok(on.code.includes('src/audio/**') && on.code.includes('src/app/**') && on.code.includes('panel/**'), 'a change to how a ring or a value is drawn owes the proof again');
   const judged = (p: Proof, change: Record<string, unknown>): string => proofFault(p, { ...CONTROLS, code: 'k', ...change }, 'k') ?? '';
   const display = { raw_shown: 0, centred_ring: 'zero', mod_ring: 'live' };
-  const plants = { 'unhooked-control': 'red', 'raw-value': 'red', 'ring-from-start': 'red', 'static-mod-ring': 'red' };
-  assert.equal(judged(proof('controls'), {}), '', 'a project that did not ask owes nothing');
-  assert.match(judged(on, {}), /no "display".*layout owes it/);
+  const plants = { 'unhooked-control': 'red', 'reset-to-bound-value': 'red', 'raw-value': 'red', 'ring-from-start': 'red', 'static-mod-ring': 'red' };
+  const off = proofsOf({ ...LAYOUT, appProof: { controls: { display: false } } }).find((p) => p.name === 'controls');
+  assert.ok(off);
+  assert.equal(judged(off, { display: undefined }), '', 'a project that turns it off owes nothing of it');
+  assert.match(judged(proof('controls'), { display: undefined }), /no "display".*layout owes it/, 'a project that says nothing owes it (KWB-626)');
+  assert.match(judged(on, { display: undefined }), /no "display".*layout owes it/);
   assert.equal(judged(on, { display, plants }), '');
   assert.match(judged(on, { display: { ...display, raw_shown: 3 }, plants }), /3 .*raw stored number/);
   assert.match(judged(on, { display: { centred_ring: 'zero', mod_ring: 'live' }, plants }), /raw stored number/);

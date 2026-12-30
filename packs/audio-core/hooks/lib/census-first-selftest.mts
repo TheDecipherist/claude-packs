@@ -3,7 +3,7 @@
 // a row on two pages, no pages file, a page entry that is no row, a name two sections share written plain, a census with no table.
 // Each must be refused FOR ITS REASON (the refusal names it); the correct fixture and every route to it passes.
 import { join } from 'node:path';
-import { bashOf, editOf, runHook, scratchProject, snapshot, verdicts, writeOf, writtenSince } from './selftest.mts';
+import { bashOf, editOf, judgedBy, scratchProject, snapshot, verdicts, withFiles, writeOf, writtenSince } from './selftest.mts';
 import type { VerdictRow } from './types.d.mts';
 
 const LAYOUT = { folders: { docs: { path: 'docs' } }, concepts: {} };
@@ -21,17 +21,11 @@ const withCutoff = (source: string): string => CENSUS.replace('[FW 0x1A2B]', sou
 
 type Files = Record<string, string | null>;
 const fixture = (over: Files = {}, layout: Record<string, unknown> = {}): string => {
-  const files: Record<string, string> = { 'docs/editor/census.md': CENSUS, 'docs/editor/pages.md': PAGES, [FILE]: PROMPT };
-  for (const [rel, text] of Object.entries(over)) { if (text === null) delete files[rel]; else files[rel] = text; }
-  return scratchProject(files, { ...LAYOUT, ...layout });
+  return scratchProject(withFiles({ 'docs/editor/census.md': CENSUS, 'docs/editor/pages.md': PAGES, [FILE]: PROMPT }, over), { ...LAYOUT, ...layout });
 };
 
 export function selftest(hook: string): number {
-  // The verdict of a payload, which is the exit code only when a refusal names every reason wanted (99: refused for another reason).
-  const judged = (dir: string, payload: unknown, ...names: string[]): number | null => {
-    const r = runHook(hook, dir, payload);
-    return r.status === 2 && !names.every((n) => r.stderr.includes(n)) ? 99 : r.status;
-  };
+  const judged = judgedBy(hook); // the exit code, or 99 when refused for a reason other than every one wanted
   const prompt = (text: string, over: Files = {}, ...names: string[]): number | null => {
     const dir = fixture(over);
     return judged(dir, writeOf(join(dir, FILE), text), ...names);

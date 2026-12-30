@@ -25,6 +25,14 @@ The measurements, how the Go proxy works and everything added since 1.8.2: [What
 The last five releases: what was added, changed, fixed and made faster.
 
 <!-- generated:changelog:start -->
+**2.1.48** (2026-12-30)
+
+- Changed: A pack's pieces are on by default: `update` switches on every hook and check of an installed pack, the new ones included; a piece stays off only by a decision with its reason, the pack's `offByDefault` or the project's `declined` in `.claude/layout.json` (KWB-626)
+- Changed: synth-creator: app-proof owes the guard proof and every part (`follows.entries`, `follows.pictures`, `controls.reset`, `controls.display`) unless the layout sets it `false`; pacing stays owed where the engine is the firmware (KWB-626)
+- Changed: doctor is red on an `appProof` part set `false` with no reason in `declined["appProof.<name>[.<part>]"]` (KWB-626)
+- Fixed: `new` and the sync seed write the sync probe under the project's tests folder from its layout, not a fixed `tests/` (KWB-631)
+- Fixed: base: the pack manifests name every hook lib and selftest, and two selftest helpers are shared (`withFiles`, `judgedBy`), so the copy floor holds (KWB-628)
+
 **2.1.47** (2026-12-30)
 
 - Added: base, git-guard: credential.helper store, and an echo, printf, cat or tee of a token into git's config or a credentials file, are refused (KWB-627)
@@ -54,15 +62,6 @@ The last five releases: what was added, changed, fixed and made faster.
 - Fixed: After updating an existing project: run `update`, then `inventory`, and `update --all` to bring it level. The gates that now come in, and the report each asks for, are in the next line [KWB-610]
 - Fixed: Gates now on by default, in existing projects too, with the report each asks for: `app-proof` (fresh reports of the launched app before a step is ticked or landed), `chart-first` (the module chart committed before source is written), `coupling-gate` (a coupling map, and `couplings: checked` before a finish or landing), `crash-gate` (a passing crash test before a landing or release), `cpu-gate` (a fresh CPU report within budget before audio code lands), `census-first` (docs/editor/census.md before an edit-layer image prompt), `speed-plan-first` (docs/speed-plan.md before engine source), `settings-layer` (the standard settings layer), `release-lock` (locked at the first release). See docs/decisions.md [KWB-612]
 - Fixed: audio-core, `make-dev-signing.sh`: codesign uses the identity's key with no dialog (`set-key-partition-list`); it had asked for the login password at every build. A machine whose identity was made before this needs `security set-key-partition-list -S apple-tool:,apple:,codesign: -s -l "Local Dev Signing" ~/Library/Keychains/login.keychain-db` once [KWB-614]
-
-**2.1.43** (2026-12-30)
-
-- Added: base, lesson checks with an exact fix (`sh-rm-guarded`, `no-crlf-in-scripts`): a Write or Edit only they would refuse is corrected and let through, and the writer is told what changed; anything that needs judgement is still refused [KWB-603]
-- Added: The project's CLAUDE.md block gains "Right the first time": the refusals met most often, each with its rule and a passing form, for the hooks and checks installed [KWB-604]
-- Added: base, `refusal-watch` hook (on in every project): once a session, the mistakes refused 3 or more times in 7 days with the fix they call for, hooks judged wrong with no log entry, and the unjudged refusals with the command that marks them [KWB-607]
-- Added: `logs mark` takes several ids at once [KWB-607]
-- Changed: Rotated logs stay plain for 14 days, then move to `.claude/logs/archive/<month>/`, a gzip per file, checked byte for byte before the plain copy goes; every reader reads both; the kit deletes no log, and `clean` says how to delete archives by hand [KWB-606]
-- Optimized: `logs` reads a rotated log once and keeps its totals: on 800 MB of logs, over two minutes became 4 s, then 1 s [KWB-605]
 
 Every release: [CHANGELOG.md](https://github.com/TheDecipherist/claude-packs/blob/main/CHANGELOG.md).
 <!-- generated:changelog:end -->

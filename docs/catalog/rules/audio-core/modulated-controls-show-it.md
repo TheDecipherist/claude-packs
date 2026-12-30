@@ -12,7 +12,7 @@ Always do:
 - Read the applied value the engine used, through an atomic the audio thread writes (`audio-ui-thread-handoff`), at the display's pace, repainting the ring alone.
 - Put the number of connections of `modulation-by-drag-and-drop` on the modulation ring.
 - Draw no ring on a control nothing reaches, and none under a layer that covers it (`hidden-under-a-layer-is-idle`).
-- Ask the gate, where the layout asks for it (`appProof.controls.display`): `"mod_ring": "live"`, a routed source seen moving the ring in the launched app, with the plant `static-mod-ring` (a ring that never moves) seen red.
+- Ask the gate (owed unless the layout turns off `appProof.controls.display`, KWB-626): `"mod_ring": "live"`, a routed source seen moving the ring in the launched app, with the plant `static-mod-ring` (a ring that never moves) seen red.
 
 Never do:
 - Move the knob to show modulation or a free envelope.

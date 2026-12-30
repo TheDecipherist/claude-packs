@@ -31,7 +31,7 @@ Never do:
 
 ## The proof: `build/evidence/app/guard.json`
 
-The guard is an opt-in proof of `app-proof` (the launched-app rule's seventh report): a unit with an output guard turns it on with `"appProof": { "guard": true }` in `.claude/layout.json` (an object may name `code` and `report`), and from then a step that changes the audio or app code is not ticked or landed without a fresh, passing report. Without that key nothing is owed, so an update never switches the law on in an existing project. The gate runs the guard on the unit's own output stage, in a fresh process, and writes:
+The guard is a proof of `app-proof` (the launched-app rule's seventh report), owed unless the layout turns it off with a reason (`"appProof": { "guard": false }` and `"declined": { "appProof.guard": "why" }`; KWB-626; an object may name `code` and `report`): a step that changes the audio or app code is not ticked or landed without a fresh, passing report. The gate runs the guard on the unit's own output stage, in a fresh process, and writes:
 
 ```json
 { "code": "<node .claude/hooks/app-proof.mjs --key guard>", "verdict": "pass",

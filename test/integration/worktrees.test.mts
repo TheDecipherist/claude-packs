@@ -15,6 +15,8 @@ import { PACK_CASES } from '../worktree-cases-packs.mts';
 import { RESIDENT_CASE } from '../worktree-cases-resident.mts';
 import { worktreeCase as AGENT_LEDGER } from '../../packs/base/hooks/agent-ledger.mts';
 import { worktreeCase as AGENT_MODEL } from '../../packs/base/hooks/agent-model.mts';
+import { worktreeCase as REFUSALS_JUDGED } from '../../packs/base/hooks/refusals-judged.mts';
+import { worktreeCase as RUN_KEEPS_GOING } from '../../packs/base/hooks/run-keeps-going.mts'; // on by default since KWB-626
 import { worktreeCase as CODE_SHAPE } from '../../packs/base/hooks/code-shape.mts';
 import { worktreeCase as DISPATCH_ONCE } from '../../packs/base/hooks/dispatch-once.mts';
 import { worktreeCase as FILE_SIZE_GUARD } from '../../packs/base/hooks/file-size-guard.mts';
@@ -104,6 +106,8 @@ const CASES: Record<string, (checkouts: Checkouts) => void | Promise<void>> = {
   },
   'agent-ledger.mjs': caseFrom('agent-ledger.mjs', AGENT_LEDGER),
   'agent-model.mjs': caseFrom('agent-model.mjs', AGENT_MODEL),
+  'refusals-judged.mjs': caseFrom('refusals-judged.mjs', REFUSALS_JUDGED),
+  'run-keeps-going.mjs': caseFrom('run-keeps-going.mjs', RUN_KEEPS_GOING),
   'dispatch-once.mjs': caseFrom('dispatch-once.mjs', DISPATCH_ONCE),
   'once-only.mjs': caseFrom('once-only.mjs', ONCE_ONLY),
   'once-only-index.mjs': caseFrom('once-only-index.mjs', ONCE_ONLY_INDEX),

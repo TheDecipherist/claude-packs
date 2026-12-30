@@ -58,11 +58,11 @@ test('createFolders makes the layout\'s folders and not a planned one', () => {
   assert.ok(!existsSync(join(dir, 'later')));
 });
 
-test('a pack the project is choosing switches its hooks on; one it had holds a new hook back until "enable" names it', async () => {
+test('a pack switches its hooks on, whether the project chooses it now or had it; only what the pack holds off with a reason waits (KWB-626)', async () => {
   const dir = scratchDir('sync-switch-');
   const first = await sync(dir, ['base'], { log: () => {} });
   const lock = readLock(join(dir, '.claude'));
-  // base's own opt-in hooks (agent-model, the audit's U73) wait for "enable" in every install: held, never on
+  // base holds nothing off since KWB-626 (agent-model, refusals-judged and run-keeps-going are on everywhere)
   const optIn = readPack('base').optIn ?? [];
   assert.deepEqual(switches(dir, first.packNames, first.layout, lock), { on: [], held: optIn, asks: [] });
   const fresh = switches(dir, ['base'], first.layout, { kit: '', packs: [], files: {} });
@@ -70,7 +70,7 @@ test('a pack the project is choosing switches its hooks on; one it had holds a n
   const { said, log } = quiet();
   reportSwitches({ on: ['hooks/a.mjs'], held: ['hooks/b.mjs'] }, log);
   assert.match(said.join('\n'), /switching on.*hooks\/a\.mjs/);
-  assert.match(said.join('\n'), /held back.*hooks\/b\.mjs/);
+  assert.match(said.join('\n'), /off, each by a decision with its reason.*hooks\/b\.mjs/);
 });
 
 // KWB-545 (vsynthgt KF-1808): a rule's `paths:` list is generated, so a rule that differs only there was not edited by anyone: a

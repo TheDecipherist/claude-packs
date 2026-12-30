@@ -40,7 +40,6 @@
   "engines": {
     "claude-packs": ">=0.28.0"
   },
-  "optIn": ["hooks/catalog-entry-exists.mjs"],
   "hooks": {
     "PreToolUse": [
       {

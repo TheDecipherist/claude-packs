@@ -1,5 +1,5 @@
 // What the follows and controls reports may also say, kept apart from app-proof-report.mts: each key is judged when the report
-// holds it, and turned on as owed by the layout (`appProof.follows.entries`, `appProof.follows.pictures`, `appProof.controls.reset`).
+// holds it, and owed unless the layout turns it off with a reason (KWB-626: `appProof.follows.entries`, `.pictures`, `appProof.controls.reset`).
 //   follows.entries  (KWB-505): every patch-change entry point (header arrows, arrow keys, browser, program change) goes through ONE
 //                    function, `{ "<entry>": { "via": "<function>" } }`, all equal; a step moves from the REMEMBERED place of the last
 //                    load (its bank and index), never a guess from a program number or a hash of the bytes, so a step after a load
@@ -8,7 +8,7 @@
 //                    `{ "<picture>": { "parameter": "<id>", "changed": true } }`, the parameter moved through its real input.
 //   controls.reset   (KWB-509): a double click on one control of each template, moved off its default first, gives the parameter's
 //                    default (INIT's value), never the value it was bound or last loaded with: `templates.<t>.reset: "default"`.
-//   controls.display (KWB-578, KWB-579): opt-in (`appProof.controls.display`): no control shows its raw stored number where its
+//   controls.display (KWB-578, KWB-579): owed unless the layout turns it off (KWB-626): no control shows its raw stored number where its
 //                    display law says otherwise, a centred ring lights from its zero, and a modulated or automated control shows the
 //                    applied value on its own ring (KWB-580): `"display": { "raw_shown": 0, "centred_ring": "zero", "mod_ring": "live" }`.
 import type { Proof } from './app-proof-report.mts';

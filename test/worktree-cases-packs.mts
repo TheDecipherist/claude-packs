@@ -15,8 +15,6 @@ import type { Checkouts } from './worktree-rig.mts';
 // beside the base lib it imports: one scratch install, read here, as the cases of base's hooks read the source tree.
 const INSTALLED = fresh('worktree-cases-packs-');
 run(INSTALLED, 'init', '--config', 'synth-creator', 'cpp', 'audio-core', 'gpu-painter', 'reverse-engineering');
-withLayout(INSTALLED, { enable: ['hooks/catalog-entry-exists.mjs'] });   // opt-in: an update brings it
-run(INSTALLED, 'update');
 const caseOf = async (hook: string): Promise<(checkouts: Checkouts) => void> => {
   const module: unknown = await import(pathToFileURL(join(INSTALLED, '.claude/hooks', hook)).href);
   return caseFrom(hook, worktreeCaseOf(module, hook));
@@ -31,6 +29,7 @@ export const PACK_CASES: Record<string, PackCase> = {
   'time-guard.mjs': installedCase('time-guard.mjs'),
   'user-asks.mjs': installedCase('user-asks.mjs'),
   'fault-logged.mjs': installedCase('fault-logged.mjs'),
+  'build-sweep.mjs': installedCase('build-sweep.mjs'),
   'app-proof.mjs': installedCase('app-proof.mjs'),
   // the wake is timed, so its case needs the environment and stays a function (slice 6 rebuilds it)
   'idle-wake.mjs': async (checkouts) => {

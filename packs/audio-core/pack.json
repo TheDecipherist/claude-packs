@@ -19,6 +19,10 @@
       "hooks/release-lock.mjs": "`release-lock.mjs --release` at the first release"
   },
   "tests": {
+    "hooks/speed-plan-first.mts": ["test/hooks/audio-core/speed-plan-first.test.mts"],
+    "hooks/lib/speed-plan-judge.mts": ["test/hooks/audio-core/speed-plan-first.test.mts"],
+    "hooks/lib/speed-plan-first-selftest.mts": ["test/hooks/audio-core/speed-plan-first.test.mts"],
+    "hooks/lib/maker-names.mts": ["test/hooks/audio-core/maker-names.test.mts"],
     "hooks/time-law.mts": ["test/hooks/audio-core/time-law.test.mts"],
     "hooks/lib/time-manifest.mts": ["test/hooks/audio-core/time-law.test.mts"],
     "hooks/lib/time-detect.mts": ["test/hooks/audio-core/time-law.test.mts"],

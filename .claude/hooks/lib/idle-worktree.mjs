@@ -105,10 +105,10 @@ function busy(main, tree, locked, how) {
     return 'its HEAD is not pushed';
 }
 /** The worktrees git has locked, by real path. */
-const lockedIn = (main, env) => new Set(git(main, env, ['worktree', 'list', '--porcelain']).stdout.split('\n\n')
+export const lockedIn = (main, env) => new Set(git(main, env, ['worktree', 'list', '--porcelain']).stdout.split('\n\n')
     .filter((e) => /^locked/m.test(e)).map((e) => real(e.match(/^worktree (.+)$/m)?.[1] ?? '')));
 /** Why one worktree may not be switched or cleared, judged now; null when it is idle. */
-export const whyBusy = (main, tree, how) => busy(main, tree, lockedIn(main, how.env).has(real(tree)), { ...how, processes: how.processes ?? running() });
+export const whyBusy = (main, tree, how) => busy(main, tree, (how.locked ?? lockedIn(main, how.env)).has(real(tree)), { ...how, processes: how.processes ?? running() });
 /** Each worktree under .claude/worktrees that holds a built folder, idle (`why` null) or not, judged one at a time as it is read. */
 export function* survey(main, how) {
     let processes = how.processes;

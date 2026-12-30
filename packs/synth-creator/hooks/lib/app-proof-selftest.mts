@@ -36,6 +36,7 @@ export function selftest(hook: string): number {
   prove('launched', { plist: { needs: ['NSBluetoothAlwaysUsageDescription'], missing: ['NSBluetoothAlwaysUsageDescription'] } });
   prove('controls', { measure: 'calls' });
   prove('voices', { modes: { mono: { patches: 16, failing: ['A11 tone 2: a chord'] } } });
+  prove('guard'); // owed by default since KWB-626
   const planted = tick();
   prove('launched');
   const noPlist = tick();
@@ -45,7 +46,7 @@ export function selftest(hook: string): number {
   const [provedTick, provedFinish] = [tick(), finish()];
   put(join(dir, 'src/audio/Voice.cpp'), 'v3\n');
   const stale = tick();
-  for (const name of ['launched', 'controls', 'voices']) prove(name);
+  for (const name of ['launched', 'controls', 'voices', 'guard']) prove(name);
   commitFiles(dir, 'the proofs for the code as it stands', {});
   const ui = runUi(dir, prove, tick);
   const acts = runActs(dir, prove, tick);
@@ -85,8 +86,8 @@ export function selftest(hook: string): number {
     ['a landing whose branch carries fresh proofs', landedProved, 0],
     ['KWB-377: a landing whose branch changed UI code and carries no proof', landedBare, 2],
     ['a proof the layout turns off is not owed', off, 0],
-    ['KF-49: an audio change in a project that has not asked for the guard proof owes none', guard.optedOut, 0],
-    ['KF-49: an audio change with the guard proof asked for and no report', guard.none, 2],
+    ['KF-49, KWB-626: an audio change in a project that turns the guard proof off owes none', guard.optedOut, 0],
+    ['KWB-626: an audio change with no guard report, the layout silent (owed by default)', guard.none, 2],
     ['KF-49: a guard report whose loud legal sound tripped', guard.legalTrips, 2],
     ['KF-49: a guard report whose NaN plant was never seen red', guard.unplanted, 2],
     ['KF-49: a passing guard report', guard.proved, 0],
@@ -96,8 +97,8 @@ export function selftest(hook: string): number {
     ['KWB-531: a pacing report whose flood plant was never seen red', pacing.unplanted, 2],
     ['KWB-531: a pacing report counted in process calls, not time', pacing.calls, 2],
     ['KWB-531: a passing pacing report', pacing.proved, 0],
-    ['KWB-579: an audio change in a project that has not asked for the display proof owes none of it', display.optedOut, 0],
-    ['KWB-579: the display proof asked for and the controls report says nothing of it', display.none, 2],
+    ['KWB-579, KWB-626: an audio change in a project that turns the display proof off owes none of it', display.optedOut, 0],
+    ['KWB-626: the layout silent, so the display is owed, and the controls report says nothing of it', display.none, 2],
     ['KWB-579: a control that shows its raw stored number', display.raw, 2],
     ['KWB-579: the raw-value plant never seen red', display.rawUnplanted, 2],
     ['KWB-578: a centred ring lit from the sweep\'s start', display.ring, 2],
@@ -117,6 +118,8 @@ function runUi(dir: string, prove: Prove, tick: () => number | null): { stale: n
   git(dir, 'switch', '-q', '-c', 'work/ui');
   const none = tick();
   prove('launched');
+  prove('guard');
+  prove('controls'); // the editor draws the values and rings: the display part is owed by default (KWB-578, KWB-626)
   prove('follows', { sources: { ...(PASSING['follows']?.['sources'] as object), 'program-change': { screen: 'same', lamps: 'same', 'edit-layer': 'old patch' } } });
   const stale = tick();
   prove('follows');
@@ -137,7 +140,7 @@ function runUi(dir: string, prove: Prove, tick: () => number | null): { stale: n
 function runActs(dir: string, prove: Prove, tick: () => number | null): { none: number | null; unplanted: number | null; partial: number | null; proved: number | null } {
   git(dir, 'switch', '-q', '-c', 'work/acts', 'main');
   commitFiles(dir, 'the panel change', { 'src/ui/Panel.cpp': 'p2\n' });
-  for (const name of ['launched', 'follows', 'layers']) prove(name);
+  for (const name of ['launched', 'follows', 'layers', 'controls']) prove(name);
   const none = tick();
   const tabs = (PASSING['acts']?.['elements'] as Record<string, object>)['tab'] ?? {};
   prove('acts', { plants: {} });
@@ -151,16 +154,16 @@ function runActs(dir: string, prove: Prove, tick: () => number | null): { none: 
   return { none, unplanted, partial, proved };
 }
 
-/** G on its own branch (KF-49): opt-in; once asked for, an audio change owes a guard report that holds each trip, the legal sound and its plants. */
+/** G on its own branch (KF-49): owed by default (KWB-626); an audio change owes a guard report that holds each trip, the legal sound and its plants. */
 function runGuard(dir: string, layout: object, prove: Prove, tick: () => number | null): { optedOut: number | null; none: number | null; legalTrips: number | null; unplanted: number | null; proved: number | null } {
   git(dir, 'add', '-A');
   git(dir, 'commit', '-qm', 'what the branch before left');
   git(dir, 'switch', '-q', '-c', 'work/guard', 'main');
   commitFiles(dir, 'the output stage change', { 'src/audio/Voice.cpp': 'v9\n' });
   const only = { launched: false, controls: false, follows: false, voices: false, layers: false, acts: false };
-  put(join(dir, '.claude/layout.json'), toJson({ ...layout, appProof: only }));
+  put(join(dir, '.claude/layout.json'), toJson({ ...layout, appProof: { ...only, guard: false } }));
   const optedOut = tick();
-  put(join(dir, '.claude/layout.json'), toJson({ ...layout, appProof: { ...only, guard: true } }));
+  put(join(dir, '.claude/layout.json'), toJson({ ...layout, appProof: only }));
   const none = tick();
   prove('guard', { legal_sound: { tripped: true, bit_exact: true } });
   const legalTrips = tick();
@@ -178,7 +181,7 @@ function runPacing(dir: string, layout: object, prove: Prove, tick: () => number
   git(dir, 'commit', '-qm', 'what the branch before left');
   git(dir, 'switch', '-q', '-c', 'work/pacing', 'main');
   commitFiles(dir, 'the edit path change', { 'src/audio/Voice.cpp': 'v10\n' });
-  const only = { launched: false, controls: false, follows: false, voices: false, layers: false, acts: false };
+  const only = { launched: false, controls: false, follows: false, voices: false, layers: false, acts: false, guard: false };
   put(join(dir, '.claude/layout.json'), toJson({ ...layout, appProof: only }));
   const optedOut = tick();
   put(join(dir, '.claude/layout.json'), toJson({ ...layout, appProof: only, guards: { instrument: { kind: 'reproduction', engine: 'firmware' } } }));
@@ -194,21 +197,21 @@ function runPacing(dir: string, layout: object, prove: Prove, tick: () => number
   return { optedOut, firmware, none, unplanted, calls, proved };
 }
 
-/** D on its own branch (KWB-578, KWB-579): opt-in; once asked for, the controls report says no control shows a raw value and a centred ring starts at its zero. */
+/** D on its own branch (KWB-578, KWB-579): owed by default (KWB-626); the controls report says no control shows a raw value and a centred ring starts at its zero. */
 function runDisplay(dir: string, layout: object, prove: Prove, tick: () => number | null): Record<'optedOut' | 'none' | 'raw' | 'rawUnplanted' | 'ring' | 'ringUnplanted' | 'mod' | 'modUnplanted' | 'proved', number | null> {
   git(dir, 'add', '-A');
   git(dir, 'commit', '-qm', 'what the branch before left');
   git(dir, 'switch', '-q', '-c', 'work/display', 'main');
   commitFiles(dir, 'the display change', { 'src/audio/Voice.cpp': 'v11\n' });
-  const only = { launched: false, follows: false, voices: false, layers: false, acts: false };
-  put(join(dir, '.claude/layout.json'), toJson({ ...layout, appProof: only }));
-  prove('controls');
+  const only = { launched: false, follows: false, voices: false, layers: false, acts: false, guard: false };
+  put(join(dir, '.claude/layout.json'), toJson({ ...layout, appProof: { ...only, controls: { display: false } } }));
+  prove('controls', { display: undefined });
   const optedOut = tick();
-  put(join(dir, '.claude/layout.json'), toJson({ ...layout, appProof: { ...only, controls: { display: true } } }));
+  put(join(dir, '.claude/layout.json'), toJson({ ...layout, appProof: only })); // owed by default (KWB-626)
   const display = { raw_shown: 0, centred_ring: 'zero', mod_ring: 'live' };
   const plants = { ...(PASSING['controls']?.['plants'] as object), 'raw-value': 'red', 'ring-from-start': 'red', 'static-mod-ring': 'red' };
   const judged = (change: Record<string, unknown>): number | null => { prove('controls', { display, plants, ...change }); return tick(); };
-  prove('controls');
+  prove('controls', { display: undefined });
   const none = tick();
   const raw = judged({ display: { ...display, raw_shown: 2 } });
   const rawUnplanted = judged({ plants: { ...plants, 'raw-value': 'green' } });
