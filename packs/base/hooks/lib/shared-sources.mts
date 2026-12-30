@@ -25,7 +25,7 @@ function declaration(name: string, body: string): Declared {
   const tag = word('GIT_TAG');
   const why = !repo || repo.includes('${') ? 'not a git repository written out in full'
     : !PINNED.test(tag) ? `GIT_TAG "${tag}" is not a release tag or a commit`
-      : /\b(PATCH_COMMAND|UPDATE_COMMAND)\b/.test(body) ? 'it patches or updates what it fetches, which a shared folder would skip' : null;
+      : /\b(PATCH_COMMAND|UPDATE_COMMAND)\b/.test(body) ? 'it changes what it fetches (a command of its own after the fetch), which a shared folder would skip' : null;
   return { name, repo, tag, why };
 }
 
