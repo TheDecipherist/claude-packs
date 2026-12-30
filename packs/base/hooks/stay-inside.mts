@@ -19,7 +19,7 @@ import { toJson } from './lib/json.mts';
 import { readLayout } from './lib/layout.mts';
 import { checkoutRoot, insideProject, repoOf } from './lib/project.mts';
 import { isStartProjectRun } from './lib/start-project-run.mts';
-import { git, runHook, scratchProject, verdicts } from './lib/selftest.mts';
+import { git, pathWithout, runHook, scratchProject, verdicts } from './lib/selftest.mts';
 import type { WorktreeCase } from './lib/selftest.mts';
 import { advisedScratch, gitIgnores } from './lib/scratch-advice.mts';
 import { shellWrites } from './lib/shell-writes.mts';
@@ -145,7 +145,7 @@ export const worktreeCase: WorktreeCase = {
 export function selftest(): number {
   const hookFile = fileURLToPath(import.meta.url);
   const dir = scratchProject({ 'src/a.cpp': 'a\n' });
-  const PATH = process.env['PATH'];   // the hook's own environment has one: without it git goes through macOS's launcher (KWB-600)
+  const PATH = pathWithout();   // the whole PATH; the hook's own environment has one: without it git goes through macOS's launcher (KWB-600)
   const other = scratchProject({ 'README.md': '# other\n' });
   git(other, 'init', '-q');
   const loose = scratchProject({});   // a folder in no repository, like /tmp
