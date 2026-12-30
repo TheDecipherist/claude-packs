@@ -6,6 +6,16 @@
   "fits": ["synth-creator"],
   "requires": [],
   "notes": ["Sign every macOS app and plugin build with one stable local identity, never ad-hoc (`.claude/tools/sign-dev.cmake`; the user makes the identity once per machine: `! bash .claude/tools/make-dev-signing.sh`)."],
+  "onByDefault": ["hooks/coupling-gate.mjs", "hooks/crash-gate.mjs", "hooks/cpu-gate.mjs", "hooks/census-first.mjs", "hooks/speed-plan-first.mjs", "hooks/settings-layer.mjs", "hooks/release-lock.mjs"],
+  "needs": {
+      "hooks/coupling-gate.mjs": "a coupling map (layout.json \"couplings\") and `couplings: checked <ids>` in build.md or a commit before a step finish or a landing",
+      "hooks/crash-gate.mjs": "a passing crash-test report for the code as it stands before a landing or a release (skill crash-test; layout.json \"crash\")",
+      "hooks/cpu-gate.mjs": "a fresh CPU report within budget before a branch that changed audio code lands (layout.json \"cpu\")",
+      "hooks/census-first.mjs": "docs/editor/census.md before an edit-layer image prompt is written",
+      "hooks/speed-plan-first.mjs": "docs/speed-plan.md before a write to engine source",
+      "hooks/settings-layer.mjs": "a settings layer with the standard settings (layout.json \"settingsLayer\")",
+      "hooks/release-lock.mjs": "`release-lock.mjs --release` at the first release"
+  },
   "tests": {
     "tools/make-dev-signing.sh": ["test/tools/audio-core/dev-signing.test.mts"],
     "tools/sign-dev.cmake": ["test/tools/audio-core/dev-signing.test.mts"],

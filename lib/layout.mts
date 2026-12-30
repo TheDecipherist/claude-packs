@@ -10,6 +10,7 @@
 //   "paramIds":  { "extensions", "patterns" }   where param-id-lock reads parameter ids (default: JUCE ParameterID literals)
 //   "enable":    ["hooks/x.py", "checks/y.json"]   pack items this project switches on: opt-in hooks, and hooks or
 //                checks a later package version adds to a pack the project already had (see switches.mjs)
+//   "declined":  { "hooks/x.mjs": "why" }          a held-back hook or check the project does not want, with its reason
 //   "sourceFiles": "<regex>"   what is source to folder-law and doctor (written once from the configuration's; KWB-37)
 //   "gates":    { "hover": "<command>", "a11y": "<command>" }   the gate that proves the UI's hover (doctor is red for UI code without one; "none: <reason>" declines; 0.10.1)
 //   "ruleTests": { "rule-name": "path/to/its/test" | "none: <reason>" }   what answers a rule's named test when no test names the rule (KF-31)

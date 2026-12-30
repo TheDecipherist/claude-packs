@@ -5,7 +5,8 @@
 //   - a pack the project already had brings a NEW hook or check (one it never had: not in the lock, not on disk, not
 //     run by its settings.json) only when layout.json "enable" names it ("hooks/git-guard.mjs", "checks/x.json");
 //   - what the project already had stays on.
-// `update` prints both lists before it changes anything.
+// `update` prints both lists before it changes anything, and a held item is never left unanswered (KWB-610, lib/held.mts):
+// `update` ends red and `doctor` fails until it is switched on or "declined" with a reason.
 import { existsSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { slash } from '../packs/base/hooks/lib/files.mts';
@@ -15,7 +16,7 @@ import { HOOK_FILE, packRoot, planFiles, readPack } from './packs.mts';
 import { OLD_ASKS, readSettings } from './settings.mts';
 
 /** What the lists of a switch hold: pack-relative paths, `hooks/<name>` or `checks/<name>.json`. */
-export interface Switches { on: string[]; held: string[] }
+export interface Switches { on: string[]; held: string[]; asks: string[] }   // asks: held, not opt-in, not declined
 
 // A hook as a pack ships it (its emitted .mjs, or a Python hook: HOOK_FILE) or a lesson check.
 const SWITCH = /^(?:hooks\/[\w-]+\.[a-z]+|checks\/[\w-]+\.json)$/;
@@ -30,6 +31,9 @@ export function switches(projectDir: string, packNames: readonly string[], layou
   const hooks = toJson(readSettings(join(projectDir, '.claude')).hooks ?? {});
   const on: string[] = [];
   const held: string[] = [];
+  const asks: string[] = [];
+  // "declined": { "hooks/x.mjs": "why" }: an answer only with its reason (KWB-610)
+  const declined = (layout as unknown as { declined?: Record<string, unknown> }).declined ?? {};
   for (const name of packNames) {
     const pack = readPack(name);
     const optIn = pack.optIn ?? [];
@@ -45,13 +49,14 @@ export function switches(projectDir: string, packNames: readonly string[], layou
       if (had) continue;
       const chosen = names.some((n) => listed(layout.enable, n)) || onByDefault.includes(packRel) || (!lock.packs.includes(name) && !optIn.includes(packRel));
       (chosen ? on : held).push(packRel);
+      if (!chosen && !optIn.includes(packRel) && !String(declined[packRel] ?? '').trim()) asks.push(packRel);
     }
   }
-  return { on, held };
+  return { on, held, asks };
 }
 
 /** What `update` prints before it changes anything. */
-export function reportSwitches({ on, held }: Switches, log: Logger): void {
+export function reportSwitches({ on, held }: Pick<Switches, 'on' | 'held'>, log: Logger): void {
   if (on.length) log(`  switching on (new to this project): ${on.join(', ')}`);
   if (held.length) log(`  held back, not switched on (name them in "enable" in .claude/layout.json to switch them on): ${held.join(', ')}`);
 }

@@ -27,7 +27,8 @@ Each is `npx @thedecipherist/claude-packs <command>`, or `npx --no-install @thed
 
 | Command | What it does |
 |---|---|
-| `update` | Re-sync installed packs from this package version, in the project's configuration |
+| `update [--all]` | Re-sync installed packs from this package version, in the project's configuration; --all switches on every held-back hook and check (but the opt-in and declined ones) |
+| `inventory` | Every hook, check, rule and skill of the installed packs that this project does not run, and why |
 | `update-all <dir...>` | Update every listed project that already has claude-packs (e.g. update-all ~/projects/*); folders without it are skipped |
 | `doctor [--strict] [--fresh]` | Verify the install (paths, folders, hooks, checks' own examples); a hook's selftest that passed is not run again until the hook changes (--fresh runs them all); --strict also fails when a rule matches no file or a source file is covered by no rule |
 

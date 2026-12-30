@@ -17,6 +17,7 @@
     "hooks/refusal-watch.mts": ["test/hooks/base/refusal-watch.test.mts"],
     "hooks/lib/refusal-index.mts": ["test/hooks/base/refusal-watch.test.mts"],
     "hooks/lib/refusal-report.mts": ["test/hooks/base/refusal-watch.test.mts"],
+    "hooks/lib/bug-running.mts": ["test/integration/held-gates.test.mts"],
     "hooks/lib/auto-fix.mts": ["test/unit/hooks-lib/auto-fix.test.mts"],
     "hooks/lib/log-retention.mts": ["test/unit/hooks-lib/log-retention.test.mts"],
     "hooks/lib/checkouts.mts": ["test/unit/lib/logs-checkouts.test.mts"],

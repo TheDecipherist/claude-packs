@@ -20,6 +20,7 @@ import { ensureBase } from './kit-base.mts';
 import { worktreeCommand } from './kit-worktree.mts';
 import { daemonCommand } from './daemon-cli.mts';
 import { topCommand } from './top-cli.mts';
+import { inventory } from './inventory.mts';
 import { logsCommand } from './logs.mts';
 import { finish } from './install-finish.mts';
 import { lspCommand } from './lsp-cli.mts';
@@ -49,7 +50,7 @@ const HELP = readFileSync(fileURLToPath(new URL('../prompts/help.txt', import.me
 
 // ---- The command line: switches, flags that take a value, and the words left ----
 
-const SWITCHES = { '--dry-run': 'dryRun', '--force': 'force', '--strict': 'strict', '--fresh': 'fresh', '--hook': 'hook' } as const;
+const SWITCHES = { '--dry-run': 'dryRun', '--force': 'force', '--strict': 'strict', '--fresh': 'fresh', '--hook': 'hook', '--all': 'all' } as const;
 type Switch = (typeof SWITCHES)[keyof typeof SWITCHES];
 const VALUE_FLAGS = ['--dir', '--packs', '--profile', '--layout', '--config', '--home', '--from', '--template', '--out', '--zip', '--repo', '--branch', '--pack', '--rule', '--pattern', '--bad', '--good', '--globs', '--why', '--kind'] as const;
 type ValueFlag = (typeof VALUE_FLAGS)[number];
@@ -87,7 +88,7 @@ function seedOf(value: Run['value']): Partial<Layout> | null {
 const CUSTOM_PACK_COMMANDS = new Set(['init', 'add', 'update', 'remove', 'config']);
 
 function parse(command: string | undefined, argv: readonly string[]): Run {
-  const flags: Record<Switch, boolean> = { dryRun: false, force: false, strict: false, fresh: false, hook: false };
+  const flags: Record<Switch, boolean> = { dryRun: false, force: false, strict: false, fresh: false, hook: false, all: false };
   const value: Run['value'] = {};
   const rest: string[] = [];
   for (let i = 0; i < argv.length; i += 1) {
@@ -230,12 +231,13 @@ const COMMANDS: Record<string, Command> = {
   update: (run) => {
     if (run.installed.length === 0) throw new Error('nothing installed here; run init first');
     return listing(run.dir, async () => {
-      await sync(run.dir, run.installed, { force: run.force, mkdirs: true, sources: run.fetched });
+      await sync(run.dir, run.installed, { force: run.force, mkdirs: true, sources: run.fetched, all: run.all });
       ensureBase(run.dir, console.log);
       return finish(run.dir);
     });
   },
   'update-all': updateAll,
+  inventory: (run) => inventory(run.dir, console.log),
   doctor: (run) => doctor(run.dir, console.log, { strict: run.strict, fresh: run.fresh }),
   shape: (run) => shapeCommand(run.rest[0], run.dir),
   scan: async (run) => {

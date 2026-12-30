@@ -163,13 +163,15 @@ export interface SyncOptions {
   /** Where each custom pack was fetched from. */
   sources?: Lock['sources'] | null;
   log?: Logger;
+  /** `update --all`: every held-back hook and check switches on, but the opt-in and the declined ones. */
+  all?: boolean;
 }
 export interface SyncOutcome { packNames: string[]; layout: Layout; config: Configuration }
 
 /** Installs or updates the packs in one project, in this order: resolve the configuration, back up, write the layout,
  *  decide what switches on, copy the pack files, drop the ones no pack has, merge the hooks into settings, rewrite the
  *  rules' paths, write the CLAUDE.md block, write the lock. */
-export async function sync(projectDir: string, requested: readonly string[] | null, { force = false, mkdirs = false, seedLayout = null, config: named = null, sources = null, log = console.log }: SyncOptions = {}): Promise<SyncOutcome> {
+export async function sync(projectDir: string, requested: readonly string[] | null, { force = false, mkdirs = false, seedLayout = null, config: named = null, sources = null, log = console.log, all = false }: SyncOptions = {}): Promise<SyncOutcome> {
   const onWindows = wslNotice(projectDir, process.env);   // before anything is written: it is quicker to move an empty folder
   if (onWindows) log(`  WARNING: ${onWindows.replaceAll('\n', '\n  ')}`);
   const unfit = linkedRefusal(projectDir, join(PACKS_DIR, '..'));
@@ -198,7 +200,9 @@ export async function sync(projectDir: string, requested: readonly string[] | nu
   // packs count as had while the project keeps its configuration (before 0.10.0 their files were base's).
   const kept = lock.packs.length > 0 && (!before?.configuration || before.configuration === config.name);
   const sw = switches(projectDir, packNames, layout, { ...lock, packs: kept ? [...lock.packs, ...config.packs.always] : lock.packs });
+  if (all) { sw.on.push(...sw.asks); sw.held = sw.held.filter((p) => !sw.asks.includes(p)); }
   reportSwitches(sw, log);
+  for (const name of packNames) for (const [piece, need] of Object.entries(readPack(name)['needs'] ?? {})) if (sw.on.includes(piece)) log(`  now on: ${piece} needs ${String(need)}`);
   const installed: Layout = { ...layout, disable: [...(layout.disable ?? []), ...sw.held, ...(config.leaveOut ?? [])] };
   const { files, untouchable } = copyPackFiles(projectDir, packNames, installed, lock, force, log);
   const unshipped = unshippedHooks(claudeDir, packNames, installed);

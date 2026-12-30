@@ -5,6 +5,11 @@
   "type": "stock",
   "fits": [],
   "requires": [],
+  "onByDefault": ["hooks/app-proof.mjs", "hooks/chart-first.mjs"],
+  "needs": {
+      "hooks/app-proof.mjs": "fresh reports of the launched app (launched, controls, follows, voices, layers) before a step is ticked or landed (layout.json \"appProof\")",
+      "hooks/chart-first.mjs": "the module and route chart (docs/**/*.mmd, layout.json \"chart\") committed before source is written"
+  },
   "tests": {
     "hooks/app-proof.mts": ["test/hooks/synth-creator/app-proof.test.mts"],
     "hooks/lib/app-proof-report.mts": ["test/hooks/synth-creator/app-proof.test.mts"],
