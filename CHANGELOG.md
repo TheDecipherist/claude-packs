@@ -2,6 +2,12 @@
 
 What each release adds, changes and fixes. KWB numbers are rows of the kit's fault log, `workflow-bugs.md`.
 
+## 2.1.41 (unreleased: work/2.1.41-lead-wakes)
+
+### Fixed
+
+- base, `agents-held` hook and rule: with someone there, a turn with background agents still running ends only once a job that wakes the session within half an hour is scheduled (CronCreate, ScheduleWakeup), so a user who has left does not come back to unmerged work and a stalled agent [KWB-601]
+
 ## 2.1.40 (2026-12-30)
 
 ### Fixed
