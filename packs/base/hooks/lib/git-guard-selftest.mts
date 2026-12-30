@@ -108,6 +108,11 @@ export function selftest(hookFile: string, { problem, house }: GitGuardLaws): nu
     ['git push git@github.com:other-org/app.git work/x', clean], ['git push -f origin work/x', remote('git@github.com:HouseOwner/app.git')],
     ['git checkout --theirs a.txt', isDirty],
     ['git checkout stage-8', { ...isDirty, atHead: () => false }], ['git checkout stage-8 -- a.h', { ...isDirty, atHead: () => true }],
+    ['git remote set-url origin https://x-access-token:$TOKEN@github.com/HouseOwner/app.git', clean],
+    ['git config credential.helper store', clean], ['git config --global credential.helper store', clean],
+    ["echo 'url = https://x-access-token:$PERSONAL_GITHUB_TOKEN@github.com/HouseOwner/app.git' >> .git/config", clean],
+    ['echo "https://x-access-token:$PERSONAL_GITHUB_TOKEN@github.com" | tee -a ~/.git-credentials', clean],
+    ['cat > ~/.netrc <<EOF\nmachine github.com password $PERSONAL_GITHUB_TOKEN\nEOF', clean],
   ];
   const mustPass: readonly Mark[] = [
     ['git add build.md src/Row.h', isDirty], ["git commit -m 'C1: row clock' -- build.md src/Row.h", isDirty],
@@ -123,6 +128,11 @@ export function selftest(hookFile: string, { problem, house }: GitGuardLaws): nu
     ['git push git@github.com:HouseOwner/app.git work/x', clean], ['git push ssh://git@github.com/HouseOwner/app.git work/x', clean],
     ['git add -n .', clean], ['git add --dry-run -A', clean], ['git checkout --theirs a.txt', { ...isDirty, merging: () => true }],
     ['git checkout stage-8', { ...isDirty, atHead: () => true }], // a branch at HEAD's commit: no file changes (KWB-next)
+    // KWB-627: a branch name holding "config" or "remote-add" is a push, not a token stored
+    ['source ~/.env && git push https://x-access-token:$PERSONAL_GITHUB_TOKEN@github.com/HouseOwner/app.git work/gates-config', clean],
+    ['git push https://x-access-token:$PERSONAL_GITHUB_TOKEN@github.com/HouseOwner/app.git work/config', clean],
+    ['git config --get credential.helper', clean], ['git log --oneline .git/config', clean],
+    ['echo x >> .git/config && git push https://x-access-token:$PERSONAL_GITHUB_TOKEN@github.com/HouseOwner/app.git work/x', clean],
   ];
   const OWNED: GitGuards = { owner: 'HouseOwner' };
   for (const [cmd, env] of mustBlock) if (house(cmd, '.', env, OWNED) === null) bad.push(`NOT BLOCKED: ${cmd}`);

@@ -1,7 +1,7 @@
 // stop-verdict.mts: what git-guard says at Stop; the lag of the main checkout's trunk is a refusal, and three equal refusals end the session.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { MAX_SENDS, stopVerdict } from '../../../packs/base/hooks/lib/stop-verdict.mts';
+import { MAX_SENDS, demandable, stopVerdict } from '../../../packs/base/hooks/lib/stop-verdict.mts';
 import { scratchDir } from '../../../packs/base/hooks/lib/files.mts';
 import { parseJson } from '../../../packs/base/hooks/lib/json.mts';
 import type { LagVerdict } from '../../../packs/base/hooks/lib/trunk-lag.mts';
@@ -40,4 +40,15 @@ test('a lag only the user can act on is a message, never a refusal; a failed loo
   const err = stopVerdict(dir, {}, {}, 's4', { lag: lagging({ error: 'offline' }), stateDir: scratchDir('stop-state-') });
   assert.equal(err.code, 0);
   assert.match(err.stdout ?? '', /offline/);
+});
+
+test('a Stop demands only a push the guard takes; one it would refuse goes to the user (KWB-627)', () => {
+  const cfg = { house: true, owner: 'HouseOwner' };
+  const url = 'https://github.com/HouseOwner/app.git';
+  const taken = demandable(new Map([[url, ['work/gates-config']]]), '.', cfg);
+  assert.equal(taken.yours.length, 0);
+  assert.match(taken.push.get(url) ?? '', /git push https:\/\/x-access-token:\$PERSONAL_GITHUB_TOKEN@github\.com\/HouseOwner\/app\.git work\/gates-config$/);
+  const refused = demandable(new Map([['git@github.com:other-org/app.git', ['work/x']]]), '.', cfg);
+  assert.equal(refused.push.size, 0);
+  assert.match(refused.yours[0] ?? '', /work\/x not on GitHub.*yours to push/);
 });

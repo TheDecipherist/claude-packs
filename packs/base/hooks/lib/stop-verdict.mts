@@ -5,6 +5,7 @@
 // (KWB-157). The state of a session (the last list, how often it was sent) is kept in `stateDir`, the caller's TMPDIR.
 //   stopVerdict(root, env, cfg, session, { lag, stateDir }) -> { code, stdout?, stderr? }
 import { join } from 'node:path';
+import { house } from './house.mts';
 import { unmergedNote } from './linked-repos.mts';
 import { readJson, toJson, writeJson } from './json.mts';
 import { NEVER_DELETE, pushCommand } from './push-form.mts';
@@ -31,6 +32,21 @@ export interface StopOptions {
 
 interface StopState { text?: string; count?: number; told?: string; linked?: string }
 
+/** The pushes a Stop may demand, judged by the same laws that judge the call: one git-guard would refuse is never demanded,
+ *  it goes to the user with the refusal (KWB-627: a demand the guard refused left a session unable to end). */
+export function demandable(byUrl: ReadonlyMap<string, readonly string[]>, root: string, cfg: GitGuards = {}): { push: Map<string, string>; yours: string[] } {
+  const quiet = { dirty: () => [], branch: () => null, hasHead: () => false, login: () => '' };
+  const push = new Map<string, string>(); // the remote's URL -> the command demanded
+  const yours: string[] = [];
+  for (const [url, branches] of byUrl) {
+    const command = pushCommand(url, branches, cfg);
+    const why = house(command, root, quiet, cfg);
+    if (why === null) push.set(url, command);
+    else yours.push(`git-guard: ${branches.join(', ')} not on GitHub, and git-guard would refuse the push that sends it, so it is yours to push: ${command}\n    ${why}`);
+  }
+  return { push, yours };
+}
+
 export function stopVerdict(root: string, env: GitEnv, cfg: GitGuards = {}, session: string | undefined = 'session', { lag = () => null, stateDir = env['TMPDIR'] ?? '/tmp', now = Date.now(), refresh }: StopOptions = {}): StopSay {
   const file = join(stateDir, `git-guard-stop-${String(session).replace(/[^\w-]/g, '')}.json`);
   const st = readJson<StopState>(file, {}) ?? {};
@@ -50,9 +66,14 @@ export function stopVerdict(root: string, env: GitEnv, cfg: GitGuards = {}, sess
   if (!owner && list.length) {
     const byUrl = new Map<string, string[]>();
     for (const f of list) byUrl.set(f.url, [...(byUrl.get(f.url) ?? []), f.branch]);
-    parts.push(`${list.length} local branch(es) are not on GitHub:\n` +
-      list.map((f) => `    ${f.branch}: ${f.missing ? 'not on GitHub at all' : `${f.ahead} commit(s) ahead of GitHub`}`).join('\n') +
-      `\nPush them before the session ends (KWB-26):\n${[...byUrl].map(([url, b]) => `  ${pushCommand(url, b, cfg)}`).join('\n')}\n${NEVER_DELETE}`);
+    const { push, yours } = demandable(byUrl, root, cfg);
+    notes.push(...yours);
+    const asked = list.filter((f) => push.has(f.url));
+    if (asked.length) {
+      parts.push(`${asked.length} local branch(es) are not on GitHub:\n` +
+        asked.map((f) => `    ${f.branch}: ${f.missing ? 'not on GitHub at all' : `${f.ahead} commit(s) ahead of GitHub`}`).join('\n') +
+        `\nPush them before the session ends (KWB-26):\n${[...push.values()].map((c) => `  ${c}`).join('\n')}\n${NEVER_DELETE}`);
+    }
   }
   if (behind?.refuse) parts.push(behind.refuse);
   const said = notes.length ? toJson({ systemMessage: notes.join('\n') }) : undefined;
