@@ -35,6 +35,7 @@ import { wallProblem } from './wall-budget.mts';
 import { ensureShape, isSynth, shapeCommand } from './shape-cli.mts';
 import { statusCommand } from './status-cli.mts';
 import { detectedConfig, suggest, suggestionOf } from './suggest.mts';
+import { listing } from './written.mts';
 import { sync } from './sync.mts';
 import { workorderCheck } from './workorder-check.mts';
 import { compileTask } from './workorder-compile.mts';
@@ -162,8 +163,7 @@ async function updateAll(run: Run): Promise<number> {
     if (lockPacks.length === 0) continue;
     console.log(`\n== ${d}`);
     try {
-      await sync(d, lockPacks, { force: run.force, mkdirs: true });
-      failed += await finish(d);
+      failed += await listing(d, async () => { await sync(d, lockPacks, { force: run.force, mkdirs: true }); return finish(d); });
     } catch (e) {
       failed += 1;
       console.log(`  PROBLEM: ${e instanceof Error ? e.message : String(e)}`);
@@ -212,25 +212,27 @@ const GLOBAL: Record<string, Command> = {
 const COMMANDS: Record<string, Command> = {
   new: newCommand,
   workorder,
-  init,
+  init: (run) => listing(run.dir, () => init(run)),
   'planner-skills': (run) => plannerSkills(pathOf(run, '--out'), console.log, { zip: pathOf(run, '--zip') }),
   configs: (run) => { console.log(describeConfigs(layoutConfiguration(run.dir))); return 0; },
   config: (run) => switchConfig(run.dir, run.rest[0], run.installed, { force: run.force, dryRun: run.dryRun }),
-  add: async (run) => {
+  add: (run) => listing(run.dir, async () => {
     const from = run.value['--from'];
     const sources = from ? { ...run.fetched, [run.rest[0] ?? '']: addCustomPack(run.rest[0], from) } : run.fetched;
     await sync(run.dir, [...run.installed, ...run.rest], { force: run.force, mkdirs: true, sources });
     return doctor(run.dir, console.log, INSTALLING);
-  },
+  }),
   remove: async (run) => {
     await sync(run.dir, run.installed.filter((p) => p === 'base' || !run.rest.includes(p)), { force: run.force });
     return doctor(run.dir, console.log, INSTALLING);
   },
-  update: async (run) => {
+  update: (run) => {
     if (run.installed.length === 0) throw new Error('nothing installed here; run init first');
-    await sync(run.dir, run.installed, { force: run.force, mkdirs: true, sources: run.fetched });
-    ensureBase(run.dir, console.log);
-    return finish(run.dir);
+    return listing(run.dir, async () => {
+      await sync(run.dir, run.installed, { force: run.force, mkdirs: true, sources: run.fetched });
+      ensureBase(run.dir, console.log);
+      return finish(run.dir);
+    });
   },
   'update-all': updateAll,
   doctor: (run) => doctor(run.dir, console.log, { strict: run.strict, fresh: run.fresh }),

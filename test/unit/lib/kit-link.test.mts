@@ -40,12 +40,13 @@ test('a project that pins the published kit is linked to the checkout: package.j
 test('run from a worktree of the project, the path is still relative to the project root, never to the worktree', () => {
   const { kit, project } = rig();
   const worktree = join(project, '.claude/worktrees/kit2install');
-  put(join(worktree, 'package.json'), JSON.stringify({ name: 'bandwarp' }));
+  const main = readText(join(project, 'package.json'));
+  put(join(worktree, 'package.json'), main);
   assert.equal(projectRoot(worktree), project);
   linkKit(worktree, kit, () => {});
-  assert.equal(pins(project), 'file:../claude-packs');
-  assert.equal(realpathSync(join(project, 'node_modules', KIT)), realpathSync(kit));
-  assert.equal(readText(join(worktree, 'package.json')), JSON.stringify({ name: 'bandwarp' }), 'the worktree\'s own package.json is not touched');
+  assert.equal(pins(worktree), 'file:../claude-packs', 'the checkout the command runs in is written');
+  assert.equal(readText(join(project, 'package.json')), main, 'the main checkout\'s package.json is not touched (KWB-588)');
+  assert.equal(realpathSync(join(project, 'node_modules', KIT)), realpathSync(kit), 'node_modules is the root\'s: a worktree has none');
 });
 
 test('a published package (no sources), a project that never depended on the kit, and the kit itself are left alone', () => {

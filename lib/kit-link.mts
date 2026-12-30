@@ -4,6 +4,8 @@
 // drift: package.json names it as `file:<path>` relative to the PROJECT root (never to a worktree, which `npm install` from
 // .claude/worktrees/<w> wrote as file:../../../../claude-packs), and node_modules links to it the way npm would.
 //   projectRoot(dir)               the project's own root: a worktree under .claude/worktrees/<name> is judged by its main checkout
+//   checkoutOf(dir)                the checkout a command runs in: package.json is written there, never in another (KWB-588);
+//                                  node_modules is the root's, the only one, and git tracks none of it
 //   linkedRefusal(dir, kitRoot)    why this checkout, which the project links to, is none to install from (KWB-544)
 //   linkKit(dir, kitRoot, log)     the link made where the project already depends on the kit; the lines it said
 import { existsSync, lstatSync, mkdirSync, readlinkSync, realpathSync, rmSync, symlinkSync } from 'node:fs';
@@ -23,6 +25,16 @@ export function projectRoot(dir: string): string {
   const full = resolve(dir);
   const at = full.indexOf(WORKTREES);
   return at === -1 ? full : full.slice(0, at);
+}
+
+/** The checkout `dir` is in: the worktree under `.claude/worktrees/<name>` holding it, else `dir`. What an install writes of the
+ *  project's own files goes there, never into another checkout (KWB-588). */
+export function checkoutOf(dir: string): string {
+  const full = resolve(dir);
+  const at = full.indexOf(WORKTREES);
+  if (at === -1) return full;
+  const name = full.slice(at + WORKTREES.length).split(sep)[0] ?? '';
+  return full.slice(0, at + WORKTREES.length + name.length);
 }
 
 const linksTo = (link: string, target: string): boolean => {
@@ -48,7 +60,7 @@ export function linkedRefusal(dir: string, kitRoot: string): string | null {
 export function linkKit(dir: string, kitRoot: string, log: Logger = console.log): string[] {
   const root = projectRoot(dir);
   const kit = resolve(kitRoot);
-  const packageFile = join(root, 'package.json');
+  const packageFile = join(checkoutOf(dir), 'package.json');   // the checkout's own; the path in it stays relative to the root
   const pkg = existsSync(packageFile) ? readJson<Record<string, unknown>>(packageFile) : null;
   if (pkg === null || root === kit || !isSourceCheckout(kit)) return [];
   const field = DEPENDENCY_FIELDS.find((f) => isRecord(pkg[f]) && KIT in pkg[f]);

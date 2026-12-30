@@ -15,7 +15,7 @@ import { tokenProblems } from './git-tokens.mts';
 import { budgetProblems } from './hook-budget.mts';
 import { proxyProblems } from './doctor-proxy.mts';
 import { hookProofProblems, isRegistered, statusProblems } from './hook-proof.mts';
-import { importProblems, kitDriftProblems, unshippedProblems } from './install-files.mts';
+import { importProblems, kitDriftProblems, unshippedProblems, untrackedImportProblems } from './install-files.mts';
 import { timingProblems } from './hook-timing.mts';
 import { hoverGateProblems, pageGateProblems } from './hover-gate.mts';
 import { isModified, readLock } from './manifest.mts';
@@ -187,6 +187,7 @@ export async function doctor(projectDir: string, log: Logger = console.log, { st
   problems.push(...unshippedProblems(projectDir, settings), ...importProblems(projectDir), ...kitDriftProblems(projectDir)); // files a call needs, and the kit that runs (KWB-385)
   problems.push(...proxyProblems(projectDir, env, log, fresh)); // the proxy's own selftest, and which path an event takes (W8.2)
   const toDo = (found: readonly string[]): void => { if (installing) found.forEach((f) => log(`  note: ${f}`)); else problems.push(...found); };
+  toDo(untrackedImportProblems(projectDir)); // committed hooks that import files left out of git (KWB-587); at an install's end nothing is committed yet
   toDo(statusProblems(projectDir, env)); // what a hook says a project still lacks: an empty id lock (KF-15), a missing settings layer (1.7.0)
   toDo(buildQueueProblems(projectDir, layout)); // a queue that is not there queues nothing (KF-1)
   toDo(engineDebtProblems(projectDir)); // a reproduction's engine debt over its floor: laws come from the firmware (the user: "ironclad")

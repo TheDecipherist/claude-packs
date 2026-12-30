@@ -9,12 +9,13 @@ import { gitRun } from '../packs/base/hooks/lib/git-run.mts';
 import { baseTree, poolConfig } from '../packs/base/hooks/lib/reuse-pool.mts';
 import { trunkOf } from '../packs/base/hooks/lib/trunk.mts';
 import type { Logger } from '../packs/base/hooks/lib/types.d.mts';
+import { checkoutOf } from './kit-link.mts';
 import { linkReferences, mainCheckout } from './kit-worktree.mts';
 
 const git = (cwd: string, args: readonly string[]) => gitRun([...args], { cwd, env: process.env, timeoutMs: 120_000 });
 
-function record(main: string, name: string): void {
-  const file = join(main, '.claude', 'layout.json');
+function record(checkout: string, name: string): void {
+  const file = join(checkout, '.claude', 'layout.json');
   if (!existsSync(file)) return;
   const layout = JSON.parse(readFileSync(file, 'utf8')) as { guards?: { git?: Record<string, unknown> } };
   if (layout.guards?.git?.['baseWorktree'] !== undefined) return;
@@ -27,7 +28,7 @@ export function ensureBase(dir: string, log: Logger): string | null {
   if (!existsSync(join(dir, 'CMakeLists.txt')) || !git(dir, ['rev-parse', '--verify', '-q', 'HEAD']).ok) return null;
   const main = mainCheckout(dir);
   const tree = baseTree(main);
-  record(main, poolConfig(main).base);
+  record(checkoutOf(dir), poolConfig(main).base);   // the checkout the command runs in, never another (KWB-588)
   if (existsSync(tree)) return tree;
   const trunk = trunkOf(main, process.env).name;
   const from = [`origin/${trunk}`, trunk].find((r) => git(main, ['rev-parse', '--verify', '-q', `${r}^{commit}`]).ok) ?? 'HEAD';
@@ -41,7 +42,7 @@ export function ensureBase(dir: string, log: Logger): string | null {
 /** `worktree base`: the base made or brought to the trunk, then an incremental build of each CMake folder it has built. */
 export function refreshBase(dir: string, log: Logger): number {
   const main = mainCheckout(dir);
-  const tree = ensureBase(main, log);
+  const tree = ensureBase(dir, log);
   if (tree === null) throw new Error('no base worktree: the project needs a commit and a CMakeLists.txt at its root');
   const trunk = `origin/${trunkOf(main, process.env).name}`;
   if (git(tree, ['status', '--porcelain', '--untracked-files=no']).stdout.trim()) throw new Error(`the base worktree holds changes: it stays on the trunk, so move them out of ${tree}`);
