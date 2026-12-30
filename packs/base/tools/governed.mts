@@ -4,7 +4,7 @@
 // inside its own tool call: never a turn spent polling); then starts the command in a process group of its own, at a low priority
 // (`nice -n 15`, on every core: KWB-149), with the concurrency it was granted set for it (CLAUDE_PACKS_TEST_CORES, -j,
 // CMAKE_BUILD_PARALLEL_LEVEL, GOMAXPROCS, -parallel on `go test -fuzz`, --test-concurrency), frees the grant when the command ends
-// (a kill frees it by the stale rule: the grant is held by this process's pid), and exits with the command's own code.
+// (it holds the processes of the job to the grant's cores, KWB-636: governor-hold.mts; a kill frees it by the stale rule: the grant is held by this process's pid), and exits with the command's own code.
 //   governed [--for test|build|fuzz|agent|install|other] [--want N] [--priority P] -- <command> [args...]
 // The PreToolUse Bash hook `governor-route` puts every heavy command through it. A command started inside a governed job
 // (CLAUDE_PACKS_GOVERNED is set) runs as it is: its job already holds the grant.
@@ -12,6 +12,7 @@ import { spawn } from 'node:child_process';
 import { basename } from 'node:path';
 import { constants } from 'node:os';
 import { adopt, free, grantWhenFree, machineHost } from '../hooks/lib/governor.mts';
+import { holdGroup } from '../hooks/lib/governor-hold.mts';
 import type { Answer, GovernorHost, Grant, JobKind } from '../hooks/lib/governor.mts';
 import { DEFAULT_WANT } from '../hooks/lib/governor-budget.mts';
 import { isKind } from '../hooks/lib/governor-store.mts';
@@ -85,8 +86,9 @@ export function withFlags(command: readonly string[], grant: Pick<Grant, 'slots'
 }
 
 /** The environment a granted job starts with: the grant's settings, but a lower count the caller already set is kept. */
-export function grantedEnv(env: Env, grant: Pick<Grant, 'id' | 'settings'>): Record<string, string | undefined> {
-  const out: Record<string, string | undefined> = { ...env, [GOVERNED_ENV]: grant.id };
+export function grantedEnv(env: Env, grant: Pick<Grant, 'id' | 'settings' | 'slots'>): Record<string, string | undefined> {
+  // CLAUDE_PACKS_CORES: how many processes a script that runs its own batch may have at once (KWB-636)
+  const out: Record<string, string | undefined> = { ...env, [GOVERNED_ENV]: grant.id, CLAUDE_PACKS_CORES: String(grant.slots) };
   for (const [name, value] of Object.entries(grant.settings.env)) {
     const had = Number(env[name]);
     out[name] = name !== 'MAKEFLAGS' && had >= 1 && had < Number(value) ? String(had) : value;
@@ -105,7 +107,8 @@ function runGroup(command: readonly string[], env: Record<string, string | undef
   return new Promise((done) => {
     const [program = '', ...rest] = command;
     const child = spawn(program, rest, { stdio: 'inherit', env, cwd, detached: true });
-    const pass = (signal: NodeJS.Signals): void => { if (child.pid !== undefined) try { process.kill(-child.pid, signal); } catch { /* gone */ } };
+    // a stopped process takes no signal until it runs again
+    const pass = (signal: NodeJS.Signals): void => { if (child.pid !== undefined) try { process.kill(-child.pid, signal); process.kill(-child.pid, 'SIGCONT'); } catch { /* gone */ } };
     const signals = (['SIGINT', 'SIGTERM', 'SIGHUP'] as const).map((s) => [s, (): void => pass(s)] as const);
     for (const [s, f] of signals) process.on(s, f);
     if (child.pid !== undefined) started(child.pid);
@@ -129,10 +132,17 @@ export async function governed(args: readonly string[], caller: GovernedCaller, 
   };
   const grant = grantWhenFree(host, { kind: p.kind, want: wantOf(p, caller.env), priority: p.priority, project, pid: caller.pid,
     command: p.command.join(' ') }, onWait);
+  // the job's own processes are held to the grant, whatever it starts itself (KWB-636); CLAUDE_PACKS_HOLD=0 leaves them be
+  let release = (): void => {};
+  const started = (pgid: number): void => {
+    adopt(host, grant.id, pgid);
+    if (caller.platform !== 'win32' && caller.env['CLAUDE_PACKS_HOLD'] !== '0') release = holdGroup(pgid, grant.slots);
+  };
   try {
     const command = lowPriority(withFlags(p.command, grant), caller.platform);
-    return await runGroup(command, grantedEnv(caller.env, grant), caller.cwd, (pgid) => { adopt(host, grant.id, pgid); });
+    return await runGroup(command, grantedEnv(caller.env, grant), caller.cwd, started);
   } finally {
+    release();
     free(host, grant.id);
   }
 }

@@ -95,8 +95,18 @@ function realWords(words: readonly string[]): string[] {
   return rest;
 }
 
+/** A script that runs a batch of its own at once takes cores nobody granted it (KWB-636): it is governed like a build, and held
+ *  to what it is granted. Read from the script's text; `source` gives it, or null where it cannot be read. */
+const BATCH: Heavy = { kind: 'other', want: 4 };
+const FANS_OUT = /\b(?:multiprocessing|ProcessPoolExecutor|ThreadPoolExecutor|concurrent\.futures)\b/;
+export type Source = (script: string) => string | null;
+const batchScript = (name: string, args: readonly string[], source: Source): Heavy | null => {
+  const script = args.find((a) => !a.startsWith('-'));
+  return PYTHONS.has(name) && script?.endsWith('.py') && FANS_OUT.test(source(script) ?? '') ? BATCH : null;
+};
+
 /** What a command's words are: a heavy form, a command already governed (or one that takes its own grant, buildq), or null. */
-export function heavyOf(words: readonly string[], declared: readonly DeclaredHeavy[] = []): Heavy | 'governed' | null {
+export function heavyOf(words: readonly string[], declared: readonly DeclaredHeavy[] = [], source: Source = () => null): Heavy | 'governed' | null {
   if (words.includes('sudo')) return null;
   const real = realWords(words);
   const [head = '', ...args] = real;
@@ -108,7 +118,7 @@ export function heavyOf(words: readonly string[], declared: readonly DeclaredHea
   if (PACKAGE_MANAGERS.has(name)) return packageForm(args);
   if (MAKES.has(name)) return BUILD;
   if (PYTHONS.has(name) && args[0] === '-m' && args[1] === 'pytest') return TEST;
-  return FORMS.get(name)?.(args) ?? null;
+  return FORMS.get(name)?.(args) ?? batchScript(name, args, source);
 }
 
 /** One list item or pipe stage of a line: where it starts, its text, and whether it reads a pipe (a stage after the first). */
@@ -180,14 +190,17 @@ export const governedPrefix = (tool: string, heavy: Heavy): string => `node '${t
 
 /** The line with each heavy segment that starts a list item or a pipe put through `governed` (the tool's path), or null when nothing
  *  in it is routed. */
-export function routeCommand(command: string, tool: string, declared: readonly DeclaredHeavy[] = []): string | null {
+export function routeCommand(command: string, tool: string, declared: readonly DeclaredHeavy[] = [],
+  source: (dir: string, script: string) => string | null = () => null): string | null {
   const segments = segmentsOf(command);
   if (segments === null) return null;
   const inserts: { at: number; text: string }[] = [];
+  let dir = '';   // where a leading `cd` left the line: a script is read from there
   for (const segment of segments) {
     if (segment.piped) continue;
     const words = wordsOf(segment.text);
-    const heavy = heavyOf(words.map((w) => w.word), declared);
+    if (words[0]?.word === 'cd') { const to = words[1]?.word ?? ''; dir = to.startsWith('/') || dir === '' ? to : `${dir}/${to}`; }
+    const heavy = heavyOf(words.map((w) => w.word), declared, (script) => source(dir, script));
     if (heavy === null || heavy === 'governed') continue;
     // past the shell's own words too (`do`, `then`): heavyOf reads past them, so the prefix goes after them (KWB-369)
     const first = words.findIndex((w) => !ASSIGNMENT.test(w.word) && !BUILTINS.has(w.word) && !KEYWORDS.has(w.word));
