@@ -25,6 +25,16 @@ The measurements, how the Go proxy works and everything added since 1.8.2: [What
 The last five releases: what was added, changed, fixed and made faster.
 
 <!-- generated:changelog:start -->
+**2.1.44** (2026-12-30)
+
+- Fixed: A flaw in how packs were installed, now fixed (1 of 3): `update` held back every hook added to a pack after a project was set up and said so in one quiet line, so projects ran without gates the kit had while the gates' rules and libraries looked installed. Now `update` ends red and `doctor` fails until each held-back hook or check is switched on (`update --all`, or `enable`) or declined with a reason (`"declined"` in layout.json) [KWB-610]
+- Fixed: A flaw in how packs were installed (2 of 3): a synth could be set up without the synth-creator pack, so its laws never ran. Now a project with `juce_add_plugin` for a synth or MIDI input, or `guards.instrument` in layout.json, always gets the synth-creator configuration with audio-core, instrument-shell, midi and sound-design (and reverse-engineering for a reproduction), and `doctor` fails a synth without them [KWB-613]
+- Fixed: A flaw in how packs were installed (3 of 3): `check-before-doing` and `learn-as-you-go` took a fault as prevented when the kit's version held the fix, without checking that the fix ran in the project, so fixed faults came back and nothing said so. Now prevented means running: the lookup and `doctor` say which `kit:` prevention is not on, and how to switch it on [KWB-611]
+- Fixed: `inventory`: every hook, check, rule and skill of the installed packs that the project does not run, and why [KWB-610]
+- Fixed: After updating an existing project: run `update`, then `inventory`, and `update --all` to bring it level. The gates that now come in, and the report each asks for, are in the next line [KWB-610]
+- Fixed: Gates now on by default, in existing projects too, with the report each asks for: `app-proof` (fresh reports of the launched app before a step is ticked or landed), `chart-first` (the module chart committed before source is written), `coupling-gate` (a coupling map, and `couplings: checked` before a finish or landing), `crash-gate` (a passing crash test before a landing or release), `cpu-gate` (a fresh CPU report within budget before audio code lands), `census-first` (docs/editor/census.md before an edit-layer image prompt), `speed-plan-first` (docs/speed-plan.md before engine source), `settings-layer` (the standard settings layer), `release-lock` (locked at the first release). See docs/decisions.md [KWB-612]
+- Fixed: audio-core, `make-dev-signing.sh`: codesign uses the identity's key with no dialog (`set-key-partition-list`); it had asked for the login password at every build. A machine whose identity was made before this needs `security set-key-partition-list -S apple-tool:,apple:,codesign: -s -l "Local Dev Signing" ~/Library/Keychains/login.keychain-db` once [KWB-614]
+
 **2.1.43** (2026-12-30)
 
 - Added: base, lesson checks with an exact fix (`sh-rm-guarded`, `no-crlf-in-scripts`): a Write or Edit only they would refuse is corrected and let through, and the writer is told what changed; anything that needs judgement is still refused [KWB-603]
@@ -47,12 +57,6 @@ The last five releases: what was added, changed, fixed and made faster.
 
 - Fixed: base, inside-the-project: the delete guard reads only the commands that run, so a command that writes source or notes naming a delete is no longer refused; a shell's `-c` text and heredoc are still judged [KWB-599].
 - Fixed: base, stay-inside: the selftest starts 11 git processes instead of 66, and none through macOS's git launcher, so it stays far from doctor's time limit on a loaded machine [KWB-600].
-
-**2.1.39** (2026-12-30)
-
-- Added: base: `guards.disk.keep` in layout.json lists paths no cleanup takes, for what a scan of tests and tools cannot see (KWB-598).
-- Fixed: base: `kit.mjs clean`, `worktree prune-builds` and the delete guard of `inside-the-project` keep a test's input cache: a folder under build/ that a tracked test or tool reads (by its path, its parent, its name as a path part or a pattern), each reported with its size and the file that reads it (KWB-598).
-- Fixed: base: `clean --apply` takes nothing in a folder holding committed evidence (KWB-598).
 
 Every release: [CHANGELOG.md](https://github.com/TheDecipherist/claude-packs/blob/main/CHANGELOG.md).
 <!-- generated:changelog:end -->
