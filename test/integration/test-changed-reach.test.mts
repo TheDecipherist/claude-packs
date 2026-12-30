@@ -100,6 +100,15 @@ test('a new skill and a new tool with their tests and the generated files choose
   assert.ok(tool.chosen > 0 && tool.chosen < tool.total * 0.05, tool.out);
 });
 
+// KWB-620: a pack's detection tests are read by the catalog alone, never a reason to run every test its pack.json names
+test('a changed detection test in base\'s pack.json chooses under 5% of the suite', () => {
+  const was = read('packs/base/pack.json');
+  const changed = was.replace('"detect": {"files": ["**/*"]}', '"detect": {"files": ["**/*", "**/scratch-reach"]}');
+  assert.notEqual(changed, was, 'the scratch glob went in');
+  const r = pick({ 'packs/base/pack.json': changed });
+  assert.ok(r.chosen < r.total * 0.05, `${r.chosen} of ${r.total}\n${r.out}`);
+});
+
 // KWB-553: the kit's own CLAUDE.md is a document the repo lint reads; a test that names "CLAUDE.md" means a fixture project's
 test('an edit of the kit\'s CLAUDE.md chooses the repo lint, under 1% of the suite', () => {
   const r = pick({ 'CLAUDE.md': `${read('CLAUDE.md')}\n- a scratch note.\n` });
