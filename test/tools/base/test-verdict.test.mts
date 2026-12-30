@@ -101,3 +101,19 @@ test('--selftest passes and runs no project command', () => {
   assert.match(r.stdout, /test-verdict selftest: OK/);
   assert.equal(existsSync(marker), false);
 });
+
+// KWB-621 (vsynthgt KF-1720, KF-1843): with no commands.test it ran `ctest --test-dir build` in a worktree that builds into out/dev
+test('with no test command it asks the configured build folder, the newest one, or the one named', () => {
+  const dir = scratchDir('test-verdict-ctest-');
+  put(join(dir, '.claude', 'layout.json'), JSON.stringify({ folders: {}, concepts: {} }));
+  put(join(dir, 'out/dev/CTestTestfile.cmake'), 'add_test(one "true")\n');
+  put(join(dir, 'out/dev/CMakeCache.txt'), '');
+  const r = run(dir);
+  assert.match(r.stdout, /GREEN/, r.stdout + r.stderr);
+  assert.match(run(dir, '--test-dir', 'out/dev', '--red', 'one').stdout, /RED_GATE_FAILED/);
+  const none = scratchDir('test-verdict-none-');
+  put(join(none, '.claude', 'layout.json'), JSON.stringify({ folders: {}, concepts: {} }));
+  const empty = run(none, '--red', 'one');
+  assert.equal(empty.status, 2, empty.stdout);
+  assert.match(empty.stdout, /RUNNER_BROKEN.*no configured build folder/s);
+});

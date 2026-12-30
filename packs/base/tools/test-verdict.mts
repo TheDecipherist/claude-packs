@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Run the test command and hand back only the verdict, so a 5,000-line CTest log never enters
 // the conversation. The full output goes to a log file whose path is in the JSON.
-//   node .claude/tools/test-verdict.mjs [-R <regex>]                    project test command (layout.commands.test)
+//   node .claude/tools/test-verdict.mjs [-R <regex>] [--test-dir <dir>]  layout.commands.test, else ctest on the configured folder
 //   node .claude/tools/test-verdict.mjs --red <name,name> [-R <regex>]  Red Gate: these tests MUST fail
 //   node .claude/tools/test-verdict.mjs -- <any command>                your own command
 //   node .claude/tools/test-verdict.mjs --help                          this usage; nothing is run (KWB-123)
@@ -9,6 +9,7 @@
 // (or a --red test passing). Exit 2: the runner itself broke (no tests ran, command missing):
 // never a verdict about the code; fix the runner first.
 import { spawnSync } from 'node:child_process';
+import { existsSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { ensureDir, put } from '../hooks/lib/files.mts';
 import { isMain } from '../hooks/lib/hook-log.mts';
@@ -20,6 +21,7 @@ export interface CtestResult { total: number; failed: CtestFailure[] }
 
 export const USAGE = `usage: test-verdict [-R <regex>]                    run the project's test command (layout.commands.test) and print only the verdict
        test-verdict --red <name,name> [-R <regex>]  Red Gate: these tests MUST fail (RED_CONFIRMED, else RED_GATE_FAILED)
+       test-verdict --test-dir <dir>                ctest on this build folder (else layout.commands.test, else the last configured)
        test-verdict -- <command>                    run your own command
        test-verdict --help                          this usage; nothing is run
 Exit 0: the verdict as required. Exit 1: failures (or a --red test passing). Exit 2: the runner itself broke.`;
@@ -66,11 +68,36 @@ const givenArgv = (args: readonly string[]): string[] | null => {
 };
 const givenLine = (args: readonly string[]): string | null => (args.includes('--') ? args.slice(args.indexOf('--') + 1).join(' ') : null);
 
+const BUILD_ROOTS = ['build', 'out'] as const;
+const configured = (dir: string): boolean => existsSync(join(dir, 'CTestTestfile.cmake'));
+const changedAt = (dir: string): number => statSync(join(dir, existsSync(join(dir, 'CMakeCache.txt')) ? 'CMakeCache.txt' : 'CTestTestfile.cmake')).mtimeMs;
+
+/** The configured CTest folder: build/, out/ or a folder directly in one, the last one configured; null when there is none (KWB-621). */
+export function buildFolderIn(root: string): string | null {
+  const beside = (dir: string): string[] => {
+    try { return readdirSync(join(root, dir), { withFileTypes: true }).filter((e) => e.isDirectory()).map((e) => `${dir}/${e.name}`); } catch { return []; }
+  };
+  const found = BUILD_ROOTS.flatMap((dir) => [dir, ...beside(dir)]).filter((dir) => configured(join(root, dir)));
+  return found.sort((a, b) => changedAt(join(root, b)) - changedAt(join(root, a)))[0] ?? null;
+}
+
+/** The project's test command: `--test-dir` when named, else layout.commands.test, else ctest on the configured folder; null: none. */
+function testCommand(args: readonly string[], root: string): string | null {
+  const at = args.indexOf('--test-dir');
+  const ctest = (dir: string): string => `ctest --test-dir '${dir}' --output-on-failure`;
+  if (at >= 0) return ctest(args[at + 1] ?? '.');
+  const own = readLayout(root).commands?.test;
+  if (own) return own;
+  const folder = buildFolderIn(root);
+  return folder === null ? null : ctest(folder);
+}
+
 /** The run's line, for the verdict and the log: the given words, or the layout's test command for `bash -c`. */
-function command(args: readonly string[], root: string, red: readonly string[] | null): string {
+function command(args: readonly string[], root: string, red: readonly string[] | null): string | null {
   const given = givenLine(args);
   if (given !== null) return given;
-  const base = readLayout(root).commands?.test ?? 'ctest --test-dir build --output-on-failure';
+  const base = testCommand(args, root);
+  if (base === null) return null;
   const r = args.indexOf('-R');
   if (r >= 0) return `${base} -R '${args[r + 1] ?? ''}'`;
   // a red gate names its tests: run those, never the whole suite (supernova2_monitor WB-165: --red with no -R ran
@@ -93,6 +120,10 @@ export function main(args: readonly string[], root: string, log: (line: string) 
     return 2;
   }
   const cmd = command(args, root, red);
+  if (cmd === null) {
+    log(toJson({ verdict: 'RUNNER_BROKEN', tail: 'no layout.commands.test and no configured build folder (CTestTestfile.cmake under build/ or out/): configure it, or name it with --test-dir <dir>' }, { pretty: true }));
+    return 2;
+  }
   const given = givenArgv(args);
   const [exe = 'bash', ...rest] = given ?? ['bash', '-c', cmd];
   const run = spawnSync(exe, rest, { cwd: root, encoding: 'utf8', maxBuffer: 256 * 1024 * 1024 });
