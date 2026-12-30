@@ -25,6 +25,12 @@ The measurements, how the Go proxy works and everything added since 1.8.2: [What
 The last five releases: what was added, changed, fixed and made faster.
 
 <!-- generated:changelog:start -->
+**2.1.33** (2026-12-30)
+
+- Fixed: synth-creator, `buildq`: each running build is handed its share of the cores, (cores - 1) / builds running, never over its grant, on its command line (`--parallel`, `-j`) and in its environment, and says the count; a lower count the command names stays (KWB-582).
+- Fixed: synth-creator, `buildq`: a long test run (CTest's recorded time, or what the same command took last time) waits until the load is under half the governor's ceiling and says why (KWB-582).
+- Fixed: base and synth-creator, skills `load` and `build-through-the-queue`: a line on the job share and the held long run (KWB-582).
+
 **2.1.32** (2026-12-29)
 
 - Added: cpp: `compile-cache` watches the shared compiler cache at a session's start and on a build: at 90% of its limit, or when it has thrown entries out since the last look, Claude is told once a session to ask you whether to raise it, with the command and a size from the disk's free space. It never blocks a build (KWB-581).
@@ -50,10 +56,6 @@ The last five releases: what was added, changed, fixed and made faster.
 - Added: `npm run ship`: a release needs a stated change; it refuses a branch with no file in docs/changes/ (KWB-574).
 - Changed: CHANGELOG: every release since 2.0.0 rewritten as Added, Changed, Fixed and Optimized lines (KWB-574).
 - Fixed: global: `global add` installs a library it had left out since 2.1.24, so `version-pin-guard` runs again (KWB-575).
-
-**2.1.28** (2026-12-29)
-
-- Added: audio-core: hook `crash-gate`, rule `crash-test-the-host-lifecycle` and skill `crash-test`. A plug-in is crash-tested on the host's lifecycle paths before a release (KWB-570).
 
 Every release: [CHANGELOG.md](https://github.com/TheDecipherist/claude-packs/blob/main/CHANGELOG.md).
 <!-- generated:changelog:end -->
