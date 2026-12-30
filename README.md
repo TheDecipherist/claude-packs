@@ -25,6 +25,15 @@ The measurements, how the Go proxy works and everything added since 1.8.2: [What
 The last five releases: what was added, changed, fixed and made faster.
 
 <!-- generated:changelog:start -->
+**2.1.43** (2026-12-30)
+
+- Added: base, lesson checks with an exact fix (`sh-rm-guarded`, `no-crlf-in-scripts`): a Write or Edit only they would refuse is corrected and let through, and the writer is told what changed; anything that needs judgement is still refused [KWB-603]
+- Added: The project's CLAUDE.md block gains "Right the first time": the refusals met most often, each with its rule and a passing form, for the hooks and checks installed [KWB-604]
+- Added: base, `refusal-watch` hook (on in every project): once a session, the mistakes refused 3 or more times in 7 days with the fix they call for, hooks judged wrong with no log entry, and the unjudged refusals with the command that marks them [KWB-607]
+- Added: `logs mark` takes several ids at once [KWB-607]
+- Changed: Rotated logs stay plain for 14 days, then move to `.claude/logs/archive/<month>/`, a gzip per file, checked byte for byte before the plain copy goes; every reader reads both; the kit deletes no log, and `clean` says how to delete archives by hand [KWB-606]
+- Optimized: `logs` reads a rotated log once and keeps its totals: on 800 MB of logs, over two minutes became 4 s, then 1 s [KWB-605]
+
 **2.1.42** (2026-12-30)
 
 - Added: audio-core: the rule `builds-are-signed-stably`, `.claude/tools/make-dev-signing.sh` (the user makes one signing identity per machine) and `.claude/tools/sign-dev.cmake` (signs each built bundle with it), so macOS keeps its permission answers across builds [KWB-602]
@@ -44,15 +53,6 @@ The last five releases: what was added, changed, fixed and made faster.
 - Added: base: `guards.disk.keep` in layout.json lists paths no cleanup takes, for what a scan of tests and tools cannot see (KWB-598).
 - Fixed: base: `kit.mjs clean`, `worktree prune-builds` and the delete guard of `inside-the-project` keep a test's input cache: a folder under build/ that a tracked test or tool reads (by its path, its parent, its name as a path part or a pattern), each reported with its size and the file that reads it (KWB-598).
 - Fixed: base: `clean --apply` takes nothing in a folder holding committed evidence (KWB-598).
-
-**2.1.38** (2026-12-30)
-
-- Fixed: cpp, compile-cache: a build of a folder that cannot build is refused with the reconfigure to run: its CMakeFiles folder gone, its cached compiler gone, or a cached SDK include of another developer folder than its compiler's (KWB-592)
-- Fixed: synth-creator, build-guard: the build queue it names is a path that exists where the command runs, so a build in a linked library goes through it (KWB-593)
-- Fixed: synth-creator, protect-vendor and base's write guards: a straight-line program's reassigned path name is read, and a record's field naming a file is no write (KWB-594)
-- Fixed: base: every refusal ends with its id and the command that marks it (KWB-594)
-- Fixed: base, resident daemon: a PostToolUse call a hook complains of is still recorded (the source index, the agent ledger, the skill log, the parameter lock); a full disk left them all unrun (KWB-597)
-- Fixed: the kit's release gate runs again the test file that failed, never the helper a contract test is written in, and refuses a failure it cannot map (KWB-596)
 
 Every release: [CHANGELOG.md](https://github.com/TheDecipherist/claude-packs/blob/main/CHANGELOG.md).
 <!-- generated:changelog:end -->
