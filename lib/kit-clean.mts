@@ -90,7 +90,7 @@ export function cleanCommand(dir: string, log: Logger, { apply = false, force = 
   const largest = [...sizes].sort((a, b) => b[1] - a[1])[0];
   if (largest) for (const line of [`largest build folder: ${relative(main, largest[0])} (${gigabytes(largest[1])})`, ...causeLines(largest[0])]) log(line);
 
-  const find = cacheFinder(main);
+  const find = cacheFinder(main, process.env);
   const caches = new Map([main, ...trees].map((c) => [c, find(c)]));
   const held = saidKept(main, [...caches.values()].flat(), log);
 

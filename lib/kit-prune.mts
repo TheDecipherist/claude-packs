@@ -93,7 +93,7 @@ export function pruneBuilds(main: string, gitGuards: HeadsOptions, dryRun: boole
   const kept = new Set(pool.filter((w) => w.kept).map((w) => w.tree));
   log(`the reuse pool is kept: the base worktree and the ${poolConfig(main).keepBuilt} most recently built (layout.json guards.disk.keepBuilt)`);
   const oldestFirst = [...pool].reverse().map((w) => w.tree);
-  const find = cacheFinder(main);
+  const find = cacheFinder(main, process.env);
   saidKept(main, find(main), log);
   for (const worktree of [...oldestFirst, ...listWorktrees(main).filter((t) => !oldestFirst.includes(t))]) {
     const caches = find(worktree);

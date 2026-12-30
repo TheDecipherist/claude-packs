@@ -93,13 +93,13 @@ const askedForCache = (prompt: string, names: readonly string[]): boolean => ask
   (s) => ASKS_CACHE.test(s) || (/\b(?:delete|remove|clear|wipe|empty)\b/i.test(s) && names.every((n) => s.includes(n))));
 
 /** The test caches a deletion reaches: the path holds one, or lies inside one. Only checkouts whose build/ or out/ it touches are read. */
-function cachesReached(main: string, targets: readonly string[]): Kept[] {
+function cachesReached(main: string, targets: readonly string[], env: Env): Kept[] {
   const paths = targets.map((t) => real(t));
   const touched = [main, ...listWorktrees(main)].filter((c) => ['build', 'out'].some((root) => {
     const at = real(join(c, root));
     return existsSync(at) && paths.some((p) => under(p, at) || under(at, p));
   }));
-  const find = cacheFinder(main);
+  const find = cacheFinder(main, env);
   return touched.flatMap(find).filter((k) => !k.evidence && paths.some((p) => under(p, real(k.path)) || under(real(k.path), p)));
 }
 
@@ -122,7 +122,7 @@ export function judgeDelete(command: string, at: { root: string; cwd: string; ho
   const main = dirname(resolve(at.root, common));
   const pool = reusePool(main);
   const hit = [...new Set(targets.flatMap((t) => reached(t, pool.filter((w) => w.kept))))];
-  const reachedCaches = cachesReached(main, targets);
+  const reachedCaches = cachesReached(main, targets, env);
   if (!hit.length && !reachedCaches.length) return null;
   const words = prompt();
   const refused = askedForCache(words, reachedCaches.map((c) => basename(c.path))) ? [] : reachedCaches;

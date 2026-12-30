@@ -3,13 +3,14 @@
 // `worktree prune-builds` and the delete guard. Kept in a checkout: a folder under build/ that a tracked test or tool names (by its
 // path or a path under it, by its parent, by its name as a path part, or by a pattern), a path layout.json `guards.disk.keep`
 // lists, and a folder holding committed evidence. A build tree itself is output, not a cache: caches inside one are still found.
-//   cacheFinder(main)(checkout)     each kept path of one checkout, and why
+//   cacheFinder(main, env)(checkout)     each kept path of one checkout, and why
 import { existsSync, lstatSync, readdirSync, readFileSync } from 'node:fs';
 import { basename, join, relative } from 'node:path';
 import { slash } from './files.mts';
 import { gitRun } from './git-run.mts';
 import { readLayout, scratchFolder } from './layout.mts';
 import { diskConfig } from './reuse-pool.mts';
+import type { Env } from './types.d.mts';
 
 export interface Kept { path: string; why: string; evidence?: boolean }
 
@@ -28,7 +29,7 @@ const SEGMENT = String.raw`(?:[\w.@+*?-]|\$\{[^}\n"'\x60]*\}|\$\w+|\{[^}\n"'\x60
 const QUOTED = String.raw`(["'\x60])[\w.@+*{}$-]+\2`;
 
 const literals = (part: string): number => part.replace(/\*/g, '').length;
-const git = (cwd: string, args: readonly string[]) => gitRun([...args], { cwd, env: process.env, timeoutMs: 60_000 });
+const git = (cwd: string, env: Env, args: readonly string[]) => gitRun([...args], { cwd, env, timeoutMs: 60_000 });
 
 /** A path under build/ as far as it can be followed: it ends before a part that is computed whole, which would name everything. */
 function followed(path: string): string {
@@ -59,9 +60,9 @@ export function readsIn(text: string, file: string, into: Reads): void {
   }
 }
 
-function readsOf(checkout: string): Reads {
+function readsOf(checkout: string, env: Env): Reads {
   const found: Reads = { paths: new Map(), names: new Map() };
-  const files = git(checkout, ['grep', '-I', '-i', '-l', '-z', '-e', 'build', '--', ...READERS, ...NOT_READERS]).stdout;
+  const files = git(checkout, env, ['grep', '-I', '-i', '-l', '-z', '-e', 'build', '--', ...READERS, ...NOT_READERS]).stdout;
   for (const file of files.split('\0').filter(Boolean)) {
     const at = join(checkout, file);
     try { if (lstatSync(at).size <= TOO_LARGE) readsIn(readFileSync(at, 'utf8'), file, found); } catch { /* gone from the tree */ }
@@ -126,8 +127,8 @@ function listed(main: string, checkout: string): Kept[] {
 }
 
 /** The folders holding a committed file under an evidence folder: what lies beside a committed proof is its run's. */
-function evidenceFolders(checkout: string): Kept[] {
-  const tracked = git(checkout, ['ls-files', '-z', '--', 'out', 'build', scratchFolder(readLayout(checkout))]);
+function evidenceFolders(checkout: string, env: Env): Kept[] {
+  const tracked = git(checkout, env, ['ls-files', '-z', '--', 'out', 'build', scratchFolder(readLayout(checkout))]);
   if (!tracked.ok) throw new Error(`git ls-files failed in ${checkout}: its committed evidence is not known, so nothing is cleared`);
   const dirs = tracked.stdout.split('\0').map((p) => p.slice(0, Math.max(p.lastIndexOf('/'), 0))).filter((d) => /(^|\/)[^/]*evidence/i.test(d));
   return [...new Set(dirs)].filter((d) => d !== 'build/evidence' && !d.startsWith('build/evidence/'))
@@ -137,16 +138,16 @@ function evidenceFolders(checkout: string): Kept[] {
 const within = (child: string, parent: string): boolean => child === parent || child.startsWith(`${parent}/`);
 
 /** Finds each checkout's kept paths, reading the tracked tests and tools of `main` and of that checkout once. */
-export function cacheFinder(main: string): (checkout: string) => Kept[] {
+export function cacheFinder(main: string, env: Env): (checkout: string) => Kept[] {
   const seen = new Map<string, Reads>();
   const reads = (at: string): Reads => {
-    const known = seen.get(at) ?? readsOf(at);
+    const known = seen.get(at) ?? readsOf(at, env);
     seen.set(at, known);
     return known;
   };
   return (checkout) => {
     const sources = [...new Set([main, checkout])].map(reads);
-    const all = [...listed(main, checkout), ...readFolders(checkout, sources), ...evidenceFolders(checkout)];
+    const all = [...listed(main, checkout), ...readFolders(checkout, sources), ...evidenceFolders(checkout, env)];
     const outer: Kept[] = [];
     for (const k of all.sort((a, b) => a.path.length - b.path.length)) if (!outer.some((o) => within(k.path, o.path))) outer.push(k);
     return outer.sort((a, b) => a.path.localeCompare(b.path));
