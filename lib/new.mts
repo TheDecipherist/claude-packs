@@ -84,7 +84,8 @@ export async function newProject(parent: string, name: string | undefined, optio
     // by name: the house files, .claude/, and every file the kit installed elsewhere (nested skills, .clang-tidy)
     const installed = Object.keys(readJson<Lock>(join(dir, '.claude', 'claude-packs.lock.json'))?.files ?? {});
     const clangTidy = existsSync(join(dir, '.clang-tidy')) ? ['.clang-tidy'] : [];
-    git('add', '--', ...Object.keys(files(name)), 'design/shape.json', '.claude', ...installed, ...clangTidy);
+    const timed = ['design/time.json', 'tests/sync'].filter((f) => existsSync(join(dir, f)));
+    git('add', '--', ...Object.keys(files(name)), 'design/shape.json', '.claude', ...installed, ...clangTidy, ...timed);
     git('commit', '-q', '-m', `${name}: the house structure and claude-packs`);
     git('switch', '-q', '-c', 'work/start');
     log(`  git: the scaffold is the first commit on main; you are on work/start`);

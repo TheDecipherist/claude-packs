@@ -23,6 +23,7 @@
     "hooks/lib/time-manifest.mts": ["test/hooks/audio-core/time-law.test.mts"],
     "hooks/lib/time-detect.mts": ["test/hooks/audio-core/time-law.test.mts"],
     "hooks/time-gate.mts": ["test/hooks/audio-core/time-law.test.mts"],
+    "hooks/lib/time-gate-selftest.mts": ["test/hooks/audio-core/time-law.test.mts"],
     "hooks/lib/sync-report.mts": ["test/hooks/audio-core/time-law.test.mts"],
     "tools/sync-probe.mts": ["test/hooks/audio-core/time-law.test.mts"],
     "tools/make-dev-signing.sh": ["test/tools/audio-core/dev-signing.test.mts"],
