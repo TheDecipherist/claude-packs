@@ -57,16 +57,13 @@ test('a kit prevention that does not run here is reported, by the lookup and by 
   assert.deepEqual(notRunning('kit: gnu-shell, kit-worktree @ abc1234', dir), [], 'a global piece or a command is no item of a pack');
 });
 
-test('a synth gets synth-creator and its packs whatever init was told, and doctor fails one without them (KWB-613)', () => {
-  const synth = 'juce_add_plugin(A IS_SYNTH TRUE NEEDS_MIDI_INPUT TRUE)\n';
+test('a synth gets synth-creator and its packs whatever it was set up with, and doctor fails one without them (KWB-613)', () => {
   assert.equal(synthBecause(fresh('x-'), { guards: { instrument: { kind: 'reproduction' } } } as never), 'layout.json has guards.instrument');
   assert.ok(synthPacks({ guards: { instrument: { kind: 'reproduction' } } } as never).includes('reverse-engineering'));
-  const dir = fresh('synth-');
-  writeFileSync(join(dir, 'CMakeLists.txt'), synth);
-  const r = cli(dir, 'init', 'cpp');
+  const dir = fixture('base');
+  writeFileSync(join(dir, 'CMakeLists.txt'), 'juce_add_plugin(A IS_SYNTH TRUE NEEDS_MIDI_INPUT TRUE)\n');
+  assert.match(said(cli(dir, 'doctor')), /a synth .* without synth-creator/);
+  const r = cli(dir, 'update');
   const lock = parseJson<{ installed: string[] }>(readFileSync(join(dir, '.claude/claude-packs.lock.json'), 'utf8'));
   for (const pack of ['synth-creator', 'audio-core', 'instrument-shell', 'midi', 'sound-design']) assert.ok(lock?.installed.includes(pack), `${pack}\n${said(r)}`);
-  const plain = fixture('base');
-  writeFileSync(join(plain, 'CMakeLists.txt'), synth);
-  assert.match(said(cli(plain, 'doctor')), /a synth .* without synth-creator/);
 });
