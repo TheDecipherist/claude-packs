@@ -46,7 +46,7 @@ function routeRows(hitOf: Law): VerdictRow[] {
 function scratchRows(hitOf: Law): VerdictRow[] {
   const root = scratchProject({}, { folders: {}, concepts: {}, buildOutput: ['out/**'] });
   const heredoc = (folder: string): HookEvent => ({ tool_name: 'Bash', tool_input: {
-    command: `python3 - <<'EOF'\nfrom pathlib import Path\nd = Path("${folder}")\n(d / "rep.py").write_text("x")\nEOF` } });
+    command: `python3 - <<'EOF'\nfrom pathlib import Path\nd = Path("${folder}")\nfor name in ("a.py", "b.py"):\n    p = d / name\n    p.write_text("x")\nEOF` } });
   return [
     ['a script writing into the scratch folder it names', hitOf(heredoc('out/scratch'), root, {}) ? 1 : 0, 0],
     ['a script writing into the build output beside it', hitOf(heredoc('out/dev'), root, {}) ? 1 : 0, 1],
