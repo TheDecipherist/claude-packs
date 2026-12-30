@@ -18,6 +18,7 @@ import type { Configuration, Layout, Lock, Logger } from '../packs/base/hooks/li
 import { backup, ensureGitignore, MAKER_DOCS } from './backup.mts';
 import type { Preamble } from './claude-md.mts';
 import { writeClaudeMd } from './claude-md.mts';
+import { firstTimeLines } from './first-time.mts';
 import { listedPacks, packsFor, resolveConfig } from './configs.mts';
 import { withFoundFolders } from './found-folders.mts';
 import { buildLayout } from './layout.mts';
@@ -218,7 +219,8 @@ export async function sync(projectDir: string, requested: readonly string[] | nu
   const { stale } = await applyPaths(projectDir, { skip: untouchable });
   const preamble = preambleOf(config);
   const packNotes = [...new Set([...listed, ...config.packs.always])].flatMap((name) => readPack(name).notes ?? []);
-  writeClaudeMd(projectDir, layout, listed, { ...preamble, always: [...preamble.always, ...packNotes] });
+  const firstTime = firstTimeLines((file) => Object.hasOwn(files, join('.claude', file)));
+  writeClaudeMd(projectDir, layout, listed, { ...preamble, always: [...preamble.always, ...packNotes] }, firstTime);
 
   const bodies = recordRules(projectDir, files, untouchable, lock);
   const fetched = Object.fromEntries(Object.entries({ ...lock.sources, ...sources }).filter(([name]) => listed.includes(name)));

@@ -26,5 +26,6 @@ echo hi
 
 ```
 #!/bin/sh
-echo hi
+set -eu
+echo starting
 ```

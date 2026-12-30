@@ -5,6 +5,7 @@
 // or tool reads, one layout.json keeps and one holding committed evidence stay (lib/kept-caches.mts, KWB-598), each reported.
 // An idle worktree has nothing uncommitted, nothing unpushed and no process in it (lib/idle-worktree.mts), and is judged again just before it goes.
 //   claude-packs clean [--apply] [--force]     --force: clear although the compiler cache is nearly full
+import { PLAIN_DAYS, archiveLogs, type Archived } from '../packs/base/hooks/lib/log-retention.mts';
 import { existsSync } from 'node:fs';
 import { basename, join, relative } from 'node:path';
 import { buildFolders, causeLines } from '../packs/base/hooks/lib/build-census.mts';
@@ -118,7 +119,10 @@ export function cleanCommand(dir: string, log: Logger, { apply = false, force = 
   }
   const units = [main, ...scratched].flatMap((checkout) => oldScratch(checkout, scratch, rule));
   const scratchBytes = apply ? removeScratch(units) : units.reduce((sum, u) => sum + u.bytes, 0);
+  const logs = [main, ...trees].map((c) => archiveLogs(join(c, '.claude', 'logs'), { apply, now }));
+  const sum = (of: (r: Archived) => number): number => logs.reduce((n, r) => n + of(r), 0);
+  log(`logs: ${gigabytes(sum((r) => r.bytes))} outside the archive; ${sum((r) => r.archived)} older than ${PLAIN_DAYS} days ${apply ? 'archived' : 'would be archived'} (${gigabytes(sum((r) => r.freed))}). No log is deleted; to delete old archives yourself: find .claude/logs/archive -name '*.gz' -mtime +90 -delete`);
   log(`${apply ? 'removed' : 'would remove'} ${units.length} scratch item(s) older than ${rule.days} days that no tracked file names (${gigabytes(scratchBytes)})`);
-  log(apply ? `freed ${gigabytes(freed + scratchBytes)}` : `${gigabytes(freed + scratchBytes)} can be freed; nothing was deleted: \`clean --apply\` does it`);
+  log(apply ? `freed ${gigabytes(freed + scratchBytes + sum((r) => r.freed))}` : `${gigabytes(freed + scratchBytes + sum((r) => r.freed))} can be freed; nothing was deleted: \`clean --apply\` does it`);
   return 0;
 }

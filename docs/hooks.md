@@ -94,6 +94,7 @@ Anything used more than once is one template, and it is tested once. `test-the-t
 | `once-only-index` | After Write, After Bash | Adds the written code to the copy index, only for a write that went through |
 | `learn-as-you-go` | After Write, After Bash | When a new entry lands in a bug log, searches the index of past bugs and fixes and says when it repeats an earlier one: with that entry's prevention, and, when the kit already holds the fix, that the project's installed kit has it (never apply it again) or is older than it (update the kit). Quiet when nothing scores past the threshold (`docs/bug-index.md`) |
 | `rule-log` | Every call | Writes one line per rule file loaded into the context to `.claude/logs/rules.jsonl`, for `logs rules`; refuses nothing |
+| `refusal-watch` | Session start | Once a session says which mistake was refused 3 or more times in 7 days and what fix it calls for, which hooks were judged wrong with no log entry, and how many refusals wait for a verdict, with the command that marks them |
 | `lsp-ready` | Session start | Says which of the project's languages have no working language server on this machine, and the one command that installs what is missing; it refuses nothing |
 | `wsl-home` | Session start | Under WSL, says when the project is on a Windows drive (`/mnt/c`), where everything runs far slower, with the command that moves it to the WSL home; silent everywhere else |
 <!-- generated:base-hooks:end -->
@@ -160,7 +161,7 @@ This project has no working language server for Go, so finding a definition or a
 ## Every hook
 
 <!-- generated:all-hooks:start -->
-77 hooks in 10 packs.
+78 hooks in 10 packs.
 
 **audio-core**
 
@@ -221,6 +222,7 @@ This project has no working language server for Go, so finding a definition or a
 - [`once-only-index`](catalog/hooks/base/once-only-index.md): Adds the written code to the copy index, only for a write that went through
 - [`learn-as-you-go`](catalog/hooks/base/learn-as-you-go.md): When a new entry lands in a bug log, searches the index of past bugs and fixes and says when it repeats an earlier one: with that entry's prevention, and, when the kit already holds the fix, that the project's installed kit has it (never apply it again) or is older than it (update the kit). Quiet when nothing scores past the threshold (`docs/bug-index.md`)
 - [`rule-log`](catalog/hooks/base/rule-log.md): Writes one line per rule file loaded into the context to `.claude/logs/rules.jsonl`, for `logs rules`; refuses nothing
+- [`refusal-watch`](catalog/hooks/base/refusal-watch.md): Once a session says which mistake was refused 3 or more times in 7 days and what fix it calls for, which hooks were judged wrong with no log entry, and how many refusals wait for a verdict, with the command that marks them
 - [`lsp-ready`](catalog/hooks/base/lsp-ready.md): Says which of the project's languages have no working language server on this machine, and the one command that installs what is missing; it refuses nothing
 - [`wsl-home`](catalog/hooks/base/wsl-home.md): Under WSL, says when the project is on a Windows drive (`/mnt/c`), where everything runs far slower, with the command that moves it to the WSL home; silent everywhere else
 

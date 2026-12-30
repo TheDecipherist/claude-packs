@@ -14,6 +14,12 @@
     "hooks/lib/worktree-advice.mts": ["test/unit/hooks-lib/delete-guard.test.mts"],
     "hooks/lib/step-finish.mts": ["test/unit/hooks-lib/step-finish.test.mts", "test/hooks/synth-creator/app-proof.test.mts", "test/hooks/audio-core/coupling-gate.test.mts"],
     "hooks/lib/asked-index.mts": [],
+    "hooks/refusal-watch.mts": ["test/hooks/base/refusal-watch.test.mts"],
+    "hooks/lib/refusal-index.mts": ["test/hooks/base/refusal-watch.test.mts"],
+    "hooks/lib/refusal-report.mts": ["test/hooks/base/refusal-watch.test.mts"],
+    "hooks/lib/auto-fix.mts": ["test/unit/hooks-lib/auto-fix.test.mts"],
+    "hooks/lib/log-retention.mts": ["test/unit/hooks-lib/log-retention.test.mts"],
+    "hooks/lib/checkouts.mts": ["test/unit/lib/logs-checkouts.test.mts"],
     "hooks/lib/background-agents.mts": ["test/hooks/base/agents-held.test.mts"],
     "hooks/lib/disk.mts": ["test/unit/kit-prune.test.mts"],
     "hooks/lib/build-census.mts": ["test/unit/lib/kit-clean.test.mts"],
@@ -870,6 +876,13 @@
           },
           {
             "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/refusal-watch.mjs\"",
+            "role": "judge",
+            "order": 15,
+            "timeout": 20
+          },
+          {
+            "type": "command",
             "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/lsp-ready.mjs\"",
             "role": "judge",
             "order": 20,
@@ -907,6 +920,7 @@
     ]
   },
   "onByDefault": [
+    "hooks/refusal-watch.mjs",
     "hooks/lsp-ready.mjs",
     "hooks/toolchain-ready.mjs",
     "hooks/wsl-home.mjs",

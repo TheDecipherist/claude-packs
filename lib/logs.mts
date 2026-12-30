@@ -2,7 +2,7 @@
 // Events, refusals and verdicts are read from the main checkout and all its worktrees, from any of them (KWB-550).
 //   logs                                 per hook: calls, refusals, right, wrong, not judged, crashes, time
 //   logs refusals [--hook <h>] [--open]  every refusal with its reason (--open: not judged yet)
-//   logs mark <id> right|wrong "<why>"   the verdict, added to .claude/logs/verdicts.jsonl; nothing is rewritten
+//   logs mark <id>[,<id>] right|wrong "<why>" the verdict, added to .claude/logs/verdicts.jsonl; nothing is rewritten
 //   logs skills                          per installed skill: uses (Skill tool, /name prompt), last use; the never used (skills.jsonl)
 //   logs rules                           per installed rule: loads (at launch, by its paths), last load; the never loaded (rules.jsonl)
 //   logs crashes                         every crash, and whether it is cleared (KF-40: a crash is no refusal, and has no verdict)
@@ -13,6 +13,7 @@ import { ensureDir, readText } from '../packs/base/hooks/lib/files.mts';
 import { readHookLog } from '../packs/base/hooks/lib/hook-log.mts';
 import { isRefusalRow } from '../packs/base/hooks/lib/event-log.mts';
 import { asRecord, parseJson, toJson } from '../packs/base/hooks/lib/json.mts';
+import { eventTotals, middleOf, passKey } from './logs-index.mts';
 import { checkoutsOf, LOG_DIR, readJsonl, readJsonlEverywhere } from './logs-read.mts';
 import { rulesReport, skillsReport } from './logs-usage.mts';
 import type { Logger } from '../packs/base/hooks/lib/types.d.mts';
@@ -54,7 +55,8 @@ export interface HookSummary {
   wrong: number;
   open: number;
   passedAfter: number;
-  ms: number[];
+  /** The median time of one call. */
+  ms: number;
 }
 export interface LogsSummary { first: string | undefined; last: string | undefined; calls: number; rows: HookSummary[] }
 
@@ -134,47 +136,46 @@ const verdictsOf = (dir: string): Map<string, LogRecord> => {
   for (const v of projectRecords(dir, 'verdicts')) if (v.id !== undefined) by.set(v.id, v);
   return by;
 };
-const middle = (list: readonly number[]): number => [...list].sort((a, b) => a - b)[Math.floor(list.length / 2)] ?? 0;
-
-// A refusal followed by a pass on the same file in the same session: the writer changed something and went on.
-function passedAfter(refusal: LogRecord, events: readonly LogRecord[]): boolean {
-  if (refusal.t === undefined) return false;
-  const after = (e: LogRecord): boolean => e.t !== undefined && e.t > (refusal.t ?? '');
-  return events.some((e) => after(e) && e.session === refusal.session && e.file && e.file === refusal.file
-    && e.hooks.some((h) => h.hook === refusal.hook && h.code === 0));
-}
-
 /** The summary `logs` prints: per hook its calls, refusals, verdicts, crashes and median time, the most refused first. */
 export function logsSummary(dir: string): LogsSummary {
-  const events = projectRecords(dir, 'events');
+  const refusals = refusalsOf(dir);
+  // a refusal followed by a pass on the same file in the same session: the writer changed something and went on
+  const events = eventTotals(dir, new Set(refusals.filter((r) => r.file).map((r) => passKey(r.session, r.file, r.hook))));
   const verdicts = verdictsOf(dir);
   const rows = new Map<string, HookSummary>();
   const row = (hook: string): HookSummary => {
     const have = rows.get(hook);
     if (have) return have;
-    const made: HookSummary = { hook, calls: 0, refused: 0, crashed: 0, right: 0, wrong: 0, open: 0, passedAfter: 0, ms: [] };
+    const made: HookSummary = { hook, calls: 0, refused: 0, crashed: 0, right: 0, wrong: 0, open: 0, passedAfter: 0, ms: 0 };
     rows.set(hook, made);
     return made;
   };
-  for (const e of events) for (const h of e.hooks) { const r = row(h.hook); r.calls += 1; r.ms.push(h.ms); }
+  for (const [hook, h] of Object.entries(events.hooks)) Object.assign(row(hook), { calls: h.calls, ms: middleOf(h.ms) });
   for (const c of crashesOf(dir)) row(c.hook ?? '').crashed += 1;
-  for (const f of refusalsOf(dir)) {
+  for (const f of refusals) {
     const r = row(f.hook ?? '');
     r.refused += 1;
     const v = f.id === undefined ? undefined : verdicts.get(f.id)?.verdict;
     if (v === 'right') r.right += 1; else if (v === 'wrong') r.wrong += 1; else r.open += 1;
-    if (passedAfter(f, events)) r.passedAfter += 1;
+    if (f.t !== undefined && f.file && (events.passes[passKey(f.session, f.file, f.hook)] ?? '') > f.t) r.passedAfter += 1;
   }
-  return { first: events[0]?.t, last: events.at(-1)?.t, calls: events.length, rows: [...rows.values()].sort((a, b) => b.refused - a.refused || b.calls - a.calls) };
+  return { first: events.first || undefined, last: events.last || undefined, calls: events.calls, rows: [...rows.values()].sort((a, b) => b.refused - a.refused || b.calls - a.calls) };
 }
 
 function markVerdict(dir: string, rest: readonly string[], log: Logger): number {
-  const [, id, verdict, ...why] = rest;
-  if (!id || (verdict !== 'right' && verdict !== 'wrong') || !why.length) throw new Error('use `logs mark <id> right|wrong "<why>"`');
-  if (crashesOf(dir).some((r) => r.id === id)) throw new Error(`${id} is a crash, which refused nothing: \`logs clear <hook> fixed|superseded "<why>"\` clears it`);
-  if (!refusalsOf(dir).some((r) => r.id === id)) throw new Error(`no refusal ${id}: \`logs refusals\` lists them`);
-  addVerdict(checkoutsOf(dir)[0] ?? dir, { id, verdict, why: why.join(' ') });   // the main checkout outlives a worktree
-  log(`${id}: ${verdict}`);
+  const [, ids, verdict, ...why] = rest;
+  if (!ids || (verdict !== 'right' && verdict !== 'wrong') || !why.length) throw new Error('use `logs mark <id>[,<id>...] right|wrong "<why>"`');
+  const marked = ids.split(',').filter(Boolean);
+  const crashes = new Set(crashesOf(dir).map((r) => r.id));
+  const known = new Set(refusalsOf(dir).map((r) => r.id));
+  for (const id of marked) {
+    if (crashes.has(id)) throw new Error(`${id} is a crash, which refused nothing: \`logs clear <hook> fixed|superseded "<why>"\` clears it`);
+    if (!known.has(id)) throw new Error(`no refusal ${id}: \`logs refusals\` lists them`);
+  }
+  for (const id of marked) {
+    addVerdict(checkoutsOf(dir)[0] ?? dir, { id, verdict, why: why.join(' ') });   // the main checkout outlives a worktree
+    log(`${id}: ${verdict}`);
+  }
   return 0;
 }
 
@@ -220,7 +221,7 @@ export function logsCommand(dir: string, rest: readonly string[], log: Logger = 
   log(`${s.calls} calls, ${s.first} to ${s.last}`);
   const table = (cells: readonly (string | number)[]): string => cells.map((c, i) => pad([24, 7, 8, 6, 6, 6, 6, 6, 6][i] ?? 6, c, i === 0)).join('');
   log(table(['hook', 'calls', 'refused', 'right', 'wrong', 'open', 'fixed', 'crash', 'ms']));
-  for (const r of s.rows) log(table([r.hook, r.calls, r.refused, r.right, r.wrong, r.open, r.passedAfter, r.crashed, middle(r.ms)]));
+  for (const r of s.rows) log(table([r.hook, r.calls, r.refused, r.right, r.wrong, r.open, r.passedAfter, r.crashed, r.ms]));
   log('fixed: the same file passed the same hook later in that session. Judge the open ones: `logs refusals --open`, then `logs mark <id> right|wrong "<why>"`.');
   return 0;
 }

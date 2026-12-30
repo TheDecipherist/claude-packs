@@ -13,6 +13,8 @@
   ],
   "pattern": "\\brm\\s+-[a-zA-Z]*[rR][a-zA-Z]*\\s+\\\"?\\$\\{?\\w+(?!\\w*:\\?)\\}?",
   "flags": "m",
+  "code": false,
   "bad": "rm -rf \"$dir/build\"",
-  "good": "rm -rf \"${dir:?}/build\""
+  "good": "work=$(mktemp -d)\nrm -rf \"${work:?}/build\"",
+  "fix": {"find": "(\\brm\\s+-[a-zA-Z]*[rR][a-zA-Z]*\\s+\"?)\\$(?:\\{(\\w+)\\}|(\\w+))", "replace": "$1${$2$3:?}"}
 }

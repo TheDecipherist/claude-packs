@@ -26,6 +26,7 @@ import { worktreeCase as RULES_REACH_THE_SHELL } from '../packs/base/hooks/rules
 import { worktreeCase as NO_ZSH_ONLY } from '../packs/base/hooks/no-zsh-only.mts';
 import { worktreeCase as LEDGER_IDS } from '../packs/base/hooks/ledger-ids.mts';
 import { worktreeCase as REPO_LITTER } from '../packs/base/hooks/repo-litter.mts';
+import { worktreeCase as REFUSAL_WATCH } from '../packs/base/hooks/refusal-watch.mts';
 import { worktreeCase as SUITE_ONCE } from '../packs/base/hooks/suite-once.mts';
 import { worktreeCase as TEMPLATE_LAW } from '../packs/base/hooks/template-law.mts';
 import { worktreeCase as UNTRUSTED_BOUNDARY } from '../packs/base/hooks/untrusted-boundary.mts';
@@ -64,6 +65,7 @@ export const COMMAND_CASES: Record<string, CheckoutCase> = {
     assert.equal(stopAt(wt, 'returned.jsonl'), 0);
     assert.equal(fireAs(here, 'agents-held.mjs', { tool_name: 'Agent', tool_input: { prompt: 'x', run_in_background: true }, cwd: wt }, { CLAUDE_PACKS_UNATTENDED: '1' }).status, 0);
   },
+  'refusal-watch.mjs': (checkouts) => { caseFrom('refusal-watch.mjs', REFUSAL_WATCH)(checkouts); },
   'suite-once.mjs': (checkouts) => {
     caseFrom('suite-once.mjs', SUITE_ONCE)(checkouts);
     const { here, wt } = checkouts;

@@ -98,10 +98,10 @@ There is nothing to set up. `init` and `update` put the right binary in your cac
 ### Everything added since 1.8.2
 
 <!-- generated:new-since:start -->
-New since 1.8.2: 33 hooks, 91 rules, 8 lesson checks, 71 skills, and 1 pack (`admiral`).
+New since 1.8.2: 34 hooks, 91 rules, 8 lesson checks, 71 skills, and 1 pack (`admiral`).
 
 <details>
-<summary><b>33 new hooks</b></summary>
+<summary><b>34 new hooks</b></summary>
 
 **audio-core**
 
@@ -135,6 +135,7 @@ New since 1.8.2: 33 hooks, 91 rules, 8 lesson checks, 71 skills, and 1 pack (`ad
 - `once-only-index`: Adds the written code to the copy index, only for a write that went through
 - `learn-as-you-go`: When a new entry lands in a bug log, searches the index of past bugs and fixes and says when it repeats an earlier one: with that entry's prevention, and, when the kit already holds the fix, that the project's installed kit has it (never apply it again) or is older than it (update the kit). Quiet when nothing scores past the threshold (`docs/bug-index.md`)
 - `rule-log`: Writes one line per rule file loaded into the context to `.claude/logs/rules.jsonl`, for `logs rules`; refuses nothing
+- `refusal-watch`: Once a session says which mistake was refused 3 or more times in 7 days and what fix it calls for, which hooks were judged wrong with no log entry, and how many refusals wait for a verdict, with the command that marks them
 - `lsp-ready`: Says which of the project's languages have no working language server on this machine, and the one command that installs what is missing; it refuses nothing
 - `wsl-home`: Under WSL, says when the project is on a Windows drive (`/mnt/c`), where everything runs far slower, with the command that moves it to the WSL home; silent everywhere else
 

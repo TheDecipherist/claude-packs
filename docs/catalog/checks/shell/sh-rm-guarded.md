@@ -26,5 +26,6 @@ rm -rf "$dir/build"
 ## Passes
 
 ```
-rm -rf "${dir:?}/build"
+work=$(mktemp -d)
+rm -rf "${work:?}/build"
 ```

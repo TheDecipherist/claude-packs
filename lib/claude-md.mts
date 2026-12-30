@@ -12,7 +12,7 @@ const END = '<!-- claude-packs:end -->';
 export interface Preamble { always: readonly string[]; never: readonly string[] }
 
 // The house rules after the folders are the configuration's preamble (configurations/<name>/config.json, 0.10.0).
-function section(layout: Layout, packNames: readonly string[], preamble: Preamble, notes: readonly string[] = []): string {
+function section(layout: Layout, packNames: readonly string[], preamble: Preamble, notes: readonly string[], firstTime: readonly string[]): string {
   // Folders no kind points at are listed by purpose; the rest appear once, in the kinds list.
   const used = new Set(Object.values(layout.kinds ?? {}).map((k) => k.in));
   const folders = Object.entries(layout.folders)
@@ -36,6 +36,7 @@ function section(layout: Layout, packNames: readonly string[], preamble: Preambl
     '</constraints>',
     '',
     ...commandLines(layout),
+    ...(firstTime.length ? ['## Right the first time', '', 'The refusals met most often. Written this way, the call goes through:', ...firstTime, ''] : []),
     ...notes,
     `Installed packs: ${packNames.join(', ')}.`,
     END,
@@ -56,9 +57,9 @@ function commandLines(layout: Layout): string[] {
 }
 
 /** Writes (or replaces) the kit's block in `<projectDir>/CLAUDE.md`; the user's text around it is kept. */
-export function writeClaudeMd(projectDir: string, layout: Layout, packNames: readonly string[], preamble: Preamble): void {
+export function writeClaudeMd(projectDir: string, layout: Layout, packNames: readonly string[], preamble: Preamble, firstTime: readonly string[] = []): void {
   const file = join(projectDir, 'CLAUDE.md');
-  const block = section(layout, packNames, preamble, noPackageLine(projectDir));
+  const block = section(layout, packNames, preamble, noPackageLine(projectDir), firstTime);
   let text = readText(file) ?? '';
   const s = text.indexOf(START);
   const e = text.indexOf(END);

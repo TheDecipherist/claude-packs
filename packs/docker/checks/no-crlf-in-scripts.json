@@ -8,8 +8,10 @@
     "compose"
   ],
   "code": false,
+  "exclude": [],
   "flags": "m",
   "pattern": "\\r$",
   "bad": "#!/bin/sh\r\necho hi\r\n",
-  "good": "#!/bin/sh\necho hi\n"
+  "good": "#!/bin/sh\nset -eu\necho starting\n",
+  "fix": {"find": "\\r$", "replace": ""}
 }

@@ -21,6 +21,7 @@
 // loadChecks, hitsOf and selftest(checks) from a project's install (scan, InstalledLessonChecksModule in types.d.mts).
 import { readdirSync } from 'node:fs';
 import { join, relative } from 'node:path';
+import { fixedInput, type Added, type Fix } from './lib/auto-fix.mts';
 import { standing } from './lib/check-hits.mts';
 import { readCompiled } from './lib/checks-compiled.mts';
 import { blankCode } from './lib/cpp-scan.mts';
@@ -34,14 +35,16 @@ import { blankProse } from './lib/prose.mts';
 import { checkoutRoot, claudeRoot, insideProject } from './lib/project.mts';
 import { verdicts } from './lib/selftest.mts';
 import type { WorktreeCase } from './lib/selftest.mts';
-import type { Hook, Layout, LessonCheck } from './lib/types.d.mts';
-import { pass, refuse } from './lib/verdict.mts';
+import type { Hook, HookEvent, Layout, LessonCheck } from './lib/types.d.mts';
+import { pass, refuse, say } from './lib/verdict.mts';
 import { writesOf } from './lib/writes.mts';
 
 /** One check as it is read from its file and resolved through the layout. */
 export interface Check extends LessonCheck {
   file: string;
   flags?: string;
+  /** KWB-603: an exact rewrite of a matched line; a tool write only such checks would refuse goes through corrected (lib/auto-fix). */
+  fix?: Fix;
   prose?: boolean;
   needs?: readonly string[];
   /** KWB-198: forbid, for a file that does not exist yet; an edit to an existing file is never refused (a rule about what a project starts, not about what it holds). */
@@ -238,7 +241,9 @@ export function selftest(checks?: readonly Check[]): string[] | number {
   return verdicts('lesson-checks', loadChecks(projectRoot()).map((c): [string, string, string] => [c.file, problemsOfCheck(c).join('; '), '']));
 }
 
-function judgeFile(root: string, base: string, file: string, before: string, after: string): string | null {
+interface Judgement { rel: string; refusal: string; added: Added[] }
+
+function judgeFile(root: string, base: string, file: string, before: string, after: string): Judgement | null {
   const checks = loadChecks(claudeRoot(root, file, base));
   const rel = relative(checkoutRoot(root, file, base), file);
   const layout = readLayout(claudeRoot(root, file, base));
@@ -255,16 +260,29 @@ function judgeFile(root: string, base: string, file: string, before: string, aft
     .slice(0, 10)
     .map(({ c, text }) => `  [${c.id}] ${c.why}\n      ${text}${c.rule ? `\n      see ${c.rule}` : ''}`)
     .join('\n');
-  return `BLOCKED by lesson-checks in ${rel}: this edit brings back a known bug.\n${msg}\n`;
+  const refusal = `BLOCKED by lesson-checks in ${rel}: this edit brings back a known bug.\n${msg}\n`;
+  return { rel, refusal, added: hits.map(({ c, text }) => ({ id: c.id, text, fix: c.fix })) };
+}
+
+// Every written file of the event judged; the first that breaks a check.
+function judgeEvent(event: HookEvent, projectDir: string, cwd: string, env: Parameters<typeof writesOf>[2]): Judgement | null {
+  for (const w of writesOf(event, cwd, env)) {
+    if (w.after === null || !insideProject(projectDir, w.path, cwd)) continue;
+    const found = judgeFile(projectDir, cwd, w.path, w.before ?? '', w.after);
+    if (found) return found;
+  }
+  return null;
 }
 
 export const hook: Hook = (event, ctx) => {
-  for (const w of writesOf(event, ctx.cwd, ctx.env)) {
-    if (w.after === null || !insideProject(ctx.projectDir, w.path, ctx.cwd)) continue;
-    const refusal = judgeFile(ctx.projectDir, ctx.cwd, w.path, w.before ?? '', w.after);
-    if (refusal) return refuse(refusal);
-  }
-  return pass;
+  const found = judgeEvent(event, ctx.projectDir, ctx.cwd, ctx.env);
+  if (!found) return pass;
+  const fixed = fixedInput(event, found.added);
+  // the corrected call is judged again as a whole: a fix that leaves a hit, or makes one, is no fix
+  if (!fixed || judgeEvent({ ...event, tool_input: fixed.input }, ctx.projectDir, ctx.cwd, ctx.env)) return refuse(found.refusal);
+  // no permissionDecision: the call keeps the permission flow it had, only its input is corrected
+  return say({ hookSpecificOutput: { hookEventName: 'PreToolUse', updatedInput: fixed.input,
+    additionalContext: `lesson-checks corrected this write to ${found.rel} and let it through; the file holds the corrected text:\n${fixed.notes.join('\n')}` } });
 };
 
 /** A check judges a file in a worktree by the worktree's own checks, not main's: the worktree's branch added one. */
