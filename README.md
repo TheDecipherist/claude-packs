@@ -25,6 +25,13 @@ The measurements, how the Go proxy works and everything added since 1.8.2: [What
 The last five releases: what was added, changed, fixed and made faster.
 
 <!-- generated:changelog:start -->
+**2.1.37** (2026-12-30)
+
+- Added: cpp: the rule `cpp-a-plant-compiles-only-its-file`: a test plant compiles only the file its fault lives in and links the rest from one shared OBJECT library, the framework is one static library, and the shipped product keeps its own compile (KWB-591).
+- Added: cpp: `build-preflight/build-speed-and-size.md`, the record of the build measures, the targets a project is held to, how to measure each, and what to do when one is missed (KWB-591).
+- Changed: cpp: the size watch also speaks under its total limit: a source compiled by more than 8 targets, or a build folder over 10 GB (`guards.disk.folderGb`), and it names the record. `kit.mjs clean` names them too (KWB-591).
+- Changed: cpp, skill `build-preflight`: one more step, count the targets that compile the app's main source (KWB-591).
+
 **2.1.36** (2026-12-30)
 
 - Added: base: `kit.mjs clean` reports what the disk holds (each worktree's build size, branch, landed, idle or pooled, scratch output, evidence, .pack-new files, the compiler cache, the largest build folder's targets) and deletes nothing; `--apply` clears the build folders of idle worktrees outside the reuse pool and old scratch no tracked file names (KWB-590).
@@ -56,11 +63,6 @@ The last five releases: what was added, changed, fixed and made faster.
 - Fixed: synth-creator, `buildq`: each running build is handed its share of the cores, (cores - 1) / builds running, never over its grant, on its command line (`--parallel`, `-j`) and in its environment, and says the count; a lower count the command names stays (KWB-582).
 - Fixed: synth-creator, `buildq`: a long test run (CTest's recorded time, or what the same command took last time) waits until the load is under half the governor's ceiling and says why (KWB-582).
 - Fixed: base and synth-creator, skills `load` and `build-through-the-queue`: a line on the job share and the held long run (KWB-582).
-
-**2.1.32** (2026-12-29)
-
-- Added: cpp: `compile-cache` watches the shared compiler cache at a session's start and on a build: at 90% of its limit, or when it has thrown entries out since the last look, Claude is told once a session to ask you whether to raise it, with the command and a size from the disk's free space. It never blocks a build (KWB-581).
-- Added: `machine install` (run by `init` and `update`) sets ccache up where it is installed: `base_dir` at the folder that holds your projects, `hash_dir = false`, and a larger `max_size` when the disk has room (a fifth of the free space, at most 100 GB). It prints each setting it changed, with the old value (KWB-581).
 
 Every release: [CHANGELOG.md](https://github.com/TheDecipherist/claude-packs/blob/main/CHANGELOG.md).
 <!-- generated:changelog:end -->
