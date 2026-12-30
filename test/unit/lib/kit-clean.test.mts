@@ -5,11 +5,11 @@ import assert from 'node:assert/strict';
 import { existsSync, realpathSync, utimesSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { cleanCommand } from '../../lib/kit-clean.mts';
-import { census, causeLines } from '../../packs/base/hooks/lib/build-census.mts';
-import { measure, watchDisk } from '../../packs/base/hooks/lib/disk-watch.mts';
-import { put, scratchDir } from '../../packs/base/hooks/lib/files.mts';
-import { git, projectWith } from '../kit-cli.mts';
+import { cleanCommand } from '../../../lib/kit-clean.mts';
+import { census, causeLines } from '../../../packs/base/hooks/lib/build-census.mts';
+import { measure, watchDisk } from '../../../packs/base/hooks/lib/disk-watch.mts';
+import { put, scratchDir } from '../../../packs/base/hooks/lib/files.mts';
+import { git, projectWith } from '../../kit-cli.mts';
 
 const NOBODY = { rows: [], cwds: new Map<number, string>() };
 const LATER = Date.now() + 30 * 86_400_000;   // every planted scratch file is 30 days old then
