@@ -10,8 +10,8 @@
     "writing",
     "hook-proof"
   ],
-  "updated": "2026-12-30T13:08:36.807Z",
-  "kitCommit": "69c2d5b065d1a92f8db04feceb681c665077915b",
+  "updated": "2026-12-30T13:25:09.349Z",
+  "kitCommit": "ce28420a825a6b2ae2959411e39b0bb9a9aa6380",
   "files": {
     ".claude/rules/a-closed-bug-names-its-prevention.md": "7614ec3b5413ebf4cde36933837e8e0a54414933ae73c5e5cf083b111b57be30",
     ".claude/rules/a-command-that-never-ends-has-a-timer.md": "d9969ef9eeb1b87fc6d428691e4210be3d592da6c47f908ec0fc737f84664d18",
@@ -173,7 +173,7 @@
     ".claude/hooks/lib/linked-repos.mjs": "5f5d74bdf6e21e8a7770779126be73dd53f29d56a37081fd121cc34b85a2630e",
     ".claude/hooks/lib/lists-only.mjs": "a0754927695656cf0320c24b2a723a3445ab4708559dc51f5af2c44174089b2e",
     ".claude/hooks/lib/litter.mjs": "388746a3a5967e05a4f1ae841d918103fa38475d08e73ba0df3fa20da34c74bf",
-    ".claude/hooks/lib/log-retention.mjs": "d716c0354eb2bbf5b5d263f198be2a09885fa75b874349f6175600661d778367",
+    ".claude/hooks/lib/log-retention.mjs": "27ffcb5643e67fad64a85fad352f394227e64480a1c1503c69cb32b7f3e2b763",
     ".claude/hooks/lib/long-run.mjs": "9b01d7276fb689c8772c9a40257eae401a952a3c2d4e5f27a65bed7302f74b23",
     ".claude/hooks/lib/look-census.mjs": "0345da1dc67d32ff9611bf06f2eaddb983127cfb5d87c2b6b3213a13386f5435",
     ".claude/hooks/lib/look-frame.mjs": "5a687e060c2b3138c5fb8da7cf01ef67b03571350a0b9b6f837919a31775d30b",

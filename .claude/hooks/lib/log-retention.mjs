@@ -3,8 +3,11 @@
 // ever rewritten. The plain copy goes only once the archive holds it byte for byte. The kit deletes no log, archived or not: a
 // build is traced through them, so deleting is a person's act. Rotation moves a few at a time, `clean --apply` all of them.
 import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, unlinkSync, utimesSync, writeFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { join } from 'node:path';
-import { gunzipSync, gzipSync } from 'node:zlib';
+// loaded at the first archive: every hook imports the rotation, and zlib in each worker put the warm pool over its 130 MB
+let loaded;
+const zlib = () => (loaded ??= createRequire(import.meta.url)('node:zlib'));
 export const PLAIN_DAYS = 14;
 const ARCHIVE = 'archive';
 const ROTATED = /^.+?-(\d{4})(\d\d)(\d\d)-(\d\d)(\d\d)(\d\d)(?:-\d+)?\.(?:jsonl|log)$/;
@@ -17,7 +20,7 @@ catch {
 /** A log's text, archived or not; '' when it cannot be read. */
 export function readLogText(file) {
     try {
-        return (file.endsWith('.gz') ? gunzipSync(readFileSync(file)) : readFileSync(file)).toString('utf8');
+        return (file.endsWith('.gz') ? zlib().gunzipSync(readFileSync(file)) : readFileSync(file)).toString('utf8');
     }
     catch {
         return '';
@@ -32,7 +35,7 @@ export function logFiles(dir, wanted) {
 function move(dir, name, month, apply) {
     const file = join(dir, name);
     const whole = readFileSync(file);
-    const small = gzipSync(whole);
+    const small = zlib().gzipSync(whole);
     if (!apply)
         return whole.length - small.length;
     const to = join(dir, ARCHIVE, month, `${name}.gz`);
@@ -42,7 +45,7 @@ function move(dir, name, month, apply) {
         writeFileSync(to, small, { flag: 'wx' });
         utimesSync(to, atime, mtime); // the age a person prunes by is the log's, not the archive's
     }
-    if (!gunzipSync(readFileSync(to)).equals(whole))
+    if (!zlib().gunzipSync(readFileSync(to)).equals(whole))
         return null;
     unlinkSync(file);
     return whole.length - statSync(to).size;
