@@ -1,8 +1,10 @@
 // What a CMake and Ninja build says about its tests: each test's command from CTestTestfile.cmake, each program's sources from
 // `ninja -t inputs`, their headers from `ninja -t deps`, and for a source not compiled yet its own #includes, followed.
 import { spawnSync } from 'node:child_process';
-import { existsSync, readFileSync, readdirSync, realpathSync, statSync } from 'node:fs';
+import { closeSync, existsSync, mkdtempSync, openSync, readFileSync, readSync, readdirSync, realpathSync, rmSync, statSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { dirname, isAbsolute, join, resolve, sep } from 'node:path';
+import { StringDecoder } from 'node:string_decoder';
 
 /** The build cannot be measured: the message is what to tell the person. */
 export class Unmeasured extends Error {}
@@ -55,11 +57,37 @@ export function testsOf(build: string): Map<string, CTest> {
   return tests;
 }
 
+const CHUNK = 1 << 20;
+
+/** A program's output a line at a time, through a file: a large tree's `ninja -t deps` is longer than the longest string
+ *  Node holds (ERR_STRING_TOO_LONG, KWB-632), so it is never one string. */
+export function eachLine(program: string, args: readonly string[], cwd: string, take: (line: string) => void): void {
+  const folder = mkdtempSync(join(tmpdir(), 'ctest-reach-'));
+  try {
+    const out = join(folder, 'out');
+    const to = openSync(out, 'w');
+    const done = spawnSync(program, args, { cwd, stdio: ['ignore', to, 'pipe'], encoding: 'utf8' });
+    closeSync(to);
+    if (done.status !== 0) throw new Unmeasured(`${program} ${args.join(' ')}: ${(done.stderr || done.error?.message || `exit ${done.status}`).trim()}`);
+    const from = openSync(out, 'r');
+    const chunk = Buffer.alloc(CHUNK);
+    const decoder = new StringDecoder('utf8');
+    let rest = '';
+    for (let n = readSync(from, chunk); n > 0; n = readSync(from, chunk)) {
+      const lines = (rest + decoder.write(chunk.subarray(0, n))).split('\n');
+      rest = lines.pop() ?? '';
+      for (const line of lines) take(line);
+    }
+    if (rest !== '') take(rest);
+    closeSync(from);
+  } finally { rmSync(folder, { recursive: true, force: true }); }
+}
+
 /** Each compiled source's headers, from ninja's dependency log: a record's first dependency is its source. */
 function loggedHeaders(build: string): Map<string, Set<string>> {
   const bySource = new Map<string, Set<string>>();
   let current: Set<string> | null = null;
-  for (const line of run('ninja', ['-t', 'deps'], build).split('\n')) {
+  eachLine('ninja', ['-t', 'deps'], build, (line) => {
     if (!line.startsWith(' ')) current = null;
     else if (line.trim() !== '') {
       const path = canonical(resolve(build, line.trim()));
@@ -69,7 +97,7 @@ function loggedHeaders(build: string): Map<string, Set<string>> {
         bySource.set(path, current);
       }
     }
-  }
+  });
   return bySource;
 }
 
@@ -103,8 +131,9 @@ const found = (file: string, folders: readonly string[]): string[] =>
 
 /** The files the build makes, by canonical path: what `ninja -t inputs` can be asked about. */
 export function builtFiles(build: string): Set<string> {
-  return new Set(run('ninja', ['-t', 'targets', 'all'], build).split('\n').filter(Boolean)
-    .map((line) => canonical(resolve(build, line.slice(0, line.lastIndexOf(': '))))));
+  const made = new Set<string>();
+  eachLine('ninja', ['-t', 'targets', 'all'], build, (line) => { if (line) made.add(canonical(resolve(build, line.slice(0, line.lastIndexOf(': '))))); });
+  return made;
 }
 
 /** Reads every file a built program is made of: its sources and their headers. */

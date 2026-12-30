@@ -2,7 +2,9 @@
 // sync-probe: each rhythm row of design/time.json measured in audio (KWB-625), with the kit's cases and judging and the project's
 // renderer. design/time.json "render": ["<command>", "<arg>"] is run with one more argument, the case as JSON
 // ({probe, row, division, source, tempo, internalBpm?, locate?, seconds, plant}); it pushes an impulse on the beats through the real
-// processor and prints {"onsets": [seconds], "maxStep": n}. With plant "dead-clock" it ignores the clock, and must then be red.
+// processor and prints {"onsets": [seconds], "maxStep": n}. A row's "judge" (in the case too) may be "period", "echo" (also
+// "dry": [seconds]) or "duration" ("spans": [[start, end]] instead of onsets), and its "tolerance" its own measured lag
+// ({"lateClocks", "lateSeconds", "source"}); a long division makes the cases longer (hooks/lib/sync-report.mts, KWB-633). With plant "dead-clock" it ignores the clock, and must then be red.
 //   node .claude/tools/sync-probe.mjs <row id> | --all
 // Writes build/evidence/sync/sync-<probe>-<key>.json (commit it). 0 every row passed, 1 a row failed, 2 nothing could be run.
 import { spawnSync } from 'node:child_process';
@@ -11,8 +13,8 @@ import { ensureDir, put, readText } from '../hooks/lib/files.mts';
 import { isMain } from '../hooks/lib/hook-log.mts';
 import { parseJson, toJson } from '../hooks/lib/json.mts';
 import { workingKey } from '../hooks/lib/look-key.mts';
-import { CASES, PLANT, beatsOf, judgeCase, reportName } from '../hooks/lib/sync-report.mts';
-import type { Case, Measured } from '../hooks/lib/sync-report.mts';
+import { CASES, PLANT, beatsOf, caseFor, judgeCase, lawOf, reportName } from '../hooks/lib/sync-report.mts';
+import type { Case, Law, Measured } from '../hooks/lib/sync-report.mts';
 import { MANIFEST, rhythm, strings } from '../hooks/lib/time-manifest.mts';
 import type { Destination, TimeManifest } from '../hooks/lib/time-manifest.mts';
 import type { Env } from '../hooks/lib/types.d.mts';
@@ -27,10 +29,12 @@ function probeRow(root: string, env: Env, command: readonly string[], row: Desti
   const beats = beatsOf(division);
   if (beats === null) { log(`RED ${String(row.id)}: "${division}" is no note value`); return false; }
   const [program = '', ...args] = command;
-  const run = (c: Case, plant: string | null): string | null => {
-    const r = spawnSync(program, [...args, toJson({ probe, row: row.id, division, ...c, plant })], { cwd: root, env: { ...env }, encoding: 'utf8', timeout: 300_000, maxBuffer: 1 << 26 });
+  const law = { judge: row.judge, tolerance: row.tolerance } as Law;
+  const run = (base: Case, plant: string | null): string | null => {
+    const c = caseFor(base, beats);
+    const r = spawnSync(program, [...args, toJson({ probe, row: row.id, division, judge: law.judge ?? 'grid', ...c, plant })], { cwd: root, env: { ...env }, encoding: 'utf8', timeout: 300_000, maxBuffer: 1 << 26 });
     if (r.status !== 0) return `the renderer failed (exit ${r.status ?? 'none'}): ${`${r.stderr}`.trim().slice(-300)}`;
-    return judgeCase(c, beats, parseJson<Measured>(r.stdout.trim().split('\n').at(-1) ?? ''));
+    return judgeCase(c, beats, parseJson<Measured>(r.stdout.trim().split('\n').at(-1) ?? ''), law);
   };
   const cases: Record<string, string> = {};
   for (const c of CASES) cases[c.name] = run(c, null) ?? 'pass';
@@ -40,7 +44,7 @@ function probeRow(root: string, env: Env, command: readonly string[], row: Desti
   const key = keyOf(root, env, row);
   const path = join(root, reportName(probe, key));
   ensureDir(dirname(path));
-  put(path, `${toJson({ probe, row: row.id, division, code: key, verdict, plantRed, cases }, { pretty: true })}\n`);
+  put(path, `${toJson({ probe, row: row.id, division, law: lawOf(row), code: key, verdict, plantRed, cases }, { pretty: true })}\n`);
   for (const [name, said] of Object.entries(cases)) if (said !== 'pass') log(`RED ${String(row.id)} ${name}: ${said}`);
   if (!plantRed) log(`RED ${String(row.id)}: the planted dead clock was not seen: the renderer passes with no clock`);
   log(`${verdict === 'pass' ? 'GREEN' : 'RED'} ${String(row.id)} (${reportName(probe, key)})`);

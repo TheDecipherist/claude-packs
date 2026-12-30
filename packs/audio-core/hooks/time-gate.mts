@@ -12,7 +12,7 @@ import { landingsOf } from './lib/landings.mts';
 import { codeKey } from './lib/look-key.mts';
 import { checkoutRoot } from './lib/project.mts';
 import type { WorktreeCase } from './lib/selftest.mts';
-import { REPORTS, reportFault, reportName } from './lib/sync-report.mts';
+import { REPORTS, lawOf, reportFault, reportName } from './lib/sync-report.mts';
 import type { SyncReport } from './lib/sync-report.mts';
 import { judged } from './lib/time-detect.mts';
 import { MANIFEST, manifestFaults, rhythm, strings } from './lib/time-manifest.mts';
@@ -40,7 +40,7 @@ export function faultsAt(root: string, env: Env, ref: string): string[] {
   return rhythm(manifest).flatMap((row) => {
     const key = codeKey(root, env, { name: 'sync', reference: '', code: strings(row.files) }, ref, tree);
     const mine = reports.find((n) => n === reportName(String(row.probe), key)) ?? reports.filter((n) => n.includes(`/sync-${String(row.probe)}-`)).at(-1);
-    const fault = reportFault(mine ? parseJson<SyncReport>(show(root, env, ref, mine) ?? '') : null, key);
+    const fault = reportFault(mine ? parseJson<SyncReport>(show(root, env, ref, mine) ?? '') : null, key, lawOf(row));
     return fault ? [`${String(row.id)}: ${fault}`] : [];
   });
 }

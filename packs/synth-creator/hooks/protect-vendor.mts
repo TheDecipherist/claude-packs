@@ -62,8 +62,11 @@ function judge(root: string, file: string, base: string, env: Env, op: WriteOp =
 
 // Under the build output, the project's scratch folder (the one stay-inside names, KWB-329) and the work folders its own tools
 // write into (KWB-328) are writable; the rest of it is the build's.
-const writable = (rel: string, layout: Layout, root: string, env: Env): boolean =>
-  rel.startsWith(`${advisedScratch(root, layout, env)}/`) || matchesAny(rel, stringsOf(layout.workFolders));
+// (the scratch folder itself too: a script that names it and writes into it is read as writing the folder, KWB-635)
+const writable = (rel: string, layout: Layout, root: string, env: Env): boolean => {
+  const scratch = advisedScratch(root, layout, env);
+  return rel === scratch || rel.startsWith(`${scratch}/`) || matchesAny(rel, stringsOf(layout.workFolders));
+};
 
 // A writeOnce file the layout withdraws, with the user's reason, may be removed, and only removed (KWB-330)
 const withdrawn = (rel: string, layout: Layout, op: WriteOp): boolean =>

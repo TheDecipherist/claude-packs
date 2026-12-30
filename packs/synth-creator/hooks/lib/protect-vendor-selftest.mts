@@ -41,6 +41,18 @@ function routeRows(hitOf: Law): VerdictRow[] {
   ];
 }
 
+// KWB-635: the scratch folder itself, named by a script that writes into it (the folder is what the reader sees), in a project whose
+// build output is out/**; the rest of out/ stays the build's
+function scratchRows(hitOf: Law): VerdictRow[] {
+  const root = scratchProject({}, { folders: {}, concepts: {}, buildOutput: ['out/**'] });
+  const heredoc = (folder: string): HookEvent => ({ tool_name: 'Bash', tool_input: {
+    command: `python3 - <<'EOF'\nfrom pathlib import Path\nd = Path("${folder}")\n(d / "rep.py").write_text("x")\nEOF` } });
+  return [
+    ['a script writing into the scratch folder it names', hitOf(heredoc('out/scratch'), root, {}) ? 1 : 0, 0],
+    ['a script writing into the build output beside it', hitOf(heredoc('out/dev'), root, {}) ? 1 : 0, 1],
+  ];
+}
+
 // A git project with FetchContent's JUCE clone under build/_deps and an agent worktree.
 function repoRows(hookFile: string): VerdictRow[] {
   const dir = scratchProject({ 'src/dsp/Svf.cpp': '// svf\n', 'design/ref.md': 'x\n' }, { folders: {}, concepts: {}, protected: ['design/**'] });
@@ -187,5 +199,5 @@ function textRows(hookFile: string): VerdictRow[] {
 }
 
 export function selftest(hookFile: string, hitOf: Law): number {
-  return verdicts('protect-vendor', [...routeRows(hitOf), ...repoRows(hookFile), ...buildOutputRows(hookFile), ...textRows(hookFile)]);
+  return verdicts('protect-vendor', [...routeRows(hitOf), ...scratchRows(hitOf), ...repoRows(hookFile), ...buildOutputRows(hookFile), ...textRows(hookFile)]);
 }

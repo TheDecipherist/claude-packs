@@ -108,3 +108,18 @@ test('what cannot be measured is refused, never an empty answer', () => {
     assert.match(done.stderr, said);
   }
 });
+
+test('KWB-632: a dependency log longer than one string can hold is still read', () => {
+  const dir = fixture('built');
+  const bin = fresh('ctest-reach-ninja-');
+  const real = execFileSync('/bin/sh', ['-c', 'command -v ninja'], { encoding: 'utf8' }).trim();
+  // 600 MB: past the longest string Node holds (about 512 MB), as a large tree's `ninja -t deps` is
+  writeFileSync(join(bin, 'ninja'), [
+    '#!/bin/sh', `if [ "$2" = deps ]; then "${real}" "$@"; line="    /none/$(printf 'x%.0s' $(seq 1000))"`,
+    'printf "big.o: #deps 1\\n"; yes "$line" | head -n 600000; exit 0; fi', `exec "${real}" "$@"`, '',
+  ].join('\n'), { mode: 0o755 });
+  appendFileSync(join(dir, 'include/deep.h'), '// x\n');
+  const done = spawnSync('node', [TOOL, 'out', 'main'], { cwd: dir, encoding: 'utf8', env: { ...process.env, PATH: `${bin}:${process.env['PATH'] ?? ''}` } });
+  assert.equal(done.status, 0, done.stderr.slice(0, 600));
+  assert.deepEqual(done.stdout.split('\n').filter(Boolean).sort(), ['unit.one', 'unit.two']);
+});

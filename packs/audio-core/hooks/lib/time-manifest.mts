@@ -10,11 +10,13 @@ export const MANIFEST = 'design/time.json';
 /** The order a timed part takes its tempo in: the DAW first, then our own clock, then a MIDI clock on a cable. */
 export const SYNC_ORDER = ['host', 'internal', 'midi'] as const;
 /** What shows a block takes its tempo from the one clock (synthcore's core::CoreHost). */
+/** The ways a row's audio is judged (sync-report.mts says what each holds it to). */
+export const JUDGES = ['grid', 'period', 'echo', 'duration'] as const;
 export const CLOCK = /\bcore::(?:Tempo|CoreHost)\b|\b(?:hostTempo|syncTempo|syncedMs|syncedHz|tempoNow|readTransport)\b/;
 
 export interface Destination {
   id?: unknown; kind?: unknown; reason?: unknown; sync?: unknown; divisions?: unknown; default?: unknown; probe?: unknown;
-  params?: unknown; files?: unknown;
+  params?: unknown; files?: unknown; judge?: unknown; tolerance?: unknown;
 }
 export interface TimeManifest { destinations?: Destination[] }
 
@@ -23,6 +25,13 @@ export const rows = (manifest: TimeManifest | null): Destination[] => (Array.isA
 export const rhythm = (manifest: TimeManifest | null): Destination[] => rows(manifest).filter((r) => r.kind === 'rhythm');
 
 const filled = (value: unknown): boolean => typeof value === 'string' && value.trim() !== '';
+
+const lag = (value: unknown): boolean => value === undefined || (typeof value === 'number' && value >= 0);
+function isTolerance(value: unknown): boolean {
+  if (typeof value !== 'object' || value === null) return false;
+  const { lateClocks, lateSeconds, source, ...other } = value as Record<string, unknown>;
+  return Object.keys(other).length === 0 && filled(source) && lag(lateClocks) && lag(lateSeconds) && (lateClocks ?? lateSeconds) !== undefined;
+}
 
 /** What is wrong with one row by itself. */
 function rowFaults(row: Destination): string[] {
@@ -37,6 +46,8 @@ function rowFaults(row: Destination): string[] {
   if (!strings(row.divisions).length) no('"divisions" lists its note values (append-only: a saved patch holds the index)');
   if (!filled(row.default)) no('"default" says how it opens ("synced" or "free", by what it is: sync-is-a-mode)');
   if (!filled(row.probe)) no('"probe" names its sync probe');
+  if (row.judge !== undefined && !(JUDGES as readonly unknown[]).includes(row.judge)) no(`"judge" is one of ${JSON.stringify(JUDGES)}`);
+  if (row.tolerance !== undefined && !isTolerance(row.tolerance)) no('"tolerance" is {"lateClocks", "lateSeconds", "source"}: numbers of 0 or more, at least one, and where the lag comes from');
   return said;
 }
 
