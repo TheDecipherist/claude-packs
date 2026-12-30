@@ -5,12 +5,13 @@ import { existsSync, lstatSync, readdirSync, rmSync } from 'node:fs';
 import { basename, join, relative } from 'node:path';
 import { slash } from '../packs/base/hooks/lib/files.mts';
 import { gitRun } from '../packs/base/hooks/lib/git-run.mts';
+import { trackedTexts } from './tracked-text.mts';
 import type { Running } from '../packs/base/hooks/lib/idle-worktree.mts';
 
 /** A file, or a build folder taken whole: its size on disk and when anything in it last changed. */
 export interface Unit { path: string; bytes: number; changed: number }
 
-const git = (cwd: string, args: readonly string[], input?: string) => gitRun([...args], { cwd, env: process.env, timeoutMs: 120_000, ...(input === undefined ? {} : { input }) });
+const git = (cwd: string, args: readonly string[]) => gitRun([...args], { cwd, env: process.env, timeoutMs: 120_000 });
 const isBuild = (dir: string): boolean => existsSync(join(dir, 'CMakeCache.txt')) || existsSync(join(dir, 'build.ninja'));
 
 function weigh(path: string): Unit {
@@ -34,34 +35,53 @@ export function scratchUnits(dir: string): Unit[] {
 }
 
 const literal = (text: string): string => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const PLAIN_NAME = /^[\w.-]+$/;
+const TOKEN = /[\w.-]+/g;
 
-/** What the tracked files of `checkouts` say of the scratch: paths under it, and which of `names` they mention. */
-export function namedIn(checkouts: readonly string[], scratch: string, names: readonly string[]): { paths: Set<string>; names: Set<string> } {
-  const paths = new Set<string>();
-  const found = new Set<string>();
-  const under = new RegExp(`${literal(scratch)}/([\\w.@+-]+(?:/[\\w.@+-]+)*)`, 'g');
-  const wanted = [...new Set(names)].filter((n) => !n.includes('\n'));
-  for (const at of checkouts) {
-    for (const m of git(at, ['grep', '-I', '-h', '-F', '-e', `${scratch}/`]).stdout.matchAll(under)) paths.add((m[1] ?? '').replace(/\.+$/, ''));
-    if (!wanted.length) continue;
-    const lines = git(at, ['grep', '-I', '-h', '-F', '-f', '-'], `${wanted.join('\n')}\n`).stdout;
-    // as a whole name: `a.bin` is not named by `data.bin`
-    for (const name of wanted) if (new RegExp(`(?<![\\w.-])${literal(name)}(?![\\w-])`).test(lines)) found.add(name);
+/** What the tracked files say of the scratch: paths under it, and which of the names asked about they mention. */
+export interface Named { paths: Set<string>; names: Set<string> }
+
+/** Adds what one tracked file says. A name of word characters, dots and dashes is looked up token by token, the whole list at once; only
+ *  a name holding something else is searched for by itself. As a whole name: `a.bin` is not named by `data.bin`. */
+function readNames(text: string, under: RegExp, plain: ReadonlySet<string>, other: readonly (readonly [string, RegExp])[], into: Named): void {
+  for (const m of text.matchAll(under)) into.paths.add((m[1] ?? '').replace(/\.+$/, ''));
+  if (plain.size) {
+    for (const [token] of text.matchAll(TOKEN)) {
+      if (plain.has(token)) into.names.add(token);
+      for (let dot = token.indexOf('.'); dot >= 0; dot = token.indexOf('.', dot + 1)) {
+        const head = token.slice(0, dot);
+        if (plain.has(head)) into.names.add(head);
+      }
+    }
   }
-  return { paths, names: found };
+  for (const [name, pattern] of other) if (!into.names.has(name) && text.includes(name) && pattern.test(text)) into.names.add(name);
 }
 
-export interface ScratchRule { days: number; now: number; processes: Running; checkouts: readonly string[]; kept?: readonly string[] }
+/** Reads what the checkouts track, each content once (lib/tracked-text.mts; KWB-617: it was one `git grep -f` of thousands of names per
+ *  checkout, once for every checkout, and ran 11 hours). `changedIn` are the checkouts whose uncommitted changes are read too. */
+export function namedIn(checkouts: readonly string[], scratch: string, names: readonly string[], deadline = Infinity,
+  progress: (line: string) => void = () => {}, changedIn: readonly string[] = checkouts): Named {
+  const found: Named = { paths: new Set(), names: new Set() };
+  if (!names.length) return found;
+  const under = new RegExp(`${literal(scratch)}/([\\w.@+-]+(?:/[\\w.@+-]+)*)`, 'g');
+  const plain = new Set(names.filter((n) => PLAIN_NAME.test(n)));
+  const other = [...new Set(names)].filter((n) => !PLAIN_NAME.test(n)).map((n) => [n, new RegExp(`(?<![\\w.-])${literal(n)}(?![\\w-])`)] as const);
+  progress(`reading what tracked files name: ${checkouts.length} checkout(s)`);
+  trackedTexts(checkouts, changedIn, deadline, (text) => readNames(text, under, plain, other, found));
+  return found;
+}
+
+export interface ScratchRule { days: number; now: number; processes: Running; checkouts: readonly string[]; kept?: readonly string[]; named?: Named }
 
 /** The units of one checkout's scratch folder that may go: old, untracked, unnamed and in no process's hands. */
-export function oldScratch(checkout: string, scratch: string, rule: ScratchRule): Unit[] {
+export function oldScratch(checkout: string, scratch: string, rule: ScratchRule, units?: readonly Unit[]): Unit[] {
   const root = join(checkout, scratch);
-  const old = scratchUnits(root).filter((u) => rule.now - u.changed > rule.days * 86_400_000);
+  const old = (units ?? scratchUnits(root)).filter((u) => rule.now - u.changed > rule.days * 86_400_000);
   if (!old.length) return [];
   const tracked = git(checkout, ['ls-files', '-z', '--', scratch]);
   if (!tracked.ok) return [];   // git cannot say what is tracked: nothing goes
   const kept = tracked.stdout.split('\0').filter(Boolean).map((p) => join(checkout, p));
-  const named = namedIn(rule.checkouts, scratch, old.map((u) => basename(u.path)));
+  const named = rule.named ?? namedIn(rule.checkouts, scratch, old.map((u) => basename(u.path)));
   const held = (path: string): boolean => rule.processes.rows.some((r) => r.cmd.includes(path)) || [...rule.processes.cwds.values()].some((d) => d === path || d.startsWith(`${path}/`));
   const cached = (path: string): boolean => (rule.kept ?? []).some((k) => path === k || path.startsWith(`${k}/`) || k.startsWith(`${path}/`));
   return old.filter((u) => {

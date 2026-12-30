@@ -77,7 +77,9 @@ function beating(main: string, tree: string, now: number): number | null {
   }
 }
 
-export interface Survey { env: GitEnv; guards?: GitGuards; caller?: string; now?: number; processes?: Running }
+export interface Survey { env: GitEnv; guards?: GitGuards; caller?: string; now?: number; processes?: Running;
+  /** git's locked worktrees, read once by a caller that judges many (KWB-617): listing 200 takes 200 ms each time. */
+  locked?: ReadonlySet<string> }
 
 /** Why a worktree may not be switched, or null when it is idle. `locked` is git's own lock on it. */
 function busy(main: string, tree: string, locked: boolean, how: Survey & { processes: Running }): string | null {
@@ -108,12 +110,12 @@ function busy(main: string, tree: string, locked: boolean, how: Survey & { proce
 }
 
 /** The worktrees git has locked, by real path. */
-const lockedIn = (main: string, env: GitEnv): Set<string> => new Set(git(main, env, ['worktree', 'list', '--porcelain']).stdout.split('\n\n')
+export const lockedIn = (main: string, env: GitEnv): Set<string> => new Set(git(main, env, ['worktree', 'list', '--porcelain']).stdout.split('\n\n')
   .filter((e) => /^locked/m.test(e)).map((e) => real(e.match(/^worktree (.+)$/m)?.[1] ?? '')));
 
 /** Why one worktree may not be switched or cleared, judged now; null when it is idle. */
 export const whyBusy = (main: string, tree: string, how: Survey): string | null =>
-  busy(main, tree, lockedIn(main, how.env).has(real(tree)), { ...how, processes: how.processes ?? running() });
+  busy(main, tree, (how.locked ?? lockedIn(main, how.env)).has(real(tree)), { ...how, processes: how.processes ?? running() });
 
 export interface Surveyed { tree: string; built: string[]; why: string | null }
 

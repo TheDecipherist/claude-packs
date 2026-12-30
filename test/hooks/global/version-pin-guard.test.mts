@@ -25,3 +25,17 @@ test('version-pin-guard refuses an unchecked pin by every route that can write a
   const r = spawnSync('node', [PIN_GUARD], { input: JSON.stringify(edit), encoding: 'utf8', env: { ...process.env, CLAUDE_PROJECT_DIR: dir } });
   assert.match(r.stderr, /b\$& 2: no row/);
 });
+
+// KWB-618 (vsynthgt KF-1862): a copy of CMakeLists.txt into the ignored scratch folder was refused as pinning every pin it holds
+test('a copy of a dependency file into an ignored scratch folder pins nothing; the same copy into the project does', () => {
+  const dir = scratchDir('cpr-pin-copy-');
+  put(join(dir, 'docs/versions.md'), '| name | latest | checked | source | used | decision |\n|---|---|---|---|---|---|\n');
+  put(join(dir, '.gitignore'), 'out/\n');
+  put(join(dir, 'CMakeLists.txt'), 'FetchContent_Declare(JUCE\n  GIT_REPOSITORY https://github.com/juce-framework/JUCE\n  GIT_TAG 9.0.5)\n');
+  put(join(dir, 'out/scratch/keep'), '');
+  git(dir, 'init', '-q');
+  const said = (command: string): string => spawnSync('node', [PIN_GUARD], { input: JSON.stringify({ tool_name: 'Bash', tool_input: { command }, cwd: dir }),
+    encoding: 'utf8', cwd: dir, env: { ...process.env, CLAUDE_PROJECT_DIR: dir } }).stderr;
+  assert.equal(said('cp CMakeLists.txt out/scratch/CMakeLists.txt'), '');
+  assert.match(said('mkdir -p sub && cp CMakeLists.txt sub/CMakeLists.txt'), /JUCE 9\.0\.5: no row/);
+});

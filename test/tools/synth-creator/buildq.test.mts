@@ -171,3 +171,14 @@ test('no command says how to use it and exits 2', () => {
   assert.equal(r.status, 2);
   assert.match(r.stderr, /usage: node \.claude\/tools\/buildq\.mjs/);
 });
+
+// KWB-615: a build with no work takes no slot, so it never waits behind the builds that hold them all
+test('a build ninja has no work for starts at once and takes no cores, every slot taken', () => {
+  const governor = fresh('buildq-idle-');
+  const folder = fresh('buildq-idle-build-');
+  put(join(folder, 'build.ninja'), 'build all: phony\ndefault all\n');
+  plantGovernorJob(governor, process.pid, 2);
+  const r = spawnSync('node', [TOOL, 'ninja', '-C', folder], { encoding: 'utf8', env: envOf(governor), timeout: 30_000 });
+  assert.equal(r.status, 0, r.stderr);
+  assert.match(r.stderr, /nothing to build, so it starts at once and takes no cores/);
+});

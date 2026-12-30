@@ -9,7 +9,7 @@ the rule saying so. A rule here is a candidate only if someone finds a pattern t
 - **base:** `a-gate-measures-the-real-thing`, `behaviour-lives-with-its-kind`, `bug-fix-starts-red`, `commit-says-why`, `debt-gates-fail-on-rise`, `instances-by-index-identities-by-id`, `open-items-tagged`, `plan-and-logs`, `read-why-before-paying`, `references-use-anchors`, `refusals-are-judged`, `second-time-is-a-tool`, `skill-writing`, `subagent-dispatch`, `unattended-runs`
 - **ci:** `generated-files-have-no-diff`
 - **content-site:** `content-has-one-source`
-- **cpp:** `cpp-a-plant-compiles-only-its-file`, `cpp-builds-share-one-compiler-cache`, `cpp-gates-share-one-reader`, `cpp-names-are-unique-in-the-tree`, `cpp-no-pointer-into-growing-container`, `cpp-static-analysis-runs`
+- **cpp:** `cpp-a-plant-compiles-only-its-file`, `cpp-builds-share-one-compiler-cache`, `cpp-gates-share-one-reader`, `cpp-generators-declare-their-inputs`, `cpp-names-are-unique-in-the-tree`, `cpp-no-pointer-into-growing-container`, `cpp-static-analysis-runs`
 - **docker:** `dockerfile-multistage`
 - **dynamic-data:** `a-list-is-a-saved-query`, `definitions-are-validated-data`, `fields-have-owners`, `imports-drop-nothing`, `one-definition-many-surfaces`, `tenant-costs-one-document`
 - **fastify:** `tests-use-inject`
