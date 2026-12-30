@@ -3,6 +3,7 @@
 // applied again, and a fix the kit has only in a newer commit is brought by `update`, never remade by hand.
 import { join } from 'node:path';
 import { kitState } from './bug-index.mjs';
+import { notRunning } from './bug-running.mjs';
 import { readJson } from './json.mjs';
 const UPDATE = '`npx --no-install @thedecipherist/claude-packs update` on a branch';
 /** One match as a line, and the instruction it carries. */
@@ -11,6 +12,9 @@ export function describe(m, root, env) {
     const head = `- ${e.project}/${e.id} [${e.status}], score ${m.score.toFixed(2)}, shared: ${m.shared.join(' ')}. ${e.symptom.slice(0, 110).trim()}${e.symptom.length > 110 ? '...' : ''}`;
     const kind = e.prevention.split(':')[0]?.trim();
     if (kind === 'kit') {
+        const off = notRunning(e.prevention, root);
+        if (off.length)
+            return `${head}\n  prevention: ${e.prevention}. NOT RUNNING HERE: the kit prevents this with ${off.join(', ')}, but this project does not run it: switch it on with \`node .claude/tools/kit.mjs update --all\` (or name it in "enable" in .claude/layout.json) before the first write.`;
         const lock = readJson(join(root, '.claude', 'claude-packs.lock.json'))?.kitCommit;
         const state = kitState(e.prevention, root, env);
         const said = { present: 'This project\'s installed kit has it: do not apply the fix again; if it did not hold, the hook did not fire or this is a different case, and that is the lesson.',

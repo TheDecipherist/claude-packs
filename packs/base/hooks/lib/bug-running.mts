@@ -1,6 +1,6 @@
 // Whether a kit prevention a bug names actually runs in this project (KWB-611): a kit commit the install holds says the fix was
 // shipped, not that it is on. A hook held back, or installed and never run, prevents nothing.
-import { existsSync, readdirSync } from 'node:fs';
+import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { readText } from './files.mts';
 import { readHookTable } from './hook-table.mts';
@@ -25,13 +25,15 @@ function present(root: string, id: string): boolean {
   return Object.keys(lock?.files ?? {}).some((rel) => rel.endsWith(`skills/${id}/SKILL.md`) && existsSync(join(root, rel)));
 }
 
-const installed = (root: string): boolean => { try { return readdirSync(join(root, '.claude')).includes('claude-packs.lock.json'); } catch { return false; } };
+// The names of every pack item of the installed kit, written in the lock at install: only those can be judged.
+const itemsOf = (root: string): ReadonlySet<string> => new Set(readJson<{ items?: string[] }>(join(root, '.claude', 'claude-packs.lock.json'))?.items ?? []);
 
 /** The ids of a `kit: <id>[, <id>] @ <commit>` prevention that do not run in the project at `root`. */
 export function notRunning(prevention: string, root: string): string[] {
   const named = /^kit:\s*([^@]+)/.exec(prevention)?.[1];
-  if (!named || !installed(root)) return [];
-  return named.split(/[,+]|\band\b/).map((w) => w.trim().replace(/`/g, '')).filter((id) => ID.test(id)).filter((id) => {
+  if (!named) return [];
+  const items = itemsOf(root);
+  return named.split(/[,+]|\band\b/).map((w) => w.trim().replace(/`/g, '')).filter((id) => ID.test(id) && items.has(id)).filter((id) => {
     const runs = hookRuns(root, id);
     return runs === null ? !present(root, id) : !runs;
   });

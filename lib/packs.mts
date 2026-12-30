@@ -130,3 +130,13 @@ export function normalisePacks(names: readonly string[]): string[] {
   }
   return out;
 }
+
+/** The name of every hook, check, rule, skill and tool any stock pack ships (KWB-611): what a `kit: <id>` prevention may name. */
+export function kitItems(): string[] {
+  const names = availablePacks().flatMap((pack) => planFiles(pack, { folders: {} }).flatMap(({ src }) => {
+    const rel = slash(relative(packRoot(pack), src));
+    const id = /^(?:hooks|checks|rules|tools)\/([\w-]+)\.\w+$/.exec(rel)?.[1] ?? /^skills\/([\w-]+)\/SKILL\.md$/.exec(rel)?.[1];
+    return id ? [id] : [];
+  }));
+  return [...new Set(names)].sort();
+}

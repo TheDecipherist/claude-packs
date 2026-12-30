@@ -54,6 +54,7 @@ test('a kit prevention that does not run here is reported, by the lookup and by 
   assert.equal(cli(dir, 'update', '--all').status, 0);
   assert.deepEqual(notRunning('kit: file-size-guard @ abc1234', dir), []);
   assert.deepEqual(notRunning('kit: the CLAUDE.md block', dir), [], 'words that name no kit item are not judged');
+  assert.deepEqual(notRunning('kit: gnu-shell, kit-worktree @ abc1234', dir), [], 'a global piece or a command is no item of a pack');
 });
 
 test('a synth gets synth-creator and its packs whatever init was told, and doctor fails one without them (KWB-613)', () => {

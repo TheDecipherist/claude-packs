@@ -9,6 +9,7 @@ import { join } from 'node:path';
 import { notRunning } from '../packs/base/hooks/lib/bug-running.mts';
 import { parseLog } from '../packs/base/hooks/lib/bug-parse.mts';
 import { readText } from '../packs/base/hooks/lib/files.mts';
+import { readJson } from '../packs/base/hooks/lib/json.mts';
 import { readLayout } from '../packs/base/hooks/lib/layout.mts';
 
 export const LEVEL = '`node .claude/tools/kit.mjs update --all`';
@@ -35,6 +36,8 @@ function missingPacks(projectDir: string): { always: string[]; usual: string[] }
 
 /** Each logged bug whose kit prevention does not run here. */
 function unprevented(projectDir: string): string[] {
+  // the kit's own log names every pack's items, and the kit installs only its own two
+  if (readJson<{ name?: string }>(join(projectDir, 'package.json'))?.name === '@thedecipherist/claude-packs') return [];
   const files = readLayout(projectDir).files;
   return ([[files?.['bugs'] ?? 'bugs.md', 'bug'], [files?.['workflowBugs'] ?? 'workflow-bugs.md', 'workflow']] as const).flatMap(([name, kind]) => {
     const file = join(projectDir, name);

@@ -24,7 +24,7 @@ import { withFoundFolders } from './found-folders.mts';
 import { buildLayout } from './layout.mts';
 import { bodyHash, hashFile, isModified, readLock, unpathed, writeLock } from './manifest.mts';
 import { gitRun } from '../packs/base/hooks/lib/git-run.mts';
-import { PACKS_DIR, normalisePacks, planFiles, readPack } from './packs.mts';
+import { PACKS_DIR, normalisePacks, planFiles, readPack, kitItems } from './packs.mts';
 import { linkKit, linkedRefusal } from './kit-link.mts';
 import { installBinary } from './proxy-install.mts';
 import { applyPaths, renderRule } from './rules.mts';
@@ -234,7 +234,7 @@ export async function sync(projectDir: string, requested: readonly string[] | nu
   const bodies = recordRules(projectDir, files, untouchable, lock);
   const fetched = Object.fromEntries(Object.entries({ ...lock.sources, ...sources }).filter(([name]) => listed.includes(name)));
   // packs: what was asked for, which an update reads back; installed: every pack whose files are here, the configuration's own too (KF-4)
-  writeLock(claudeDir, { kit: KIT_VERSION, packs: listed, installed: [...new Set([...listed, ...config.packs.always])], ...(Object.keys(fetched).length ? { sources: fetched } : {}), updated: new Date().toISOString(), ...kitCommitOf(), files, bodies });
+  writeLock(claudeDir, { kit: KIT_VERSION, packs: listed, installed: [...new Set([...listed, ...config.packs.always])], ...(Object.keys(fetched).length ? { sources: fetched } : {}), updated: new Date().toISOString(), ...kitCommitOf(), files, bodies, ...({ items: kitItems() } as object) });
   // the checks read once for the hook, keyed by this lock (W8.3); not in the lock, which holds the key's hash
   if (!writeCompiledChecks(projectDir)) log('  lesson checks: not compiled (a check file is not JSON, or there are none): the hook reads the files');
   linkKit(projectDir, join(PACKS_DIR, '..'), log);   // from a kit checkout, the project depends on that checkout (KWB-383)
