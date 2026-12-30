@@ -12,8 +12,7 @@ import { basenameOf, whatRuns } from './commands.mts';
 import { foldersBuiltBy } from './compile-cache.mts';
 import { readText } from './files.mts';
 import { commandsIn } from './shell-lex.mts';
-
-type Env = Readonly<Record<string, string | undefined>>;
+import type { Env } from './types.d.mts';
 
 const HEAD_BYTES = 1 << 16;
 

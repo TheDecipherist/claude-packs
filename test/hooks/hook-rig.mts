@@ -106,6 +106,8 @@ export function holdsTheContract({ hook, dir, same, worktree }: Contract): void 
     const emitted = hookRun(project, hook, want.payload, want.env);
     const source = sourceRun(project, hook, want.payload, want.env);
     assert.equal(emitted.status, want.status, emitted.stdout + emitted.stderr);
-    assert.deepEqual({ status: source.status, stdout: source.stdout, stderr: source.stderr }, { status: emitted.status, stdout: emitted.stdout, stderr: emitted.stderr });
+    // a refusal's id is per call (KWB-594): it is compared by its place, never its value
+    const words = (stderr: string): string => stderr.replace(/(refusal id |logs mark )[0-9a-f]+/g, '$1<id>');
+    assert.deepEqual({ status: source.status, stdout: source.stdout, stderr: words(source.stderr) }, { status: emitted.status, stdout: emitted.stdout, stderr: words(emitted.stderr) });
   });
 }
