@@ -1,12 +1,9 @@
-// What an install switches on. A hook or a lesson check is behaviour: it refuses work. So a new one never
-// switches on in a project that did not choose it:
-//   - a pack the project is choosing now (init, add) brings all its hooks and checks, except its opt-in ones
-//     (pack.json "optIn", e.g. user-asks and idle-wake), which wait for the project's "enable" list;
-//   - a pack the project already had brings a NEW hook or check (one it never had: not in the lock, not on disk, not
-//     run by its settings.json) only when layout.json "enable" names it ("hooks/git-guard.mjs", "checks/x.json");
-//   - what the project already had stays on.
-// `update` prints both lists before it changes anything, and a held item is never left unanswered (KWB-610, lib/held.mts):
-// `update` ends red and `doctor` fails until it is switched on or "declined" with a reason.
+// What an install switches on. Everything a pack holds is on (the user, 2026-12-30, KWB-626: "if a pack is added then all the
+// packs things are ON by default not off so you have to make a real determination for what should be OFF"), in a new project
+// and in one that already had the pack, at init, add and update alike. A piece is off only by a decision with its reason:
+//   - the pack holds it off (pack.json "offByDefault": { "<piece>": "why" }; a custom pack's hooks too): on when "enable" names it;
+//   - the project declines it (layout.json "declined": { "<piece>": "why" }); a decline with no reason is none.
+// What the project already had stays as it is. `update` prints both lists before it changes anything.
 import { existsSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { slash } from '../packs/base/hooks/lib/files.mts';
@@ -16,7 +13,7 @@ import { HOOK_FILE, packRoot, planFiles, readPack } from './packs.mts';
 import { OLD_ASKS, readSettings } from './settings.mts';
 
 /** What the lists of a switch hold: pack-relative paths, `hooks/<name>` or `checks/<name>.json`. */
-export interface Switches { on: string[]; held: string[]; asks: string[] }   // asks: held, not opt-in, not declined
+export interface Switches { on: string[]; held: string[]; asks: string[] }   // asks: held with no decision; none since KWB-626
 
 // A hook as a pack ships it (its emitted .mjs, or a Python hook: HOOK_FILE) or a lesson check.
 const SWITCH = /^(?:hooks\/[\w-]+\.[a-z]+|checks\/[\w-]+\.json)$/;
@@ -47,9 +44,9 @@ export function switches(projectDir: string, packNames: readonly string[], layou
       const had = names.some((n) => lock.files[`.claude/${n}`] !== undefined || existsSync(join(projectDir, '.claude', n)) ||
         (n.startsWith('hooks/') && hooks.includes(`.claude/${n}`))) || lock.files[rel] !== undefined;
       if (had) continue;
-      const chosen = names.some((n) => listed(layout.enable, n)) || onByDefault.includes(packRel) || (!lock.packs.includes(name) && !optIn.includes(packRel));
+      const refused = names.some((n) => String(declined[n] ?? '').trim() !== '');
+      const chosen = !refused && (names.some((n) => listed(layout.enable, n)) || onByDefault.includes(packRel) || !optIn.includes(packRel));
       (chosen ? on : held).push(packRel);
-      if (!chosen && !optIn.includes(packRel) && !String(declined[packRel] ?? '').trim()) asks.push(packRel);
     }
   }
   return { on, held, asks };
@@ -58,5 +55,5 @@ export function switches(projectDir: string, packNames: readonly string[], layou
 /** What `update` prints before it changes anything. */
 export function reportSwitches({ on, held }: Pick<Switches, 'on' | 'held'>, log: Logger): void {
   if (on.length) log(`  switching on (new to this project): ${on.join(', ')}`);
-  if (held.length) log(`  held back, not switched on (name them in "enable" in .claude/layout.json to switch them on): ${held.join(', ')}`);
+  if (held.length) log(`  off, each by a decision with its reason (the pack's "offByDefault", or "declined" in .claude/layout.json; "enable" switches one on): ${held.join(', ')}`);
 }

@@ -5,42 +5,106 @@
   "type": "stock",
   "fits": [],
   "requires": [],
-  "onByDefault": ["hooks/app-proof.mjs", "hooks/chart-first.mjs"],
+  "onByDefault": [
+    "hooks/app-proof.mjs",
+    "hooks/chart-first.mjs"
+  ],
   "needs": {
-      "hooks/app-proof.mjs": "fresh reports of the launched app (launched, controls, follows, voices, layers) before a step is ticked or landed (layout.json \"appProof\")",
-      "hooks/chart-first.mjs": "the module and route chart (docs/**/*.mmd, layout.json \"chart\") committed before source is written"
+    "hooks/app-proof.mjs": "fresh reports of the launched app (launched, controls, follows, voices, layers) before a step is ticked or landed (layout.json \"appProof\")",
+    "hooks/chart-first.mjs": "the module and route chart (docs/**/*.mmd, layout.json \"chart\") committed before source is written"
   },
   "tests": {
-    "hooks/app-proof.mts": ["test/hooks/synth-creator/app-proof.test.mts"],
-    "hooks/lib/app-proof-report.mts": ["test/hooks/synth-creator/app-proof.test.mts"],
-    "hooks/lib/app-proof-guard.mts": ["test/hooks/synth-creator/app-proof.test.mts"],
-    "hooks/lib/app-proof-layers.mts": ["test/hooks/synth-creator/app-proof.test.mts"],
-    "hooks/lib/app-proof-selftest.mts": ["test/hooks/synth-creator/app-proof.test.mts"],
-    "hooks/build-guard.mts": ["test/hooks/synth-creator/build-guard.test.mts"],
-    "hooks/build-sweep.mts": ["test/hooks/synth-creator/build-sweep.test.mts"],
-    "hooks/chart-first.mts": ["test/hooks/synth-creator/chart-first.test.mts"],
-    "hooks/fault-logged.mts": ["test/hooks/synth-creator/fault-logged.test.mts"],
-    "hooks/frozen-files.mts": ["test/hooks/synth-creator/frozen-files.test.mts"],
-    "hooks/idle-wake.mts": ["test/hooks/synth-creator/idle-wake.test.mts"],
-    "hooks/lib/build-guard-selftest.mts": ["test/hooks/synth-creator/build-guard.test.mts"],
-    "hooks/lib/time-look.mts": ["test/hooks/synth-creator/time-guard.test.mts"],
-    "hooks/lib/time-claims.mts": ["test/hooks/synth-creator/time-guard.test.mts", "test/kit-faults-order.test.mts"],
-    "hooks/lib/time-disk.mts": ["test/hooks/synth-creator/time-guard.test.mts"],
-    "hooks/lib/time-disk-selftest.mts": ["test/hooks/synth-creator/time-guard.test.mts"],
-    "hooks/lib/time-findings.mts": ["test/hooks/synth-creator/time-guard.test.mts"],
-    "hooks/lib/time-claims-selftest.mts": ["test/hooks/synth-creator/time-guard.test.mts"],
-    "hooks/lib/time-guard-selftest.mts": ["test/hooks/synth-creator/time-guard.test.mts"],
-    "hooks/lib/time-state.mts": ["test/hooks/synth-creator/time-guard.test.mts"],
-    "hooks/lib/protect-vendor-selftest.mts": ["test/hooks/synth-creator/protect-vendor.test.mts"],
-    "hooks/protect-vendor.mts": ["test/hooks/synth-creator/protect-vendor.test.mts"],
-    "hooks/spec-lock.mts": ["test/hooks/synth-creator/spec-lock.test.mts"],
-    "hooks/stage-guard.mts": ["test/hooks/synth-creator/stage-guard.test.mts"],
-    "hooks/time-guard.mts": ["test/hooks/synth-creator/time-guard.test.mts"],
-    "hooks/user-asks.mts": ["test/hooks/synth-creator/user-asks.test.mts"],
-    "tools/can-open.mts": ["test/tools/synth-creator/can-open.test.mts"],
-    "tools/docs-current.mts": ["test/tools/synth-creator/docs-current.test.mts"],
-    "tools/buildq.mts": ["test/tools/synth-creator/buildq.test.mts"],
-    "tools/freeze.mts": ["test/tools/synth-creator/freeze.test.mts"]
+    "hooks/app-proof.mts": [
+      "test/hooks/synth-creator/app-proof.test.mts"
+    ],
+    "hooks/lib/app-proof-report.mts": [
+      "test/hooks/synth-creator/app-proof.test.mts"
+    ],
+    "hooks/lib/app-proof-guard.mts": [
+      "test/hooks/synth-creator/app-proof.test.mts"
+    ],
+    "hooks/lib/app-proof-layers.mts": [
+      "test/hooks/synth-creator/app-proof.test.mts"
+    ],
+    "hooks/lib/app-proof-selftest.mts": [
+      "test/hooks/synth-creator/app-proof.test.mts"
+    ],
+    "hooks/build-guard.mts": [
+      "test/hooks/synth-creator/build-guard.test.mts"
+    ],
+    "hooks/build-sweep.mts": [
+      "test/hooks/synth-creator/build-sweep.test.mts"
+    ],
+    "hooks/chart-first.mts": [
+      "test/hooks/synth-creator/chart-first.test.mts"
+    ],
+    "hooks/fault-logged.mts": [
+      "test/hooks/synth-creator/fault-logged.test.mts"
+    ],
+    "hooks/frozen-files.mts": [
+      "test/hooks/synth-creator/frozen-files.test.mts"
+    ],
+    "hooks/idle-wake.mts": [
+      "test/hooks/synth-creator/idle-wake.test.mts"
+    ],
+    "hooks/lib/build-guard-selftest.mts": [
+      "test/hooks/synth-creator/build-guard.test.mts"
+    ],
+    "hooks/lib/time-look.mts": [
+      "test/hooks/synth-creator/time-guard.test.mts"
+    ],
+    "hooks/lib/time-claims.mts": [
+      "test/hooks/synth-creator/time-guard.test.mts",
+      "test/kit-faults-order.test.mts"
+    ],
+    "hooks/lib/time-disk.mts": [
+      "test/hooks/synth-creator/time-guard.test.mts"
+    ],
+    "hooks/lib/time-disk-selftest.mts": [
+      "test/hooks/synth-creator/time-guard.test.mts"
+    ],
+    "hooks/lib/time-findings.mts": [
+      "test/hooks/synth-creator/time-guard.test.mts"
+    ],
+    "hooks/lib/time-claims-selftest.mts": [
+      "test/hooks/synth-creator/time-guard.test.mts"
+    ],
+    "hooks/lib/time-guard-selftest.mts": [
+      "test/hooks/synth-creator/time-guard.test.mts"
+    ],
+    "hooks/lib/time-state.mts": [
+      "test/hooks/synth-creator/time-guard.test.mts"
+    ],
+    "hooks/lib/protect-vendor-selftest.mts": [
+      "test/hooks/synth-creator/protect-vendor.test.mts"
+    ],
+    "hooks/protect-vendor.mts": [
+      "test/hooks/synth-creator/protect-vendor.test.mts"
+    ],
+    "hooks/spec-lock.mts": [
+      "test/hooks/synth-creator/spec-lock.test.mts"
+    ],
+    "hooks/stage-guard.mts": [
+      "test/hooks/synth-creator/stage-guard.test.mts"
+    ],
+    "hooks/time-guard.mts": [
+      "test/hooks/synth-creator/time-guard.test.mts"
+    ],
+    "hooks/user-asks.mts": [
+      "test/hooks/synth-creator/user-asks.test.mts"
+    ],
+    "tools/can-open.mts": [
+      "test/tools/synth-creator/can-open.test.mts"
+    ],
+    "tools/docs-current.mts": [
+      "test/tools/synth-creator/docs-current.test.mts"
+    ],
+    "tools/buildq.mts": [
+      "test/tools/synth-creator/buildq.test.mts"
+    ],
+    "tools/freeze.mts": [
+      "test/tools/synth-creator/freeze.test.mts"
+    ]
   },
   "author": "claude-packs",
   "license": "MIT",
@@ -209,10 +273,7 @@
       }
     ]
   },
-  "optIn": [
-    "hooks/user-asks.mjs",
-    "hooks/fault-logged.mjs",
-    "hooks/idle-wake.mjs",
-    "hooks/build-sweep.mjs"
-  ]
+  "offByDefault": {
+    "hooks/idle-wake.mjs": "it starts the next step by itself after the user has gone quiet, so work runs while nobody is there; that is the owner's choice for a project, never a default"
+  }
 }

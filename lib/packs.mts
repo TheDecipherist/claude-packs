@@ -37,7 +37,9 @@ export function readPack(name: string): PackManifest {
   if (!existsSync(file)) throw new Error(`unknown pack "${name}" (available: ${availablePacks().join(', ')})`);
   const pack = readJson<PackManifest>(file);
   if (pack === null) throw new Error(`pack ${name}: ${file} is not valid JSON`);
-  if (!CUSTOM.has(name)) return pack;
+  // What the pack holds off, each piece with its reason (KWB-626): everything else of a pack is on.
+  const off = Object.keys(pack.offByDefault ?? {});
+  if (!CUSTOM.has(name)) return off.length ? { ...pack, optIn: [...(pack.optIn ?? []), ...off] } : pack;
   // A hook runs code on every tool call, so somebody else's hook is off until the project names it in "enable".
   const hooks = join(packRoot(name), 'hooks');
   return { ...pack, optIn: [...(pack.optIn ?? []), ...(existsSync(hooks) ? readdirSync(hooks).filter((f) => HOOK_FILE.test(f)).map((f) => `hooks/${f}`) : [])] };

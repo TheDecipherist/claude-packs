@@ -230,6 +230,8 @@ export interface PackManifest {
   kinds?: Record<string, LayoutKind>;
   hooks?: SettingsHooks;
   optIn?: readonly string[];
+  /** The pieces a pack holds off, each with its reason (KWB-626); readPack lists them in optIn. */
+  offByDefault?: Readonly<Record<string, string>>;
   skillsIn?: string;
   /** Hooks that switch on even in a project that already has the pack (an update), named here by their file. */
   onByDefault?: readonly string[];

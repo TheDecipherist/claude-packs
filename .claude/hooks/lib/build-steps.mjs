@@ -1,10 +1,10 @@
 // How big a build is before it starts, and how many jobs it is handed. KWB-582 (vsynthgt KF-1820): each running build is handed its
 // share of the cores on its command line, so two builds never load the machine twice over. How big (KWB-438): a whole build waits for cores worth starting on, a rebuild of a file or two starts
 // at once on what is free. Ninja says it itself (`ninja -n` lists the steps and runs none).
-//   floorFor(args, folder, env) -> the fewest cores worth starting on: WHOLE_BUILD_CORES, or 1
+//   floorFor(args, folder, env) -> the fewest cores worth starting on: WHOLE_BUILD_CORES, 1, or 0 for no work (KWB-615)
 //   shareFor(cores, builds) -> one build's job count        withJobs(args, n) -> { command, jobs }: what runs, and its count
 import { spawnSync } from 'node:child_process';
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { capJobs } from './core-budget.mjs';
 /** The cores a whole build waits for. */
@@ -19,22 +19,64 @@ function targetsOf(args) {
     const end = rest.findIndex((a) => a.startsWith('-'));
     return end < 0 ? rest : rest.slice(0, end);
 }
-/** How many steps the build in `folder` would run, or null when ninja cannot say (no build.ninja, no ninja, a configure due first). */
-function stepsOf(args, folder, env) {
-    if (!existsSync(join(folder, 'build.ninja')))
+const COUNT_FILE = '.buildq-count.ninja';
+/** CMake's edge that looks at the CONFIGURE_DEPENDS globs: it runs on every build, so a dry run always says a configure follows it. */
+const GLOB_EDGE = /^build [^\n]*cmake\.verify_globs: VERIFY_GLOBS[^\n]*\n(?:[ \t][^\n]*\n)*/m;
+const ninja = (folder, args, env) => spawnSync('ninja', ['-C', folder, ...args], { encoding: 'utf8', env, timeout: ASK_MS, maxBuffer: 1 << 28 });
+const stepLines = (text) => text.split('\n').filter((line) => /^\[\d+\/\d+\]/.test(line));
+/** The dry run of a folder whose globs CMake checks on every build (KWB-615): the check is run here, then ninja is asked with its edge
+ *  set aside, in a copy of build.ninja under another name (so ninja plans no regeneration of the copy). Null when a configure is due. */
+function pastGlobs(folder, text, targets, env) {
+    const check = join(folder, 'CMakeFiles', 'VerifyGlobs.cmake');
+    if (spawnSync('cmake', ['-P', check], { cwd: folder, env, timeout: ASK_MS }).status !== 0)
         return null;
-    const r = spawnSync('ninja', ['-C', folder, '-n', ...targetsOf(args)], { encoding: 'utf8', env, timeout: ASK_MS, maxBuffer: 1 << 28 });
-    if (r.error || r.status !== 0 || r.stdout.includes('Re-running CMake'))
-        return null;
-    return r.stdout.split('\n').filter((line) => /^\[\d+\/\d+\]/.test(line)).length;
+    const copy = join(folder, COUNT_FILE);
+    try {
+        writeFileSync(copy, text.replace(GLOB_EDGE, ''));
+        const due = ninja(folder, ['-f', COUNT_FILE, '-n', 'build.ninja'], env);
+        if (due.error || due.status !== 0 || stepLines(due.stdout).length > 0)
+            return null;
+        const asked = ninja(folder, ['-f', COUNT_FILE, '-n', ...targets], env);
+        return asked.error || asked.status !== 0 ? null : asked.stdout;
+    }
+    finally {
+        rmSync(copy, { force: true });
+    }
 }
-/** A build of fewer steps than WHOLE_BUILD_CORES starts on any core, as does a configure or a job that builds no folder; a build
- *  whose size nobody can say counts as a whole one. */
+/** How much the build in `folder` has to do: its steps that are not links (a link takes one core and follows the compiles), 0 when there
+ *  is no work; null when ninja cannot say (no build.ninja, no ninja, a configure due first). */
+export function stepsOf(args, folder, env) {
+    const manifest = join(folder, 'build.ninja');
+    if (!existsSync(manifest))
+        return null;
+    const targets = targetsOf(args);
+    const text = readFileSync(manifest, 'utf8');
+    let said;
+    if (GLOB_EDGE.test(text)) {
+        const counted = pastGlobs(folder, text, targets, env);
+        if (counted === null)
+            return null;
+        said = counted;
+    }
+    else {
+        const r = ninja(folder, ['-n', ...targets], env);
+        if (r.error || r.status !== 0 || r.stdout.includes('Re-running CMake'))
+            return null;
+        said = r.stdout;
+    }
+    const steps = stepLines(said);
+    const work = steps.filter((line) => !/^\[\d+\/\d+\] Linking /.test(line)).length;
+    return steps.length > 0 ? Math.max(1, work) : 0;
+}
+/** 0 cores for a build with no work (it waits for none), 1 for one of fewer steps than WHOLE_BUILD_CORES, for a configure and for a
+ *  job that builds no folder; a build whose size nobody can say counts as a whole one. */
 export function floorFor(args, folder, env) {
     const tool = (args[0] ?? '').split('/').pop() ?? '';
     if (folder === null || (tool === 'cmake' && !args.includes('--build')))
         return 1;
     const steps = args.includes('--clean-first') ? null : stepsOf(tool === 'cmake' ? args : [], folder, env);
+    if (steps === 0)
+        return 0;
     return steps !== null && steps < WHOLE_BUILD_CORES ? 1 : WHOLE_BUILD_CORES;
 }
 /** (cores - 1) / the builds running, this one counted, at least 1: one core is left for everything else. */

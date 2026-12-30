@@ -321,6 +321,16 @@
     "role": "judge"
   },
   {
+    "hook": "agent-model",
+    "events": [
+      "PreToolUse"
+    ],
+    "matcher": "Agent|Task",
+    "timeout": 10,
+    "order": 20,
+    "role": "judge"
+  },
+  {
     "hook": "inside-the-project",
     "events": [
       "PreToolUse"
@@ -465,6 +475,24 @@
     "timeout": 60,
     "order": 40,
     "role": "recorder"
+  },
+  {
+    "hook": "refusals-judged",
+    "events": [
+      "Stop"
+    ],
+    "timeout": 10,
+    "order": 50,
+    "role": "judge"
+  },
+  {
+    "hook": "run-keeps-going",
+    "events": [
+      "Stop"
+    ],
+    "timeout": 10,
+    "order": 60,
+    "role": "judge"
   },
   {
     "hook": "kit-fresh",

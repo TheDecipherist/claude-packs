@@ -46,8 +46,9 @@ const FOLDERS: Readonly<Record<ProofKind, readonly string[]>> = {
 };
 /** The proofs the editor's code reaches: what the app plays on launch, what follows a load, the layers it opens. */
 const EDITOR: ReadonlySet<ProofKind> = new Set(['launched', 'follows', 'layers', 'acts']);
-/** The proofs a project asks for by name (`"appProof": { "guard": true }`): a new law never switches on in a project that has not chosen it. */
-const OPT_IN: ReadonlySet<ProofKind> = new Set(['guard', 'pacing']);
+/** The proofs owed only where the unit has the thing they prove: pacing, where the firmware runs (`guards.instrument.engine`), or
+ *  `"appProof": { "pacing": true }`. Every other proof, and every part of one, is owed unless the layout turns it off (KWB-626). */
+const OPT_IN: ReadonlySet<ProofKind> = new Set(['pacing']);
 /** The load sources follows must cover unless the project names its own (a UI arrow or browser, a program change, a restored state). */
 export const SOURCES: readonly string[] = ['ui', 'program-change', 'state'];
 /** The full-window layers layers must cover unless the project names its own (the house EDIT and SETTINGS buttons). */
@@ -68,13 +69,13 @@ export function proofsOf(layout: Layout, editor: readonly string[] = []): Proof[
     if (own[name] === false || (OPT_IN.has(name) && !own[name] && !firmware)) continue;
     const set = isObj(own[name]) ? own[name] : {};
     // controls.display reads what is drawn, so it is owed again when the drawing code changes (KWB-578)
-    const drawn = name === 'controls' && set['display'] === true;
+    const drawn = name === 'controls' && set['display'] !== false;
     const named = [...FOLDERS[name], ...(drawn ? ['app', 'panel'] : [])].map((f) => layout.folders?.[f]?.path).filter((p): p is string => !!p).map((p) => `${p.replace(/\/+$/, '')}/**`);
     const folders = EDITOR.has(name) || drawn ? [...new Set([...named, ...editor])] : named;
     const code = strings(set['code']) ?? folders;
     if (!code.length) continue;
     out.push({ name, code, report: typeof set['report'] === 'string' ? set['report'] : `build/evidence/app/${name}.json`, sources: strings(set['sources']) ?? SOURCES, layers: strings(set['layers']) ?? LAYERS,
-      kinds: strings(set['kinds']) ?? ACT_KINDS, entries: set['entries'] === true, pictures: set['pictures'] === true, reset: set['reset'] === true, display: set['display'] === true, ...(typeof set['feature'] === 'string' && set['feature'] ? { feature: set['feature'] } : {}) });
+      kinds: strings(set['kinds']) ?? ACT_KINDS, entries: set['entries'] !== false, pictures: set['pictures'] !== false, reset: set['reset'] !== false, display: set['display'] !== false, ...(typeof set['feature'] === 'string' && set['feature'] ? { feature: set['feature'] } : {}) });
   }
   return out;
 }
@@ -97,12 +98,15 @@ export const PASSING: Readonly<Record<string, Readonly<Record<string, unknown>>>
   },
   controls: {
     verdict: 'pass', measure: 'audio', through: 'input', patch: 'factory 001', moved: 110, total: 111, floor: 110,
-    templates: { knob: { fresh: true, live: true, held: true }, switch: { fresh: true, live: false } },
+    templates: { knob: { fresh: true, live: true, held: true, reset: 'default' }, switch: { fresh: true, live: false } },
     unmoved: { 'tone 2 cutoff': '[gap] the filter block is off in this patch' },
-    plants: { 'unhooked-control': 'red' },
+    display: { raw_shown: 0, centred_ring: 'zero', mod_ring: 'live' }, // owed by default (KWB-626)
+    plants: { 'unhooked-control': 'red', 'reset-to-bound-value': 'red', 'raw-value': 'red', 'ring-from-start': 'red', 'static-mod-ring': 'red' },
   },
   follows: {
-    verdict: 'pass', compare: 'resolved', fresh_process: true, plants: { unfollowed: 'red' },
+    verdict: 'pass', compare: 'resolved', fresh_process: true, plants: { unfollowed: 'red', 'second-path': 'red', 'guessed-place': 'red', 'static-picture': 'red' },
+    entries: Object.fromEntries(['header', 'keys', 'browser', 'program-change'].map((e) => [e, { via: 'loadPatch' }])), step: { place: 'remembered', bank_kept: true },
+    pictures: { 'routing diagram': { parameter: 'routing', changed: true } }, // owed by default (KWB-626)
     sources: Object.fromEntries(['ui', 'program-change', 'state', 'palette'].map((s) => [s, { screen: 'same', lamps: 'same', 'edit-layer': 'same' }])),
   },
   voices: {

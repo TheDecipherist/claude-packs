@@ -56,6 +56,21 @@ function synthProblems(projectDir: string): string[] {
   return [SYNTH_CONFIG, ...synthPacks(layout)].filter((p) => !have.has(p)).map((p) => `a synth (${why}) without ${p}: run update`);
 }
 
+/** Each app proof, or part of one, the layout turns off with no reason (KWB-626): everything is owed unless a decision says why not. */
+export function proofsOffUnanswered(layout: Record<string, unknown>): string[] {
+  const own = layout['appProof'];
+  if (own === null || typeof own !== 'object' || Array.isArray(own)) return [];
+  const declined = (layout['declined'] ?? {}) as Record<string, unknown>;
+  const why = (key: string): boolean => String(declined[key] ?? '').trim() !== '';
+  const off: string[] = [];
+  for (const [name, set] of Object.entries(own as Record<string, unknown>)) {
+    if (set === false) off.push(`appProof.${name}`);
+    else if (set !== null && typeof set === 'object' && !Array.isArray(set))
+      for (const [part, v] of Object.entries(set as Record<string, unknown>)) if (v === false) off.push(`appProof.${name}.${part}`);
+  }
+  return off.filter((k) => !why(k)).map((k) => `${k} is false in .claude/layout.json with no reason: say why in "declined": { "${k}": "why" }, or remove it so the proof is owed`);
+}
+
 export function heldProblems(projectDir: string, log: (line: string) => void): string[] {
   const { always, usual } = missingPacks(projectDir);
   if (usual.length) log(`  note: this configuration usually takes ${usual.join(', ')} (\`add ${usual.join(' ')}\`)`);
@@ -64,5 +79,6 @@ export function heldProblems(projectDir: string, log: (line: string) => void): s
     ...always.map((p) => `pack ${p} belongs to this configuration and is not installed (run update)`),
     ...unprevented(projectDir),
     ...synthProblems(projectDir),
+    ...proofsOffUnanswered(readLayout(projectDir) as unknown as Record<string, unknown>),
   ];
 }

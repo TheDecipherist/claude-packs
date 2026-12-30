@@ -950,6 +950,5 @@
     "hooks/library-first.mjs",
     "hooks/no-zsh-only.mjs",
     "hooks/ledger-ids.mjs"
-  ],
-  "optIn": ["hooks/agent-model.mjs", "hooks/refusals-judged.mjs", "hooks/run-keeps-going.mjs"]
+  ]
 }

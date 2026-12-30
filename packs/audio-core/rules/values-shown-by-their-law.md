@@ -17,7 +17,7 @@ Always do:
 - Carry a centred (bipolar) parameter's zero in the parameter data, with its source: the stored value that reads as zero.
 - Light a centred parameter's ring or arc from its zero toward the value: from the top for a symmetric range, from the zero's own angle for an asymmetric one (-12 ~ 0 ~ +102). At the zero, light nothing but the zero mark.
 - Light a one-sided parameter's ring from the sweep's start.
-- Ask the gate, where the layout asks for it (`"appProof": { "controls": { "display": true } }`): the controls report holds `"display": { "raw_shown": 0, "centred_ring": "zero", "mod_ring": "live" }` (the last is `modulated-controls-show-it`), read from the launched app, with the plants `raw-value`, `ring-from-start` and `static-mod-ring` seen red (`the-launched-app-proves-the-step`).
+- Ask the gate (owed unless the layout turns off `appProof.controls.display` with a reason, KWB-626): the controls report holds `"display": { "raw_shown": 0, "centred_ring": "zero", "mod_ring": "live" }` (the last is `modulated-controls-show-it`), read from the launched app, with the plants `raw-value`, `ring-from-start` and `static-mod-ring` seen red (`the-launched-app-proves-the-step`).
 
 Never do:
 - Show the raw stored byte where the machine prints something else.

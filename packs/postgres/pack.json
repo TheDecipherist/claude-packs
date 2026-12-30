@@ -3,10 +3,18 @@
   "version": "1.0.0",
   "description": "PostgreSQL: migrations that never stop traffic, values always bound, types that say what they hold, and no database wiped by mistake.",
   "type": "stock",
-  "fits": ["full-stack", "go", "node", "python", "rust"],
+  "fits": [
+    "full-stack",
+    "go",
+    "node",
+    "python",
+    "rust"
+  ],
   "requires": [],
   "tests": {
-    "hooks/db-wipe-guard.mts": ["test/hooks/postgres/db-wipe-guard.test.mts"]
+    "hooks/db-wipe-guard.mts": [
+      "test/hooks/postgres/db-wipe-guard.test.mts"
+    ]
   },
   "folders": {},
   "skillsIn": null,
@@ -33,11 +41,6 @@
       "**/*.prisma"
     ]
   },
-  "optIn": [
-    "checks/pg-index-concurrently.json",
-    "checks/pg-fk-not-valid.json",
-    "checks/pg-timestamptz.json"
-  ],
   "hooks": {
     "PreToolUse": [
       {
@@ -53,5 +56,9 @@
         ]
       }
     ]
+  },
+  "offByDefault": {
+    "checks/pg-index-concurrently.json": "CREATE INDEX CONCURRENTLY cannot run inside a transaction, and most migration tools wrap each migration in one; it is right only for a table already live under writes, which the project knows and the kit does not",
+    "checks/pg-fk-not-valid.json": "NOT VALID then VALIDATE is right only for a large table already live under writes; on a new or small table it is two steps for nothing, and the project knows which it has"
   }
 }

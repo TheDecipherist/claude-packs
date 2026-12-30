@@ -40,7 +40,7 @@
   },
   "skillsIn": null,
   "hooks": {},
-  "optIn": [
-    "checks/no-time-or-date.json"
-  ]
+  "offByDefault": {
+    "checks/no-time-or-date.json": "it refuses every date and time in public text, which a changelog, a release note, a dated article or a manual needs; a project whose public text is posts and replies takes it"
+  }
 }
