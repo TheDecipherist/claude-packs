@@ -7,6 +7,7 @@ import type { Dirent } from 'node:fs';
 import { join } from 'node:path';
 import { gitRun } from './git-run.mts';
 import { matchesAny } from './glob.mts';
+import type { Env } from './types.d.mts';
 
 /** What a build tool writes at the top of its tree (CMake, Ninja, cargo). */
 const MARKS: readonly string[] = ['CMakeCache.txt', 'build.ninja', '.ninja_log', 'CACHEDIR.TAG'];
@@ -27,21 +28,21 @@ function holdsKept(dir: string, rel: string, scratch: string, depth = 0): boolea
 }
 
 /** git's word on tracked files under `rel`; a folder git cannot be asked about is taken to hold none only where there is no repo. */
-function holdsTracked(worktree: string, rel: string): boolean {
+function holdsTracked(worktree: string, rel: string, env: Env): boolean {
   if (!existsSync(join(worktree, '.git'))) return false;
-  const listed = gitRun(['ls-files', '--', rel], { cwd: worktree, env: process.env, timeoutMs: 30_000 });
+  const listed = gitRun(['ls-files', '--', rel], { cwd: worktree, env, timeoutMs: 30_000 });
   return !listed.ok || listed.stdout.trim() !== '';
 }
 
 /** The build trees under the worktree's build folders (`tops`), inside what `globs` (layout.json buildOutput) covers. Links are
  *  never followed, and a tree that holds something that stays is left whole. */
-export function buildTreesIn(worktree: string, tops: readonly string[], globs: readonly string[], scratch: string): string[] {
+export function buildTreesIn(worktree: string, tops: readonly string[], globs: readonly string[], scratch: string, env: Env): string[] {
   const found: string[] = [];
   const walk = (rel: string, depth: number): void => {
     if (rel === scratch || KEPT_NAMES.has(rel.split('/').pop() ?? '')) return;
     const dir = join(worktree, rel);
     if (isBuildTree(dir)) {
-      if (matchesAny(`${rel}/x`, [...globs]) && !holdsKept(dir, rel, scratch) && !holdsTracked(worktree, rel)) found.push(rel);
+      if (matchesAny(`${rel}/x`, [...globs]) && !holdsKept(dir, rel, scratch) && !holdsTracked(worktree, rel, env)) found.push(rel);
       return;
     }
     if (depth >= DEPTH) return;
