@@ -2,6 +2,12 @@
 
 What each release adds, changes and fixes. KWB numbers are rows of the kit's fault log, `workflow-bugs.md`.
 
+## 2.1.49 (unreleased: work/2.1.49-sweep-safety)
+
+### Fixed
+
+- synth-creator, build-sweep: only a build tree goes (a folder with CMakeCache.txt, build.ninja or the like), never scratch, evidence, a tracked file, the base worktree or the reuse pool; it removes nothing until layout.json says "guards": { "disk": { "sweep": true } }, saying what it would take; each removal is logged in .claude/logs/build-sweep.jsonl (KWB-640)
+
 ## 2.1.48 (2026-12-30)
 
 ### Changed
