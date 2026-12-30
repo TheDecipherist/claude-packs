@@ -5,6 +5,7 @@
 //   "buildOutput": [globs]            the build output (default build/**); read-only, as vendored code
 //   "writeOnce": [globs]              evidence: a new file may be added, an existing one never changed or removed (KWB-21)
 //   "keepWorktrees": [names]          agent worktrees build-sweep never sweeps (the build the user plays)
+//   "guards"."disk"."sweep": true     build-sweep may remove build trees; without it, it only says what it would take
 //   "disable":   ["checks/x.json", "hooks/y.mjs", "rules/z.md", "skills/w"]   pack items this project replaces with its own
 //   "commands":  { name: "shell command" }   how this project builds, tests and benches (skills use these)
 //   "paramIds":  { "extensions", "patterns" }   where param-id-lock reads parameter ids (default: JUCE ParameterID literals)

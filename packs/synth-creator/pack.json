@@ -14,6 +14,7 @@
     "hooks/chart-first.mjs": "the module and route chart (docs/**/*.mmd, layout.json \"chart\") committed before source is written"
   },
   "tests": {
+    "hooks/lib/sweep-trees.mts": ["test/hooks/synth-creator/build-sweep.test.mts"],
     "hooks/lib/app-proof-behaviour.mts": ["test/hooks/synth-creator/app-proof-behaviour.test.mts"],
     "hooks/lib/app-proof-pacing.mts": ["test/hooks/synth-creator/app-proof.test.mts"],
     "hooks/lib/time-unsaved-selftest.mts": ["test/hooks/synth-creator/time-guard.test.mts"],
