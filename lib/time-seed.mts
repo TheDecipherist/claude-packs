@@ -7,8 +7,14 @@ import { parseJson, toJson } from '../packs/base/hooks/lib/json.mts';
 import { MANIFEST, manifestFaults, strings } from '../packs/audio-core/hooks/lib/time-manifest.mts';
 import type { TimeManifest } from '../packs/audio-core/hooks/lib/time-manifest.mts';
 import type { Logger } from '../packs/base/hooks/lib/types.d.mts';
+import { readLayout } from '../packs/base/hooks/lib/layout.mts';
 
-const PROBE = 'tests/sync/render_case.py';
+// the probe goes in the project's own test folder (KWB-627): its layout's tests, else its probes, else tests/
+export const probeOf = (projectDir: string): string => {
+  const folders = readLayout(projectDir).folders ?? {};
+  const root = (folders['tests']?.path ?? folders['probes']?.path ?? 'tests').replace(/\/+$/, '');
+  return `${root}/sync/render_case.py`;
+};
 const STUB = `#!/usr/bin/env python3
 """The sync probe's renderer. untrusted: none (no model calls).
 
@@ -25,9 +31,10 @@ sys.exit("sync probe not built yet: render the case through the real processor (
 export function seedTimeManifest(projectDir: string, log: Logger): void {
   const manifest = join(projectDir, MANIFEST);
   if (existsSync(manifest)) return;
-  put(manifest, `${toJson({ render: ['python3', PROBE], destinations: [] }, { pretty: true })}\n`);
-  if (!existsSync(join(projectDir, PROBE))) put(join(projectDir, PROBE), STUB);
-  log(`  sync is built in: wrote ${MANIFEST} (a row for every timed part) and its first probe, ${PROBE}`);
+  const probe = probeOf(projectDir);
+  put(manifest, `${toJson({ render: ['python3', probe], destinations: [] }, { pretty: true })}\n`);
+  if (!existsSync(join(projectDir, probe))) put(join(projectDir, probe), STUB);
+  log(`  sync is built in: wrote ${MANIFEST} (a row for every timed part) and its first probe, ${probe}`);
 }
 
 export function timeProblems(projectDir: string, packs: readonly string[]): string[] {

@@ -5,7 +5,7 @@
 //   - the kit installed into it (`init` with the packs named, or a profile), then doctor.
 // A synth or effects unit is made by synthkit's new_synth.py first; `init` (or `new` on an empty folder) follows on it.
 import { existsSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs';
-import { basename, join } from 'node:path';
+import { basename, dirname, join } from 'node:path';
 import { gitRun } from '../packs/base/hooks/lib/git-run.mts';
 import { put } from '../packs/base/hooks/lib/files.mts';
 import { readJson } from '../packs/base/hooks/lib/json.mts';
@@ -15,6 +15,7 @@ import type { InstallBlock } from './install-block.mts';
 import { applyOwned } from './install-block.mts';
 import { ensureShape } from './shape-cli.mts';
 import { sync } from './sync.mts';
+import { probeOf } from './time-seed.mts';
 import { isPlainName } from './workorder.mts';
 
 const today = (): string => new Date().toISOString().slice(0, 10);
@@ -84,7 +85,7 @@ export async function newProject(parent: string, name: string | undefined, optio
     // by name: the house files, .claude/, and every file the kit installed elsewhere (nested skills, .clang-tidy)
     const installed = Object.keys(readJson<Lock>(join(dir, '.claude', 'claude-packs.lock.json'))?.files ?? {});
     const clangTidy = existsSync(join(dir, '.clang-tidy')) ? ['.clang-tidy'] : [];
-    const timed = ['design/time.json', 'tests/sync'].filter((f) => existsSync(join(dir, f)));
+    const timed = ['design/time.json', dirname(probeOf(dir))].filter((f) => existsSync(join(dir, f))); // the probe's own folder (KWB-627)
     git('add', '--', ...Object.keys(files(name)), 'design/shape.json', '.claude', ...installed, ...clangTidy, ...timed);
     git('commit', '-q', '-m', `${name}: the house structure and claude-packs`);
     git('switch', '-q', '-c', 'work/start');
