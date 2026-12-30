@@ -25,6 +25,15 @@ The measurements, how the Go proxy works and everything added since 1.8.2: [What
 The last five releases: what was added, changed, fixed and made faster.
 
 <!-- generated:changelog:start -->
+**2.1.36** (2026-12-30)
+
+- Added: base: `kit.mjs clean` reports what the disk holds (each worktree's build size, branch, landed, idle or pooled, scratch output, evidence, .pack-new files, the compiler cache, the largest build folder's targets) and deletes nothing; `--apply` clears the build folders of idle worktrees outside the reuse pool and old scratch no tracked file names (KWB-590).
+- Added: cpp: build output past `guards.disk.warnGb` (150 GB) is said once a session, with the largest folder and the objects its targets compile again and again (KWB-590).
+- Added: base: `init`, `add` and `update` end with the `git add` of every file the run wrote, new ones included (KWB-587).
+- Fixed: base: doctor fails when a committed hook or tool imports a file git does not track (KWB-587).
+- Fixed: base: `update` run in a worktree writes that worktree's layout.json and package.json, never the main checkout's (KWB-588).
+- Fixed: base: the resident daemon runs a hook that failed to load on a fresh worker once its files change, with no restart (KWB-589).
+
 **2.1.35** (2026-12-30)
 
 - Added: base: `kit.mjs worktree add` switches an idle worktree that already holds a built build folder to the new branch, so its build is incremental; `--fresh` makes a new one, and a new one says why none was reusable (KWB-585).
@@ -52,13 +61,6 @@ The last five releases: what was added, changed, fixed and made faster.
 
 - Added: cpp: `compile-cache` watches the shared compiler cache at a session's start and on a build: at 90% of its limit, or when it has thrown entries out since the last look, Claude is told once a session to ask you whether to raise it, with the command and a size from the disk's free space. It never blocks a build (KWB-581).
 - Added: `machine install` (run by `init` and `update`) sets ccache up where it is installed: `base_dir` at the folder that holds your projects, `hash_dir = false`, and a larger `max_size` when the disk has room (a fifth of the free space, at most 100 GB). It prints each setting it changed, with the old value (KWB-581).
-
-**2.1.31** (2026-12-29)
-
-- Added: audio-core: the rule `values-shown-by-their-law`: every control shows its value by its parameter's display law, never the raw stored number, and a centred control's ring lights from its zero (KWB-578, KWB-579).
-- Added: audio-core: the rule `modulated-controls-show-it`: a control the modulation matrix, a free envelope recorder or automation reaches shows the applied value on its own ring, and the knob stays put (KWB-580).
-- Added: synth-creator: an opt-in proof in app-proof's controls report, `appProof.controls.display`: no raw value shown, centred rings from their zero, a live modulation ring, and each plant seen red (KWB-578, KWB-579, KWB-580).
-- Changed: audio-core: `design-the-edit-layer`'s census has the columns "zero" and "shown as", and `new-panel-control` asks for the display law and the zero (KWB-578, KWB-579).
 
 Every release: [CHANGELOG.md](https://github.com/TheDecipherist/claude-packs/blob/main/CHANGELOG.md).
 <!-- generated:changelog:end -->
