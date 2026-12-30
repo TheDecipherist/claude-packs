@@ -10,8 +10,9 @@ import { matchesAny } from './lib/glob.mts';
 import { isContent } from './lib/content.mts';
 import { isMain, runAsHook } from './lib/hook-log.mts';
 import { checkoutRoot } from './lib/project.mts';
-import { runHook, scratchProject, snapshot, verdicts, writeOf, writtenSince } from './lib/selftest.mts';
+import { git, runHook, scratchProject, snapshot, verdicts, writeOf, writtenSince } from './lib/selftest.mts';
 import type { WorktreeCase } from './lib/selftest.mts';
+import { gitIgnoresPath } from './lib/scratch-advice.mts';
 import { extsOf } from './lib/source-exts.mts';
 import type { Hook } from './lib/types.d.mts';
 import { pass, refuse } from './lib/verdict.mts';
@@ -37,9 +38,11 @@ export function verdict(rel: string, before: string | null, after: string, limit
 export const hook: Hook = (event, ctx) => {
   for (const w of writesOf(event, ctx.cwd, ctx.env)) {
     if (w.after === null || relative(ctx.projectDir, w.path).startsWith('..')) continue;
-    const rel = relative(checkoutRoot(ctx.projectDir, w.path, ctx.cwd), w.path);
+    const root = checkoutRoot(ctx.projectDir, w.path, ctx.cwd);
+    const rel = relative(root, w.path);
     const msg = verdict(rel, w.before, w.after, layoutOfWrite(ctx, w.path).maxFileLines ?? 300);
-    if (msg) return refuse(msg);
+    // a file git ignores (out/scratch, a build's own) is no source of the project (KWB-639); git is asked only past the limit
+    if (msg && !gitIgnoresPath(root, rel, ctx.env)) return refuse(msg);
   }
   return pass;
 };
@@ -69,7 +72,13 @@ export function selftest(): number {
     ['a .mts is code (W1.6)', verdict('lib/sync.mts', '', 'x\n'.repeat(301), 300) !== null],
     ['a .cts is code (W1.6)', verdict('lib/old.cts', '', 'x\n'.repeat(301), 300) !== null],
   ];
+  // KWB-639: the ignored scratch folder is no source; the same file among the tools is
+  const repo = scratchProject({ '.gitignore': 'out/\n' });
+  git(repo, 'init', '-q');
+  const long = (file: string): number | null => runHook(hookFile, repo, writeOf(`${repo}/${file}`, 'x\n'.repeat(320))).status;
   return verdicts('file-size-guard', [
+    ['320 lines in the git-ignored out/scratch pass', long('out/scratch/x.py'), 0],
+    ['320 lines in tools are refused', long('tools/x.py'), 2],
     ...cases.map(([label, ok]): readonly [string, boolean, boolean] => [label, ok, true]),
     ['the layout\'s maxFileLines is the limit (50): 51 lines refused', write('src/a.cpp', 'x\n'.repeat(51)), 2],
     ['the layout\'s limit holds at 50 lines', write('src/b.cpp', 'x\n'.repeat(50)), 0],

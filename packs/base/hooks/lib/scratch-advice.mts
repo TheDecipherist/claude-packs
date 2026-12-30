@@ -8,9 +8,12 @@ import { repoOf } from './project.mts';
 import type { Env, Layout } from './types.d.mts';
 
 /** True when git ignores a file inside `folder` (a folder not yet made counts: the pattern decides). */
-export function gitIgnores(root: string, folder: string, env: Env): boolean {
+export const gitIgnores = (root: string, folder: string, env: Env): boolean => gitIgnoresPath(root, `${folder}/x`, env);
+
+/** Whether git ignores this path of the project (a tracked file is not ignored, whatever a pattern says). */
+export function gitIgnoresPath(root: string, path: string, env: Env): boolean {
   if (repoOf(join(root, 'x')) === null) return false;   // no repository to ask: no process to start (KWB-600)
-  return gitRun(['check-ignore', '-q', '--', `${folder}/x`], { cwd: root, env }).ok;
+  return gitRun(['check-ignore', '-q', '--', path], { cwd: root, env }).ok;
 }
 
 /** A build-output glob's folder: "build/**" is build, "out/*.o" is out; a glob with no folder names none. */
