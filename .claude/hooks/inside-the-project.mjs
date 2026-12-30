@@ -6,16 +6,21 @@
 //   - `git worktree add` or `git worktree move` to a path outside the project;
 //   - a write into a checkout of this repo that lies outside the project;
 //   - a `cd`, `pushd`, `git -C`, `make -C`, `ninja -C` or `cmake --build` into one.
+// It also refuses a command that would delete or empty the base worktree or a kept build folder, unless the user asked for it that
+// turn (KWB-586, lib/delete-guard.mts), and names an idle built worktree when a new one is asked for (KWB-585, lib/worktree-advice.mts).
 // A sibling project (another repo) is never judged here: editing other projects from one session stays allowed.
 // A judge on the hook contract (W4): the project, the folder and HOME come from `ctx`; it writes nothing.
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { bareWords } from './lib/command-prefix.mjs';
+import { judgeDelete } from './lib/delete-guard.mjs';
 import { isMain, runAsHook } from './lib/hook-log.mjs';
 import { commonGitDir, insideProject } from './lib/project.mjs';
 import { bashOf, git, put, runHook, scratchProject, snapshot, verdicts, writeOf, writtenSince } from './lib/selftest.mjs';
-import { refuse as refusing, pass } from './lib/verdict.mjs';
+import { lastPrompt } from './lib/turn.mjs';
+import { refuse as refusing, pass, say } from './lib/verdict.mjs';
+import { worktreeAdvice } from './lib/worktree-advice.mjs';
 import { writesOf } from './lib/writes.mjs';
 const WORKTREE_VALUE_OPTIONS = new Set(['-b', '-B', '--reason']);
 const homePath = (p, home) => p.replace(/^~(?=\/|$)/, home ?? '~');
@@ -134,14 +139,19 @@ export const hook = (event, ctx) => {
     const at = { root: ctx.projectDir, cwd, home: ctx.env.HOME };
     const said = (msg) => refusing(`BLOCKED by inside-the-project: ${msg}`);
     if (event.tool_name === 'Bash') {
-        const msg = judgeCommand(event.tool_input?.command ?? '', at);
+        const command = event.tool_input?.command ?? '';
+        const msg = judgeCommand(command, at);
         if (msg)
             return said(msg);
+        const warned = judgeDelete(command, at, () => (event.transcript_path ? lastPrompt(event.transcript_path) : ''), ctx.env);
+        if (warned)
+            return refusing(warned);
     }
     for (const w of writesOf(event, cwd, ctx.env))
         if (besideTheProject(w.path, at))
             return said(why(w.path));
-    return pass;
+    const advice = worktreeAdvice(event, ctx.projectDir, cwd, ctx.env, (ctx.layout.guards?.['git'] ?? {}));
+    return advice ? say({ hookSpecificOutput: { hookEventName: 'PreToolUse', additionalContext: advice } }) : pass;
 };
 /** A worktree inside the project is the project's: work there passes (the worktree kept beside it is outside the kit, a case
  *  that needs a real `git worktree add` and stays in worktrees.test.mjs). */
@@ -166,6 +176,12 @@ export function selftest() {
     git(proj, 'worktree', 'add', '-q', join(proj, '.claude/worktrees/in'), '-b', 'in');
     const inner = join(proj, '.claude/worktrees/in'); // a session started in a worktree inside the project (KWB-137)
     const fromInner = (command) => runHook(hookFile, inner, bashOf(command, inner)).status;
+    git(proj, 'worktree', 'add', '-q', '--detach', join(proj, '.claude/worktrees/base')); // KWB-586: the base worktree
+    put(join(parent, 'yes.jsonl'), '{"type":"user","message":{"role":"user","content":"Delete the base worktree."}}\n');
+    put(join(proj, 'tests/read.py'), 'RUNS = ROOT / "build" / "runs-1"\n'); // KWB-598: a tracked test reads a cache in build/
+    git(proj, 'add', 'tests/read.py');
+    put(join(proj, 'build/runs-1/out.tsv'), 'x');
+    put(join(proj, 'build/trial-2/out.tsv'), 'x');
     const before = snapshot(parent); // the folders as the judge finds them: the rows below must leave them as they are
     const run = (payload) => runHook(hookFile, proj, payload).status;
     const sh = (command) => run(bashOf(command, proj));
@@ -188,6 +204,20 @@ export function selftest() {
         ['a plain command', sh('git status'), 0],
         ['KWB-137: git -C the main checkout from a worktree session inside it', fromInner(`git -C ${proj} status`), 0],
         ['KWB-137: a worktree session still refused a worktree beside the project', fromInner(`git -C ${join(parent, 'proj-W3')} status`), 2],
+        ['KWB-586: the base worktree deleted', sh('rm -rf .claude/worktrees/base'), 2],
+        ['KWB-586: the base worktree removed by git', sh('git worktree remove --force .claude/worktrees/base'), 2],
+        ['KWB-586: an unrelated delete', sh('rm -rf src/a.ts'), 0],
+        ['KWB-586: the user asked for it in their own words', run({ ...bashOf('rm -rf .claude/worktrees/base', proj), transcript_path: join(parent, 'yes.jsonl') }), 0],
+        ["KWB-598: a test's input cache deleted", sh('rm -rf build/runs-1'), 2],
+        ['KWB-598: the folder over it deleted', sh('rm -rf build'), 2],
+        ['KWB-598: build output nothing reads deleted', sh('rm -rf build/trial-2'), 0],
+        ['KWB-599: a heredoc writing source that names rmSync and a kept cache', sh("cat > src/w.mts <<'EOF'\nrmSync(join(dir, 'build'));\nrm -rf build\nEOF"), 0],
+        ['KWB-599: a program writing such source', sh(`python3 - <<'EOF'\nopen('src/w.mts', 'w').write("rmSync('build')")\nEOF`), 0],
+        ['KWB-599: an echo of a delete command', sh('echo "next; rm -rf build" > src/note.txt'), 0],
+        ['KWB-599: a heredoc a shell runs still deletes', sh("bash <<'EOF'\nrm -rf build/runs-1\nEOF"), 2],
+        ['KWB-599: bash -c still deletes', sh("bash -c 'rm -rf build/runs-1'"), 2],
+        ['KWB-599: a program that deletes the cache', sh(`python3 -c "import shutil; shutil.rmtree('build/runs-1')"`), 2],
+        ['KWB-599: the refusal prints its id', /refusal id \w+ \(inside-the-project\)/.test(runHook(hookFile, proj, bashOf('rm -rf build/runs-1', proj)).stderr) ? 1 : 0, 1],
         ['a judge writes no file (the write trap)', writtenSince(parent, before).join(','), ''],
     ]);
 }

@@ -1,7 +1,7 @@
 // resident/event: one event, from a decoded request to its reply (review-2-go 1.4, 1.11, 2.9 to 2.13, 4.2). The judges of the table's
 // rows for the event run at once on the pool; after the first exit 2 the rest get GRACE_MS more, and every refusal is returned in the
-// table's order, never the order they arrived in. Recorders then run in turn: those of a PreToolUse call or a Stop for every one (they
-// record it, a refusal included), the rest only when nothing refused; a PostToolUse call's are not waited for (the reply goes first). A hook that has not answered by the client's deadline sends the whole event to the
+// table's order, never the order they arrived in. Recorders then run in turn: those of a PreToolUse call, a PostToolUse call or a Stop for
+// every one (they record it, a refusal included), the rest only when nothing refused; a PostToolUse call's are not waited for (the reply goes first). A hook that has not answered by the client's deadline sends the whole event to the
 // TypeScript path (KWB-216), named in the crash log; one that answers after that is logged `late`, its exit 2 counted by `logs`. The
 // timing and event lines are written here, in one append, by this thread: workers only return `{hook, ms, code}`.
 import { crashVerdict } from '../lib/crash-policy.mjs';
@@ -19,8 +19,9 @@ import { real } from '../lib/project.mjs';
 import { unreadRefusal, unreadRow } from '../lib/unread-writes.mjs';
 import { resolve } from 'node:path';
 import { mayHaveWritten } from './index.mjs';
-/** The events whose recorders run when a judge refused: the call or the stop happened, refused or not. */
-const RECORDS_A_REFUSAL = new Set(['PreToolUse', 'Stop']);
+/** The events whose recorders run when a judge refused: the call or the stop happened, refused or not. A PostToolUse call has run
+ *  by the time a hook complains of it (KWB-597: time-guard's full disk, and the source index was never brought up to date). */
+const RECORDS_A_REFUSAL = new Set(['PreToolUse', 'PostToolUse', 'Stop']);
 /** Each project's busy window: open while the machine is past the governor's budget, and when it opened its calm. */
 const BUSY = new Map();
 /** How long the load must stay under the budget before a busy window closes: the 5-minute load's span. One dip of the 1-minute load
@@ -132,7 +133,7 @@ export async function serveEvent(d, request, stdin, arrival) {
     const refused = [...phase.ran.values()].some((r) => r.code === 2);
     // the recorders: in turn, and only while the client still waits. A refused PreToolUse call's record the refusal; a refused Stop is
     // a send-back that happened, and making-check-count counts exactly those (its limit never held while the daemon skipped it: KWB-next,
-    // forty send-backs of one turn); a refused PostToolUse or SubagentStop records nothing
+    // forty send-backs of one turn); a refused PostToolUse's record it, the call having run; a refused SubagentStop records nothing
     const record = rows.filter((r) => r.role === 'recorder' && (RECORDS_A_REFUSAL.has(ev.hook_event_name ?? '') || !refused));
     const skipped = [];
     if (ev.hook_event_name === 'PostToolUse') {
@@ -169,9 +170,9 @@ export async function serveEvent(d, request, stdin, arrival) {
     const queue = picked + Math.max(0, ...arrived.map((h) => h.queue));
     appendRotated(root, LOG, busyMark(root, request.env) + arrived.map((h) => hookLogLine({ event: ev.hook_event_name, hook: h.hook, ms: h.ms, code: h.code, tool })).join('')
         + hookLogLine({ event: ev.hook_event_name, hook: 'event', ms: wall, code, tool, queue, source: 'daemon' }));
-    logCall(root, text, unread ? [...arrived, unreadRow(unread)] : arrived, appendRotated, wall); // KWB-410: the refusal is logged
+    const ids = logCall(root, text, unread ? [...arrived, unreadRow(unread)] : arrived, appendRotated, wall); // KWB-410: the refusal is logged
     if (ev.hook_event_name === 'PostToolUse' && mayHaveWritten(ev.tool_name))
         d.index.stale();
     noteEventGitState(d.table, root, ev.cwd ?? request.cwd, request.env, d.runner); // the git facts of the next event: kept again, detached, when stale
-    return reply;
+    return ids ? { ...reply, stderr: `${reply.stderr}${ids}` } : reply;
 }

@@ -17,7 +17,9 @@
 import { basename, join } from 'node:path';
 import { closeOf, evaluate, scan, splitArgs, statements } from './program-read.mjs';
 import { isDir } from './files.mjs';
-import { addNamedWrites } from './program-named.mjs';
+import { recordedLiterals, straightLine } from './program-flow.mjs';
+import { kw, modeOp, receiverBefore } from './program-sites.mjs';
+import { addNamedWrites, searchedLiterals } from './program-named.mjs';
 const INLINE = { python: /^-[A-Za-z]*c$/, node: /^(-e|--eval|-p|--print|-pe)$/, perl: /^-[A-Za-z]*[eE]$/, ruby: /^-[A-Za-z]*e$/ };
 const TAKES_VALUE = {
     python: /^-[WXQ]$/,
@@ -77,40 +79,6 @@ export function programOf(exe, args, stdin) {
         return { lang, code: code.join('\n'), argv: argvOf(lang, flag, []) };
     return stdin !== null && stdin !== undefined ? { lang, code: stdin, argv: argvOf(lang, '-', []) } : null;
 }
-// The receiver of a method call: the postfix expression that ends just before text[dot].
-function receiverBefore(text, dot) {
-    let k = dot - 1;
-    while (k >= 0) {
-        const c = text[k] ?? '';
-        if (c === ')' || c === ']') {
-            const open = c === ')' ? '(' : '[';
-            let depth = 0;
-            for (; k >= 0; k -= 1) {
-                if (text[k] === c)
-                    depth += 1;
-                else if (text[k] === open && --depth === 0)
-                    break;
-            }
-            k -= 1;
-        }
-        else if (c === '\x02')
-            k = text.lastIndexOf('\x01', k) - 1;
-        else if (/[\w$.]/.test(c))
-            k -= 1;
-        else
-            break;
-    }
-    return text.slice(k + 1, dot);
-}
-function modeOp(m) {
-    if (m === null)
-        return 'write';
-    if (/^\+?>>|a/.test(m))
-        return 'append';
-    if (/^\+</.test(m) || /r\+/.test(m))
-        return 'edit';
-    return /[wx>]|\+/.test(m) ? 'write' : null;
-}
 const SITES = {
     python: /(?<![\w.])(?:io\.|codecs\.)?open\s*\(|\.(open|write_text|write_bytes|touch|unlink|rmdir)\s*\(|\bshutil\.(copy|copy2|copyfile|move|copytree|rmtree)\s*\(|\bos\.(remove|unlink|rename|replace)\s*\(/g,
     node: /\b(writeFileSync|writeFile|appendFileSync|appendFile|copyFileSync|copyFile|cpSync|renameSync|rmSync|unlinkSync|createWriteStream|truncateSync|openSync|outputFileSync)\s*\(|\bBun\.(write)\s*\(/g,
@@ -122,7 +90,6 @@ const MOVE = /^(move|rename|replace|renameSync|mv)$/;
 const DELETE = /^(rmtree|remove|unlink|rmdir|rmSync|unlinkSync|delete|rm|rm_f|rm_rf)$/;
 const TREE = /^(copytree|cpSync)$/;
 const ASSIGN = /^(?:(?:const|let|var|my|our)\s+)?([$@%]?[A-Za-z_][\w.]*)\s*(\+?)=(?!=)\s*([\s\S]+)$/;
-const kw = (args, name) => args.find((a) => new RegExp(`^${name}\\s*=`).test(a))?.replace(/^\w+\s*=\s*/, '');
 export function programWrites({ lang, code: src, argv }, at, readText, home) {
     const { code, lits } = scan(src, lang);
     const stmts = statements(code);
@@ -138,7 +105,16 @@ export function programWrites({ lang, code: src, argv }, at, readText, home) {
     const reads = new Set();
     const ctx = { env, lits, lang, at, readText, reads, home, argv };
     const val = (e) => (e === undefined || e === null ? null : evaluate(e, ctx));
-    const pathOf = (e) => { const v = val(e); return v && (v.t === 'str' || v.t === 'path') && v.v ? at(v.v) : null; };
+    let current = 0; // the statement being read
+    const unresolvedPaths = []; // the expressions of the paths that did not resolve: what feeds them is what a guess may name (KWB-517)
+    const pathOf = (e) => {
+        const v = val(e);
+        if (v && (v.t === 'str' || v.t === 'path') && v.v)
+            return at(v.v);
+        if (e)
+            unresolvedPaths.push({ expr: e, at: current });
+        return null;
+    };
     const textOf = (e) => { const v = val(e); return !branchy && v && v.t === 'str' ? v.v : null; };
     const out = [];
     const handles = new Map();
@@ -159,7 +135,8 @@ export function programWrites({ lang, code: src, argv }, at, readText, home) {
         const v = val(e);
         return v?.t === 'str' ? v.v : null;
     };
-    for (const s of stmts) {
+    for (const [si, s] of stmts.entries()) {
+        current = si;
         for (const m of s.matchAll(SITES[lang])) {
             const name = m.slice(1).find(Boolean) ?? 'open';
             const index = m.index ?? 0;
@@ -275,7 +252,7 @@ export function programWrites({ lang, code: src, argv }, at, readText, home) {
         const target = a?.[1];
         if (target !== undefined) {
             let v;
-            if (branchy && (count.get(target) ?? 0) > 1)
+            if (branchy && (count.get(target) ?? 0) > 1 && !straightLine(stmts, target, lang))
                 v = null;
             else if (a?.[2]) {
                 const x = env.get(target);
@@ -293,6 +270,6 @@ export function programWrites({ lang, code: src, argv }, at, readText, home) {
     for (const rec of handles.values())
         rec.site.content = rec.ok && rec.uses <= 1 ? rec.parts.join('') : null;
     if (unresolved)
-        addNamedWrites(out, lits, at, reads, readText);
+        addNamedWrites(out, lits, at, reads, readText, new Set([...searchedLiterals(code), ...recordedLiterals(code, stmts, unresolvedPaths, lang)]));
     return out;
 }

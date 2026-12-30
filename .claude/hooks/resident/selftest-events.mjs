@@ -7,7 +7,7 @@ import { put, readText } from '../lib/files.mjs';
 import { parseJson } from '../lib/json.mjs';
 import { asRecord } from '../lib/merge-out.mjs';
 import { PLANTS, asks, INTRUDER } from './selftest-plants.mjs';
-import { alive, ask, dropRig, eventText, filesOf, makeRig, request, start, stopAll, waitFor } from './selftest-rig.mjs';
+import { alive, ask, dropRig, eventText, filesOf, makeRig, request, start, stopAll, waitFor, reasons } from './selftest-rig.mjs';
 import { BUSY_CALM_MS } from './event.mjs';
 import { readState } from './state.mjs';
 const lines = (file) => (readText(file) ?? '').split('\n').filter(Boolean).map((l) => asRecord(parseJson(l)) ?? {});
@@ -48,16 +48,19 @@ export async function eventCases(cases) {
         for (let i = 0; i < 20; i += 1)
             runs.push(await ask(rig, eventText(rig, 'Ref')));
         const both = 'REFUSED by ref-slow\nREFUSED by ref-fast\n';
-        const whole = runs.filter((r) => r.stderr === both).length;
+        const whole = runs.filter((r) => reasons(r.stderr) === both).length;
         cases.push(['two refusing hooks at 5 and 20 ms: refused every run, one reason or both in table order',
-            runs.every((r) => r.code === 2 && [both, 'REFUSED by ref-slow\n', 'REFUSED by ref-fast\n'].includes(r.stderr)), true]);
+            runs.every((r) => r.code === 2 && [both, 'REFUSED by ref-slow\n', 'REFUSED by ref-fast\n'].includes(reasons(r.stderr))), true]);
+        cases.push(['KWB-594: the daemon\'s refusal prints the id to mark', runs.every((r) => /^refusal id \w+ \(ref-/m.test(r.stderr)), true]);
         cases.push(['and both reasons come back', whole > 0, true]);
         cases.push(['the recorder of a PreToolUse call ran for each refused call', (readText(join(rig.dir, 'rec.txt')) ?? '').split('\n').filter(Boolean).length, 20]);
         for (let i = 0; i < 3; i += 1)
             await ask(rig, eventText(rig, 'Ser'));
         cases.push(['two serial hooks (30 ms, then 0) keep their order', readText(join(rig.dir, 'ser.txt')), 'ababab']);
         const post = await ask(rig, eventText(rig, 'PostRef', {}, 'PostToolUse'));
-        cases.push(['a refused PostToolUse call: its recorder does not run', post.code === 2 && !existsSync(join(rig.dir, 'post.txt')), true]);
+        // KWB-597: the call has run, so a hook's complaint about it (time-guard, the disk filling) leaves it to be recorded all the same
+        await waitFor(() => existsSync(join(rig.dir, 'post.txt')), 3000);
+        cases.push(['a refused PostToolUse call: its recorder still runs, the call having happened', post.code === 2 && existsSync(join(rig.dir, 'post.txt')), true]);
         // a refused Stop is a send-back that happened, and its recorder counts it (making-check-count; KWB-next, forty send-backs never
         // reached the limit of three); a refused SubagentStop is not: the agent goes on
         const stop = await ask(rig, eventText(rig, 'StopRef', {}, 'Stop'));

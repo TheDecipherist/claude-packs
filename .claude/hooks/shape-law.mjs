@@ -8,7 +8,7 @@
 //   - in a test (under test/, tests/, probes/, or named *test* / *_probe*): the same, read as a test that drives one
 //     instance; the test loops over every instance or takes the instance as a parameter;
 //   - a selector for a concept (pickSlot, slotFor, firstSlot, ownerSlot) not listed in the manifest;
-//   - a new type that holds instances (an index member, or made N times in an array) whose concept has no row.
+//   - a new type that holds instances (made N times in an indexed collection; KWB-543) whose concept has no row.
 // No design/shape.json: nothing is declared, so nothing is judged (doctor fails a project of a configuration that needs one). `--selftest`.
 // A judge on the hook contract (typescript order W4): it refuses and writes nothing. The count of refusals per concept that
 // it once appended to .claude/usage.log is the runner's now: every refusal is in .claude/logs/refusals.jsonl with its reason.
@@ -148,8 +148,10 @@ export function selftest() {
         ['ui: a caps concept word with no label before it, by number ("SLOTS 2", KWB-22)', w('src/ui/View.cpp', '// SLOTS 2 gets the arp\n'), 2],
         ['ui: kSlotNames[2]', w('src/ui/View.cpp', 'draw(kSlotNames[2]);\n'), 2],
         ['world: a selector not in the manifest', w('src/world/Pick.cpp', 'int pickSlot(int pad) {\n  return pad % 4;\n}\n'), 2],
-        ['world: a new instance type with no row', w('src/world/Lane.h', 'struct Lane { int index; float gain; };\n'), 2],
-        ['world: a value-like type not in "values" (KWB-10)', w('src/world/Tex.h', 'struct Tex { int index; float u; };\n'), 2],
+        ['world: a new instance type with no row', w('src/world/Lane.h', 'struct Lane { int index; float gain; };\nstd::array<Lane, kLanes> lanes {};\n'), 2],
+        // KWB-543: a member named index alone (a cursor into an output) makes no container; an indexed collection of the type does
+        ['allowed: a writer whose member index is a cursor into its output (KWB-543)', w('src/engines/Writer.cpp', 'class SoloMidiRun\n{\n    void put (char c) { out[index++] = c; }\n    std::size_t index = 0;\n};\n'), 0],
+        ['world: a value-like type not in "values" (KWB-10)', w('src/world/Tex.h', 'struct Tex { int index; float u; };\nTex textures[kTextures];\n'), 2],
         // planted: a test
         ['test: drives slot 2 only', w('tests/slot_test.cpp', 'TEST(Slots, Plays) { Engine e; e.playSlot(2); EXPECT_TRUE(e.sounding()); }\n'), 2],
         ['test: named for one instance', w('tests/play_test.cpp', 'TEST(Play, Slot2Sounds) { run(); }\n'), 2],
@@ -168,9 +170,9 @@ export function selftest() {
         ['allowed: a listed selector', w('src/world/Pick.cpp', listedSelector), 0],
         ['allowed: an accessor for the one picker component (KWB-91)', w('src/ui/Frame.h', accessors), 0],
         ['allowed: a declared constant', w('src/engines/Init.cpp', 'play(slotId(initSlot, "osc.wave")); // INIT: slot 1\n'), 0],
-        ['allowed: a type listed in "values" (KWB-10)', w('src/world/Cell.h', 'struct Cell { int index; float x; };\n'), 0],
+        ['allowed: a type listed in "values" (KWB-10)', w('src/world/Cell.h', 'struct Cell { int index; float x; };\nCell cells[kCells];\n'), 0],
         ['allowed: a listed identity name ("the DELAY planet", KWB-12)', w('src/ui/Space.cpp', '// the DELAY planet sits by the FILTER planet\n'), 0],
-        ['allowed: a type of a known concept', w('src/world/Card.h', 'struct SlotCard { int index; };\n'), 0],
+        ['allowed: a type of a known concept', w('src/world/Card.h', 'struct SlotCard { int index; };\nSlotCard cards[kCards];\n'), 0],
         ['allowed: not instances (buffer[1], channel == 1)', w('src/engines/Mix.cpp', notInstances), 0],
         ['allowed: a multi-word caps label\'s value ("AIM PLANETS 100", KWB-22)', w('src/ui/View.cpp', '// every planet off, AIM PLANETS 100: nothing heard\n'), 0],
         ['allowed: a multi-word caps label before the word ("a NOTES MONO slot", KWB-22)', w('src/engines/Engine.cpp', '// a NOTES MONO slot plays only its newest note\n'), 0],
@@ -189,7 +191,7 @@ export function selftest() {
         ['allowed: a fixed-capacity queue of records, its count named k...Max (KWB-265)', w('src/audio/Queue.h', 'struct Pending { int word; };\nstd::array<Pending, kPendingMax> pending {};\n'), 0],
         ['an array of records counted by what it counts is still instances (KWB-265)', w('src/audio/Pool.h', 'struct Item { int gain; };\nstd::array<Item, kMaxItems> items {};\n'), 2],
         ['a selector of a camelCase concept not listed (KWB-93)', w('src/world/Pick.cpp', 'int pickPadBank(int pad) {\n  return pad % 4;\n}\n'), 2],
-        ['allowed: a type inside a string is a fixture, not a type (KWB-94)', w('src/ui/fixtures.mjs', "export const RAIL = 'struct Rail { int index; float gain; };';\n"), 0],
+        ['allowed: a type inside a string is a fixture, not a type (KWB-94)', w('src/ui/fixtures.mjs', "export const RAIL = 'struct Rail { int gain; };\\nRail rails[kRails];';\n"), 0],
         // KWB-127: a page for a person outside the project, about the real machine's own named controls
         ['doc: addressed outside, marker in the first lines (KWB-127)', w('docs/sample-request.md', `<!-- audience: outside -->\n# Recording\n${outside}`), 0],
         ['doc: the same text with no marker is still refused (KWB-127)', w('docs/sample-request.md', `# Recording\n${outside}`), 2],

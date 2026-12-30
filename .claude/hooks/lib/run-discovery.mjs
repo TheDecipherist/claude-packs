@@ -153,7 +153,7 @@ export function mergedInto(project, branch, into, env) {
 }
 /** The runs alive now: [{ project, order, pid }], one per project and order, whichever way it was found: a run.sh process, or
  *  a Claude Code session working on the order (KWB-161). What could not be looked at goes into `notes` (Windows' sessions). */
-export function runningOrders({ env, platform, notes = [], nowMs = Date.now() }) {
+export function runningOrders({ env, platform, notes = [], projects = [], nowMs = Date.now() }) {
     let ps = '';
     try {
         ps = execFileSync('ps', ['-eo', 'pid=,args='], { encoding: 'utf8', maxBuffer: BIG, env: { ...env } });
@@ -171,5 +171,8 @@ export function runningOrders({ env, platform, notes = [], nowMs = Date.now() })
     for (const r of sessions.runs)
         if (!runs.has(`${r.project}\0${r.order}`))
             runs.set(`${r.project}\0${r.order}`, r);
+    for (const p of new Set([...[...runs.values()].map((r) => r.project), ...sessions.projects]))
+        if (!projects.includes(p))
+            projects.push(p);
     return [...runs.values()];
 }

@@ -137,5 +137,20 @@ Skills and checks run these; use them, not the raw tools:
 - test-changed: `npm run test:changed`
 - doctor: `node bin/claude-packs.mjs doctor --strict`
 
+## Right the first time
+
+The refusals met most often. Written this way, the call goes through:
+- `code-shape`: Keep every line of code within 120 columns; break it where it reads. (one argument or condition per line)
+- `template-law`: Do not write statements the repo already has under other names: call the existing function, or make it take what differs. (`load(path, parse)` called twice, not two loaders)
+- `shape-law`: A concept `design/shape.json` declares as many is named by one instance only as an example, a selector or a constant. (`each slot (e.g. slot 2)`, not `slot 2`)
+- `git-guard`: Stage by name, and push every commit before the next one. (`git add src/a.ts && git commit -m "..." -- src/a.ts`)
+- `once-only`: Before writing a helper, find the one that exists and call it; a copy with one line changed is still a copy. (`import { readText } from './files.mts'`)
+- `stay-inside`: Write only inside the project; scratch files go in its ignored scratch folder. (`out/scratch/probe.py`, not `/tmp/probe.py`)
+- `no-find`: Never search the disk with `find`: name the path, or list what git tracks. (`git ls-files "src/**/*.cpp"`)
+- `no-polling`: Never wait in a sleep loop: run the long command in the background and read its file when told it ended. (run_in_background, output to `out/test.txt`)
+- `file-size-guard`: A source file stays within 300 lines: split before adding to one past about 250. (the new functions in their own file)
+- `brief-guard`: In a brief too, one instance of a "many" concept is only an example. (`seen in: slot 2`)
+- `unread-writes`: Write source and config with the Write or Edit tool, not through an inline program. (Edit `.claude/layout.json`, not `python3 -c`)
+
 Installed packs: base, js-ts.
 <!-- claude-packs:end -->

@@ -14,6 +14,7 @@ import { unpushed } from './branches-ahead.mts';
 import { builtFolders } from './built.mts';
 import { listWorktrees } from './disk.mts';
 import { gitRun } from './git-run.mts';
+import { parseJson } from './json.mts';
 import { processTable } from './own-processes.mts';
 import type { ProcessRow } from './own-processes.mts';
 import { real } from './project.mts';
@@ -68,7 +69,7 @@ function processIn(tree: string, now: Running): number | null {
 /** Minutes since an agent worked in the worktree, when that is lately enough to mean it still does; else null. */
 function beating(main: string, tree: string, now: number): number | null {
   try {
-    const beat = JSON.parse(readFileSync(join(main, '.claude', 'logs', 'heartbeats', `${basename(tree)}.json`), 'utf8')) as { t?: string; event?: string };
+    const beat = parseJson<{ t?: string; event?: string }>(readFileSync(join(main, '.claude', 'logs', 'heartbeats', `${basename(tree)}.json`), 'utf8')) ?? {};
     const since = now - Date.parse(beat.t ?? '');
     return since < (beat.event === 'pre' ? CALL_RUNNING : BEAT_QUIET) ? Math.max(0, Math.round(since / MINUTE)) : null;
   } catch {

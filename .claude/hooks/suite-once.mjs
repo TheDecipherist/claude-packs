@@ -8,6 +8,7 @@
 // changed-only run are always allowed. `--selftest` proves it.
 // A judge on the hook contract (typescript order W4): the event and its context in, a Verdict out, nothing written.
 import { resolve } from 'node:path';
+import { askedForFull } from './lib/full-run.mjs';
 import { dirtyFiles } from './lib/git-state.mjs';
 import { isMain, runAsHook } from './lib/hook-log.mjs';
 import { listsOnly } from './lib/lists-only.mjs';
@@ -33,14 +34,8 @@ function ownSuite(words, test) {
 }
 // A repository that is not one has nothing uncommitted: nothing says the work is unfinished.
 const uncommitted = (dir, env) => dirtyFiles(dir, env); // the kept list while fresh (git-state.mts)
-// The user asks for a full run, as a request in their own words: "run the full suite", "do a complete run", "start all the
-// tests". A question about a full run, or a sentence that only mentions one ("why is the entire suite running", "full runs
-// only when I ask"), is no request.
-const ASKS_FULL = /\b(?:run|start|do|launch|kick off)\s+(?:\w+\s+){0,2}?(?:full|whole|complete|entire|every|all(?: of)?(?: the)?)\s+(?:\w+\s+){0,2}?(?:suite|run|tests?|gates?)\b/i;
-// A session started to run the whole suite says so of itself: a work order's run.sh passes "this session runs the whole suite"
-// (KWB-168); a complaint about an agent that runs it ("the agent runs the whole suite") is no grant.
-const GRANTS_FULL = /\bthis\s+session\s+(?:may\s+)?runs?\s+the\s+(?:full|whole|complete|entire)\s+(?:test\s+)?suite\b/i;
-export const askedForFull = (prompt) => ASKS_FULL.test(prompt ?? '') || GRANTS_FULL.test(prompt ?? '');
+// Whether the user's prompt asks for a full run: lib/full-run.mts, shared with build-guard (KWB-535)
+export { askedForFull };
 export function refusal(command, cwd, asked, where) {
     const body = blankQuotes(dropHeredocs(command));
     let here = cwd;

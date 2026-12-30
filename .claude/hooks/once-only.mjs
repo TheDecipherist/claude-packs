@@ -47,7 +47,7 @@ function judged(event, ctx) {
         const rel = slash(relative(root, w.path));
         const layout = layoutOfWrite(ctx, w.path);
         const shape = readShape(root);
-        if (matchesAny(rel, [...excludeGlobs(layout, shape), ...copyGlobs(layout)]) || isContent(rel, layout) || inScratch(root, layout, rel))
+        if (matchesAny(rel, [...excludeGlobs(layout, shape), ...copyGlobs(layout)]) || isContent(rel, layout) || inScratch(root, layout, rel, ctx.env))
             continue;
         const range = changedLines(w.before, w.after);
         if (range)

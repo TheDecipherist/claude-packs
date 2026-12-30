@@ -5,7 +5,7 @@
 //   validateShape(shape) -> [problem]          the rows that break the contract (doctor)
 //   parts(name) -> [word]                      an identifier as lower-case parts
 // The manifest: { "concepts": { name: row }, "exclude": [globs], "values": [type names] }. "values" (optional, KWB-10) lists
-// plain value types (a cell, a texture, a landing) that hold an index member or sit in an array of N but are values, not
+// plain value types (a cell, a texture, a landing) that sit in an array of N but are values, not
 // instances of a concept: shape-law's new-type check skips them (shape.values, a Set). doctor: a list of strings.
 // A row's "names" (optional, KWB-12) lists the identity names of a many concept's instances when each is a different KIND
 // (planet: DELAY, FILTER, REVERB): frozen IDs, not instance numbers. The role-name check ("the PAD slot") allows a listed

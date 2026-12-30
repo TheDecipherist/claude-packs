@@ -3,8 +3,12 @@
 // ever rewritten. The plain copy goes only once the archive holds it byte for byte. The kit deletes no log, archived or not: a
 // build is traced through them, so deleting is a person's act. Rotation moves a few at a time, `clean --apply` all of them.
 import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, unlinkSync, utimesSync, writeFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { join } from 'node:path';
-import { gunzipSync, gzipSync } from 'node:zlib';
+
+// loaded at the first archive: every hook imports the rotation, and zlib in each worker put the warm pool over its 130 MB
+let loaded: typeof import('node:zlib') | undefined;
+const zlib = (): typeof import('node:zlib') => (loaded ??= createRequire(import.meta.url)('node:zlib') as typeof import('node:zlib'));
 
 export const PLAIN_DAYS = 14;
 const ARCHIVE = 'archive';
@@ -14,7 +18,7 @@ const list = (dir: string): string[] => { try { return readdirSync(dir).sort(); 
 
 /** A log's text, archived or not; '' when it cannot be read. */
 export function readLogText(file: string): string {
-  try { return (file.endsWith('.gz') ? gunzipSync(readFileSync(file)) : readFileSync(file)).toString('utf8'); } catch { return ''; }
+  try { return (file.endsWith('.gz') ? zlib().gunzipSync(readFileSync(file)) : readFileSync(file)).toString('utf8'); } catch { return ''; }
 }
 
 /** Every file of a logs folder whose log name (without .gz) passes `wanted`, the archived months first, each oldest first. */
@@ -30,7 +34,7 @@ export interface Archived { archived: number; freed: number; bytes: number }
 function move(dir: string, name: string, month: string, apply: boolean): number | null {
   const file = join(dir, name);
   const whole = readFileSync(file);
-  const small = gzipSync(whole);
+  const small = zlib().gzipSync(whole);
   if (!apply) return whole.length - small.length;
   const to = join(dir, ARCHIVE, month, `${name}.gz`);
   mkdirSync(join(dir, ARCHIVE, month), { recursive: true });
@@ -39,7 +43,7 @@ function move(dir: string, name: string, month: string, apply: boolean): number 
     writeFileSync(to, small, { flag: 'wx' });
     utimesSync(to, atime, mtime);   // the age a person prunes by is the log's, not the archive's
   }
-  if (!gunzipSync(readFileSync(to)).equals(whole)) return null;
+  if (!zlib().gunzipSync(readFileSync(to)).equals(whole)) return null;
   unlinkSync(file);
   return whole.length - statSync(to).size;
 }

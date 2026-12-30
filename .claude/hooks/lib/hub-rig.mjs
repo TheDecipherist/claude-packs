@@ -7,6 +7,9 @@ import { join } from 'node:path';
 import { put, scratchDir } from './files.mjs';
 import { toJson } from './json.mjs';
 import { git, runHook } from './selftest.mjs';
+/** The environment that keeps a selftest's Stop off the machine's own reference library (lib/linked-repos.mts): read there, each Stop
+ *  judged the user's repos too, about 170 git processes a time (KWB-536). */
+export const noLibrary = (top) => ({ REFERENCE_LIBRARY: join(top, 'no-library') });
 export function hubRepo(prefix) {
     const top = scratchDir(prefix);
     const dir = join(top, 'repo');
@@ -22,6 +25,6 @@ export function hubRepo(prefix) {
         git(cwd, 'commit', '-q', '-m', msg);
     };
     const push = (...refs) => git(dir, 'push', '-q', 'origin', ...refs);
-    const run = (hookFile, payload, cwd = dir, project = dir) => runHook(hookFile, project, { session_id: session, cwd, ...payload });
+    const run = (hookFile, payload, cwd = dir, project = dir) => runHook(hookFile, project, { session_id: session, cwd, ...payload }, [], noLibrary(top));
     return { top, dir, hub, session, commit, push, run };
 }

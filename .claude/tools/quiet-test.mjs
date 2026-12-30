@@ -7,13 +7,12 @@
 import { execFileSync, spawn, spawnSync } from 'node:child_process';
 import { isMain } from '../hooks/lib/hook-log.mjs';
 import { budgetEnv, capJobs, coreBudget, projectLayout, shareOf } from '../hooks/lib/core-budget.mjs';
-import { closeSync, mkdirSync, openSync } from 'node:fs';
+import { closeSync, existsSync, mkdirSync, openSync } from 'node:fs';
 import { homedir } from 'node:os';
-import { dirname, join } from 'node:path';
+import { delimiter, dirname, join } from 'node:path';
 import { governorDir } from '../hooks/lib/governor-store.mjs';
 const REFUSED = 2;
 const SLOTS = Number(process.env.BUILDQ_SLOTS ?? 2); // the build queue's slots: a test run takes one slot's share
-const CHECK_EVERY_MS = 300;
 /** What every run is told, for each tool that reads its own switch. */
 export const QUIET_ENV = { CI: '1', HEADLESS: '1', QUIET_TEST: '1', BROWSER: 'none', ELECTRON_ENABLE_LOGGING: '0' };
 const has = (tool, env) => spawnSync('sh', ['-c', `command -v ${tool}`], { env, stdio: 'ignore' }).status === 0;
@@ -58,33 +57,46 @@ function cutSaid(asked, ran, most) {
     return `quiet-test: the job count ${cut.join(', ')}: ${most} is this run's share of the machine's core budget ` +
         '(BUILDQ_CORES, or guards.buildq.cores in .claude/layout.json, sets the budget)';
 }
-const lines = (tool, args) => execFileSync(tool, args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
-function frontApp() {
-    const asn = lines('lsappinfo', ['front']).trim();
-    const info = lines('lsappinfo', ['info', '-only', 'pid', '-only', 'name', asn]);
-    return { pid: Number(/"pid"=(\d+)/.exec(info)?.[1]), name: /"LSDisplayName"="([^"]+)"/.exec(info)?.[1] };
-}
-function startedBy(root, pid) {
-    for (let at = pid; at > 1; at = Number(lines('ps', ['-o', 'ppid=', '-p', String(at)]).trim()))
-        if (at === root)
-            return true;
-    return false;
-}
-/** The user's own switch of app is left alone: only an app this run started is sent back. */
-function guardFocus(childPid) {
-    let mine = frontApp();
-    return setInterval(() => {
+// KWB-583: one look a second, and one lsappinfo call a look while the user's app stays in front
+const LOOK_EVERY_MS = 1000;
+/** The tool's full path, looked up once. KWB-583: spawned by name, node tries a posix_spawn in every PATH entry before the
+    right one, and a long PATH made one look cost 165 ms of CPU. */
+const toolAt = (name, env) => (env.PATH ?? '').split(delimiter).map((dir) => join(dir, name)).find((file) => existsSync(file)) ?? name;
+/** Watches which app is in front and sends the user's back over one this run started; their own switch of app is left alone.
+    The user's app is read now; the function returned starts the watch once the run has its pid. */
+function focusGuard(env) {
+    const [lsappinfo, ps, open] = [toolAt('lsappinfo', env), toolAt('ps', env), toolAt('open', env)];
+    const ask = (tool, args) => execFileSync(tool, args, { encoding: 'utf8', env, stdio: ['ignore', 'pipe', 'ignore'] }).trim();
+    // macOS 27 words it `"Name" ASN:... pid = N`; older ones `"pid"=N` and `"LSDisplayName"="Name"` (KWB-583)
+    const appAt = (asn) => {
+        const info = ask(lsappinfo, ['info', '-only', 'pid', '-only', 'name', asn]);
+        const name = /"LSDisplayName"="([^"]+)"/.exec(info) ?? /^"([^"]+)" ASN:/.exec(info);
+        return { asn, pid: Number(/(?:"pid"=|\bpid = )(\d+)/.exec(info)?.[1]), name: name?.[1] };
+    };
+    const startedBy = (root, pid) => {
+        for (let at = pid; at > 1; at = Number(ask(ps, ['-o', 'ppid=', '-p', String(at)])))
+            if (at === root)
+                return true;
+        return false;
+    };
+    let mine = { asn: '', pid: 0, name: undefined };
+    try {
+        mine = appAt(ask(lsappinfo, ['front']));
+    }
+    catch { /* nothing read yet: the first look takes the app then in front */ }
+    return (childPid) => setInterval(() => {
         try {
-            const now = frontApp();
-            if (now.pid === mine.pid)
+            const asn = ask(lsappinfo, ['front']);
+            if (asn === mine.asn)
                 return;
+            const now = appAt(asn);
             if (startedBy(childPid, now.pid))
-                spawnSync('open', ['-a', mine.name ?? '']);
+                spawnSync(open, ['-a', mine.name ?? ''], { env });
             else
                 mine = now;
         }
         catch { /* an app that closed between two looks has nothing to send back */ }
-    }, CHECK_EVERY_MS);
+    }, LOOK_EVERY_MS);
 }
 /** Runs the command quietly; resolves with its exit code (REFUSED when it may not run or could not start). */
 export function main(command, env = process.env, platform = process.platform) {
@@ -102,8 +114,10 @@ export function main(command, env = process.env, platform = process.platform) {
     if (run.env.QUIET_TEST_SCREEN_LOCK)
         makeLockFile(run.env.QUIET_TEST_SCREEN_LOCK);
     const [program = '', ...rest] = run.command;
+    // the user's app is read before the command starts, so a window it opens at once is never taken for theirs (KWB-583)
+    const watch = run.guard ? focusGuard(run.env) : undefined;
     const child = spawn(program, rest, { env: run.env, stdio: 'inherit' });
-    const guard = run.guard && child.pid !== undefined ? guardFocus(child.pid) : undefined;
+    const guard = child.pid !== undefined ? watch?.(child.pid) : undefined;
     return new Promise((resolve) => {
         child.on('error', (error) => {
             console.error(`quiet-test: ${error.message}`);

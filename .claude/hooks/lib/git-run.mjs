@@ -2,12 +2,43 @@
 // signatures). One result type; the folder and the environment are the caller's, never the process's own, so a resident runner
 // judging another session's event runs git where that event happened (review-2 8.5).
 import { spawnSync } from 'node:child_process';
-import { statSync } from 'node:fs';
-import { join } from 'node:path';
+import { existsSync, readlinkSync, statSync } from 'node:fs';
+import { delimiter, join } from 'node:path';
+const MAC = { platform: process.platform, shim: '/usr/bin/git', link: '/var/db/xcode_select_link' };
+const FOUND = new Map();
+/** The git to start. macOS's /usr/bin/git looks the developer tools up on every call (about 200 ms against 19 for the git it starts,
+ *  KWB-536), so where it is the first git on PATH, the git behind it is started instead. Read from the file system, no process;
+ *  anything not found leaves `git` by name. Kept for this process only, per PATH and DEVELOPER_DIR. */
+export function gitBin(env, place = MAC) {
+    const path = env['PATH'];
+    if (place.platform !== 'darwin' || !path)
+        return 'git';
+    const key = [path, env['DEVELOPER_DIR'] ?? '', place.shim, place.link].join('\0');
+    let bin = FOUND.get(key);
+    if (bin === undefined)
+        FOUND.set(key, bin = behindShim(path, env['DEVELOPER_DIR'], place));
+    return bin;
+}
+function behindShim(path, developerDir, { shim, link }) {
+    const first = path.split(delimiter).map((d) => join(d, 'git')).find((f) => existsSync(f));
+    if (first !== shim)
+        return 'git'; // another git comes first on PATH: that one is meant
+    let tools = developerDir;
+    if (!tools) {
+        try {
+            tools = readlinkSync(link);
+        }
+        catch {
+            tools = '/Library/Developer/CommandLineTools';
+        }
+    }
+    const real = join(tools, 'usr/bin/git');
+    return existsSync(real) ? real : 'git';
+}
 /** git with these arguments; never throws. */
 export function gitRun(args, { cwd, env, identity, input, timeoutMs = 30_000 }) {
     const who = identity ? ['-c', `user.name=${identity.name}`, '-c', `user.email=${identity.email}`] : [];
-    const r = spawnSync('git', [...who, ...args], { cwd, env, input, encoding: 'utf8', timeout: timeoutMs, maxBuffer: 64 * 1024 * 1024 });
+    const r = spawnSync(gitBin(env), [...who, ...args], { cwd, env, input, encoding: 'utf8', timeout: timeoutMs, maxBuffer: 64 * 1024 * 1024 });
     return { ok: r.status === 0, status: r.status, stdout: r.stdout ?? '', stderr: r.stderr ?? (r.error ? String(r.error.message) : '') };
 }
 /** git's trimmed output when it exited 0, else null. */
@@ -28,7 +59,7 @@ export function gitBlobs(specs, { cwd, env, timeoutMs = 30_000 }) {
     if (!specs.length)
         return out;
     const input = specs.map((s) => `${s}\n`).join('');
-    const r = spawnSync('git', ['cat-file', '--batch'], { cwd, env, input, timeout: timeoutMs, maxBuffer: 256 * 1024 * 1024 });
+    const r = spawnSync(gitBin(env), ['cat-file', '--batch'], { cwd, env, input, timeout: timeoutMs, maxBuffer: 256 * 1024 * 1024 });
     const buf = r.stdout;
     if (r.status !== 0 || !buf)
         return out;

@@ -21,6 +21,7 @@
 // loadChecks, hitsOf and selftest(checks) from a project's install (scan, InstalledLessonChecksModule in types.d.mts).
 import { readdirSync } from 'node:fs';
 import { join, relative } from 'node:path';
+import { fixedInput } from './lib/auto-fix.mjs';
 import { standing } from './lib/check-hits.mjs';
 import { readCompiled } from './lib/checks-compiled.mjs';
 import { blankCode } from './lib/cpp-scan.mjs';
@@ -33,7 +34,7 @@ import { conceptGlobs, instrumentKindOf, readLayout, resolveAliases } from './li
 import { blankProse } from './lib/prose.mjs';
 import { checkoutRoot, claudeRoot, insideProject } from './lib/project.mjs';
 import { verdicts } from './lib/selftest.mjs';
-import { pass, refuse } from './lib/verdict.mjs';
+import { pass, refuse, say } from './lib/verdict.mjs';
 import { writesOf } from './lib/writes.mjs';
 // "concepts": [...] resolve through .claude/layout.json, the same map the rules trigger from.
 // A worktree file is judged by its own checkout's checks and layout (claudeRoot).
@@ -225,17 +226,31 @@ function judgeFile(root, base, file, before, after) {
         .slice(0, 10)
         .map(({ c, text }) => `  [${c.id}] ${c.why}\n      ${text}${c.rule ? `\n      see ${c.rule}` : ''}`)
         .join('\n');
-    return `BLOCKED by lesson-checks in ${rel}: this edit brings back a known bug.\n${msg}\n`;
+    const refusal = `BLOCKED by lesson-checks in ${rel}: this edit brings back a known bug.\n${msg}\n`;
+    return { rel, refusal, added: hits.map(({ c, text }) => ({ id: c.id, text, fix: c.fix })) };
+}
+// Every written file of the event judged; the first that breaks a check.
+function judgeEvent(event, projectDir, cwd, env) {
+    for (const w of writesOf(event, cwd, env)) {
+        if (w.after === null || !insideProject(projectDir, w.path, cwd))
+            continue;
+        const found = judgeFile(projectDir, cwd, w.path, w.before ?? '', w.after);
+        if (found)
+            return found;
+    }
+    return null;
 }
 export const hook = (event, ctx) => {
-    for (const w of writesOf(event, ctx.cwd, ctx.env)) {
-        if (w.after === null || !insideProject(ctx.projectDir, w.path, ctx.cwd))
-            continue;
-        const refusal = judgeFile(ctx.projectDir, ctx.cwd, w.path, w.before ?? '', w.after);
-        if (refusal)
-            return refuse(refusal);
-    }
-    return pass;
+    const found = judgeEvent(event, ctx.projectDir, ctx.cwd, ctx.env);
+    if (!found)
+        return pass;
+    const fixed = fixedInput(event, found.added);
+    // the corrected call is judged again as a whole: a fix that leaves a hit, or makes one, is no fix
+    if (!fixed || judgeEvent({ ...event, tool_input: fixed.input }, ctx.projectDir, ctx.cwd, ctx.env))
+        return refuse(found.refusal);
+    // no permissionDecision: the call keeps the permission flow it had, only its input is corrected
+    return say({ hookSpecificOutput: { hookEventName: 'PreToolUse', updatedInput: fixed.input,
+            additionalContext: `lesson-checks corrected this write to ${found.rel} and let it through; the file holds the corrected text:\n${fixed.notes.join('\n')}` } });
 };
 /** A check judges a file in a worktree by the worktree's own checks, not main's: the worktree's branch added one. */
 export const worktreeCase = {

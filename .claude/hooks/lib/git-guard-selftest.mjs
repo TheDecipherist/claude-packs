@@ -1,6 +1,7 @@
 // git-guard's selftest: the token law and the house laws, read from the hook's own exports, then the pushed laws (KWB-26,
 // pushed-selftest.mts), the owner-push laws (KWB-157) and the trunk law (KWB-96, trunk-lag-selftest.mts), each on a real repo.
 // A selftest module is left out of the repo lint's no-process gates (d-20): it runs as a process.
+import { noLibrary } from './hub-rig.mjs';
 import { lagCases } from './trunk-lag-selftest.mjs';
 import { offlineCases, ownerCases, pushedCases } from './pushed-selftest.mjs';
 import { stopCacheCases } from './stop-cache-selftest.mjs';
@@ -10,12 +11,15 @@ import { bashOf, runHook, scratchProject, snapshot, writtenSince } from './selft
 function trapCases(hookFile) {
     const dir = scratchProject({ 'a.txt': 'one\n' }, { folders: {}, concepts: {}, guards: { git: { house: true } } });
     const before = snapshot(dir);
-    const refused = runHook(hookFile, dir, bashOf('git add -A', dir)).status;
-    const token = runHook(hookFile, dir, bashOf('git push -u https://x-access-token:abc@github.com/a/b.git work/x', dir)).status;
-    const stopped = runHook(hookFile, dir, { hook_event_name: 'Stop', cwd: dir, session_id: 'trap' }).status;
+    const add = runHook(hookFile, dir, bashOf('git add -A', dir));
+    const push = runHook(hookFile, dir, bashOf('git push -u https://x-access-token:abc@github.com/a/b.git work/x', dir));
+    const refused = add.status;
+    const token = push.status;
+    const stopped = runHook(hookFile, dir, { hook_event_name: 'Stop', cwd: dir, session_id: 'trap' }, [], noLibrary(dir)).status;
     return [
         ['a git add -A is refused through the runner', refused, 2],
         ['a token push -u is refused through the runner', token, 2],
+        ['a refused call says nothing in it ran, and what to redo (KWB-516)', /nothing in this call ran/i.test(add.stderr) && /nothing in this call ran/i.test(push.stderr), true],
         ['a Stop in a folder with no git says nothing to refuse', stopped, 0],
         ['a judge writes no file (the write trap)', writtenSince(dir, before).join(','), ''],
     ];
