@@ -3,10 +3,13 @@
 // output that git ignores, else the scratch folder itself (the install adds it to .gitignore).
 import { gitRun } from './git-run.mts';
 import { scratchFolder } from './layout.mts';
+import { join } from 'node:path';
+import { repoOf } from './project.mts';
 import type { Env, Layout } from './types.d.mts';
 
 /** True when git ignores a file inside `folder` (a folder not yet made counts: the pattern decides). */
 export function gitIgnores(root: string, folder: string, env: Env): boolean {
+  if (repoOf(join(root, 'x')) === null) return false;   // no repository to ask: no process to start (KWB-600)
   return gitRun(['check-ignore', '-q', '--', `${folder}/x`], { cwd: root, env }).ok;
 }
 

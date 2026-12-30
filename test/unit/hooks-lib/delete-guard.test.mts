@@ -77,6 +77,23 @@ test('every delete form of the base or a kept build folder is refused with the w
   assert.equal(askedToDelete('clean up, but never remove the base worktree'), false);
 });
 
+test('text written to a file is no delete, and what a shell or a program runs still is (KWB-599)', () => {
+  const { dir } = project();
+  const judge = (command: string) => judgeDelete(command, { root: dir, cwd: join(dir, '.claude/worktrees/new'), home: undefined }, () => '', process.env);
+  for (const command of [
+    `cd /tmp && cat > a.mts <<'EOF'\nimport { rmSync } from 'node:fs';\nrmSync(join(dir, 'out'));\nconst at = 'build';\nEOF`,
+    "cat > clean.sh <<'EOF'\nrm -rf out\nEOF", "tee notes.md <<'EOF'\ngit worktree remove .\nEOF",
+    'echo "then; rm -rf out" > notes.md', "printf 'rm -rf out\\n' >> notes.md", "git commit -m 'x\nrm -rf out'", '# rm -rf out',
+    `python3 - <<'EOF'\nopen('a.mts', 'w').write(\"\"\"rmSync('build')\n\"\"\")\nEOF`,
+    `node -e "require('fs').writeFileSync('a.mjs', \\"rmSync('out')\\")"`,
+  ]) assert.equal(judge(command), null, command);
+  for (const command of [
+    'rm -rf out', "bash <<'EOF'\nrm -rf out\nEOF", "cat <<'EOF' | sh\nrm -rf out\nEOF", "bash -c 'rm -rf out'",
+    "python3 - <<'EOF'\nimport shutil\nfor d in ['out']:\n    shutil.rmtree(d)\nEOF", `node -e "require('fs').rmSync('out', { recursive: true })"`,
+    'echo "$(rm -rf out)"', 'if [ -d out ]; then /bin/rm -rf out; fi',
+  ]) assert.match(judge(command) ?? '', /would delete or empty/, command);
+});
+
 test('a worktree asked for by git or by a brief is met with the idle built one', () => {
   const { dir } = project();
   const advise = (tool_name: string, tool_input: Record<string, unknown>) => worktreeAdvice({ tool_name, tool_input }, dir, dir, process.env);

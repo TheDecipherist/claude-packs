@@ -200,6 +200,13 @@ export function selftest(): number {
     ["KWB-598: a test's input cache deleted", sh('rm -rf build/runs-1'), 2],
     ['KWB-598: the folder over it deleted', sh('rm -rf build'), 2],
     ['KWB-598: build output nothing reads deleted', sh('rm -rf build/trial-2'), 0],
+    ['KWB-599: a heredoc writing source that names rmSync and a kept cache', sh("cat > src/w.mts <<'EOF'\nrmSync(join(dir, 'build'));\nrm -rf build\nEOF"), 0],
+    ['KWB-599: a program writing such source', sh(`python3 - <<'EOF'\nopen('src/w.mts', 'w').write("rmSync('build')")\nEOF`), 0],
+    ['KWB-599: an echo of a delete command', sh('echo "next; rm -rf build" > src/note.txt'), 0],
+    ['KWB-599: a heredoc a shell runs still deletes', sh("bash <<'EOF'\nrm -rf build/runs-1\nEOF"), 2],
+    ['KWB-599: bash -c still deletes', sh("bash -c 'rm -rf build/runs-1'"), 2],
+    ['KWB-599: a program that deletes the cache', sh(`python3 -c "import shutil; shutil.rmtree('build/runs-1')"`), 2],
+    ['KWB-599: the refusal prints its id', /refusal id \w+ \(inside-the-project\)/.test(runHook(hookFile, proj, bashOf('rm -rf build/runs-1', proj)).stderr) ? 1 : 0, 1],
     ['a judge writes no file (the write trap)', writtenSince(parent, before).join(','), ''],
   ]);
 }

@@ -6,14 +6,17 @@ import { existsSync, readdirSync } from 'node:fs';
 import { basename, dirname, join, relative, resolve } from 'node:path';
 import { bareWords } from './command-prefix.mts';
 import { folderSizes, gigabytes, listWorktrees } from './disk.mts';
+import { readText } from './files.mts';
 import { cacheFinder } from './kept-caches.mts';
 import type { Kept } from './kept-caches.mts';
+import { scan } from './program-read.mts';
+import { programOf, programWrites } from './program-writes.mts';
+import type { Program } from './program-writes.mts';
 import { commonGitDir, real } from './project.mts';
 import { baseTree, reusePool } from './reuse-pool.mts';
 import type { Pooled } from './reuse-pool.mts';
+import { commandsWithInput } from './shell-lex.mts';
 import type { Env } from './types.d.mts';
-
-const unquote = (w: string): string => w.replace(/^(['"])(.*)\1$/, '$2');
 
 /** A path with `*` in a segment, as the paths that exist there; a plain path as it is. */
 function expand(path: string): string[] {
@@ -49,16 +52,44 @@ function removes({ verb, args, raw }: Call): string[] {
   return [];
 }
 
-export function deletedPaths(command: string, cwd: string, home: string | undefined): string[] {
+const SHELLS = /^(sh|bash|zsh|dash|ksh)$/;
+const DELETES = /\b(rmtree|rmSync|rm_rf|remove_tree)\b/;
+
+/** The script a shell is handed to run: its `-c` text, or its stdin when it names no script file. */
+function shellText(args: readonly string[], input: string | null): string | null {
+  const c = args.findIndex((a) => /^-[a-z]*c$/.test(a));
+  if (c >= 0) return args[c + 1] ?? null;
+  return args.every((a) => a.startsWith('-')) ? input : null;
+}
+
+/** What an inline program deletes: each delete call whose path is read, and, where its code (never a string in it) calls a tree
+ *  delete, each quoted path of a worktree or a build folder. Source text a program only writes is a string, so it is not code. */
+function programDeletes(program: Program, at: (p: string) => string): string[] {
+  const known = programWrites(program, at, readText).filter((w) => w.op === 'delete').map((w) => w.path);
+  const { code, lits } = scan(program.code, program.lang);
+  if (!DELETES.test(code)) return known;
+  return [...known, ...lits.filter((l): l is string => l !== null && !l.includes('\n') && /worktrees|out|build/.test(l)).map(at)];
+}
+
+/** Each path a command deletes or empties, read from the commands it runs: never from text it writes to a file (KWB-599). */
+export function deletedPaths(command: string, cwd: string, home: string | undefined, depth = 0): string[] {
   const found: string[] = [];
   let here = cwd;
   const from = (p: string, dir: string): string => resolve(dir, p.replace(/^~(?=\/|$)/, home ?? '~'));
   const add = (paths: readonly string[], dir: string): void => { for (const p of paths) found.push(...expand(from(p, dir))); };
-  for (const raw of command.split(/&&|\|\||;|\n|\|/)) {
-    const [verb, ...args] = bareWords(raw.trim().split(/\s+/).filter(Boolean).map(unquote));
-    if (verb === undefined) continue;
+  for (const { words, input } of commandsWithInput(command)) {
+    const [word, ...args] = bareWords(words);
+    if (word === undefined) continue;
+    const verb = basename(word);
     if (verb === 'cd' || verb === 'pushd') { if (args[0]) here = from(args[0], here); continue; }
-    if (verb !== 'git') { add(removes({ verb, args, raw }), here); continue; }
+    if (SHELLS.test(verb)) {
+      const script = depth < 3 ? shellText(args, input) : null;
+      if (script !== null) found.push(...deletedPaths(script, here, home, depth + 1));
+      continue;
+    }
+    const program = programOf(verb, args, input);
+    if (program) { add(programDeletes(program, (p) => from(p, here)), here); continue; }
+    if (verb !== 'git') { add(removes({ verb, args, raw: [verb, ...args].join(' ') }), here); continue; }
     let dir = here;
     let i = 0;
     for (; args[i] === '-C' || args[i] === '-c'; i += 2) if (args[i] === '-C') dir = from(args[i + 1] ?? '.', dir);
@@ -66,10 +97,6 @@ export function deletedPaths(command: string, cwd: string, home: string | undefi
     const named = rest.filter((w) => !w.startsWith('-'));
     if (sub === 'worktree' && (rest[0] === 'remove' || rest[0] === 'move')) add(named.slice(1, 2), dir);
     if (sub === 'clean' && rest.some((a) => /^-[a-z]*[xX]/.test(a))) add(named.length ? named : ['.'], dir);
-  }
-  // a program that deletes, naming the path as a string
-  if (/\b(rmtree|rmSync|rm_rf|remove_tree)\b/.test(command)) {
-    for (const m of command.matchAll(/['"]([^'"\n]*(?:worktrees|out|build)[^'"\n]*)['"]/g)) add([m[1] ?? ''], cwd);
   }
   return found;
 }

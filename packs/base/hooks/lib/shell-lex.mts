@@ -9,6 +9,7 @@
 //   splitCommand(text, opts) -> [segment]      the pieces between &&, ||, ;, | (and newline, &, subshell marks on request)
 //   installedPackages(command) -> [{ part, packages }]   each npm/pnpm/yarn/bun install|add and what it names
 //   simpleCommands(command) -> [[word]]       each simple command's words, in the order they run (the one parse a judge reads)
+//   commandsWithInput(command) -> [{ words, input }]   the same, each with the text on its stdin
 //   commandsIn(command, cwd, home) -> [{ words, cwd }]   the same, each with the folder every cd before it leaves
 // Text inside quotes, and a heredoc's body, is never read as a command.
 import { resolve } from 'node:path';
@@ -145,31 +146,61 @@ const REDIRECTS: ReadonlySet<string> = new Set(['>', '>>', '>|', '&>', '&>>', '<
 
 const OPENS: ReadonlySet<string> = new Set(['$(', '(']);
 
-/** The words of each simple command, in the order they run: split where the shell splits (`;`, `&&`, `||`, `|`, `&`, a newline),
- *  never inside a quote, a heredoc body or a backslash-newline (KWB-314, KWB-322). A `$( )`, a backtick or a `( )` runs its own
- *  commands, listed before the command around it, whose words go on after it closes; a redirect's target is no word. */
-export function simpleCommands(command: string): string[][] {
-  const out: string[][] = [];
-  const open: string[][] = [];   // the words of each command a child shell interrupted
-  let words: string[] = [];
+/** A simple command's words and the text on its stdin: a heredoc, a here-string, or what a `cat` or `echo` pipes into it. */
+export interface Fed { words: string[]; input: string | null }
+
+/** What a command hands on through a pipe, where the text itself says: a `cat` or `tee` of its own stdin, or an `echo`. */
+function piped({ words, input }: Fed): string | null {
+  const [exe, ...args] = words;
+  if (exe === 'echo') return `${args.filter((a) => !/^-[neE]+$/.test(a)).join(' ')}\n`;
+  if (exe === 'tee' || (exe === 'cat' && args.every((a) => a.startsWith('-')))) return input;
+  return null;
+}
+
+/** Each simple command, in the order they run: split where the shell splits (`;`, `&&`, `||`, `|`, `&`, a newline), never inside a
+ *  quote, a heredoc body or a backslash-newline (KWB-314, KWB-322). A `$( )`, a backtick or a `( )` runs its own commands, listed
+ *  before the command around it, whose words go on after it closes; a redirect's target is no word. A heredoc's body is its
+ *  command's input, never words of a command (KWB-599). */
+export function commandsWithInput(command: string): Fed[] {
+  const { text, bodies } = cutHeredocs(command);
+  return walk(text, bodies);
+}
+
+function walk(text: string, bodies: readonly string[]): Fed[] {
+  const out: Fed[] = [];
+  const open: Fed[] = [];   // each command a child shell interrupted
+  let now: Fed = { words: [], input: null };
   let ticked = false;
-  const end = (): void => { if (words.length) out.push(words); words = []; };
-  const tokens = lex(cutHeredocs(command).text);
+  const end = (pipe = false): void => {
+    const carried = pipe ? piped(now) : null;
+    if (now.words.length) out.push(now);
+    now = { words: [], input: carried };
+  };
+  const tokens = lex(text);
   for (let k = 0; k < tokens.length; k += 1) {
     const t = tokens[k];
     if (!t) continue;
-    if ('w' in t) { for (const sub of t.subs ?? []) out.push(...simpleCommands(sub)); words.push(t.w); continue; }
-    if (REDIRECTS.has(t.op)) { k += 1; continue; }
-    if (t.op === '<<' || t.op === '>&') continue;
+    if ('w' in t) { for (const sub of t.subs ?? []) out.push(...walk(sub, bodies)); now.words.push(t.w); continue; }
+    if (REDIRECTS.has(t.op)) {
+      const next = tokens[k + 1];
+      if (t.op === '<<<' && next && 'w' in next) now.input = `${next.w}\n`;
+      k += 1;
+      continue;
+    }
+    if (t.op === '<<') { now.input = t.doc === undefined ? null : (bodies[t.doc] ?? null); continue; }
+    if (t.op === '>&') continue;
     const closes = t.op === ')' || (t.op === '`' && ticked);
-    if (OPENS.has(t.op) || (t.op === '`' && !ticked)) { open.push(words); words = []; ticked = t.op === '`' || ticked; continue; }
-    if (closes) { end(); words = open.pop() ?? []; if (t.op === '`') ticked = false; continue; }
-    end();
+    if (OPENS.has(t.op) || (t.op === '`' && !ticked)) { open.push(now); now = { words: [], input: null }; ticked = t.op === '`' || ticked; continue; }
+    if (closes) { end(); now = open.pop() ?? { words: [], input: null }; if (t.op === '`') ticked = false; continue; }
+    end(t.op === '|');
   }
   end();
-  for (const rest of open.reverse()) if (rest.length) out.push(rest);
+  for (const rest of open.reverse()) if (rest.words.length) out.push(rest);
   return out;
 }
+
+/** The words of each simple command (commandsWithInput without what is on its stdin). */
+export const simpleCommands = (command: string): string[][] => commandsWithInput(command).map((c) => c.words);
 
 /** One simple command and the folder it runs in. */
 export interface Run { words: string[]; cwd: string }

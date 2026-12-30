@@ -1,7 +1,8 @@
 // stay-inside: a write outside the project is refused (exit 2, the session goes on: KWB-223, 47ce4ba3, which left these tests
 // expecting the old `continue: false` stop); a write into another project passes. On by default in base (the user, 2026-11-14:
 // "hard-stop is not an opt in").
-import { join } from 'node:path';
+import { spawnSync } from 'node:child_process';
+import { join, resolve } from 'node:path';
 import { assert, fresh, hookRun, readFileSync, test, writeFileSync } from '../../kit-cli.mts';
 import { git } from '../../fixtures/installs.mts';
 import { fixture, holdsTheContract } from '../hook-rig.mts';
@@ -42,4 +43,21 @@ test('stay-inside: the build\'s own plugin copy for a host gate passes only with
   assert.equal(stopped(hookRun(project, 'stay-inside.mjs', copy, env)), false, 'the named bundle passes');
   const other = write(join(home, 'Library/Audio/Plug-Ins/Components/Other.component/x'));
   assert.equal(stopped(hookRun(project, 'stay-inside.mjs', other, env)), true, 'a bundle not named stops');
+});
+
+test("stay-inside's selftest starts few processes, so load cannot push it past doctor's limit (KWB-600)", () => {
+  const scratch = fresh('stay-inside-count-');
+  const log = join(scratch, 'spawned');
+  const spy = join(scratch, 'spy.cjs');
+  writeFileSync(log, '');
+  writeFileSync(spy, `const cp = require('node:child_process'); const real = cp.spawnSync;
+cp.spawnSync = function (...a) { require('node:fs').appendFileSync(${JSON.stringify(log)}, a[0] + '\\n'); return real.apply(this, a); };
+require('node:module').syncBuiltinESMExports();
+`);
+  const hook = resolve('packs/base/hooks/stay-inside.mjs');
+  const r = spawnSync(process.execPath, [hook, '--selftest'], { encoding: 'utf8', env: { ...process.env, NODE_OPTIONS: `--require ${spy}` } });
+  assert.equal(r.status, 0, r.stderr);
+  const gits = readFileSync(log, 'utf8').split('\n').filter((l) => /(^|\/)git$/.test(l));
+  assert.ok(gits.length <= 25, `${gits.length} git processes`);
+  assert.equal(gits.includes('git'), false, 'a git started by name goes through the macOS launcher, slow under load (KWB-536)');
 });
