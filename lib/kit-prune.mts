@@ -7,6 +7,7 @@ import { existsSync, lstatSync, readdirSync, rmSync } from 'node:fs';
 import { basename, join, relative } from 'node:path';
 import { folderSizes, gigabytes, listWorktrees } from '../packs/base/hooks/lib/disk.mts';
 import { gitRun } from '../packs/base/hooks/lib/git-run.mts';
+import { buildTrees, hasOwnCommit } from '../packs/base/hooks/lib/idle-worktree.mts';
 import { isWorktreeOfProject, real } from '../packs/base/hooks/lib/project.mts';
 import { freshRemoteRef } from '../packs/base/hooks/lib/remote-ref.mts';
 import type { HeadsOptions } from '../packs/base/hooks/lib/remote-heads.mts';
@@ -15,26 +16,10 @@ import type { Logger } from '../packs/base/hooks/lib/types.d.mts';
 
 const ROOTS = ['out', 'build'] as const;
 const KEPT = 'build/evidence';   // write-once proofs: never listed, never cleared
-const DEPTH = 8;
 
 const git = (cwd: string, args: readonly string[]) => gitRun([...args], { cwd, env: process.env, timeoutMs: 60_000 });
 
-/** The CMake build trees under a worktree's out/ and build/: each folder holding CMakeCache.txt, not looked into further. Links are
- *  not followed (a build/ linked to the main checkout's is not this worktree's), and build/evidence is not looked into. */
-export function buildTrees(worktree: string): string[] {
-  const found: string[] = [];
-  const walk = (dir: string, depth: number): void => {
-    if (relative(worktree, dir) === KEPT) return;
-    if (existsSync(join(dir, 'CMakeCache.txt'))) { found.push(dir); return; }
-    if (depth >= DEPTH) return;
-    for (const entry of readdirSync(dir, { withFileTypes: true })) if (entry.isDirectory()) walk(join(dir, entry.name), depth + 1);
-  };
-  for (const root of ROOTS) {
-    const at = join(worktree, root);
-    try { if (lstatSync(at).isDirectory()) walk(at, 0); } catch { /* not there, or unreadable */ }
-  }
-  return found.sort();
-}
+export { buildTrees };
 
 /** Why a worktree's build trees are kept, or null when its work has landed on `trunk` (origin/<branch>) and nothing is open in it. */
 export function keptBecause(main: string, worktree: string, trunk: string): string | null {
@@ -44,7 +29,7 @@ export function keptBecause(main: string, worktree: string, trunk: string): stri
   if (!status.ok || status.stdout.trim()) return 'it holds a change to a tracked file';
   const branch = git(worktree, ['symbolic-ref', '-q', '--short', 'HEAD']).stdout.trim();
   // a branch just made is on the trunk too: it is open, not landed, until its reflog holds work of its own
-  if (branch && !git(worktree, ['reflog', 'show', '--format=%gs', branch]).stdout.split('\n').some((l) => /^(commit|cherry-pick|revert)\b/.test(l))) {
+  if (branch && !hasOwnCommit(worktree, process.env, branch)) {
     return `its branch ${branch} has no commit of its own yet (open)`;
   }
   return null;

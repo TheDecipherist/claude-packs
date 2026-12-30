@@ -1,0 +1,102 @@
+// KWB-585: a new worktree's first build configures and compiles everything, so `worktree add` switches an idle worktree that already
+// holds a built build folder. Planted: an idle built one, a dirty one, one a process runs in, one an agent just beat in, one just made,
+// an unpushed one, and none built. Nothing with work in it is ever switched.
+import assert from 'node:assert/strict';
+import { spawn } from 'node:child_process';
+import { existsSync, realpathSync } from 'node:fs';
+import { join } from 'node:path';
+import { test } from 'node:test';
+import { addWorktree } from '../../lib/kit-worktree.mts';
+import { put } from '../../packs/base/hooks/lib/files.mts';
+import { running, survey } from '../../packs/base/hooks/lib/idle-worktree.mts';
+import { git, projectWith } from '../kit-cli.mts';
+
+const NOBODY = { rows: [], cwds: new Map<number, string>() };
+
+function repo(): string {
+  const dir = realpathSync(projectWith({ '.claude/layout.json': '{"folders":{}}', '.gitignore': 'out/\n.claude/\nnode_modules/\n', 'a.txt': 'a\n' }, 'idle-'));
+  git(dir, 'init', '-q', '-b', 'main');
+  git(dir, 'add', '-f', '.claude/layout.json', '.gitignore', 'a.txt');
+  git(dir, 'commit', '-q', '-m', 'one');
+  git(dir, 'init', '-q', '--bare', '-b', 'main', `${dir}.hub.git`);
+  git(dir, 'remote', 'add', 'origin', `${dir}.hub.git`);
+  git(dir, 'push', '-q', 'origin', 'main');
+  return dir;
+}
+
+/** A worktree whose branch holds a commit of its own (pushed unless said), with a built CMake folder unless `built` is false. */
+function tree(dir: string, name: string, { built = true, pushed = true } = {}): string {
+  const at = join(dir, '.claude/worktrees', name);
+  git(dir, 'worktree', 'add', '-q', at, '-b', `work/${name}`, 'main');
+  put(join(at, `${name}.txt`), name);
+  git(at, 'add', `${name}.txt`);
+  git(at, 'commit', '-q', '-m', name);
+  if (pushed) git(at, 'push', '-q', 'origin', `work/${name}`);
+  if (built) { put(join(at, 'out/dev/build.ninja'), ''); put(join(at, 'out/dev/obj/a.o'), ''); }
+  return at;
+}
+
+const branchOf = (at: string): string => git(at, 'symbolic-ref', '--short', 'HEAD').trim();
+
+test('an idle built worktree is switched to the new branch, its build folder kept', () => {
+  const dir = repo();
+  const idle = tree(dir, 'idle');
+  const added = addWorktree(dir, 'next', 'work/next', 'origin/main', { processes: NOBODY });
+  assert.equal(added.tree, idle);
+  assert.deepEqual(added.reused, [join(idle, 'out/dev')]);
+  assert.equal(branchOf(idle), 'work/next');
+  assert.equal(git(idle, 'rev-parse', 'HEAD'), git(dir, 'rev-parse', 'main'));
+  assert.equal(existsSync(join(idle, 'out/dev/obj/a.o')), true);
+  assert.equal(existsSync(join(dir, '.claude/worktrees/next')), false);
+});
+
+test('a dirty, a busy, a beating, a just made and an unpushed worktree are left as they are, and the new one says why', async () => {
+  const dir = repo();
+  const dirty = tree(dir, 'dirty');
+  put(join(dirty, 'a.txt'), 'changed');
+  const busy = tree(dir, 'busy');
+  const beating = tree(dir, 'beating');
+  put(join(dir, '.claude/logs/heartbeats/beating.json'), JSON.stringify({ t: new Date().toISOString(), event: 'post' }));
+  const local = tree(dir, 'local', { pushed: false });
+  const made = join(dir, '.claude/worktrees/made');
+  git(dir, 'worktree', 'add', '-q', made, '-b', 'work/made', 'main');
+  put(join(made, 'out/dev/Makefile'), '');
+  put(join(made, 'out/dev/a.o'), '');
+  const sleeper = spawn(process.execPath, ['-e', 'setTimeout(() => {}, 30000)', join(busy, 'out/dev')], { stdio: 'ignore' });
+  try {
+    await new Promise((done) => sleeper.once('spawn', done));
+    const added = addWorktree(dir, 'next', 'work/next', 'main', { processes: running() });
+    assert.equal(added.reused, null);
+    assert.equal(added.tree, join(dir, '.claude/worktrees/next'));
+    const why = added.because.join('\n');
+    assert.match(why, /dirty: it holds uncommitted work/);
+    assert.match(why, /busy: a process runs in it/);
+    assert.match(why, /beating: an agent worked in it/);
+    assert.match(why, /local: its HEAD is not pushed/);
+    assert.match(why, /made: its branch work\/made was just made/);
+    for (const [at, name] of [[dirty, 'dirty'], [busy, 'busy'], [beating, 'beating'], [local, 'local'], [made, 'made']] as const) {
+      assert.equal(branchOf(at), `work/${name}`);
+    }
+  } finally {
+    sleeper.kill();
+  }
+});
+
+test('none built: a new worktree, and it says so; --fresh never reuses; the caller\'s own worktree is never switched', () => {
+  const dir = repo();
+  tree(dir, 'bare', { built: false });
+  const first = addWorktree(dir, 'one', 'work/one', 'main', { processes: NOBODY });
+  assert.deepEqual(first.because, ['no worktree holds a built build folder']);
+  const idle = tree(dir, 'idle');
+  const second = addWorktree(dir, 'two', 'work/two', 'main', { processes: NOBODY, fresh: true });
+  assert.equal(second.tree, join(dir, '.claude/worktrees/two'));
+  assert.equal(branchOf(idle), 'work/idle');
+  assert.deepEqual([...survey(dir, { env: process.env, caller: join(idle, 'out'), processes: NOBODY })].map((s) => s.why), ['this session works in it']);
+});
+
+test('a process whose working folder is in the worktree keeps it', () => {
+  const dir = repo();
+  const idle = tree(dir, 'idle');
+  const [found] = [...survey(dir, { env: process.env, processes: { rows: [], cwds: new Map([[7, join(idle, 'out')]]) } })];
+  assert.equal(found?.why, 'a process runs in it (pid 7)');
+});

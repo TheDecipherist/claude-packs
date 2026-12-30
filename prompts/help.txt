@@ -96,9 +96,10 @@ The machine:
                      whole build through buildq may take them with nobody at the machine)
   daemon status|stop
                      the project's resident hook runner, from its pid file: pid, age, kit hash, events served, memory; stop ends it
-  worktree add <name> --branch <b> --from <ref> | worktree link <name>
-                     a worktree at .claude/worktrees/<name> on a new branch, with each look's git-ignored reference
-                     picture linked to the main checkout's copy (link: the same for a worktree already made)
+  worktree add <name> --branch <b> --from <ref> [--fresh] | worktree link <name>
+                     a new branch in an idle worktree that already holds a built build folder (its build is incremental),
+                     else (or with --fresh) in a new one at .claude/worktrees/<name>, with each look's git-ignored
+                     reference picture linked to the main checkout's copy (link: the same for a worktree already made)
   worktree prune-builds [--dry-run]
                      clears the CMake build trees under out/ and build/ of worktrees whose work is on origin/<trunk> and
                      that hold no tracked change (--dry-run lists them); never build/evidence or the main checkout
