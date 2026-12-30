@@ -42,7 +42,7 @@ export function keptBecause(main: string, worktree: string, trunk: string): stri
 }
 
 /** What inside a build tree stays: build/evidence, tracked files, and any worktree registered inside this one (paths from `worktree`). */
-function staying(worktree: string): string[] {
+export function staying(worktree: string): string[] {
   const tracked = git(worktree, ['ls-files', '-z', '--', ...ROOTS]);
   if (!tracked.ok) throw new Error(`git ls-files failed in ${worktree}: nothing cleared there`);
   const nested = git(worktree, ['worktree', 'list', '--porcelain']).stdout.split('\n').filter((l) => l.startsWith('worktree '))
@@ -51,7 +51,7 @@ function staying(worktree: string): string[] {
 }
 
 /** Removes `at` but for what stays. Refuses any path that is not under the worktree's own out/ or build/. */
-function clear(worktree: string, at: string, keep: readonly string[]): void {
+export function clear(worktree: string, at: string, keep: readonly string[]): void {
   const rel = relative(worktree, at);
   if (!/^(out|build)(\/|$)/.test(rel)) throw new Error(`refused to remove "${at}": not under out/ or build/ of ${worktree}`);
   if (!keep.some((k) => k === rel || k.startsWith(`${rel}/`))) { rmSync(at, { recursive: true, force: true }); return; }

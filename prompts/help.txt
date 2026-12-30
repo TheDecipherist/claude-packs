@@ -102,6 +102,11 @@ The machine:
                      reference picture linked to the main checkout's copy (link: the same for a worktree already made)
   worktree base      the project's base worktree (layout.json guards.git.baseWorktree): made if missing, brought to the
                      trunk and built; never switched or deleted
+  clean [--apply] [--force]
+                     what the disk holds: each worktree's build size, branch, landed, idle or pooled, the scratch output,
+                     evidence, .pack-new files, the compiler cache and the largest build folder's targets. Deletes nothing
+                     without --apply, which clears the build folders of idle worktrees outside the reuse pool (oldest
+                     first) and scratch older than guards.disk.scratchDays (7) that no tracked file names
   worktree prune-builds [--dry-run] [--force]
                      keeps the reuse pool (the base and the guards.disk.keepBuilt newest built, 3), oldest first, and
                      not while the compiler cache is nearly full (--force)

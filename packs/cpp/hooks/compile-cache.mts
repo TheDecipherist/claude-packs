@@ -6,12 +6,14 @@
 // with no C++ and a machine without ccache pass. The rule builds-share-one-compiler-cache says why.
 // It also watches the cache (KWB-581), at a session's start and on a build it lets through: nearly full, or entries thrown out
 // since the last look, is said once a session with the command that raises it. It never blocks for that (lib/ccache-watch.mts).
+// With it, the project's build output past `guards.disk.warnGb` (KWB-590, lib/disk-watch.mts).
 // `--selftest` proves it.
 import { spawnSync } from 'node:child_process';
 import { chmodSync } from 'node:fs';
 import { delimiter } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { watchCache } from './lib/ccache-watch.mts';
+import { measure, watchDisk } from './lib/disk-watch.mts';
 import { cacheFix, ccacheInstalled, foldersBuiltBy, uncachedBuild } from './lib/compile-cache.mts';
 import { contextOf, isMain, runAsHook } from './lib/hook-log.mts';
 import { missingFlags } from './lib/shared-sources.mts';
@@ -31,10 +33,12 @@ function unshared(cmd: string, cwd: string, env: Readonly<Record<string, string 
     'Every worktree shares one: run it as `node .claude/tools/cmake-shared.mjs configure <the same arguments>`.' : null;
 }
 
-/** COMPILE_CACHE_FREE_BYTES names the disk's free space, as a selftest does; else the disk is asked. */
-function watched(name: 'SessionStart' | 'PreToolUse', session: string, env: Readonly<Record<string, string | undefined>>): Verdict {
+/** The compiler cache's state and the build output's size (KWB-590). COMPILE_CACHE_FREE_BYTES names the disk's free space, as a
+ *  selftest does; else the disk is asked. */
+function watched(name: 'SessionStart' | 'PreToolUse', session: string, env: Readonly<Record<string, string | undefined>>, main: string, cache: boolean): Verdict {
   const said = env['COMPILE_CACHE_FREE_BYTES'];
-  const notice = watchCache({ env, session, ...(said ? { free: () => Number(said) } : {}) });
+  const notice = [cache ? watchCache({ env, session, ...(said ? { free: () => Number(said) } : {}) }) : '', watchDisk({ env, session, main })]
+    .filter(Boolean).join('\n');
   return notice ? say({ systemMessage: notice, hookSpecificOutput: { hookEventName: name, additionalContext: notice } }) : pass;
 }
 
@@ -46,12 +50,12 @@ export const hook: Hook = (event, ctx) => {
   const said = ctx.env['COMPILE_CACHE_INSTALLED'];
   const installed = (): boolean => (said ? said === 'yes' : ccacheInstalled());
   const session = String(event.session_id ?? '');
-  if (start) return installed() ? watched('SessionStart', session, ctx.env) : pass;
+  if (start) return watched('SessionStart', session, ctx.env, ctx.projectDir, installed());
   const cwd = event.cwd ?? ctx.projectDir;
   const own = unshared(cmd, cwd, ctx.env);
   if (own) return say({ hookSpecificOutput: { hookEventName: 'PreToolUse', additionalContext: own } });
   const bare = uncachedBuild(cmd, cwd, installed);
-  if (!bare) return foldersBuiltBy(cmd, cwd).length && installed() ? watched('PreToolUse', session, ctx.env) : pass;
+  if (!bare) return foldersBuiltBy(cmd, cwd).length ? watched('PreToolUse', session, ctx.env, ctx.projectDir, installed()) : pass;
   return refuse(`BLOCKED by compile-cache: ${bare} is configured without the shared compiler cache, so every worktree ` +
     `compiles everything again.\n${cacheFix}\n`);
 };
@@ -123,6 +127,12 @@ export function selftest(): number {
   const none = told(start('s5'), 'no');
   stats(5_000_000, 7);
   const grown = told(start('s6'));
+  // KWB-590: a project whose measured build output is past its limit (planted at 0) is told at a session's start
+  const big = scratchDir('cp-disk-big-');
+  put(`${big}/.claude/layout.json`, toJson({ folders: {}, guards: { disk: { warnGb: 0 } } }));
+  put(`${big}/out/dev/CMakeCache.txt`, C);
+  measure(big, env);
+  const disk = spawnSync(process.execPath, [self], { cwd: big, input: toJson({ ...start('s7'), cwd: big }), encoding: 'utf8', env: { ...env, CLAUDE_PROJECT_DIR: big, COMPILE_CACHE_INSTALLED: 'no' } }).stdout ?? '';
   const said = (cmd: string): boolean => told({ hook_event_name: 'PreToolUse', ...bashOf(cmd, dir) }).includes('its own copy of JUCE 9.0.5');
   return verdicts('compile-cache', [
     ['KWB-585: a configure with no shared framework source is told', said('cmake -S . -B out'), true],
@@ -134,6 +144,7 @@ export function selftest(): number {
     ['KWB-581: a command that builds nothing says nothing', notABuild, ''],
     ['KWB-581: no ccache on the machine: the watch is silent', none, ''],
     ['KWB-581: cleanups that grew are said', grown.includes('0 -> 7'), true],
+    ['KWB-590: build output past its limit is said, with the command, ccache or not', disk.includes('disk-watch') && disk.includes('kit.mjs clean'), true],
     ['a build of an uncached folder, through the queue', run('node .claude/tools/buildq.mjs cmake --build bare --target X', 'yes'), true],
     ['ninja in an uncached folder', run('node .claude/tools/buildq.mjs ninja -C bare X', 'yes'), true],
     ['a cached folder builds', run('node .claude/tools/buildq.mjs cmake --build cached --target X', 'yes'), false],

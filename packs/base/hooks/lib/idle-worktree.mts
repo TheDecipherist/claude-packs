@@ -4,6 +4,7 @@
 //   buildTrees, builtFolders            from lib/built.mts
 //   hasOwnCommit(tree, env, branch)     whether the branch was ever worked on (a commit in its reflog)
 //   survey(main, how)                   each worktree with a built folder: idle, or why it is not
+//   whyBusy(main, tree, how)            one worktree judged now (`clean`, just before it removes anything)
 // Idle: not the base, not the caller's, not locked, nothing uncommitted, no process in it, no agent's heartbeat lately, HEAD on the remote, and
 // not one just made or switched that nobody has committed in yet.
 import { spawnSync } from 'node:child_process';
@@ -105,13 +106,20 @@ function busy(main: string, tree: string, locked: boolean, how: Survey & { proce
   return 'its HEAD is not pushed';
 }
 
+/** The worktrees git has locked, by real path. */
+const lockedIn = (main: string, env: GitEnv): Set<string> => new Set(git(main, env, ['worktree', 'list', '--porcelain']).stdout.split('\n\n')
+  .filter((e) => /^locked/m.test(e)).map((e) => real(e.match(/^worktree (.+)$/m)?.[1] ?? '')));
+
+/** Why one worktree may not be switched or cleared, judged now; null when it is idle. */
+export const whyBusy = (main: string, tree: string, how: Survey): string | null =>
+  busy(main, tree, lockedIn(main, how.env).has(real(tree)), { ...how, processes: how.processes ?? running() });
+
 export interface Surveyed { tree: string; built: string[]; why: string | null }
 
 /** Each worktree under .claude/worktrees that holds a built folder, idle (`why` null) or not, judged one at a time as it is read. */
 export function* survey(main: string, how: Survey): Generator<Surveyed> {
   let processes = how.processes;
-  const locked = new Set(git(main, how.env, ['worktree', 'list', '--porcelain']).stdout.split('\n\n')
-    .filter((e) => /^locked/m.test(e)).map((e) => real(e.match(/^worktree (.+)$/m)?.[1] ?? '')));
+  const locked = lockedIn(main, how.env);
   for (const tree of listWorktrees(main)) {
     const built = builtFolders(tree);
     if (!built.length) continue;

@@ -16,6 +16,8 @@
     "hooks/lib/asked-index.mts": [],
     "hooks/lib/background-agents.mts": ["test/hooks/base/agents-held.test.mts"],
     "hooks/lib/disk.mts": ["test/unit/kit-prune.test.mts"],
+    "hooks/lib/build-census.mts": ["test/unit/kit-clean.test.mts"],
+    "hooks/lib/disk-watch.mts": ["test/unit/kit-clean.test.mts"],
     "hooks/lib/check-hits.mts": ["test/hooks/base/lesson-checks.test.mts", "test/kit-faults-order.test.mts"],
     "hooks/lib/checks-compiled.mts": ["test/unit/hooks-lib/checks-compiled.test.mts"],
     "hooks/lib/dup-match.mts": ["test/unit/hooks-lib/index-cost.test.mts"],

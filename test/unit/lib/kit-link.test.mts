@@ -40,7 +40,7 @@ test('a project that pins the published kit is linked to the checkout: package.j
 test('run from a worktree of the project, the path is still relative to the project root, never to the worktree', () => {
   const { kit, project } = rig();
   const worktree = join(project, '.claude/worktrees/kit2install');
-  const main = readText(join(project, 'package.json'));
+  const main = readText(join(project, 'package.json')) ?? '';
   put(join(worktree, 'package.json'), main);
   assert.equal(projectRoot(worktree), project);
   linkKit(worktree, kit, () => {});

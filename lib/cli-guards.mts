@@ -9,7 +9,7 @@ import { freshOrRerun } from './build-fresh.mts';
 
 const OWN_FLAGS = new Set(['logs', 'status', 'top', 'daemon', 'symmetry']);   // these read their own flags from the words as typed
 /** The flags a command takes besides the shared switches and value flags. */
-const EXTRA_FLAGS: Readonly<Record<string, readonly string[]>> = { init: ['--auto'], scan: ['--prompt'] };
+const EXTRA_FLAGS: Readonly<Record<string, readonly string[]>> = { init: ['--auto'], scan: ['--prompt'], clean: ['--apply'] };
 
 export const helpRequested = (argv: readonly string[]): boolean => argv.includes('--help') || argv.includes('-h');
 

@@ -13,6 +13,7 @@ import { preflight } from './cli-guards.mts';
 import { doctor } from './doctor.mts';
 import { fixPlan } from './fix-plan.mts';
 import { globalAdd, globalDoctor, globalRemove } from './global.mts';
+import { cleanCommand } from './kit-clean.mts';
 import { blockPacks, installFrom, readInstallBlock } from './install-block.mts';
 import { lockCommand } from './kit-lock.mts';
 import { ensureBase } from './kit-base.mts';
@@ -269,6 +270,7 @@ const COMMANDS: Record<string, Command> = {
     return dupScan(run.dir);
   },
   worktree: (run) => worktreeCommand(run.dir, run.rest, run.value, console.log, run.dryRun, run.fresh, run.force),
+  clean: (run) => cleanCommand(run.dir, console.log, { apply: run.argv.includes('--apply'), force: run.force }),
   lock: (run) => lockCommand(run.rest[0] ?? '', run.dir, { force: run.force, branch: run.value['--branch'] }),
   list: () => listPacks(),
 };
