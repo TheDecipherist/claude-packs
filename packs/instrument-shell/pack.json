@@ -21,6 +21,9 @@
     "tools/route-table.mts": [
       "test/tools/instrument-shell/route-table.test.mts"
     ],
+    "tools/view-state-gate.h": [
+      "test/tools/instrument-shell/view-state-gate.test.mts"
+    ],
     "tools/rack-join.mts": [
       "test/tools/instrument-shell/rack-join.test.mts"
     ]
