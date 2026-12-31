@@ -25,6 +25,10 @@ The measurements, how the Go proxy works and everything added since 1.8.2: [What
 The last five releases: what was added, changed, fixed and made faster.
 
 <!-- generated:changelog:start -->
+**2.1.53** (2026-12-31)
+
+- Fixed: kit: `test:changed` chooses the tests that list every hook when a pack hook is added, renamed or registered, so a hook missing from the hooks page no longer ships (KWB-648)
+
 **2.1.52** (2026-12-31)
 
 - Added: synth-creator, fast-form-owed: a call, test or measurement past five minutes is named by time-guard and the turn's end asks for a bug entry naming it with its fast form (KWB-644)
@@ -53,14 +57,6 @@ The last five releases: what was added, changed, fixed and made faster.
 **2.1.49** (2026-12-30)
 
 - Fixed: synth-creator, build-sweep: only a build tree goes (a folder with CMakeCache.txt, build.ninja or the like), never scratch, evidence, a tracked file, the base worktree or the reuse pool; it removes nothing until layout.json says "guards": { "disk": { "sweep": true } }, saying what it would take; each removal is logged in .claude/logs/build-sweep.jsonl (KWB-640)
-
-**2.1.48** (2026-12-30)
-
-- Changed: A pack's pieces are on by default: `update` switches on every hook and check of an installed pack, the new ones included; a piece stays off only by a decision with its reason, the pack's `offByDefault` or the project's `declined` in `.claude/layout.json` (KWB-626)
-- Changed: synth-creator: app-proof owes the guard proof and every part (`follows.entries`, `follows.pictures`, `controls.reset`, `controls.display`) unless the layout sets it `false`; pacing stays owed where the engine is the firmware (KWB-626)
-- Changed: doctor is red on an `appProof` part set `false` with no reason in `declined["appProof.<name>[.<part>]"]` (KWB-626)
-- Fixed: `new` and the sync seed write the sync probe under the project's tests folder from its layout, not a fixed `tests/` (KWB-631)
-- Fixed: base: the pack manifests name every hook lib and selftest, and two selftest helpers are shared (`withFiles`, `judgedBy`), so the copy floor holds (KWB-628)
 
 Every release: [CHANGELOG.md](https://github.com/TheDecipherist/claude-packs/blob/main/CHANGELOG.md).
 <!-- generated:changelog:end -->
