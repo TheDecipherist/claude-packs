@@ -65,6 +65,7 @@ Anything used more than once is one template, and it is tested once. `test-the-t
 | `once-only` | Write, Bash | Refuses a duplicate of code as written |
 | `secrets-guard` | Write, Bash | Refuses a secret in code, or a secret file in git |
 | `untrusted-boundary` | Write, Bash | Refuses a model call with outside text and no per-call boundary |
+| `parallel-waits` | Write, Bash | Refuses added work that waits in turn where nothing makes it wait (an await or blocking call per item, two independent in a row, a Go test with no t.Parallel()) in JS, TS, Python, Go or shell, and a test or build run one job at a time, unless `in turn: <why>` says why |
 | `dispatch-once` | Write, Bash | Refuses a `switch` on a kind already switched on in another file. In Rust, a second lookup table on an enum, outside the enum |
 | `template-law` | Write, Bash | Refuses a copy, a near copy or a function made again |
 | `code-shape` | Write, Bash | Refuses wide lines, packed lines, long functions, long parameter lists |
@@ -161,7 +162,7 @@ This project has no working language server for Go, so finding a definition or a
 ## Every hook
 
 <!-- generated:all-hooks:start -->
-82 hooks in 10 packs.
+83 hooks in 10 packs.
 
 **audio-core**
 
@@ -195,6 +196,7 @@ This project has no working language server for Go, so finding a definition or a
 - [`once-only`](catalog/hooks/base/once-only.md): Refuses a duplicate of code as written
 - [`secrets-guard`](catalog/hooks/base/secrets-guard.md): Refuses a secret in code, or a secret file in git
 - [`untrusted-boundary`](catalog/hooks/base/untrusted-boundary.md): Refuses a model call with outside text and no per-call boundary
+- [`parallel-waits`](catalog/hooks/base/parallel-waits.md): Refuses a write that adds work waiting in turn where nothing makes it wait (an await or blocking call in a loop over items, two independent ones in a row, a Go test with no t.Parallel()) in JavaScript, TypeScript, Python, Go or shell, and a test or build command run one job at a time, unless an `in turn: <why>` comment says why
 - [`dispatch-once`](catalog/hooks/base/dispatch-once.md): Refuses a `switch` on a kind already switched on in another file. In Rust, a second lookup table on an enum, outside the enum
 - [`template-law`](catalog/hooks/base/template-law.md): Refuses a copy, a near copy or a function made again
 - [`code-shape`](catalog/hooks/base/code-shape.md): Refuses wide lines, packed lines, long functions, long parameter lists

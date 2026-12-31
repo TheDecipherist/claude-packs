@@ -6,10 +6,12 @@ import { scratchFolder } from './layout.mjs';
 import { join } from 'node:path';
 import { repoOf } from './project.mjs';
 /** True when git ignores a file inside `folder` (a folder not yet made counts: the pattern decides). */
-export function gitIgnores(root, folder, env) {
+export const gitIgnores = (root, folder, env) => gitIgnoresPath(root, `${folder}/x`, env);
+/** Whether git ignores this path of the project (a tracked file is not ignored, whatever a pattern says). */
+export function gitIgnoresPath(root, path, env) {
     if (repoOf(join(root, 'x')) === null)
         return false; // no repository to ask: no process to start (KWB-600)
-    return gitRun(['check-ignore', '-q', '--', `${folder}/x`], { cwd: root, env }).ok;
+    return gitRun(['check-ignore', '-q', '--', path], { cwd: root, env }).ok;
 }
 /** A build-output glob's folder: "build/**" is build, "out/*.o" is out; a glob with no folder names none. */
 const folderOfGlob = (glob) => {

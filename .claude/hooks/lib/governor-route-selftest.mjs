@@ -15,7 +15,7 @@ function rewritten(stdout) {
     return typeof input?.['command'] === 'string' ? input['command'] : '';
 }
 export function selftest() {
-    const dir = scratchProject({ '.claude/tools/governed.mjs': '// planted\n' });
+    const dir = scratchProject({ '.claude/tools/governed.mjs': '// planted\n', 'tools/judges.py': 'from concurrent.futures import ProcessPoolExecutor\n', 'tools/one.py': 'print(1)\n' });
     const bare = scratchProject({ 'a.txt': 'x\n' });
     const before = snapshot(dir);
     const saved = { ...process.env };
@@ -31,6 +31,9 @@ export function selftest() {
                     tool_input: { command: 'npm test', timeout: 9000 } }).stdout))?.['hookSpecificOutput'])?.['updatedInput'])?.['timeout'] === 9000, true],
             ['cmake --build is a build', sh('cmake --build build').includes('--for build'), true],
             ['go test -fuzz is a fuzzer', sh('go test -fuzz=FuzzX ./proxy/').includes('--for fuzz'), true],
+            ['KWB-636: a script that runs a batch of its own is governed', sh('python3 tools/judges.py --all').includes('--for other --want 4 -- python3 tools/judges.py'), true],
+            ['one after a cd is read from there', sh('cd tools && python3 judges.py').includes('--for other'), true],
+            ['a script that runs one thing is left alone', sh('python3 tools/one.py'), ''],
             ['ls is left alone', sh('ls -la'), ''],
             ['a command already governed is left alone', sh(`node ${dir}/.claude/tools/governed.mjs --for test -- npm test`), ''],
             ['a pipe whose heavy part is not first is left alone', sh('cat list | npm test'), ''],

@@ -64,6 +64,7 @@ async function ensure(name) {
 }
 /** A preloaded worker (the first few of the pool) imports every hook at start, so the first events of a session find them loaded. */
 async function load() {
+    // in turn: [deferred] KWB-691: importing the preload at once is unmeasured against a session's first events
     if (data.preload === true)
         for (const name of data.hooks)
             await ensure(name);

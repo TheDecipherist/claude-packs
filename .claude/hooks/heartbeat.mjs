@@ -5,11 +5,13 @@
 // The status line and `status` read it: what each agent is doing and how long ago, a long call as running, and nothing
 // for minutes as quiet. The agent is the worktree its call works in: its cwd, else the first worktree path the call names,
 // else the worktree its agent id last worked in. It refuses nothing, and writes only inside the project.
+// It also writes the session's lease (lib/session-lease.mts, KWB-649): the folders a live session holds, so none is switched.
 // A recorder on the hook contract (typescript order W4): it writes files and refuses nothing; the time is the event's (`ctx.now`).
 import { mkdirSync } from 'node:fs';
 import { isAbsolute, join, resolve } from 'node:path';
 import { contextOf, isMain, runAsHook } from './lib/hook-log.mjs';
 import { readJson, writeJson } from './lib/json.mjs';
+import { recordSession } from './lib/session-lease.mjs';
 import { runHook, scratchProject, verdicts } from './lib/selftest.mjs';
 import { pass } from './lib/verdict.mjs';
 import { fileURLToPath } from 'node:url';
@@ -49,6 +51,7 @@ export const hook = (ev, ctx) => {
         return pass; // not a refusal: a heartbeat only records
     const session = resolve(ctx.env['CLAUDE_PROJECT_DIR'] || ev.cwd || ctx.cwd);
     const root = mainOf(session);
+    recordSession(root, ev, ctx.env, ctx.now);
     const name = agentOf(ev, root, session);
     if (!name)
         return pass; // not a refusal: a call outside the project is not this project's agent

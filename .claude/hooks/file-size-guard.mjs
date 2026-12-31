@@ -10,7 +10,8 @@ import { matchesAny } from './lib/glob.mjs';
 import { isContent } from './lib/content.mjs';
 import { isMain, runAsHook } from './lib/hook-log.mjs';
 import { checkoutRoot } from './lib/project.mjs';
-import { runHook, scratchProject, snapshot, verdicts, writeOf, writtenSince } from './lib/selftest.mjs';
+import { git, runHook, scratchProject, snapshot, verdicts, writeOf, writtenSince } from './lib/selftest.mjs';
+import { gitIgnoresPath } from './lib/scratch-advice.mjs';
 import { extsOf } from './lib/source-exts.mjs';
 import { pass, refuse } from './lib/verdict.mjs';
 import { layoutOfWrite } from './lib/write-layout.mjs';
@@ -34,9 +35,11 @@ export const hook = (event, ctx) => {
     for (const w of writesOf(event, ctx.cwd, ctx.env)) {
         if (w.after === null || relative(ctx.projectDir, w.path).startsWith('..'))
             continue;
-        const rel = relative(checkoutRoot(ctx.projectDir, w.path, ctx.cwd), w.path);
+        const root = checkoutRoot(ctx.projectDir, w.path, ctx.cwd);
+        const rel = relative(root, w.path);
         const msg = verdict(rel, w.before, w.after, layoutOfWrite(ctx, w.path).maxFileLines ?? 300);
-        if (msg)
+        // a file git ignores (out/scratch, a build's own) is no source of the project (KWB-639); git is asked only past the limit
+        if (msg && !gitIgnoresPath(root, rel, ctx.env))
             return refuse(msg);
     }
     return pass;
@@ -65,7 +68,13 @@ export function selftest() {
         ['a .mts is code (W1.6)', verdict('lib/sync.mts', '', 'x\n'.repeat(301), 300) !== null],
         ['a .cts is code (W1.6)', verdict('lib/old.cts', '', 'x\n'.repeat(301), 300) !== null],
     ];
+    // KWB-639: the ignored scratch folder is no source; the same file among the tools is
+    const repo = scratchProject({ '.gitignore': 'out/\n' });
+    git(repo, 'init', '-q');
+    const long = (file) => runHook(hookFile, repo, writeOf(`${repo}/${file}`, 'x\n'.repeat(320))).status;
     return verdicts('file-size-guard', [
+        ['320 lines in the git-ignored out/scratch pass', long('out/scratch/x.py'), 0],
+        ['320 lines in tools are refused', long('tools/x.py'), 2],
         ...cases.map(([label, ok]) => [label, ok, true]),
         ['the layout\'s maxFileLines is the limit (50): 51 lines refused', write('src/a.cpp', 'x\n'.repeat(51)), 2],
         ['the layout\'s limit holds at 50 lines', write('src/b.cpp', 'x\n'.repeat(50)), 0],

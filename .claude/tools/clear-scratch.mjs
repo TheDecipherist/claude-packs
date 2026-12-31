@@ -10,6 +10,7 @@ import { isAbsolute, join, relative, resolve } from 'node:path';
 import { contextOf, isMain } from '../hooks/lib/hook-log.mjs';
 import { readLayout, scratchFolder } from '../hooks/lib/layout.mjs';
 import { checkoutRoot } from '../hooks/lib/project.mjs';
+import { reaches, recordingsOf } from '../hooks/lib/recordings.mjs';
 const within = (base, path) => {
     const rel = relative(base, path);
     return rel === '' || (!rel.startsWith('..') && !isAbsolute(rel));
@@ -40,6 +41,10 @@ export function clearScratch(root, dir, cwd, say) {
     if (!within(base, target)) {
         const link = asked !== target ? ` (it leads to ${target})` : '';
         say(`clear-scratch: ${asked}${link} is outside the scratch folder ${base}: refused, nothing removed`);
+        return 1;
+    }
+    if (reaches(target, recordingsOf(root, process.env['HOME']))) {
+        say(`clear-scratch: ${target} holds the recordings (layout.json "recordings"): refused, nothing removed`);
         return 1;
     }
     let removed = 0;

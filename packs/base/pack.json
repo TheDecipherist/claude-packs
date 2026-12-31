@@ -6,1023 +6,323 @@
   "fits": [],
   "requires": [],
   "tests": {
-    "hooks/lib/shell-vars.mts": [
-      "test/hooks/synth-creator/build-guard.test.mts"
-    ],
-    "hooks/lib/ccache-watch.mts": [
-      "test/unit/hooks-lib/ccache-watch.test.mts"
-    ],
-    "hooks/lib/ccache.mts": [
-      "test/unit/hooks-lib/ccache-watch.test.mts"
-    ],
-    "hooks/lib/full-run.mts": [
-      "test/hooks/base/suite-once.test.mts"
-    ],
-    "hooks/lib/kept-caches.mts": [
-      "test/unit/hooks-lib/delete-guard.test.mts"
-    ],
-    "hooks/lib/kit-link-fit.mts": [
-      "test/unit/hooks-lib/kit-link-fit.test.mts"
-    ],
-    "hooks/lib/long-run.mts": [
-      "test/unit/hooks-lib/long-run.test.mts"
-    ],
-    "hooks/lib/program-flow.mts": [
-      "test/unit/hooks-lib/program-writes.test.mts"
-    ],
-    "hooks/lib/program-handed.mts": [
-      "test/unit/hooks-lib/program-writes.test.mts"
-    ],
-    "hooks/lib/program-sites.mts": [
-      "test/unit/hooks-lib/program-writes.test.mts"
-    ],
-    "hooks/lib/run-loose.mts": [
-      "test/unit/run-loose.test.mts"
-    ],
-    "hooks/lib/shape-cites.mts": [
-      "test/unit/hooks-lib/shape-code.test.mts"
-    ],
-    "hooks/lib/shared-sources.mts": [
-      "test/tools/cpp/cmake-shared.test.mts"
-    ],
-    "hooks/lib/built.mts": [
-      "test/unit/idle-worktree.test.mts"
-    ],
-    "hooks/lib/idle-worktree.mts": [
-      "test/unit/idle-worktree.test.mts"
-    ],
-    "hooks/lib/session-lease.mts": [
-      "test/unit/idle-worktree.test.mts"
-    ],
-    "hooks/lib/spare-output.mts": [
-      "test/unit/hooks-lib/delete-guard.test.mts"
-    ],
-    "hooks/lib/reuse-pool.mts": [
-      "test/unit/hooks-lib/delete-guard.test.mts",
-      "test/unit/kit-prune.test.mts"
-    ],
-    "hooks/lib/delete-guard.mts": [
-      "test/unit/hooks-lib/delete-guard.test.mts"
-    ],
-    "hooks/lib/worktree-advice.mts": [
-      "test/unit/hooks-lib/delete-guard.test.mts"
-    ],
-    "hooks/lib/step-finish.mts": [
-      "test/unit/hooks-lib/step-finish.test.mts",
-      "test/hooks/synth-creator/app-proof.test.mts",
-      "test/hooks/audio-core/coupling-gate.test.mts"
-    ],
+    "hooks/lib/shell-vars.mts": ["test/hooks/synth-creator/build-guard.test.mts"],
+    "hooks/lib/ccache-watch.mts": ["test/unit/hooks-lib/ccache-watch.test.mts"],
+    "hooks/lib/ccache.mts": ["test/unit/hooks-lib/ccache-watch.test.mts"],
+    "hooks/lib/full-run.mts": ["test/hooks/base/suite-once.test.mts"],
+    "hooks/lib/kept-caches.mts": ["test/unit/hooks-lib/delete-guard.test.mts"],
+    "hooks/lib/kit-link-fit.mts": ["test/unit/hooks-lib/kit-link-fit.test.mts"],
+    "hooks/lib/long-run.mts": ["test/unit/hooks-lib/long-run.test.mts"],
+    "hooks/lib/program-flow.mts": ["test/unit/hooks-lib/program-writes.test.mts"],
+    "hooks/lib/program-handed.mts": ["test/unit/hooks-lib/program-writes.test.mts"],
+    "hooks/lib/program-sites.mts": ["test/unit/hooks-lib/program-writes.test.mts"],
+    "hooks/lib/run-loose.mts": ["test/unit/run-loose.test.mts"],
+    "hooks/lib/shape-cites.mts": ["test/unit/hooks-lib/shape-code.test.mts"],
+    "hooks/lib/shared-sources.mts": ["test/tools/cpp/cmake-shared.test.mts"],
+    "hooks/lib/built.mts": ["test/unit/idle-worktree.test.mts"],
+    "hooks/lib/idle-worktree.mts": ["test/unit/idle-worktree.test.mts"],
+    "hooks/lib/session-lease.mts": ["test/unit/idle-worktree.test.mts"],
+    "hooks/lib/spare-output.mts": ["test/unit/hooks-lib/delete-guard.test.mts"],
+    "hooks/lib/reuse-pool.mts": ["test/unit/hooks-lib/delete-guard.test.mts", "test/unit/kit-prune.test.mts"],
+    "hooks/lib/delete-guard.mts": ["test/unit/hooks-lib/delete-guard.test.mts"],
+    "hooks/lib/worktree-advice.mts": ["test/unit/hooks-lib/delete-guard.test.mts"],
+    "hooks/lib/step-finish.mts": ["test/unit/hooks-lib/step-finish.test.mts", "test/hooks/synth-creator/app-proof.test.mts", "test/hooks/audio-core/coupling-gate.test.mts"],
     "hooks/lib/asked-index.mts": [],
-    "hooks/refusal-watch.mts": [
-      "test/hooks/base/refusal-watch.test.mts"
-    ],
-    "hooks/lib/refusal-index.mts": [
-      "test/hooks/base/refusal-watch.test.mts"
-    ],
-    "hooks/lib/refusal-report.mts": [
-      "test/hooks/base/refusal-watch.test.mts"
-    ],
-    "hooks/lib/bug-running.mts": [
-      "test/integration/held-gates.test.mts"
-    ],
-    "hooks/lib/auto-fix.mts": [
-      "test/unit/hooks-lib/auto-fix.test.mts"
-    ],
-    "hooks/lib/log-retention.mts": [
-      "test/unit/hooks-lib/log-retention.test.mts"
-    ],
-    "hooks/lib/checkouts.mts": [
-      "test/unit/lib/logs-checkouts.test.mts"
-    ],
-    "hooks/lib/background-agents.mts": [
-      "test/hooks/base/agents-held.test.mts"
-    ],
-    "hooks/lib/wake.mts": [
-      "test/hooks/base/agents-held.test.mts"
-    ],
-    "hooks/lib/disk.mts": [
-      "test/unit/kit-prune.test.mts"
-    ],
-    "hooks/lib/build-census.mts": [
-      "test/unit/lib/kit-clean.test.mts"
-    ],
-    "hooks/lib/disk-watch.mts": [
-      "test/unit/lib/kit-clean.test.mts"
-    ],
-    "hooks/lib/check-hits.mts": [
-      "test/hooks/base/lesson-checks.test.mts",
-      "test/kit-faults-order.test.mts"
-    ],
-    "hooks/lib/checks-compiled.mts": [
-      "test/unit/hooks-lib/checks-compiled.test.mts"
-    ],
-    "hooks/lib/dup-match.mts": [
-      "test/unit/hooks-lib/index-cost.test.mts"
-    ],
+    "hooks/refusal-watch.mts": ["test/hooks/base/refusal-watch.test.mts"],
+    "hooks/lib/refusal-index.mts": ["test/hooks/base/refusal-watch.test.mts"],
+    "hooks/lib/refusal-report.mts": ["test/hooks/base/refusal-watch.test.mts"],
+    "hooks/lib/bug-running.mts": ["test/integration/held-gates.test.mts"],
+    "hooks/lib/auto-fix.mts": ["test/unit/hooks-lib/auto-fix.test.mts"],
+    "hooks/lib/log-retention.mts": ["test/unit/hooks-lib/log-retention.test.mts"],
+    "hooks/lib/checkouts.mts": ["test/unit/lib/logs-checkouts.test.mts"],
+    "hooks/lib/background-agents.mts": ["test/hooks/base/agents-held.test.mts"],
+    "hooks/lib/wake.mts": ["test/hooks/base/agents-held.test.mts"],
+    "hooks/lib/disk.mts": ["test/unit/kit-prune.test.mts"],
+    "hooks/lib/build-census.mts": ["test/unit/lib/kit-clean.test.mts"],
+    "hooks/lib/disk-watch.mts": ["test/unit/lib/kit-clean.test.mts"],
+    "hooks/lib/check-hits.mts": ["test/hooks/base/lesson-checks.test.mts", "test/kit-faults-order.test.mts"],
+    "hooks/lib/checks-compiled.mts": ["test/unit/hooks-lib/checks-compiled.test.mts"],
+    "hooks/lib/dup-match.mts": ["test/unit/hooks-lib/index-cost.test.mts"],
     "hooks/lib/dup-tokens.mts": [],
-    "hooks/lib/frame-gather.mts": [
-      "test/hooks/base/frame-gather.test.mts"
-    ],
-    "hooks/lib/git-config.mts": [
-      "test/hooks/base/commit-cost.test.mts"
-    ],
-    "hooks/lib/git-files.mts": [
-      "test/unit/hooks-lib/git-state.test.mts"
-    ],
+    "hooks/lib/frame-gather.mts": ["test/hooks/base/frame-gather.test.mts"],
+    "hooks/lib/git-config.mts": ["test/hooks/base/commit-cost.test.mts"],
+    "hooks/lib/git-files.mts": ["test/unit/hooks-lib/git-state.test.mts"],
     "hooks/lib/git-state-selftest.mts": [],
-    "hooks/lib/git-state.mts": [
-      "test/unit/hooks-lib/git-state.test.mts"
-    ],
-    "hooks/lib/hook-table.mts": [
-      "test/unit/hooks-lib/hook-table.test.mts",
-      "test/integration/proxy-install.test.mts"
-    ],
-    "hooks/lib/kit-fresh-refs.mts": [
-      "test/hooks/base/commit-cost.test.mts"
-    ],
-    "hooks/lib/last-prompt.mts": [
-      "test/unit/hooks-lib/last-prompt.test.mts"
-    ],
+    "hooks/lib/git-state.mts": ["test/unit/hooks-lib/git-state.test.mts"],
+    "hooks/lib/hook-table.mts": ["test/unit/hooks-lib/hook-table.test.mts", "test/integration/proxy-install.test.mts"],
+    "hooks/lib/kit-fresh-refs.mts": ["test/hooks/base/commit-cost.test.mts"],
+    "hooks/lib/last-prompt.mts": ["test/unit/hooks-lib/last-prompt.test.mts"],
     "hooks/lib/lines-back.mts": [],
-    "hooks/lib/merge-out.mts": [
-      "test/integration/resident-sampler.test.mts"
-    ],
+    "hooks/lib/merge-out.mts": ["test/integration/resident-sampler.test.mts"],
     "hooks/lib/program-named.mts": [],
     "hooks/lib/prompt-of.mts": [],
-    "hooks/lib/script-writes.mts": [
-      "test/unit/hooks-lib/program-writes.test.mts"
-    ],
-    "hooks/lib/run-projects.mts": [
-      "test/unit/hooks-lib/one-row-per-project.test.mts"
-    ],
-    "hooks/lib/proxy-wire-table.mts": [
-      "test/unit/lib/wire-owner.test.mts"
-    ],
+    "hooks/lib/script-writes.mts": ["test/unit/hooks-lib/program-writes.test.mts"],
+    "hooks/lib/run-projects.mts": ["test/unit/hooks-lib/one-row-per-project.test.mts"],
+    "hooks/lib/proxy-wire-table.mts": ["test/unit/lib/wire-owner.test.mts"],
     "hooks/lib/stop-cache-selftest.mts": [],
     "hooks/lib/stop-cache.mts": [],
     "hooks/lib/stop-look.mts": [],
-    "hooks/resident/dup-windows.mts": [
-      "test/unit/hooks-lib/index-cost.test.mts"
-    ],
+    "hooks/resident/dup-windows.mts": ["test/unit/hooks-lib/index-cost.test.mts"],
     "hooks/resident/options.mts": [],
-    "hooks/resident/sampling.mts": [
-      "test/hooks/base/resident-paths.test.mts"
-    ],
-    "hooks/resident/shutdown.mts": [
-      "test/hooks/base/frame-gather.test.mts"
-    ],
-    "hooks/resident/usage.mts": [
-      "test/unit/hooks-lib/resident-sampling.test.mts",
-      "test/unit/hooks-lib/status-keeper.test.mts"
-    ],
-    "hooks/resident/watchdog.mts": [
-      "test/unit/hooks-lib/resident-sampling.test.mts"
-    ],
-    "hooks/agent-ledger.mts": [
-      "test/hooks/base/agent-ledger.test.mts"
-    ],
-    "hooks/agent-model.mts": [
-      "test/hooks/base/agent-model.test.mts"
-    ],
-    "hooks/agents-held.mts": [
-      "test/hooks/base/agents-held.test.mts"
-    ],
-    "hooks/stay-inside.mts": [
-      "test/hooks/base/stay-inside.test.mts",
-      "test/unit/hooks-lib/start-project-run.test.mts"
-    ],
-    "hooks/library-first.mts": [
-      "test/hooks/base/library-first.test.mts"
-    ],
-    "hooks/lib/library-paths.mts": [
-      "test/hooks/base/library-first.test.mts"
-    ],
-    "hooks/lib/unattended.mts": [
-      "test/hooks/base/agents-held.test.mts",
-      "test/hooks/base/run-keeps-going.test.mts"
-    ],
-    "hooks/refusals-judged.mts": [
-      "test/hooks/base/refusals-judged.test.mts"
-    ],
-    "hooks/run-keeps-going.mts": [
-      "test/hooks/base/run-keeps-going.test.mts"
-    ],
-    "hooks/brief-guard-count.mts": [
-      "test/hooks/base/brief-guard-count.test.mts"
-    ],
-    "hooks/brief-guard.mts": [
-      "test/hooks/base/brief-guard-count.test.mts",
-      "test/hooks/base/brief-guard.test.mts"
-    ],
-    "hooks/code-shape.mts": [
-      "test/hooks/base/code-shape.test.mts"
-    ],
-    "hooks/dispatch-once.mts": [
-      "test/hooks/base/dispatch-once.test.mts"
-    ],
-    "hooks/file-size-guard.mts": [
-      "test/hooks/base/file-size-guard.test.mts"
-    ],
-    "hooks/folder-law.mts": [
-      "test/hooks/base/folder-law.test.mts"
-    ],
-    "hooks/git-guard.mts": [
-      "test/hooks/base/git-guard.test.mts"
-    ],
-    "hooks/governor-route.mts": [
-      "test/hooks/base/governor-route.test.mts"
-    ],
-    "hooks/heartbeat.mts": [
-      "test/hooks/base/heartbeat.test.mts"
-    ],
-    "hooks/inside-the-project.mts": [
-      "test/hooks/base/inside-the-project.test.mts",
-      "test/unit/hooks-lib/delete-guard.test.mts"
-    ],
-    "hooks/kit-fresh.mts": [
-      "test/hooks/base/kit-fresh.test.mts"
-    ],
-    "hooks/lesson-checks.mts": [
-      "test/hooks/base/lesson-checks-articles.test.mts",
-      "test/hooks/base/lesson-checks.test.mts"
-    ],
-    "hooks/lib/apply-edit.mts": [
-      "test/unit/hooks-lib/apply-edit.test.mts"
-    ],
-    "hooks/lib/audience.mts": [
-      "test/unit/hooks-lib/audience.test.mts"
-    ],
-    "hooks/lib/branches-ahead.mts": [
-      "test/unit/hooks-lib/git-guard-libs.test.mts",
-      "test/unit/hooks-lib/hub-rig.test.mts",
-      "test/unit/hooks-lib/push-form.test.mts",
-      "test/unit/hooks-lib/remote-heads.test.mts",
-      "test/unit/hooks-lib/stop-verdict.test.mts"
-    ],
-    "hooks/lib/brief-findings.mts": [
-      "test/unit/hooks-lib/brief-findings.test.mts"
-    ],
-    "hooks/lib/governor.mts": [
-      "test/unit/hooks-lib/governor.test.mts",
-      "test/integration/load-ask.test.mts",
-      "test/tools/base/governed.test.mts"
-    ],
-    "hooks/lib/governor-agents.mts": [
-      "test/hooks/base/governor-route.test.mts"
-    ],
-    "hooks/lib/heavy-commands.mts": [
-      "test/hooks/base/governor-route.test.mts"
-    ],
-    "hooks/lib/slow-calls.mts": [
-      "test/hooks/synth-creator/fast-form-owed.test.mts",
-      "test/hooks/synth-creator/time-guard.test.mts"
-    ],
-    "hooks/lib/recordings.mts": [
-      "test/unit/lib/recordings-check.test.mts",
-      "test/hooks/reverse-engineering/recordings-guard.test.mts"
-    ],
-    "hooks/lib/governor-hold.mts": [
-      "test/tools/base/governed-hold.test.mts"
-    ],
-    "hooks/lib/kit-fresh-lag.mts": [
-      "test/hooks/base/kit-fresh.test.mts"
-    ],
-    "hooks/lib/governor-route-selftest.mts": [
-      "test/hooks/base/governor-route.test.mts"
-    ],
-    "hooks/lib/governor-budget.mts": [
-      "test/unit/hooks-lib/governor.test.mts",
-      "test/integration/load-ask.test.mts"
-    ],
-    "hooks/lib/governor-policy.mts": [
-      "test/unit/hooks-lib/governor.test.mts",
-      "test/integration/load-ask.test.mts"
-    ],
-    "hooks/lib/governor-settings.mts": [
-      "test/unit/hooks-lib/governor.test.mts"
-    ],
-    "hooks/lib/governor-room.mts": [
-      "test/unit/hooks-lib/governor-room.test.mts"
-    ],
-    "hooks/lib/governor-cpu.mts": [
-      "test/unit/hooks-lib/governor-cpu.test.mts"
-    ],
-    "hooks/lib/build-steps.mts": [
-      "test/unit/hooks-lib/build-steps.test.mts"
-    ],
-    "hooks/lib/look-frame.mts": [
-      "test/hooks/base/look-gate.test.mts"
-    ],
-    "hooks/lib/look-states.mts": [
-      "test/hooks/base/look-gate.test.mts"
-    ],
-    "hooks/lib/governor-store.mts": [
-      "test/unit/hooks-lib/governor.test.mts"
-    ],
-    "hooks/lib/code-shapes.mts": [
-      "test/unit/hooks-lib/code-shapes.test.mts"
-    ],
-    "hooks/lib/command-prefix.mts": [
-      "test/unit/hooks-lib/command-prefix.test.mts"
-    ],
-    "hooks/lib/commands.mts": [
-      "test/unit/hooks-lib/shell-lex.test.mts"
-    ],
-    "hooks/lib/build-tree-selftest.mts": [
-      "test/hooks/cpp/compile-cache.test.mts"
-    ],
-    "hooks/lib/build-tree.mts": [
-      "test/hooks/cpp/compile-cache.test.mts"
-    ],
-    "hooks/lib/compile-cache.mts": [
-      "test/unit/hooks-lib/compile-cache.test.mts"
-    ],
-    "hooks/lib/content.mts": [
-      "test/unit/hooks-lib/content.test.mts"
-    ],
-    "hooks/lib/core-budget.mts": [
-      "test/unit/hooks-lib/core-budget.test.mts"
-    ],
-    "hooks/lib/build-folder.mts": [
-      "test/unit/hooks-lib/build-folder.test.mts"
-    ],
-    "hooks/lib/cpp-scan.mts": [
-      "test/unit/hooks-lib/cpp-scan.test.mts"
-    ],
-    "hooks/lib/crash-policy.mts": [
-      "test/unit/hooks-lib/crash-policy.test.mts"
-    ],
-    "hooks/lib/daemon-find.mts": [
-      "test/unit/lib/daemon-cli.test.mts",
-      "test/tools/base/statusline-daemon.test.mts"
-    ],
-    "hooks/lib/dup-index.mts": [
-      "test/unit/hooks-lib/dup-index.test.mts"
-    ],
-    "hooks/lib/child-group.mts": [
-      "test/hooks/base/hook-children.test.mts"
-    ],
-    "hooks/lib/dup.mts": [
-      "test/unit/hooks-lib/dup-index.test.mts",
-      "test/unit/hooks-lib/dup.test.mts"
-    ],
-    "hooks/lib/elements.mts": [
-      "test/unit/hooks-lib/elements.test.mts"
-    ],
-    "hooks/lib/event-log.mts": [
-      "test/unit/hooks-lib/event-log.test.mts"
-    ],
-    "hooks/lib/files.mts": [
-      "test/unit/hooks-lib/files.test.mts"
-    ],
-    "hooks/lib/function-shapes.mts": [
-      "test/unit/hooks-lib/function-shapes.test.mts"
-    ],
-    "hooks/lib/git-adds.mts": [
-      "test/unit/hooks-lib/git-adds.test.mts"
-    ],
-    "hooks/lib/git-auth.mts": [
-      "test/unit/hooks-lib/git-auth.test.mts"
-    ],
-    "hooks/lib/git-guard-selftest.mts": [
-      "test/hooks/base/git-guard.test.mts"
-    ],
-    "hooks/lib/git-run.mts": [
-      "test/unit/hooks-lib/git-run.test.mts"
-    ],
-    "hooks/lib/edit-window.mts": [
-      "test/unit/hooks-lib/shape.test.mts",
-      "test/unit/hooks-lib/shape-code.test.mts"
-    ],
-    "hooks/lib/git-parts.mts": [
-      "test/unit/hooks-lib/remote-heads.test.mts"
-    ],
-    "hooks/lib/rules-held.mts": [
-      "test/unit/lib/rules-held.test.mts"
-    ],
-    "hooks/resident/index-thread.mts": [
-      "test/hooks/base/resident-index-thread.test.mts"
-    ],
-    "hooks/lib/glob.mts": [
-      "test/unit/hooks-lib/glob.test.mts"
-    ],
-    "hooks/lib/hash.mts": [
-      "test/unit/hooks-lib/hash.test.mts"
-    ],
-    "hooks/lib/hook-log.mts": [
-      "test/unit/hooks-lib/hook-log.test.mts"
-    ],
-    "hooks/lib/house.mts": [
-      "test/hooks/base/git-guard.test.mts",
-      "test/hooks/synth-creator/stage-guard.test.mts"
-    ],
-    "hooks/lib/token-store.mts": [
-      "test/hooks/base/git-guard.test.mts"
-    ],
-    "hooks/lib/hub-rig.mts": [
-      "test/unit/hooks-lib/hub-rig.test.mts"
-    ],
-    "hooks/lib/identifier-runs.mts": [
-      "test/unit/hooks-lib/identifier-runs.test.mts"
-    ],
-    "hooks/lib/json.mts": [
-      "test/unit/hooks-lib/brief-findings.test.mts",
-      "test/unit/hooks-lib/dup.test.mts",
-      "test/unit/hooks-lib/event-log.test.mts",
-      "test/unit/hooks-lib/hook-log.test.mts",
-      "test/unit/hooks-lib/json-record.test.mts",
-      "test/unit/hooks-lib/kit-fresh-look.test.mts",
-      "test/unit/hooks-lib/layout.test.mts",
-      "test/unit/hooks-lib/making-check-turn.test.mts",
-      "test/unit/hooks-lib/reentrancy.test.mts",
-      "test/unit/hooks-lib/run-status-parts.test.mts",
-      "test/unit/hooks-lib/source-exts.test.mts",
-      "test/unit/hooks-lib/stop-verdict.test.mts",
-      "test/unit/hooks-lib/turn.test.mts",
-      "test/unit/hooks-lib/unread-writes.test.mts",
-      "test/unit/hooks-lib/writes.test.mts"
-    ],
-    "hooks/lib/kit-fresh-look.mts": [
-      "test/unit/hooks-lib/kit-fresh-look.test.mts"
-    ],
-    "hooks/lib/kit-fresh-selftest.mts": [
-      "test/hooks/base/kit-fresh.test.mts"
-    ],
-    "hooks/lib/kit-version.mts": [
-      "test/unit/hooks-lib/kit-version.test.mts"
-    ],
-    "hooks/lib/languages.mts": [
-      "test/unit/hooks-lib/languages.test.mts"
-    ],
-    "hooks/lib/layout.mts": [
-      "test/unit/hooks-lib/layout.test.mts"
-    ],
-    "hooks/lib/litter.mts": [
-      "test/unit/hooks-lib/litter.test.mts"
-    ],
-    "hooks/lib/look-census.mts": [
-      "test/hooks/base/look-gate.test.mts"
-    ],
-    "hooks/lib/look-gate-selftest.mts": [
-      "test/hooks/base/look-gate.test.mts"
-    ],
-    "hooks/lib/look-gate-stop-selftest.mts": [
-      "test/hooks/base/look-gate.test.mts"
-    ],
-    "hooks/lib/kit-fresh-linked.mts": [
-      "test/unit/hooks-lib/kit-fresh-linked.test.mts",
-      "test/unit/hooks-lib/kit-fresh-look.test.mts"
-    ],
-    "hooks/lib/landings.mts": [
-      "test/hooks/base/look-gate.test.mts",
-      "test/hooks/synth-creator/app-proof.test.mts"
-    ],
-    "hooks/lib/lists-only.mts": [
-      "test/hooks/base/suite-once.test.mts"
-    ],
-    "hooks/lib/look-key.mts": [
-      "test/hooks/base/look-gate.test.mts",
-      "test/tools/base/look-stop.test.mts"
-    ],
-    "hooks/lib/look-undeclared.mts": [
-      "test/hooks/base/look-undeclared.test.mts"
-    ],
-    "hooks/lib/look-stop.mts": [
-      "test/hooks/base/look-gate.test.mts",
-      "test/tools/base/look-stop.test.mts"
-    ],
-    "hooks/lib/making-check-selftest.mts": [
-      "test/hooks/base/making-check-count.test.mts",
-      "test/hooks/base/making-check.test.mts"
-    ],
-    "hooks/lib/making-check-turn.mts": [
-      "test/unit/hooks-lib/making-check-turn.test.mts"
-    ],
-    "hooks/lib/making-concepts.mts": [
-      "test/unit/hooks-lib/making-concepts.test.mts"
-    ],
-    "hooks/lib/near-copies.mts": [
-      "test/unit/hooks-lib/near-copies.test.mts"
-    ],
-    "hooks/lib/once-only-selftest.mts": [
-      "test/hooks/base/once-only-index.test.mts",
-      "test/hooks/base/once-only.test.mts"
-    ],
-    "hooks/lib/own-processes.mts": [
-      "test/unit/hooks-lib/own-processes.test.mts"
-    ],
-    "hooks/lib/program-read.mts": [
-      "test/unit/hooks-lib/program-read.test.mts"
-    ],
-    "hooks/lib/program-writes.mts": [
-      "test/unit/hooks-lib/program-writes.test.mts"
-    ],
-    "hooks/lib/project.mts": [
-      "test/unit/hooks-lib/project.test.mts"
-    ],
-    "hooks/lib/proxy-client.mts": [
-      "test/unit/hooks-lib/proxy-wire.test.mts"
-    ],
-    "hooks/lib/proxy-wire.mts": [
-      "test/unit/hooks-lib/proxy-wire.test.mts"
-    ],
-    "hooks/lib/prose.mts": [
-      "test/unit/hooks-lib/prose.test.mts"
-    ],
-    "hooks/lib/push-form.mts": [
-      "test/unit/hooks-lib/push-form.test.mts"
-    ],
-    "hooks/lib/pushed-selftest.mts": [
-      "test/hooks/base/git-guard.test.mts",
-      "test/unit/hooks-lib/git-guard-libs.test.mts",
-      "test/unit/hooks-lib/hub-rig.test.mts",
-      "test/unit/hooks-lib/push-form.test.mts",
-      "test/unit/hooks-lib/remote-heads.test.mts"
-    ],
-    "hooks/lib/pushed.mts": [
-      "test/unit/hooks-lib/git-guard-libs.test.mts",
-      "test/unit/hooks-lib/hub-rig.test.mts",
-      "test/unit/hooks-lib/push-form.test.mts",
-      "test/unit/hooks-lib/remote-heads.test.mts"
-    ],
-    "hooks/lib/remote-heads.mts": [
-      "test/unit/hooks-lib/remote-heads.test.mts",
-      "test/unit/hooks-lib/remote-ref.test.mts"
-    ],
-    "hooks/lib/remote-ref.mts": [
-      "test/unit/hooks-lib/remote-ref.test.mts"
-    ],
-    "hooks/lib/repo-index.mts": [
-      "test/unit/hooks-lib/repo-index.test.mts"
-    ],
-    "hooks/lib/run-claudes.mts": [
-      "test/unit/hooks-lib/run-discovery.test.mts"
-    ],
-    "hooks/lib/run-discovery.mts": [
-      "test/unit/hooks-lib/run-discovery.test.mts"
-    ],
-    "hooks/lib/run-live.mts": [
-      "test/unit/hooks-lib/run-status-parts.test.mts"
-    ],
-    "hooks/lib/run-progress.mts": [
-      "test/unit/hooks-lib/run-status-parts.test.mts"
-    ],
-    "hooks/lib/run-remotes.mts": [
-      "test/unit/hooks-lib/run-status-parts.test.mts"
-    ],
-    "hooks/lib/run-rows.mts": [
-      "test/unit/hooks-lib/run-rows.test.mts"
-    ],
-    "hooks/lib/run-status.mts": [
-      "test/unit/hooks-lib/run-status-parts.test.mts",
-      "test/unit/hooks-lib/run-status.test.mts"
-    ],
-    "hooks/lib/run-transcripts.mts": [
-      "test/unit/hooks-lib/run-status-parts.test.mts"
-    ],
-    "hooks/lib/run-tree.mts": [
-      "test/unit/hooks-lib/run-tree.test.mts"
-    ],
-    "hooks/lib/rust-scan.mts": [
-      "test/unit/hooks-lib/rust-scan.test.mts"
-    ],
-    "hooks/lib/secret-patterns.mts": [
-      "test/unit/hooks-lib/secret-patterns.test.mts"
-    ],
-    "hooks/lib/selftest.mts": [
-      "test/unit/hooks-lib/selftest.test.mts"
-    ],
-    "hooks/lib/send-backs.mts": [
-      "test/unit/hooks-lib/send-backs.test.mts"
-    ],
-    "hooks/lib/shape-code.mts": [
-      "test/unit/hooks-lib/shape-code.test.mts"
-    ],
-    "hooks/lib/shape-hits.mts": [
-      "test/unit/hooks-lib/shape-hits.test.mts"
-    ],
-    "hooks/lib/shape-lines.mts": [
-      "test/unit/hooks-lib/shape-lines.test.mts"
-    ],
-    "hooks/lib/shape-lists.mts": [
-      "test/unit/hooks-lib/shape-lists.test.mts"
-    ],
-    "hooks/lib/shape-model.mts": [
-      "test/unit/hooks-lib/shape-model.test.mts"
-    ],
-    "hooks/lib/shape-prose.mts": [
-      "test/unit/hooks-lib/shape-prose.test.mts"
-    ],
-    "hooks/lib/shape.mts": [
-      "test/unit/hooks-lib/shape-code.test.mts",
-      "test/unit/hooks-lib/shape-hits.test.mts",
-      "test/unit/hooks-lib/shape-lines.test.mts",
-      "test/unit/hooks-lib/shape-lists.test.mts",
-      "test/unit/hooks-lib/shape-model.test.mts",
-      "test/unit/hooks-lib/shape-prose.test.mts",
-      "test/unit/hooks-lib/shape.test.mts"
-    ],
-    "hooks/lib/shape-law-selftest-classes.mts": [
-      "test/hooks/base/shape-law.test.mts"
-    ],
-    "hooks/lib/shell-lex.mts": [
-      "test/unit/hooks-lib/shell-lex.test.mts"
-    ],
-    "hooks/lib/template-law-selftest-classes.mts": [
-      "test/hooks/base/template-law.test.mts"
-    ],
-    "hooks/lib/shell-loops.mts": [
-      "test/unit/hooks-lib/shell-writes.test.mts"
-    ],
-    "hooks/lib/shell-sed.mts": [
-      "test/unit/hooks-lib/shell-sed.test.mts"
-    ],
-    "hooks/lib/shell-writes-selftest.mts": [
-      "test/unit/hooks-lib/shell-writes.test.mts"
-    ],
-    "hooks/lib/shell-writes.mts": [
-      "test/unit/hooks-lib/shell-writes.test.mts"
-    ],
-    "hooks/lib/skill-first-selftest.mts": [
-      "test/hooks/base/skill-first.test.mts"
-    ],
-    "hooks/lib/source-exts.mts": [
-      "test/unit/hooks-lib/source-exts.test.mts"
-    ],
-    "hooks/lib/emulator-samples.mts": [
-      "test/unit/hooks-lib/emulator-shape.test.mts"
-    ],
-    "hooks/lib/emulator-shape.mts": [
-      "test/unit/hooks-lib/emulator-shape.test.mts"
-    ],
-    "hooks/lib/linked-repos.mts": [
-      "test/unit/hooks-lib/linked-repos.test.mts"
-    ],
-    "hooks/lib/stop-verdict.mts": [
-      "test/unit/hooks-lib/stop-verdict.test.mts",
-      "test/unit/hooks-lib/linked-repos.test.mts"
-    ],
-    "hooks/lib/tool-target.mts": [
-      "test/tools/base/statusline.test.mts",
-      "test/unit/hooks-lib/agent-board.test.mts"
-    ],
-    "hooks/lib/look-gate-trunk-selftest.mts": [
-      "test/hooks/base/look-gate.test.mts"
-    ],
-    "hooks/lib/trunk.mts": [
-      "test/unit/hooks-lib/trunk.test.mts",
-      "test/hooks/base/look-gate.test.mts"
-    ],
-    "hooks/lib/trunk-lag-selftest.mts": [
-      "test/hooks/base/git-guard.test.mts",
-      "test/unit/hooks-lib/trunk-lag.test.mts"
-    ],
-    "hooks/lib/trunk-lag.mts": [
-      "test/unit/hooks-lib/trunk-lag.test.mts"
-    ],
-    "hooks/lib/turn.mts": [
-      "test/unit/hooks-lib/turn.test.mts"
-    ],
-    "hooks/lib/unread-writes.mts": [
-      "test/unit/hooks-lib/unread-writes.test.mts"
-    ],
-    "hooks/lib/verdict.mts": [
-      "test/unit/hooks-lib/verdict.test.mts"
-    ],
-    "hooks/lib/write-layout.mts": [
-      "test/unit/hooks-lib/write-layout.test.mts"
-    ],
-    "hooks/lib/writes.mts": [
-      "test/unit/hooks-lib/writes.test.mts"
-    ],
-    "hooks/look-gate.mts": [
-      "test/hooks/base/look-gate.test.mts"
-    ],
-    "hooks/making-check-count.mts": [
-      "test/hooks/base/making-check-count.test.mts"
-    ],
-    "hooks/making-check.mts": [
-      "test/hooks/base/making-check-count.test.mts",
-      "test/hooks/base/making-check.test.mts"
-    ],
-    "hooks/making.mts": [
-      "test/hooks/base/making-check-count.test.mts",
-      "test/hooks/base/making-check.test.mts",
-      "test/hooks/base/making.test.mts"
-    ],
-    "hooks/lib/polling.mts": [
-      "test/hooks/base/no-polling.test.mts"
-    ],
-    "hooks/lib/print-key.mts": [
-      "test/integration/look-report-merge.test.mts",
-      "test/hooks/synth-creator/app-proof.test.mts"
-    ],
-    "hooks/lib/scratch-advice.mts": [
-      "test/hooks/base/scratch-advice.test.mts"
-    ],
-    "hooks/lib/tool-advice.mts": [
-      "test/unit/hooks-lib/tool-advice.test.mts"
-    ],
-    "hooks/no-find.mts": [
-      "test/hooks/base/no-find.test.mts"
-    ],
-    "hooks/no-zsh-only.mts": [
-      "test/hooks/base/no-zsh-only.test.mts"
-    ],
-    "hooks/ledger-ids.mts": [
-      "test/hooks/base/ledger-ids.test.mts"
-    ],
-    "hooks/wsl-home.mts": [
-      "test/hooks/base/wsl-home.test.mts"
-    ],
-    "hooks/lib/wsl.mts": [
-      "test/hooks/base/wsl-home.test.mts"
-    ],
-    "hooks/lsp-ready.mts": [
-      "test/hooks/base/lsp-ready.test.mts"
-    ],
-    "hooks/toolchain-ready.mts": [
-      "test/hooks/base/toolchain-ready.test.mts"
-    ],
-    "hooks/lib/machine.mts": [
-      "test/hooks/base/toolchain-ready.test.mts",
-      "test/unit/lib/machine-cli.test.mts"
-    ],
-    "hooks/lib/lsp.mts": [
-      "test/hooks/base/lsp-ready.test.mts",
-      "test/unit/lib/lsp-cli.test.mts"
-    ],
-    "hooks/no-polling.mts": [
-      "test/hooks/base/no-polling.test.mts"
-    ],
-    "hooks/ends-by-itself.mts": [
-      "test/hooks/base/ends-by-itself.test.mts"
-    ],
-    "hooks/learn-as-you-go.mts": [
-      "test/hooks/base/learn-as-you-go.test.mts"
-    ],
-    "hooks/check-before-doing.mts": [
-      "test/hooks/base/check-before-doing.test.mts"
-    ],
-    "hooks/lib/bug-parse.mts": [
-      "test/unit/hooks-lib/bug-index.test.mts"
-    ],
-    "hooks/lib/bug-text.mts": [
-      "test/unit/hooks-lib/bug-index.test.mts"
-    ],
-    "hooks/lib/bug-sources.mts": [
-      "test/unit/hooks-lib/bug-index.test.mts"
-    ],
-    "hooks/lib/bug-index.mts": [
-      "test/unit/hooks-lib/bug-index.test.mts"
-    ],
-    "hooks/lib/bug-say.mts": [
-      "test/unit/hooks-lib/bug-index.test.mts"
-    ],
-    "hooks/lib/bug-fixtures.mts": [
-      "test/unit/hooks-lib/bug-index.test.mts"
-    ],
-    "hooks/lib/bug-selftest.mts": [
-      "test/unit/hooks-lib/bug-index.test.mts"
-    ],
-    "tools/bug-index.mts": [
-      "test/tools/base/bug-index.test.mts"
-    ],
-    "hooks/lib/never-ends.mts": [
-      "test/hooks/base/ends-by-itself.test.mts"
-    ],
-    "hooks/once-only-index.mts": [
-      "test/hooks/base/once-only-index.test.mts"
-    ],
-    "hooks/once-only.mts": [
-      "test/hooks/base/once-only-index.test.mts",
-      "test/hooks/base/once-only.test.mts"
-    ],
-    "hooks/placement-law.mts": [
-      "test/hooks/base/placement-law.test.mts"
-    ],
-    "hooks/repo-litter.mts": [
-      "test/hooks/base/repo-litter.test.mts"
-    ],
-    "hooks/resident.mts": [
-      "test/hooks/base/resident-parts.test.mts",
-      "test/hooks/base/resident.test.mts"
-    ],
-    "hooks/resident/agent-board.mts": [
-      "test/unit/hooks-lib/agent-board.test.mts"
-    ],
-    "hooks/resident/event.mts": [
-      "test/hooks/base/resident.test.mts"
-    ],
-    "hooks/resident/governor-pause.mts": [
-      "test/tools/base/governed.test.mts"
-    ],
-    "hooks/resident/load-ask.mts": [
-      "test/integration/load-ask.test.mts"
-    ],
-    "hooks/resident/index.mts": [
-      "test/hooks/base/resident-parts.test.mts"
-    ],
-    "hooks/resident/judge-check.mts": [
-      "test/hooks/base/resident.test.mts"
-    ],
-    "hooks/resident/lifecycle.mts": [
-      "test/hooks/base/resident-parts.test.mts"
-    ],
-    "hooks/resident/messages.mts": [
-      "test/hooks/base/resident-parts.test.mts"
-    ],
-    "hooks/resident/pool.mts": [
-      "test/hooks/base/hook-children.test.mts",
-      "test/hooks/base/resident-parts.test.mts"
-    ],
-    "hooks/resident/selftest-events.mts": [
-      "test/hooks/base/resident.test.mts"
-    ],
-    "hooks/resident/selftest-lifecycle.mts": [
-      "test/hooks/base/resident.test.mts"
-    ],
-    "hooks/resident/selftest-plants.mts": [
-      "test/hooks/base/resident.test.mts"
-    ],
-    "hooks/resident/selftest-rig.mts": [
-      "test/hooks/base/resident.test.mts",
-      "test/integration/resident-load.test.mts"
-    ],
-    "hooks/resident/selftest-status.mts": [
-      "test/hooks/base/resident.test.mts"
-    ],
-    "hooks/resident/selftest.mts": [
-      "test/hooks/base/resident.test.mts"
-    ],
-    "hooks/resident/socket.mts": [
-      "test/hooks/base/resident-parts.test.mts"
-    ],
-    "hooks/resident/state.mts": [
-      "test/hooks/base/resident-parts.test.mts",
-      "test/unit/lib/daemon-cli.test.mts"
-    ],
-    "hooks/resident/status.mts": [
-      "test/integration/status-served.test.mts",
-      "test/unit/hooks-lib/status-keeper.test.mts"
-    ],
-    "hooks/resident/warm.mts": [
-      "test/hooks/base/resident-parts.test.mts"
-    ],
-    "hooks/resident/worker.mts": [
-      "test/hooks/base/hook-children.test.mts",
-      "test/hooks/base/resident-parts.test.mts"
-    ],
-    "hooks/reuse-hint.mts": [
-      "test/hooks/base/reuse-hint.test.mts"
-    ],
-    "hooks/run-hooks.mts": [
-      "test/hooks/base/run-hooks-crashes.test.mts",
-      "test/hooks/base/run-hooks.test.mts"
-    ],
-    "hooks/secrets-guard.mts": [
-      "test/hooks/base/secrets-guard.test.mts"
-    ],
-    "hooks/shape-law.mts": [
-      "test/hooks/base/shape-law-doctor-lists.test.mts",
-      "test/hooks/base/shape-law-doctor.test.mts",
-      "test/hooks/base/shape-law-install.test.mts",
-      "test/hooks/base/shape-law.test.mts"
-    ],
-    "hooks/rule-log.mts": [
-      "test/hooks/base/usage-log-hooks.test.mts",
-      "test/integration/usage-logs.test.mts"
-    ],
-    "hooks/rules-reach-the-shell.mts": [
-      "test/hooks/base/rules-reach-the-shell.test.mts"
-    ],
-    "hooks/lib/usage-log.mts": [
-      "test/hooks/base/usage-log-hooks.test.mts",
-      "test/integration/usage-logs.test.mts"
-    ],
-    "hooks/skill-first.mts": [
-      "test/hooks/base/skill-first.test.mts"
-    ],
-    "hooks/skill-log.mts": [
-      "test/hooks/base/usage-log-hooks.test.mts",
-      "test/integration/usage-logs.test.mts"
-    ],
-    "hooks/suite-once.mts": [
-      "test/hooks/base/suite-once.test.mts"
-    ],
-    "hooks/template-law.mts": [
-      "test/hooks/base/template-law.test.mts"
-    ],
-    "hooks/untrusted-boundary.mts": [
-      "test/hooks/base/untrusted-boundary.test.mts"
-    ],
-    "tools/anchors-check.mts": [
-      "test/tools/base/anchors-check.test.mts"
-    ],
-    "tools/governed.mts": [
-      "test/tools/base/governed.test.mts"
-    ],
-    "tools/kit.mts": [
-      "test/tools/base/kit.test.mts"
-    ],
-    "tools/load.mts": [
-      "test/integration/load-ask.test.mts"
-    ],
-    "tools/look-stop.mts": [
-      "test/tools/base/look-stop.test.mts"
-    ],
-    "tools/quiet-test.mts": [
-      "test/tools/base/quiet-test.test.mts"
-    ],
-    "tools/shape-symmetry-selftest.mts": [
-      "test/tools/base/shape-symmetry.test.mts"
-    ],
-    "tools/start-project-kit.mts": [
-      "test/tools/base/start-project.test.mts"
-    ],
-    "tools/start-project.mts": [
-      "test/tools/base/start-project.test.mts"
-    ],
-    "hooks/lib/start-project-run.mts": [
-      "test/unit/hooks-lib/start-project-run.test.mts",
-      "test/hooks/base/stay-inside.test.mts"
-    ],
-    "tools/shape-symmetry.mts": [
-      "test/tools/base/shape-symmetry.test.mts"
-    ],
-    "tools/statusline-daemon.mts": [
-      "test/tools/base/statusline-daemon.test.mts"
-    ],
-    "tools/statusline-live.mts": [
-      "test/unit/hooks-lib/status-keeper.test.mts"
-    ],
-    "tools/chip-search.mts": [
-      "test/tools/base/chip-search.test.mts",
-      "test/tools/base/library-open-work.test.mts"
-    ],
-    "tools/library-open-work.mts": [
-      "test/tools/base/library-open-work.test.mts"
-    ],
-    "tools/clear-scratch.mts": [
-      "test/tools/base/clear-scratch.test.mts"
-    ],
-    "tools/statusline-agents.mts": [
-      "test/unit/hooks-lib/agent-board.test.mts"
-    ],
-    "tools/statusline-governor.mts": [
-      "test/tools/base/statusline.test.mts"
-    ],
-    "tools/statusline-paint.mts": [
-      "test/tools/base/statusline.test.mts"
-    ],
-    "tools/statusline-runs.mts": [
-      "test/tools/base/statusline.test.mts"
-    ],
-    "tools/statusline-session.mts": [
-      "test/tools/base/statusline.test.mts"
-    ],
-    "tools/statusline-version.mts": [
-      "test/unit/hooks-lib/status-keeper.test.mts"
-    ],
-    "tools/statusline-work.mts": [
-      "test/tools/base/statusline.test.mts"
-    ],
-    "tools/statusline.mts": [
-      "test/tools/base/statusline.test.mts"
-    ],
-    "tools/test-verdict.mts": [
-      "test/tools/base/test-verdict.test.mts"
-    ],
-    "hooks/lib/waits.mts": [
-      "test/hooks/base/parallel-waits.test.mts"
-    ],
-    "hooks/lib/waits-js.mts": [
-      "test/hooks/base/parallel-waits.test.mts"
-    ],
-    "hooks/lib/waits-py.mts": [
-      "test/hooks/base/parallel-waits.test.mts"
-    ],
-    "hooks/lib/waits-go.mts": [
-      "test/hooks/base/parallel-waits.test.mts"
-    ],
-    "hooks/lib/waits-go-source.mts": [
-      "test/hooks/base/parallel-waits.test.mts"
-    ],
-    "hooks/lib/waits-shell.mts": [
-      "test/hooks/base/parallel-waits.test.mts"
-    ],
-    "hooks/lib/waits-readers.mts": [
-      "test/hooks/base/parallel-waits.test.mts"
-    ],
-    "hooks/lib/parallel-waits-selftest.mts": [
-      "test/hooks/base/parallel-waits.test.mts"
-    ],
-    "hooks/parallel-waits.mts": [
-      "test/hooks/base/parallel-waits.test.mts"
-    ],
-    "tools/waits-scan.mts": [
-      "test/tools/base/waits-scan.test.mts"
-    ]
+    "hooks/resident/sampling.mts": ["test/hooks/base/resident-paths.test.mts"],
+    "hooks/resident/shutdown.mts": ["test/hooks/base/frame-gather.test.mts"],
+    "hooks/resident/usage.mts": ["test/unit/hooks-lib/resident-sampling.test.mts", "test/unit/hooks-lib/status-keeper.test.mts"],
+    "hooks/resident/watchdog.mts": ["test/unit/hooks-lib/resident-sampling.test.mts"],
+    "hooks/agent-ledger.mts": ["test/hooks/base/agent-ledger.test.mts"],
+    "hooks/agent-model.mts": ["test/hooks/base/agent-model.test.mts"],
+    "hooks/agents-held.mts": ["test/hooks/base/agents-held.test.mts"],
+    "hooks/stay-inside.mts": ["test/hooks/base/stay-inside.test.mts", "test/unit/hooks-lib/start-project-run.test.mts"],
+    "hooks/library-first.mts": ["test/hooks/base/library-first.test.mts"],
+    "hooks/lib/library-paths.mts": ["test/hooks/base/library-first.test.mts"],
+    "hooks/lib/unattended.mts": ["test/hooks/base/agents-held.test.mts", "test/hooks/base/run-keeps-going.test.mts"],
+    "hooks/refusals-judged.mts": ["test/hooks/base/refusals-judged.test.mts"],
+    "hooks/run-keeps-going.mts": ["test/hooks/base/run-keeps-going.test.mts"],
+    "hooks/brief-guard-count.mts": ["test/hooks/base/brief-guard-count.test.mts"],
+    "hooks/brief-guard.mts": ["test/hooks/base/brief-guard-count.test.mts", "test/hooks/base/brief-guard.test.mts"],
+    "hooks/code-shape.mts": ["test/hooks/base/code-shape.test.mts"],
+    "hooks/dispatch-once.mts": ["test/hooks/base/dispatch-once.test.mts"],
+    "hooks/file-size-guard.mts": ["test/hooks/base/file-size-guard.test.mts"],
+    "hooks/folder-law.mts": ["test/hooks/base/folder-law.test.mts"],
+    "hooks/git-guard.mts": ["test/hooks/base/git-guard.test.mts"],
+    "hooks/governor-route.mts": ["test/hooks/base/governor-route.test.mts"],
+    "hooks/heartbeat.mts": ["test/hooks/base/heartbeat.test.mts"],
+    "hooks/inside-the-project.mts": ["test/hooks/base/inside-the-project.test.mts", "test/unit/hooks-lib/delete-guard.test.mts"],
+    "hooks/kit-fresh.mts": ["test/hooks/base/kit-fresh.test.mts"],
+    "hooks/lesson-checks.mts": ["test/hooks/base/lesson-checks-articles.test.mts", "test/hooks/base/lesson-checks.test.mts"],
+    "hooks/lib/apply-edit.mts": ["test/unit/hooks-lib/apply-edit.test.mts"],
+    "hooks/lib/audience.mts": ["test/unit/hooks-lib/audience.test.mts"],
+    "hooks/lib/branches-ahead.mts": ["test/unit/hooks-lib/git-guard-libs.test.mts", "test/unit/hooks-lib/hub-rig.test.mts", "test/unit/hooks-lib/push-form.test.mts", "test/unit/hooks-lib/remote-heads.test.mts", "test/unit/hooks-lib/stop-verdict.test.mts"],
+    "hooks/lib/brief-findings.mts": ["test/unit/hooks-lib/brief-findings.test.mts"],
+    "hooks/lib/governor.mts": ["test/unit/hooks-lib/governor.test.mts", "test/integration/load-ask.test.mts", "test/tools/base/governed.test.mts"],
+    "hooks/lib/governor-agents.mts": ["test/hooks/base/governor-route.test.mts"],
+    "hooks/lib/heavy-commands.mts": ["test/hooks/base/governor-route.test.mts"],
+    "hooks/lib/slow-calls.mts": ["test/hooks/synth-creator/fast-form-owed.test.mts", "test/hooks/synth-creator/time-guard.test.mts"],
+    "hooks/lib/recordings.mts": ["test/unit/lib/recordings-check.test.mts", "test/hooks/reverse-engineering/recordings-guard.test.mts"],
+    "hooks/lib/governor-hold.mts": ["test/tools/base/governed-hold.test.mts"],
+    "hooks/lib/kit-fresh-lag.mts": ["test/hooks/base/kit-fresh.test.mts"],
+    "hooks/lib/governor-route-selftest.mts": ["test/hooks/base/governor-route.test.mts"],
+    "hooks/lib/governor-budget.mts": ["test/unit/hooks-lib/governor.test.mts", "test/integration/load-ask.test.mts"],
+    "hooks/lib/governor-policy.mts": ["test/unit/hooks-lib/governor.test.mts", "test/integration/load-ask.test.mts"],
+    "hooks/lib/governor-settings.mts": ["test/unit/hooks-lib/governor.test.mts"],
+    "hooks/lib/governor-room.mts": ["test/unit/hooks-lib/governor-room.test.mts"],
+    "hooks/lib/governor-cpu.mts": ["test/unit/hooks-lib/governor-cpu.test.mts"],
+    "hooks/lib/build-steps.mts": ["test/unit/hooks-lib/build-steps.test.mts"],
+    "hooks/lib/look-frame.mts": ["test/hooks/base/look-gate.test.mts"],
+    "hooks/lib/look-states.mts": ["test/hooks/base/look-gate.test.mts"],
+    "hooks/lib/governor-store.mts": ["test/unit/hooks-lib/governor.test.mts"],
+    "hooks/lib/code-shapes.mts": ["test/unit/hooks-lib/code-shapes.test.mts"],
+    "hooks/lib/command-prefix.mts": ["test/unit/hooks-lib/command-prefix.test.mts"],
+    "hooks/lib/commands.mts": ["test/unit/hooks-lib/shell-lex.test.mts"],
+    "hooks/lib/build-tree-selftest.mts": ["test/hooks/cpp/compile-cache.test.mts"],
+    "hooks/lib/build-tree.mts": ["test/hooks/cpp/compile-cache.test.mts"],
+    "hooks/lib/compile-cache.mts": ["test/unit/hooks-lib/compile-cache.test.mts"],
+    "hooks/lib/content.mts": ["test/unit/hooks-lib/content.test.mts"],
+    "hooks/lib/core-budget.mts": ["test/unit/hooks-lib/core-budget.test.mts"],
+    "hooks/lib/build-folder.mts": ["test/unit/hooks-lib/build-folder.test.mts"],
+    "hooks/lib/cpp-scan.mts": ["test/unit/hooks-lib/cpp-scan.test.mts"],
+    "hooks/lib/crash-policy.mts": ["test/unit/hooks-lib/crash-policy.test.mts"],
+    "hooks/lib/daemon-find.mts": ["test/unit/lib/daemon-cli.test.mts", "test/tools/base/statusline-daemon.test.mts"],
+    "hooks/lib/dup-index.mts": ["test/unit/hooks-lib/dup-index.test.mts"],
+    "hooks/lib/child-group.mts": ["test/hooks/base/hook-children.test.mts"],
+    "hooks/lib/dup.mts": ["test/unit/hooks-lib/dup-index.test.mts", "test/unit/hooks-lib/dup.test.mts"],
+    "hooks/lib/elements.mts": ["test/unit/hooks-lib/elements.test.mts"],
+    "hooks/lib/event-log.mts": ["test/unit/hooks-lib/event-log.test.mts"],
+    "hooks/lib/files.mts": ["test/unit/hooks-lib/files.test.mts"],
+    "hooks/lib/function-shapes.mts": ["test/unit/hooks-lib/function-shapes.test.mts"],
+    "hooks/lib/git-adds.mts": ["test/unit/hooks-lib/git-adds.test.mts"],
+    "hooks/lib/git-auth.mts": ["test/unit/hooks-lib/git-auth.test.mts"],
+    "hooks/lib/git-guard-selftest.mts": ["test/hooks/base/git-guard.test.mts"],
+    "hooks/lib/git-run.mts": ["test/unit/hooks-lib/git-run.test.mts"],
+    "hooks/lib/edit-window.mts": ["test/unit/hooks-lib/shape.test.mts", "test/unit/hooks-lib/shape-code.test.mts"],
+    "hooks/lib/git-parts.mts": ["test/unit/hooks-lib/remote-heads.test.mts"],
+    "hooks/lib/rules-held.mts": ["test/unit/lib/rules-held.test.mts"],
+    "hooks/resident/index-thread.mts": ["test/hooks/base/resident-index-thread.test.mts"],
+    "hooks/lib/glob.mts": ["test/unit/hooks-lib/glob.test.mts"],
+    "hooks/lib/hash.mts": ["test/unit/hooks-lib/hash.test.mts"],
+    "hooks/lib/hook-log.mts": ["test/unit/hooks-lib/hook-log.test.mts"],
+    "hooks/lib/house.mts": ["test/hooks/base/git-guard.test.mts", "test/hooks/synth-creator/stage-guard.test.mts"],
+    "hooks/lib/token-store.mts": ["test/hooks/base/git-guard.test.mts"],
+    "hooks/lib/hub-rig.mts": ["test/unit/hooks-lib/hub-rig.test.mts"],
+    "hooks/lib/identifier-runs.mts": ["test/unit/hooks-lib/identifier-runs.test.mts"],
+    "hooks/lib/json.mts": ["test/unit/hooks-lib/brief-findings.test.mts", "test/unit/hooks-lib/dup.test.mts", "test/unit/hooks-lib/event-log.test.mts", "test/unit/hooks-lib/hook-log.test.mts", "test/unit/hooks-lib/json-record.test.mts", "test/unit/hooks-lib/kit-fresh-look.test.mts", "test/unit/hooks-lib/layout.test.mts", "test/unit/hooks-lib/making-check-turn.test.mts", "test/unit/hooks-lib/reentrancy.test.mts", "test/unit/hooks-lib/run-status-parts.test.mts", "test/unit/hooks-lib/source-exts.test.mts", "test/unit/hooks-lib/stop-verdict.test.mts", "test/unit/hooks-lib/turn.test.mts", "test/unit/hooks-lib/unread-writes.test.mts", "test/unit/hooks-lib/writes.test.mts"],
+    "hooks/lib/kit-fresh-look.mts": ["test/unit/hooks-lib/kit-fresh-look.test.mts"],
+    "hooks/lib/kit-fresh-selftest.mts": ["test/hooks/base/kit-fresh.test.mts"],
+    "hooks/lib/kit-version.mts": ["test/unit/hooks-lib/kit-version.test.mts"],
+    "hooks/lib/languages.mts": ["test/unit/hooks-lib/languages.test.mts"],
+    "hooks/lib/layout.mts": ["test/unit/hooks-lib/layout.test.mts"],
+    "hooks/lib/litter.mts": ["test/unit/hooks-lib/litter.test.mts"],
+    "hooks/lib/look-census.mts": ["test/hooks/base/look-gate.test.mts"],
+    "hooks/lib/look-gate-selftest.mts": ["test/hooks/base/look-gate.test.mts"],
+    "hooks/lib/look-gate-stop-selftest.mts": ["test/hooks/base/look-gate.test.mts"],
+    "hooks/lib/kit-fresh-linked.mts": ["test/unit/hooks-lib/kit-fresh-linked.test.mts", "test/unit/hooks-lib/kit-fresh-look.test.mts"],
+    "hooks/lib/landings.mts": ["test/hooks/base/look-gate.test.mts", "test/hooks/synth-creator/app-proof.test.mts"],
+    "hooks/lib/lists-only.mts": ["test/hooks/base/suite-once.test.mts"],
+    "hooks/lib/look-key.mts": ["test/hooks/base/look-gate.test.mts", "test/tools/base/look-stop.test.mts"],
+    "hooks/lib/look-undeclared.mts": ["test/hooks/base/look-undeclared.test.mts"],
+    "hooks/lib/look-stop.mts": ["test/hooks/base/look-gate.test.mts", "test/tools/base/look-stop.test.mts"],
+    "hooks/lib/making-check-selftest.mts": ["test/hooks/base/making-check-count.test.mts", "test/hooks/base/making-check.test.mts"],
+    "hooks/lib/making-check-turn.mts": ["test/unit/hooks-lib/making-check-turn.test.mts"],
+    "hooks/lib/making-concepts.mts": ["test/unit/hooks-lib/making-concepts.test.mts"],
+    "hooks/lib/near-copies.mts": ["test/unit/hooks-lib/near-copies.test.mts"],
+    "hooks/lib/once-only-selftest.mts": ["test/hooks/base/once-only-index.test.mts", "test/hooks/base/once-only.test.mts"],
+    "hooks/lib/own-processes.mts": ["test/unit/hooks-lib/own-processes.test.mts"],
+    "hooks/lib/program-read.mts": ["test/unit/hooks-lib/program-read.test.mts"],
+    "hooks/lib/program-writes.mts": ["test/unit/hooks-lib/program-writes.test.mts"],
+    "hooks/lib/project.mts": ["test/unit/hooks-lib/project.test.mts"],
+    "hooks/lib/proxy-client.mts": ["test/unit/hooks-lib/proxy-wire.test.mts"],
+    "hooks/lib/proxy-wire.mts": ["test/unit/hooks-lib/proxy-wire.test.mts"],
+    "hooks/lib/prose.mts": ["test/unit/hooks-lib/prose.test.mts"],
+    "hooks/lib/push-form.mts": ["test/unit/hooks-lib/push-form.test.mts"],
+    "hooks/lib/pushed-selftest.mts": ["test/hooks/base/git-guard.test.mts", "test/unit/hooks-lib/git-guard-libs.test.mts", "test/unit/hooks-lib/hub-rig.test.mts", "test/unit/hooks-lib/push-form.test.mts", "test/unit/hooks-lib/remote-heads.test.mts"],
+    "hooks/lib/pushed.mts": ["test/unit/hooks-lib/git-guard-libs.test.mts", "test/unit/hooks-lib/hub-rig.test.mts", "test/unit/hooks-lib/push-form.test.mts", "test/unit/hooks-lib/remote-heads.test.mts"],
+    "hooks/lib/remote-heads.mts": ["test/unit/hooks-lib/remote-heads.test.mts", "test/unit/hooks-lib/remote-ref.test.mts"],
+    "hooks/lib/remote-ref.mts": ["test/unit/hooks-lib/remote-ref.test.mts"],
+    "hooks/lib/repo-index.mts": ["test/unit/hooks-lib/repo-index.test.mts"],
+    "hooks/lib/run-claudes.mts": ["test/unit/hooks-lib/run-discovery.test.mts"],
+    "hooks/lib/run-discovery.mts": ["test/unit/hooks-lib/run-discovery.test.mts"],
+    "hooks/lib/run-live.mts": ["test/unit/hooks-lib/run-status-parts.test.mts"],
+    "hooks/lib/run-progress.mts": ["test/unit/hooks-lib/run-status-parts.test.mts"],
+    "hooks/lib/run-remotes.mts": ["test/unit/hooks-lib/run-status-parts.test.mts"],
+    "hooks/lib/run-rows.mts": ["test/unit/hooks-lib/run-rows.test.mts"],
+    "hooks/lib/run-status.mts": ["test/unit/hooks-lib/run-status-parts.test.mts", "test/unit/hooks-lib/run-status.test.mts"],
+    "hooks/lib/run-transcripts.mts": ["test/unit/hooks-lib/run-status-parts.test.mts"],
+    "hooks/lib/run-tree.mts": ["test/unit/hooks-lib/run-tree.test.mts"],
+    "hooks/lib/rust-scan.mts": ["test/unit/hooks-lib/rust-scan.test.mts"],
+    "hooks/lib/secret-patterns.mts": ["test/unit/hooks-lib/secret-patterns.test.mts"],
+    "hooks/lib/selftest.mts": ["test/unit/hooks-lib/selftest.test.mts"],
+    "hooks/lib/send-backs.mts": ["test/unit/hooks-lib/send-backs.test.mts"],
+    "hooks/lib/shape-code.mts": ["test/unit/hooks-lib/shape-code.test.mts"],
+    "hooks/lib/shape-hits.mts": ["test/unit/hooks-lib/shape-hits.test.mts"],
+    "hooks/lib/shape-lines.mts": ["test/unit/hooks-lib/shape-lines.test.mts"],
+    "hooks/lib/shape-lists.mts": ["test/unit/hooks-lib/shape-lists.test.mts"],
+    "hooks/lib/shape-model.mts": ["test/unit/hooks-lib/shape-model.test.mts"],
+    "hooks/lib/shape-prose.mts": ["test/unit/hooks-lib/shape-prose.test.mts"],
+    "hooks/lib/shape.mts": ["test/unit/hooks-lib/shape-code.test.mts", "test/unit/hooks-lib/shape-hits.test.mts", "test/unit/hooks-lib/shape-lines.test.mts", "test/unit/hooks-lib/shape-lists.test.mts", "test/unit/hooks-lib/shape-model.test.mts", "test/unit/hooks-lib/shape-prose.test.mts", "test/unit/hooks-lib/shape.test.mts"],
+    "hooks/lib/shape-law-selftest-classes.mts": ["test/hooks/base/shape-law.test.mts"],
+    "hooks/lib/shell-lex.mts": ["test/unit/hooks-lib/shell-lex.test.mts"],
+    "hooks/lib/template-law-selftest-classes.mts": ["test/hooks/base/template-law.test.mts"],
+    "hooks/lib/shell-loops.mts": ["test/unit/hooks-lib/shell-writes.test.mts"],
+    "hooks/lib/shell-sed.mts": ["test/unit/hooks-lib/shell-sed.test.mts"],
+    "hooks/lib/shell-writes-selftest.mts": ["test/unit/hooks-lib/shell-writes.test.mts"],
+    "hooks/lib/shell-writes.mts": ["test/unit/hooks-lib/shell-writes.test.mts"],
+    "hooks/lib/skill-first-selftest.mts": ["test/hooks/base/skill-first.test.mts"],
+    "hooks/lib/source-exts.mts": ["test/unit/hooks-lib/source-exts.test.mts"],
+    "hooks/lib/emulator-samples.mts": ["test/unit/hooks-lib/emulator-shape.test.mts"],
+    "hooks/lib/emulator-shape.mts": ["test/unit/hooks-lib/emulator-shape.test.mts"],
+    "hooks/lib/linked-repos.mts": ["test/unit/hooks-lib/linked-repos.test.mts"],
+    "hooks/lib/stop-verdict.mts": ["test/unit/hooks-lib/stop-verdict.test.mts", "test/unit/hooks-lib/linked-repos.test.mts"],
+    "hooks/lib/tool-target.mts": ["test/tools/base/statusline.test.mts", "test/unit/hooks-lib/agent-board.test.mts"],
+    "hooks/lib/look-gate-trunk-selftest.mts": ["test/hooks/base/look-gate.test.mts"],
+    "hooks/lib/trunk.mts": ["test/unit/hooks-lib/trunk.test.mts", "test/hooks/base/look-gate.test.mts"],
+    "hooks/lib/trunk-lag-selftest.mts": ["test/hooks/base/git-guard.test.mts", "test/unit/hooks-lib/trunk-lag.test.mts"],
+    "hooks/lib/trunk-lag.mts": ["test/unit/hooks-lib/trunk-lag.test.mts"],
+    "hooks/lib/turn.mts": ["test/unit/hooks-lib/turn.test.mts"],
+    "hooks/lib/unread-writes.mts": ["test/unit/hooks-lib/unread-writes.test.mts"],
+    "hooks/lib/verdict.mts": ["test/unit/hooks-lib/verdict.test.mts"],
+    "hooks/lib/write-layout.mts": ["test/unit/hooks-lib/write-layout.test.mts"],
+    "hooks/lib/writes.mts": ["test/unit/hooks-lib/writes.test.mts"],
+    "hooks/look-gate.mts": ["test/hooks/base/look-gate.test.mts"],
+    "hooks/making-check-count.mts": ["test/hooks/base/making-check-count.test.mts"],
+    "hooks/making-check.mts": ["test/hooks/base/making-check-count.test.mts", "test/hooks/base/making-check.test.mts"],
+    "hooks/making.mts": ["test/hooks/base/making-check-count.test.mts", "test/hooks/base/making-check.test.mts", "test/hooks/base/making.test.mts"],
+    "hooks/lib/polling.mts": ["test/hooks/base/no-polling.test.mts"],
+    "hooks/lib/print-key.mts": ["test/integration/look-report-merge.test.mts", "test/hooks/synth-creator/app-proof.test.mts"],
+    "hooks/lib/scratch-advice.mts": ["test/hooks/base/scratch-advice.test.mts"],
+    "hooks/lib/tool-advice.mts": ["test/unit/hooks-lib/tool-advice.test.mts"],
+    "hooks/no-find.mts": ["test/hooks/base/no-find.test.mts"],
+    "hooks/no-zsh-only.mts": ["test/hooks/base/no-zsh-only.test.mts"],
+    "hooks/ledger-ids.mts": ["test/hooks/base/ledger-ids.test.mts"],
+    "hooks/wsl-home.mts": ["test/hooks/base/wsl-home.test.mts"],
+    "hooks/lib/wsl.mts": ["test/hooks/base/wsl-home.test.mts"],
+    "hooks/lsp-ready.mts": ["test/hooks/base/lsp-ready.test.mts"],
+    "hooks/toolchain-ready.mts": ["test/hooks/base/toolchain-ready.test.mts"],
+    "hooks/lib/machine.mts": ["test/hooks/base/toolchain-ready.test.mts", "test/unit/lib/machine-cli.test.mts"],
+    "hooks/lib/lsp.mts": ["test/hooks/base/lsp-ready.test.mts", "test/unit/lib/lsp-cli.test.mts"],
+    "hooks/no-polling.mts": ["test/hooks/base/no-polling.test.mts"],
+    "hooks/ends-by-itself.mts": ["test/hooks/base/ends-by-itself.test.mts"],
+    "hooks/learn-as-you-go.mts": ["test/hooks/base/learn-as-you-go.test.mts"],
+    "hooks/check-before-doing.mts": ["test/hooks/base/check-before-doing.test.mts"],
+    "hooks/lib/bug-parse.mts": ["test/unit/hooks-lib/bug-index.test.mts"],
+    "hooks/lib/bug-text.mts": ["test/unit/hooks-lib/bug-index.test.mts"],
+    "hooks/lib/bug-sources.mts": ["test/unit/hooks-lib/bug-index.test.mts"],
+    "hooks/lib/bug-index.mts": ["test/unit/hooks-lib/bug-index.test.mts"],
+    "hooks/lib/bug-say.mts": ["test/unit/hooks-lib/bug-index.test.mts"],
+    "hooks/lib/bug-fixtures.mts": ["test/unit/hooks-lib/bug-index.test.mts"],
+    "hooks/lib/bug-selftest.mts": ["test/unit/hooks-lib/bug-index.test.mts"],
+    "tools/bug-index.mts": ["test/tools/base/bug-index.test.mts"],
+    "hooks/lib/never-ends.mts": ["test/hooks/base/ends-by-itself.test.mts"],
+    "hooks/once-only-index.mts": ["test/hooks/base/once-only-index.test.mts"],
+    "hooks/once-only.mts": ["test/hooks/base/once-only-index.test.mts", "test/hooks/base/once-only.test.mts"],
+    "hooks/placement-law.mts": ["test/hooks/base/placement-law.test.mts"],
+    "hooks/repo-litter.mts": ["test/hooks/base/repo-litter.test.mts"],
+    "hooks/resident.mts": ["test/hooks/base/resident-parts.test.mts", "test/hooks/base/resident.test.mts"],
+    "hooks/resident/agent-board.mts": ["test/unit/hooks-lib/agent-board.test.mts"],
+    "hooks/resident/event.mts": ["test/hooks/base/resident.test.mts"],
+    "hooks/resident/governor-pause.mts": ["test/tools/base/governed.test.mts"],
+    "hooks/resident/load-ask.mts": ["test/integration/load-ask.test.mts"],
+    "hooks/resident/index.mts": ["test/hooks/base/resident-parts.test.mts"],
+    "hooks/resident/judge-check.mts": ["test/hooks/base/resident.test.mts"],
+    "hooks/resident/lifecycle.mts": ["test/hooks/base/resident-parts.test.mts"],
+    "hooks/resident/messages.mts": ["test/hooks/base/resident-parts.test.mts"],
+    "hooks/resident/pool.mts": ["test/hooks/base/hook-children.test.mts", "test/hooks/base/resident-parts.test.mts"],
+    "hooks/resident/selftest-events.mts": ["test/hooks/base/resident.test.mts"],
+    "hooks/resident/selftest-lifecycle.mts": ["test/hooks/base/resident.test.mts"],
+    "hooks/resident/selftest-plants.mts": ["test/hooks/base/resident.test.mts"],
+    "hooks/resident/selftest-rig.mts": ["test/hooks/base/resident.test.mts", "test/integration/resident-load.test.mts"],
+    "hooks/resident/selftest-status.mts": ["test/hooks/base/resident.test.mts"],
+    "hooks/resident/selftest.mts": ["test/hooks/base/resident.test.mts"],
+    "hooks/resident/socket.mts": ["test/hooks/base/resident-parts.test.mts"],
+    "hooks/resident/state.mts": ["test/hooks/base/resident-parts.test.mts", "test/unit/lib/daemon-cli.test.mts"],
+    "hooks/resident/status.mts": ["test/integration/status-served.test.mts", "test/unit/hooks-lib/status-keeper.test.mts"],
+    "hooks/resident/warm.mts": ["test/hooks/base/resident-parts.test.mts"],
+    "hooks/resident/worker.mts": ["test/hooks/base/hook-children.test.mts", "test/hooks/base/resident-parts.test.mts"],
+    "hooks/reuse-hint.mts": ["test/hooks/base/reuse-hint.test.mts"],
+    "hooks/run-hooks.mts": ["test/hooks/base/run-hooks-crashes.test.mts", "test/hooks/base/run-hooks.test.mts"],
+    "hooks/secrets-guard.mts": ["test/hooks/base/secrets-guard.test.mts"],
+    "hooks/shape-law.mts": ["test/hooks/base/shape-law-doctor-lists.test.mts", "test/hooks/base/shape-law-doctor.test.mts", "test/hooks/base/shape-law-install.test.mts", "test/hooks/base/shape-law.test.mts"],
+    "hooks/rule-log.mts": ["test/hooks/base/usage-log-hooks.test.mts", "test/integration/usage-logs.test.mts"],
+    "hooks/rules-reach-the-shell.mts": ["test/hooks/base/rules-reach-the-shell.test.mts"],
+    "hooks/lib/usage-log.mts": ["test/hooks/base/usage-log-hooks.test.mts", "test/integration/usage-logs.test.mts"],
+    "hooks/skill-first.mts": ["test/hooks/base/skill-first.test.mts"],
+    "hooks/skill-log.mts": ["test/hooks/base/usage-log-hooks.test.mts", "test/integration/usage-logs.test.mts"],
+    "hooks/suite-once.mts": ["test/hooks/base/suite-once.test.mts"],
+    "hooks/template-law.mts": ["test/hooks/base/template-law.test.mts"],
+    "hooks/untrusted-boundary.mts": ["test/hooks/base/untrusted-boundary.test.mts"],
+    "hooks/parallel-waits.mts": ["test/hooks/base/parallel-waits.test.mts"],
+    "hooks/lib/parallel-waits-selftest.mts": ["test/hooks/base/parallel-waits.test.mts"],
+    "hooks/lib/waits.mts": ["test/hooks/base/parallel-waits.test.mts"],
+    "hooks/lib/waits-readers.mts": ["test/hooks/base/parallel-waits.test.mts"],
+    "hooks/lib/waits-js.mts": ["test/hooks/base/parallel-waits.test.mts"],
+    "hooks/lib/waits-py.mts": ["test/hooks/base/parallel-waits.test.mts"],
+    "hooks/lib/waits-go.mts": ["test/hooks/base/parallel-waits.test.mts"],
+    "hooks/lib/waits-go-source.mts": ["test/hooks/base/parallel-waits.test.mts"],
+    "hooks/lib/waits-shell.mts": ["test/hooks/base/parallel-waits.test.mts"],
+    "tools/waits-scan.mts": ["test/tools/base/waits-scan.test.mts"],
+    "tools/anchors-check.mts": ["test/tools/base/anchors-check.test.mts"],
+    "tools/governed.mts": ["test/tools/base/governed.test.mts"],
+    "tools/kit.mts": ["test/tools/base/kit.test.mts"],
+    "tools/load.mts": ["test/integration/load-ask.test.mts"],
+    "tools/look-stop.mts": ["test/tools/base/look-stop.test.mts"],
+    "tools/quiet-test.mts": ["test/tools/base/quiet-test.test.mts"],
+    "tools/shape-symmetry-selftest.mts": ["test/tools/base/shape-symmetry.test.mts"],
+    "tools/start-project-kit.mts": ["test/tools/base/start-project.test.mts"],
+    "tools/start-project.mts": ["test/tools/base/start-project.test.mts"],
+    "hooks/lib/start-project-run.mts": ["test/unit/hooks-lib/start-project-run.test.mts", "test/hooks/base/stay-inside.test.mts"],
+    "tools/shape-symmetry.mts": ["test/tools/base/shape-symmetry.test.mts"],
+    "tools/statusline-daemon.mts": ["test/tools/base/statusline-daemon.test.mts"],
+    "tools/statusline-live.mts": ["test/unit/hooks-lib/status-keeper.test.mts"],
+    "tools/chip-search.mts": ["test/tools/base/chip-search.test.mts", "test/tools/base/library-open-work.test.mts"],
+    "tools/library-open-work.mts": ["test/tools/base/library-open-work.test.mts"],
+    "tools/clear-scratch.mts": ["test/tools/base/clear-scratch.test.mts"],
+    "tools/statusline-agents.mts": ["test/unit/hooks-lib/agent-board.test.mts"],
+    "tools/statusline-governor.mts": ["test/tools/base/statusline.test.mts"],
+    "tools/statusline-paint.mts": ["test/tools/base/statusline.test.mts"],
+    "tools/statusline-runs.mts": ["test/tools/base/statusline.test.mts"],
+    "tools/statusline-session.mts": ["test/tools/base/statusline.test.mts"],
+    "tools/statusline-version.mts": ["test/unit/hooks-lib/status-keeper.test.mts"],
+    "tools/statusline-work.mts": ["test/tools/base/statusline.test.mts"],
+    "tools/statusline.mts": ["test/tools/base/statusline.test.mts"],
+    "tools/test-verdict.mts": ["test/tools/base/test-verdict.test.mts"]
   },
   "author": "claude-packs",
   "license": "MIT",

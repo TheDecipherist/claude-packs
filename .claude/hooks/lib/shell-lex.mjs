@@ -143,6 +143,13 @@ export function lex(text) {
             continue;
         }
         const rest = text.slice(i);
+        // `<( )` and `>( )` open a child shell, as `$( )` does, and are no redirect (KWB-653)
+        if (/^[<>]\(/.test(rest)) {
+            push();
+            tokens.push({ op: '$(' });
+            i += 2;
+            continue;
+        }
         const redir = rest.match(/^(&>>|&>|>>|>\||>&\d*-?|>|<<<|<<HEREDOC(\d+)|<)/);
         if (redir && (cur === null || /^\d+$/.test(cur))) {
             const fd = cur ?? '';
@@ -215,7 +222,8 @@ function walk(text, bodies) {
             const next = tokens[k + 1];
             if (t.op === '<<<' && next && 'w' in next)
                 now.input = `${next.w}\n`;
-            k += 1;
+            if (next && 'w' in next)
+                k += 1; // `< <(cmd)`: the substitution after a redirect is still read
             continue;
         }
         if (t.op === '<<') {

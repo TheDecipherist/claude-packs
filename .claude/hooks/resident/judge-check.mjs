@@ -56,12 +56,14 @@ async function trapped(run) {
 /** The judges of `table` (hooks in `dir`, with the given file extension) that wrote a file while judging one of `events` in `project`. */
 export async function judgesThatWrite(table, dir, ext, project, events) {
     const writers = [];
+    // in turn: the write trap is one per process: each judge is trapped alone, so a write is pinned to its judge
     for (const row of table.filter((r) => r.role === 'judge')) {
         const mod = await import(__rewriteRelativeImportExtension(pathToFileURL(join(dir, `${row.hook}${ext}`)).href));
         const fn = mod.hook;
         if (typeof fn !== 'function')
             continue;
         const writes = await trapped(async () => {
+            // in turn: inside one judge's write trap, its events in order
             for (const event of events) {
                 const verdict = await fn(event, contextOf({ projectDir: project, cwd: project, env: {} }));
                 if (!isVerdict(verdict))

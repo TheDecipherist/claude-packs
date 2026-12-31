@@ -28,7 +28,7 @@ import { SHAPE_FILE } from './shape-model.mjs';
 export * from './shape-model.mjs';
 export * from './shape-lines.mjs';
 export const ASK = 'example, rule, or constant?';
-const HINT = '(an example goes on a "seen in:" line; a rule is a selector in design/shape.json; a constant is a named row there; the word in another sense (the "CPU part" of a board) is a phrase in the "senses" of that concept there)';
+const HINT = '(an example goes on a "seen in:" line; a rule is a selector in design/shape.json; a constant is a named row there; the word in another sense (the "CPU part" of a board) is a phrase in the "senses" of that concept there; a machine, format or type name before the word goes in its top-level "types")';
 export const isExcluded = (rel, shape) => rel === SHAPE_FILE || matchesAny(rel, shape?.exclude ?? []);
 /** A data table, where the law puts instance literals (instances-by-index-identities-by-id): a .csv or .tsv anywhere, the frozen
  *  instance-id lock the same rule asks for (instance-ids.lock, *.lock.json; KWB-421), or a file in

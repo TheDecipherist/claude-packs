@@ -1,6 +1,6 @@
 // governor-route (typescript order W8.8 item 4): everything heavy runs through the load governor, also what did not ask.
 //   PreToolUse Bash      a heavy command (the table in lib/heavy-commands.mts: builds, test runs, fuzzers, installs, the soak and
-//                        replay scripts) is rewritten through `.claude/tools/governed.mjs` by `updatedInput`, so it waits for its slots
+//                        replay scripts, and a Python script that runs a batch of its own, KWB-636) is rewritten through `.claude/tools/governed.mjs` by `updatedInput`, so it waits for its slots
 //                        and runs with the concurrency it was granted. Claude Code checks its permission rules against the rewritten
 //                        command; no permissionDecision is given, so the user's own rules still decide. A light command, a command
 //                        already governed and a pipe whose heavy part is not first are left alone.
@@ -9,7 +9,8 @@
 //   SubagentStop         the session's oldest agent slot is freed.
 // The governor's state is the machine's (the user's cache folder), never the project's: this hook writes nothing in the project.
 import { existsSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
+import { readText } from './lib/files.mjs';
 import { agentSlot, AGENT_WAIT_MS, freeAgentSlot } from './lib/governor-agents.mjs';
 import { machineHost } from './lib/governor.mjs';
 import { routeCommand } from './lib/heavy-commands.mjs';
@@ -42,7 +43,7 @@ function route(event, ctx) {
     const input = event.tool_input ?? {};
     const command = typeof input['command'] === 'string' ? input['command'] : '';
     const tool = command === '' ? null : governedTool(ctx);
-    const routed = tool === null ? null : routeCommand(command, tool, declaredHeavy(ctx.projectDir));
+    const routed = tool === null ? null : routeCommand(command, tool, declaredHeavy(ctx.projectDir), (dir, script) => readText(resolve(event.cwd ?? ctx.cwd, dir, script)));
     if (routed === null)
         return pass;
     return say({ hookSpecificOutput: { hookEventName: 'PreToolUse', updatedInput: { ...input, command: routed } } });

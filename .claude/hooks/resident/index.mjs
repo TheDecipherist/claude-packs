@@ -7,6 +7,7 @@
 import { Worker } from 'node:worker_threads';
 import { dupWindows } from './dup-windows.mjs';
 import { defKey, namePieces, pieceKey, repoIndex, shapeKey } from '../lib/repo-index.mjs';
+import { WORKER_HEAP } from './options.mjs';
 const WRITES = new Set(['Write', 'Edit', 'MultiEdit', 'NotebookEdit', 'Bash']);
 /** Whether a PostToolUse event of this tool may have changed files. */
 export const mayHaveWritten = (tool) => tool !== undefined && WRITES.has(tool);
@@ -53,7 +54,7 @@ export function residentIndex(root, layout, env = {}) {
         warm: (warmUrl) => {
             const data = { root, layout: layout() };
             warming = new Promise((done) => {
-                const w = new Worker(warmUrl, { workerData: data, execArgv: [] }); // none of the parent's (a test's --import gives a worker a temp folder of its own)
+                const w = new Worker(warmUrl, { workerData: data, execArgv: [], resourceLimits: WORKER_HEAP }); // none of the parent's (a test's --import gives a worker a temp folder of its own)
                 builder = w;
                 const over = () => { builder = null; warming = null; done(); }; // built, or failed: the main thread builds what is missing itself
                 w.once('message', () => void w.terminate());
@@ -81,7 +82,7 @@ export function indexThread(root, layout, threadUrl, env = {}) {
             done(local.candidates(keys));
         waiting.clear();
     };
-    const thread = new Worker(threadUrl, { workerData: { root, env }, execArgv: [] });
+    const thread = new Worker(threadUrl, { workerData: { root, env }, execArgv: [], resourceLimits: WORKER_HEAP });
     thread.on('message', (m) => { waiting.get(m.id)?.done(m.files); waiting.delete(m.id); });
     thread.on('error', fallBack);
     thread.on('exit', fallBack);

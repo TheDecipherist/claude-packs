@@ -30,6 +30,7 @@ import { worktreeCase as REFUSAL_WATCH } from '../packs/base/hooks/refusal-watch
 import { worktreeCase as SUITE_ONCE } from '../packs/base/hooks/suite-once.mts';
 import { worktreeCase as TEMPLATE_LAW } from '../packs/base/hooks/template-law.mts';
 import { worktreeCase as UNTRUSTED_BOUNDARY } from '../packs/base/hooks/untrusted-boundary.mts';
+import { worktreeCase as PARALLEL_WAITS } from '../packs/base/hooks/parallel-waits.mts';
 import { git, withLayout } from './fixtures/installs.mts';
 import { bash, caseFrom, fireAs } from './worktree-rig.mts';
 import type { Checkouts } from './worktree-rig.mts';
@@ -99,6 +100,7 @@ export const COMMAND_CASES: Record<string, CheckoutCase> = {
   'ledger-ids.mjs': caseFrom('ledger-ids.mjs', LEDGER_IDS),
   'governor-route.mjs': caseFrom('governor-route.mjs', GOVERNOR_ROUTE),
   'untrusted-boundary.mjs': caseFrom('untrusted-boundary.mjs', UNTRUSTED_BOUNDARY),
+  'parallel-waits.mjs': caseFrom('parallel-waits.mjs', PARALLEL_WAITS),
   'template-law.mjs': caseFrom('template-law.mjs', TEMPLATE_LAW),
   'brief-guard.mjs': caseFrom('brief-guard.mjs', BRIEF_GUARD),
   'brief-guard-count.mjs': caseFrom('brief-guard-count.mjs', BRIEF_GUARD_COUNT),

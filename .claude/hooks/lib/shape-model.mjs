@@ -52,13 +52,22 @@ function compile(name, row) {
             .filter((q) => typeof q === 'string' && q.length > 3),
     };
 }
+/** The manifest's "types", and each name a sense puts before its own concept's word ("GT tone"): a machine's name there is one before
+ *  every concept's word (KWB-629). */
+function typesOf(listed, concepts) {
+    const sensed = Object.values(concepts).flatMap((c) => strings(c.row.senses).flatMap((s) => {
+        const [, name = '', word = ''] = /^([A-Z][A-Z0-9]+)\s+(\S+)$/.exec(s) ?? [];
+        return c.words.includes(word.toLowerCase()) ? [name] : [];
+    }));
+    return new Set([...listed, ...sensed]);
+}
 export function normaliseShape(json) {
     const top = recordOf(json);
     const concepts = {};
     const raw = isRecord(top.concepts) ? top.concepts : {};
     for (const [name, row] of Object.entries(raw))
         concepts[name] = compile(name, recordOf(row));
-    return { concepts, exclude: Array.isArray(top.exclude) ? strings(top.exclude) : [], values: new Set(strings(top.values)), json };
+    return { concepts, exclude: Array.isArray(top.exclude) ? strings(top.exclude) : [], values: new Set(strings(top.values)), types: typesOf(strings(top.types), concepts), json };
 }
 const UNPARSED = Symbol('unparsed');
 /** The manifest of `root`: null when there is no design/shape.json; with `error` set when it does not parse. */
@@ -117,6 +126,8 @@ export function validateShape(shape) {
         out.push(`${SHAPE_FILE}: "exclude" must be a list of globs`);
     if (j.values !== undefined && !(Array.isArray(j.values) && j.values.every(nonEmpty)))
         out.push(`${SHAPE_FILE}: "values" must be a list of type names (strings)`);
+    if (j.types !== undefined && !(Array.isArray(j.types) && j.types.every(nonEmpty)))
+        out.push(`${SHAPE_FILE}: "types" must be a list of machine, format or type names (strings)`);
     for (const c of Object.values(shape.concepts))
         out.push(...conceptProblems(c));
     return out;

@@ -98,10 +98,10 @@ There is nothing to set up. `init` and `update` put the right binary in your cac
 ### Everything added since 1.8.2
 
 <!-- generated:new-since:start -->
-New since 1.8.2: 38 hooks, 93 rules, 8 lesson checks, 71 skills, and 1 pack (`admiral`).
+New since 1.8.2: 39 hooks, 94 rules, 8 lesson checks, 72 skills, and 1 pack (`admiral`).
 
 <details>
-<summary><b>38 new hooks</b></summary>
+<summary><b>39 new hooks</b></summary>
 
 **audio-core**
 
@@ -121,6 +121,7 @@ New since 1.8.2: 38 hooks, 93 rules, 8 lesson checks, 71 skills, and 1 pack (`ad
 - `library-first`: Refuses a chip page, a data sheet or a circuit report kept as a copy in a project, a chip filed again in the reference library under another maker's number or a package suffix (the library's own resolver answers), and a factory bank written into the library; a delete passes
 - `check-before-doing`: Before a task starts (a `making:` line written into `build.md`, an Agent brief), searches the same index and prints the closest past bugs with their fixes and prevention, and which the installed kit already holds or only a newer kit does; quiet when the step or brief already cites `checked: ...` or nothing scores past the threshold
 - `brief-guard-count`: Logs each brief the brief guard refused
+- `parallel-waits`: Refuses a write that adds work waiting in turn where nothing makes it wait (an await or blocking call in a loop over items, two independent ones in a row, a Go test with no t.Parallel()) in JavaScript, TypeScript, Python, Go or shell, and a test or build command run one job at a time, unless an `in turn: <why>` comment says why
 - `agent-model`: Opt-in. Refuses an agent spawn that names no model, and Opus with no listed `OPUS BECAUSE:` reason; a fork and an agent type with its own model pass
 - `agent-ledger`: Logs every agent's model, brief, run time and tokens in `.claude/logs/agents.jsonl`; refuses nothing
 - `governor-route`: Puts a heavy command (a build, a test run, a fuzzer, an install, the soak) through `governed`, which waits for the load governor's grant and runs it with the cores it was granted; holds a governor slot for each agent started
@@ -156,7 +157,7 @@ New since 1.8.2: 38 hooks, 93 rules, 8 lesson checks, 71 skills, and 1 pack (`ad
 </details>
 
 <details>
-<summary><b>93 new rules</b></summary>
+<summary><b>94 new rules</b></summary>
 
 **audio-core**
 
@@ -213,6 +214,7 @@ New since 1.8.2: 38 hooks, 93 rules, 8 lesson checks, 71 skills, and 1 pack (`ad
 - `debt-gates-fail-on-rise`: A count-of-debts gate keeps a floor, fails only on a rise, names its exemptions
 - `depth-is-designed`: Depth is designed once: one light, a few levels as tokens, shadows and borders from the ground
 - `gates-never-move-the-cursor`: A gate never moves the user's cursor or posts input to the desktop
+- `independent-work-runs-at-once`: Work that does not depend on what it waits for runs at once
 - `no-elided-code`: Write every line of the code: never leave a placeholder for the rest
 - `read-why-before-paying`: Before filling a gap an audit finds, read why it is there
 - `repeats-become-templates`: Anything repeated becomes a template: pick the form that fits the repeat
@@ -315,7 +317,7 @@ New since 1.8.2: 38 hooks, 93 rules, 8 lesson checks, 71 skills, and 1 pack (`ad
 </details>
 
 <details>
-<summary><b>71 new skills</b></summary>
+<summary><b>72 new skills</b></summary>
 
 **admiral**
 
@@ -339,6 +341,7 @@ New since 1.8.2: 38 hooks, 93 rules, 8 lesson checks, 71 skills, and 1 pack (`ad
 - `latest-versions`: Use when starting a new project, or adding, choosing, pinning or upgrading any library, tool, compiler, runtime, SDK, GitHub Action or container image
 - `learn-as-you-go`: Use when a bug or fault was just logged and the hook says it looks like a repeat of an earlier entry, when a mistake repeats, or before closing a bug that needs a prevention
 - `load`: Use when about to start a test run, a build, a fuzzer, an install or an agent, or a wave of agents, or when the machine is slow, the load is high, or a brief says to ask before a heavy command
+- `parallelize-the-wait`: Use when a run, a test suite, a build or a judge takes long, when cores sit idle while work waits, when parallel-waits refuses a write or a command, or before marking a wait `in turn:`
 - `workflow-bugs`: Use when something in the way the work is done goes wrong (an agent, a brief, a hook, the build queue, a test run, a tool), before fixing it
 - `write-an-image-prompt`: Use when writing or revising a prompt for an AI image model
 

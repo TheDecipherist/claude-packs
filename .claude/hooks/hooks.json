@@ -261,6 +261,16 @@
     "role": "judge"
   },
   {
+    "hook": "parallel-waits",
+    "events": [
+      "PreToolUse"
+    ],
+    "matcher": "Write|Edit|MultiEdit|NotebookEdit|Bash",
+    "timeout": 15,
+    "order": 145,
+    "role": "judge"
+  },
+  {
     "hook": "look-gate",
     "events": [
       "PreToolUse"

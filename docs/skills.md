@@ -1,6 +1,6 @@
 # Skills
 
-Part of the [claude-packs README](../README.md). Written by `node scripts/counts.mts` from the packs: 164 skills in 26 packs.
+Part of the [claude-packs README](../README.md). Written by `node scripts/counts.mts` from the packs: 165 skills in 26 packs.
 
 **admiral**
 
@@ -38,6 +38,7 @@ Part of the [claude-packs README](../README.md). Written by `node scripts/counts
 - [`load`](catalog/skills/base/load.md): Use when about to start a test run, a build, a fuzzer, an install or an agent, or a wave of agents, or when the machine is slow, the load is high, or a brief says to ask before a heavy command
 - [`make-it-a-template`](catalog/skills/base/make-it-a-template.md): Use when template-law refuses a write, when scan lists repeated code, or when about to write something the project already has in another shape
 - [`new-project`](catalog/skills/base/new-project.md): Use when starting a new project, when the kit has just been added to a repo, or when code needs a folder the layout does not have
+- [`parallelize-the-wait`](catalog/skills/base/parallelize-the-wait.md): Use when a run, a test suite, a build or a judge takes long, when cores sit idle while work waits, when parallel-waits refuses a write or a command, or before marking a wait `in turn:`
 - [`pdf-to-md`](catalog/skills/base/pdf-to-md.md): Use when a PDF has to be read or searched, when converting a PDF to Markdown, or when a manual, datasheet, schematic or spec arrives as a PDF
 - [`pick-tests`](catalog/skills/base/pick-tests.md): Use when a change is ready to check, before running any test, or when a test run is about to take minutes
 - [`pressure-test-skill`](catalog/skills/base/pressure-test-skill.md): Use when a skill, rule or agent is new, was just rewritten, or keeps being ignored or misfiring

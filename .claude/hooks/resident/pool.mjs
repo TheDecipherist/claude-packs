@@ -2,6 +2,7 @@
 // demand to `max`, the grown ones are retired after `idleMs` idle, a worker is recycled after `recycleAfter` events, and a worker
 // that exits (a hook called process.exit, an uncaught error) is replaced and its hook counted as a crash. One hook runs on one
 // worker at a time, so the main thread does only I/O and the table.
+import { WORKER_HEAP } from './options.mjs';
 import { Worker } from 'node:worker_threads';
 import { killGroup } from '../lib/child-group.mjs';
 /** A worker's heap is kept small: its hooks make short-lived garbage, and a large young generation is memory the daemon holds for nothing. */
@@ -9,7 +10,6 @@ import { killGroup } from '../lib/child-group.mjs';
 const SPREAD_WAIT_MS = 50;
 /** The pool grows one worker at a time, at most this often: a flood of events is a queue to drain, not a reason for 32 workers at once. */
 const GROW_EVERY_MS = 500;
-const WORKER_HEAP = { maxYoungGenerationSizeMb: 1 };
 const crash = (job, why) => ({ hook: job.hook, ms: 0, code: 1, stdout: '', stderr: `run-hooks: ${job.hook} failed: ${why}\n` });
 export function startPool(o) {
     const slots = new Set();

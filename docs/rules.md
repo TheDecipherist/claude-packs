@@ -119,6 +119,7 @@ Part of the [claude-packs README](../README.md). Written by `node scripts/counts
 - [`finished-work-lands`](catalog/rules/base/finished-work-lands.md): Finished work lands: a finished branch is merged into the trunk and pushed
 - [`gates-never-move-the-cursor`](catalog/rules/base/gates-never-move-the-cursor.md): A gate never moves the user's cursor or posts input to the desktop
 - [`git-right-first-time`](catalog/rules/base/git-right-first-time.md): Git in the form the guard takes, the first time
+- [`independent-work-runs-at-once`](catalog/rules/base/independent-work-runs-at-once.md): Work that does not depend on what it waits for runs at once
 - [`instances-by-index-identities-by-id`](catalog/rules/base/instances-by-index-identities-by-id.md): Identical containers by index, different things by ID; never a literal of either in logic
 - [`lookup-over-if-chains`](catalog/rules/base/lookup-over-if-chains.md): Three branches on the same value: a lookup, not an if/else chain
 - [`making-line-first`](catalog/rules/base/making-line-first.md): Write the making line before the first write
@@ -287,7 +288,6 @@ Part of the [claude-packs README](../README.md). Written by `node scripts/counts
 - [`no-unsafe-assertions`](catalog/rules/js-ts/no-unsafe-assertions.md): No non-null `!` and no casting object literals
 - [`one-logger`](catalog/rules/js-ts/one-logger.md): One logger, configured once, with a request id on every line
 - [`outbound-calls-have-a-limit`](catalog/rules/js-ts/outbound-calls-have-a-limit.md): Every outbound call has a deadline, and a server stops cleanly
-- [`parallel-independent-awaits`](catalog/rules/js-ts/parallel-independent-awaits.md): Independent async work runs in parallel
 - [`process-lifecycle`](catalog/rules/js-ts/process-lifecycle.md): The process shuts down on purpose: server first, then the database, then exit
 - [`schema-single-source-of-truth`](catalog/rules/js-ts/schema-single-source-of-truth.md): One Zod schema per entity; everything else is derived from it
 - [`secrets-stay-secret`](catalog/rules/js-ts/secrets-stay-secret.md): A secret never reaches a log, a default or Math.random

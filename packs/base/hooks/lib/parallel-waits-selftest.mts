@@ -51,7 +51,7 @@ export function parallelWaitsSelftest(hookUrl: string): number {
     ['command: a loop of judges in turn', sh('for f in a.py b.py; do python3 tools/j.py "$f"; done'), 2],
     ['command: pytest on two files with no -n', sh('python3 -m pytest tests/test_a.py tests/test_b.py -q'), 2],
     ['command: pytest -n auto', sh('python3 -m pytest -n auto tests/test_a.py tests/test_b.py'), 0],
-    ['command: ctest with no -j', sh('ctest --test-dir build -R voices'), 2],
+    ['command: ctest with no -j', sh('ctest --test-dir build -R unit'), 2],
     ['command: ctest -j 8', sh('ctest --test-dir build -j 8'), 0],
     ['command: cmake --build with no jobs flag', sh('cmake --build build --target app'), 2],
     ['command: go test -p 1', sh('go test -p 1 ./...'), 2],

@@ -20,6 +20,6 @@
    "crash-gate": "Refuses to land or release a plug-in whose host lifecycle paths were not crash-tested, under sanitizers, for the code as it stands",
    "coupling-gate": "Refuses a new stateful element with no coupling-map row, a hand-edited coupling chart, and a step end or landing that does not cite what a touched element reaches",
    "speed-plan-first": "Refuses the first engine source of a rebuild until the speed plan gives every output, input, port, sensor, control, display, storage and background job of the machine its fate in the plug-in (built, not built, value only, stub, on demand) and why",
-   "fault-logged": "Sends a turn back once when its reply admits a fault that no bug log entry records"
+   "fault-logged": "Sends a turn back once when its reply admits a fault that no bug log entry records", "parallel-waits": "Refuses a write that adds work waiting in turn where nothing makes it wait (an await or blocking call in a loop over items, two independent ones in a row, a Go test with no t.Parallel()) in JavaScript, TypeScript, Python, Go or shell, and a test or build command run one job at a time, unless an `in turn: <why>` comment says why"
  }
 }

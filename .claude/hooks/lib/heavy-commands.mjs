@@ -90,8 +90,16 @@ function realWords(words) {
     }
     return rest;
 }
+/** A script that runs a batch of its own at once takes cores nobody granted it (KWB-636): it is governed like a build, and held
+ *  to what it is granted. Read from the script's text; `source` gives it, or null where it cannot be read. */
+const BATCH = { kind: 'other', want: 4 };
+const FANS_OUT = /\b(?:multiprocessing|ProcessPoolExecutor|ThreadPoolExecutor|concurrent\.futures)\b/;
+const batchScript = (name, args, source) => {
+    const script = args.find((a) => !a.startsWith('-'));
+    return PYTHONS.has(name) && script?.endsWith('.py') && FANS_OUT.test(source(script) ?? '') ? BATCH : null;
+};
 /** What a command's words are: a heavy form, a command already governed (or one that takes its own grant, buildq), or null. */
-export function heavyOf(words, declared = []) {
+export function heavyOf(words, declared = [], source = () => null) {
     if (words.includes('sudo'))
         return null;
     const real = realWords(words);
@@ -109,7 +117,7 @@ export function heavyOf(words, declared = []) {
         return BUILD;
     if (PYTHONS.has(name) && args[0] === '-m' && args[1] === 'pytest')
         return TEST;
-    return FORMS.get(name)?.(args) ?? null;
+    return FORMS.get(name)?.(args) ?? batchScript(name, args, source);
 }
 const PAST_READING = /[(){}`]|\$\(|<</;
 /** The line's segments by its top-level operators (`&&`, `||`, `;`, `|`, `&`, a newline), quotes kept whole; null when the line holds
@@ -207,16 +215,21 @@ function wordsOf(text) {
 export const governedPrefix = (tool, heavy) => `node '${tool.replace(/'/g, "'\\''")}' --for ${heavy.kind} --want ${heavy.want} -- `;
 /** The line with each heavy segment that starts a list item or a pipe put through `governed` (the tool's path), or null when nothing
  *  in it is routed. */
-export function routeCommand(command, tool, declared = []) {
+export function routeCommand(command, tool, declared = [], source = () => null) {
     const segments = segmentsOf(command);
     if (segments === null)
         return null;
     const inserts = [];
+    let dir = ''; // where a leading `cd` left the line: a script is read from there
     for (const segment of segments) {
         if (segment.piped)
             continue;
         const words = wordsOf(segment.text);
-        const heavy = heavyOf(words.map((w) => w.word), declared);
+        if (words[0]?.word === 'cd') {
+            const to = words[1]?.word ?? '';
+            dir = to.startsWith('/') || dir === '' ? to : `${dir}/${to}`;
+        }
+        const heavy = heavyOf(words.map((w) => w.word), declared, (script) => source(dir, script));
         if (heavy === null || heavy === 'governed')
             continue;
         // past the shell's own words too (`do`, `then`): heavyOf reads past them, so the prefix goes after them (KWB-369)
