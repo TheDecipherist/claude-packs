@@ -25,6 +25,12 @@ The measurements, how the Go proxy works and everything added since 1.8.2: [What
 The last five releases: what was added, changed, fixed and made faster.
 
 <!-- generated:changelog:start -->
+**2.1.52** (2026-12-31)
+
+- Added: synth-creator, fast-form-owed: a call, test or measurement past five minutes is named by time-guard and the turn's end asks for a bug entry naming it with its fast form (KWB-644)
+- Added: synth-creator: a measurement run again over unchanged inputs is flagged and owes a cache key (KWB-645)
+- Fixed: reverse-engineering: doctor's recordings check reads only what configures a gate (CMake files, the scripts under test and tool folders, package.json, the layout), never a log or evidence of a past run, which made doctor and update exit 1 (KWB-647)
+
 **2.1.51** (2026-12-31)
 
 - Added: reverse-engineering: recordings live in one folder outside the repo (layout.json "recordings"): the rule, the recordings-guard hook, doctor red for a record variable pointing into a worktree, and no clean-up (build-sweep, the delete guard, clean, prune-builds, clear-scratch) touches that folder (KWB-641)
@@ -55,12 +61,6 @@ The last five releases: what was added, changed, fixed and made faster.
 - Changed: doctor is red on an `appProof` part set `false` with no reason in `declined["appProof.<name>[.<part>]"]` (KWB-626)
 - Fixed: `new` and the sync seed write the sync probe under the project's tests folder from its layout, not a fixed `tests/` (KWB-631)
 - Fixed: base: the pack manifests name every hook lib and selftest, and two selftest helpers are shared (`withFiles`, `judgedBy`), so the copy floor holds (KWB-628)
-
-**2.1.47** (2026-12-30)
-
-- Added: base, git-guard: credential.helper store, and an echo, printf, cat or tee of a token into git's config or a credentials file, are refused (KWB-627)
-- Fixed: base, git-guard: a push of a branch whose name holds a word such as config is no longer refused as a token stored in a config file (KWB-627)
-- Fixed: base, git-guard: the end-of-session check asks only for a push the guard itself takes; one it would refuse is told to the user instead (KWB-627)
 
 Every release: [CHANGELOG.md](https://github.com/TheDecipherist/claude-packs/blob/main/CHANGELOG.md).
 <!-- generated:changelog:end -->
