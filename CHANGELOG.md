@@ -2,7 +2,7 @@
 
 What each release adds, changes and fixes. KWB numbers are rows of the kit's fault log, `workflow-bugs.md`.
 
-## 2.1.50 (unreleased: work/2.1.48-vsynthgt-faults)
+## 2.1.50 (2026-12-31)
 
 ### Fixed
 

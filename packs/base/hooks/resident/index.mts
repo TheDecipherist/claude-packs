@@ -8,6 +8,7 @@ import { Worker } from 'node:worker_threads';
 import { dupWindows } from './dup-windows.mts';
 import { defKey, namePieces, pieceKey, repoIndex, shapeKey, type RepoIndex } from '../lib/repo-index.mts';
 import type { FileStatements } from '../lib/near-copies.mts';
+import { WORKER_HEAP } from './options.mts';
 import type { WarmData } from './warm.mts';
 import type { Layout } from '../lib/types.d.mts';
 
@@ -68,7 +69,7 @@ export function residentIndex(root: string, layout: () => Layout, env: Readonly<
     warm: (warmUrl) => {
       const data: WarmData = { root, layout: layout() };
       warming = new Promise<void>((done) => {
-        const w = new Worker(warmUrl, { workerData: data, execArgv: [] }); // none of the parent's (a test's --import gives a worker a temp folder of its own)
+        const w = new Worker(warmUrl, { workerData: data, execArgv: [], resourceLimits: WORKER_HEAP }); // none of the parent's (a test's --import gives a worker a temp folder of its own)
         builder = w;
         const over = (): void => { builder = null; warming = null; done(); };   // built, or failed: the main thread builds what is missing itself
         w.once('message', () => void w.terminate());
@@ -106,7 +107,7 @@ export function indexThread(root: string, layout: () => Layout, threadUrl: URL, 
     for (const { keys, done } of waiting.values()) done(local.candidates(keys));
     waiting.clear();
   };
-  const thread = new Worker(threadUrl, { workerData: { root, env }, execArgv: [] });
+  const thread = new Worker(threadUrl, { workerData: { root, env }, execArgv: [], resourceLimits: WORKER_HEAP });
   thread.on('message', (m: IndexFromThread) => { waiting.get(m.id)?.done(m.files); waiting.delete(m.id); });
   thread.on('error', fallBack);
   thread.on('exit', fallBack);
