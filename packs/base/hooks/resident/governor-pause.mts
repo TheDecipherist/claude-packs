@@ -22,6 +22,8 @@ export const RESUME_SHARE = 0.9;
 export const RESUME_GAP_MS = 10_000;
 /** A job paused this long is named. */
 export const LONG_PAUSE_MS = 10 * 60_000;
+/** A short compile granted past the load (KWB-662) is not paused while this young. */
+export const QUICK_SPARED_MS = 2 * 60_000;
 /** A lease not renewed for this long is taken over. */
 export const LEASE_MS = 15_000;
 
@@ -80,7 +82,7 @@ export class Pauser {
 
   private pauseOne(jobs: readonly Job[], now: number, load: number, ceiling: number): void {
     const oldest = [...jobs].sort((a, b) => a.start - b.start)[0];
-    const next = pauseOrder(jobs).find((j) => j.id !== oldest?.id && j.pgid !== null);
+    const next = pauseOrder(jobs).find((j) => j.id !== oldest?.id && j.pgid !== null && !(j.quick && now - j.start < QUICK_SPARED_MS));
     if (next === undefined || next.pgid === null) return;
     this.o.signal(next.pgid, 'SIGSTOP');
     setPaused(this.o.host, next.id, now);

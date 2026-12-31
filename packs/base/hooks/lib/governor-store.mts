@@ -33,6 +33,8 @@ export interface Job extends Entry {
   command: string;
   /** A whole build granted more than the usual budget gives one (governor-room.mts). */
   grown: boolean;
+  /** A short compile granted past the load (KWB-662): the watchdog leaves it running at first. */
+  quick?: boolean;
 }
 
 /** A job waiting for slots: first in, first served. */
@@ -78,7 +80,8 @@ function entryOf<K extends string>(v: unknown, numbers: readonly K[]): (Entry & 
 function jobOf(v: unknown): Job | null {
   const e = entryOf(v, ['slots', 'start'] as const);
   return e && { id: e.id, pid: e.pid, kind: e.kind, priority: e.priority, project: e.project, slots: e.slots, start: e.start,
-    pgid: num(e.raw['pgid']), pausedAt: num(e.raw['pausedAt']), command: str(e.raw['command']), grown: e.raw['grown'] === true };
+    pgid: num(e.raw['pgid']), pausedAt: num(e.raw['pausedAt']), command: str(e.raw['command']), grown: e.raw['grown'] === true,
+    quick: e.raw['quick'] === true };
 }
 
 function waiterOf(v: unknown): Waiter | null {

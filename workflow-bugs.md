@@ -3,6 +3,7 @@
 Faults in how synths are built with this kit, logged before they are fixed, closed with cause, fix and what now catches it.
 
 ## Open
+| KWB-662 | 2026-12-31 15:45 EST | [fixed in 2.1.58] A one-file rebuild took 164 s where ninja's steps summed to 3.6 s (vsynthgt KF-1934): buildq asks the governor for every job as a `build`, so Python judges and other test runs hold the same slots a compile asks for (and count as "builds running" in its job share), and a compile waits behind tens of minutes of tests. Cause: one pool of slots for every kind of job, and buildq named every job a build. Fix: two lanes (base hooks/lib/governor-lanes.mts): compiles and links (laneOf, build-steps.mts) hold their own slots, apart from test runs and the rest, each up to the budget, both together never past 80 % of the cores; a rebuild of a few steps with no other compile running starts on 2 cores whatever the load, and the watchdog spares it for 2 minutes. Test: test/tools/synth-creator/buildq.test.mts, test/unit/hooks-lib/governor-lanes.test.mts. Prevention: kit: buildq | closed |
 
 | # | Found | What happens | Where |
 |---|---|---|---|

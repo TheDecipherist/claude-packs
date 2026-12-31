@@ -70,17 +70,49 @@ test('a grant held by a live owner counts as taken, and a dead owner\'s grant is
   assert.match(buildq(governor, ['--status']).stdout, /0 of 2 slots taken/, 'the dead owner does not count');
 });
 
-test('two builds whose budgets fill the slots run one after the other, never together', async () => {
+/** A job through the tool that logs its start and end, a second apart, to `log`. */
+const logged = (governor: string, log: string, command: (line: string) => string[]) => (name: string): Promise<number | null> =>
+  new Promise((done) => {
+    const line = `echo "${name} start" >> ${log}; sleep 1; echo "${name} end" >> ${log}`;
+    spawn('node', [TOOL, ...command(line)], { env: envOf(governor), stdio: 'ignore' }).on('exit', (code) => { done(code); });
+  });
+
+/** Two jobs whose budgets each fill their lane's slots: the first ends before the second starts. */
+const oneAfterTheOther = async (command: (line: string) => string[]): Promise<void> => {
   const governor = fresh('buildq-two-');
   const log = join(governor, 'log');
-  const job = (name: string): Promise<number | null> => new Promise((done) => {
-    const child = spawn('node', [TOOL, 'sh', '-c', `echo "${name} start" >> ${log}; sleep 1; echo "${name} end" >> ${log}`], { env: envOf(governor), stdio: 'ignore' });
-    child.on('exit', (code) => { done(code); });
-  });
-  const codes = await Promise.all([job('a'), job('b')]);
-  assert.deepEqual(codes, [0, 0]);
+  const job = logged(governor, log, command);
+  assert.deepEqual(await Promise.all([job('a'), job('b')]), [0, 0]);
   const lines = readFileSync(log, 'utf8').trim().split('\n');
   assert.match(lines[1] ?? '', /end$/, `the first ends before the second starts: ${lines.join(', ')}`);
+};
+
+test('two test runs whose budgets fill the slots run one after the other, never together', async () => {
+  await oneAfterTheOther((line) => ['sh', '-c', line]);
+});
+
+test('two builds still queue against each other by the build lane\'s cap (KWB-662)', async () => {
+  const bin = fresh('buildq-make-');
+  put(join(bin, 'make'), '#!/bin/sh\nfor word in "$@"; do last=$word; done\nexec sh -c "$last"\n');
+  chmodSync(join(bin, 'make'), 0o755);
+  await oneAfterTheOther((line) => [join(bin, 'make'), line]);
+});
+
+// KWB-662 (vsynthgt KF-1934): test runs held every slot and a one-file rebuild waited 160 s for them
+test('a build starts at once while a long test run holds every slot, on a quiet machine and a loaded one (KWB-662)', () => {
+  for (const load of ['0', '4']) {
+    const governor = fresh('buildq-lane-');
+    const env = { ...envOf(governor), CLAUDE_PACKS_GOVERNOR_LOAD: load };
+    plantGovernorJob(governor, process.pid, 2, 'test');
+    const bin = fresh('buildq-lane-bin-');
+    put(join(bin, 'cmake'), '#!/bin/sh\necho built\n');
+    chmodSync(join(bin, 'cmake'), 0o755);
+    // one step to do, as ninja counts it: a rebuild of one file, not a whole build
+    put(join(governor, 'out', 'build.ninja'), 'rule cc\n  command = true\nbuild one.o: cc\n');
+    const r = spawnSync('node', [TOOL, join(bin, 'cmake'), '--build', 'out'], { encoding: 'utf8', env, cwd: governor, timeout: 5000 });
+    assert.equal(r.stdout.trim(), 'built', `load ${load}: ${r.stderr}`);
+    assert.match(r.stderr, /1 build running/, 'a test run is not counted as a build');
+  }
 });
 
 // KWB-406: bandwarp W9 started a second `cmake --build --preset dev` in one checkout while the first ran; with a slot free for

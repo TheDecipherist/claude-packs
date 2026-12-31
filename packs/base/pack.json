@@ -102,6 +102,7 @@
     "hooks/lib/kit-fresh-lag.mts": ["test/hooks/base/kit-fresh.test.mts"],
     "hooks/lib/governor-route-selftest.mts": ["test/hooks/base/governor-route.test.mts"],
     "hooks/lib/governor-budget.mts": ["test/unit/hooks-lib/governor.test.mts", "test/integration/load-ask.test.mts"],
+    "hooks/lib/governor-lanes.mts": ["test/unit/hooks-lib/governor-lanes.test.mts", "test/tools/synth-creator/buildq.test.mts"],
     "hooks/lib/governor-policy.mts": ["test/unit/hooks-lib/governor.test.mts", "test/integration/load-ask.test.mts"],
     "hooks/lib/governor-settings.mts": ["test/unit/hooks-lib/governor.test.mts"],
     "hooks/lib/governor-room.mts": ["test/unit/hooks-lib/governor-room.test.mts"],
