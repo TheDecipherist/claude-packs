@@ -80,8 +80,10 @@ const installed = async <T extends object>(claudeDir: string, name: string): Pro
 // TypeScript was never counted, so a file outside every rule could not show.
 export async function coverage(projectDir: string, source: RegExp = SOURCE, env: Env = process.env): Promise<CoverageReport> {
   const claudeDir = join(projectDir, '.claude');
-  const { matchesAny } = await installed<InstalledGlobModule>(claudeDir, 'glob.mjs');
-  const { readLayout } = await installed<InstalledLayoutModule>(claudeDir, 'layout.mjs');
+  const [{ matchesAny }, { readLayout }] = await Promise.all([
+    installed<InstalledGlobModule>(claudeDir, 'glob.mjs'),
+    installed<InstalledLayoutModule>(claudeDir, 'layout.mjs'),
+  ]);
   const all = projectFiles(projectDir, env);
   const rules = rulePaths(claudeDir);
   const reachable = [...all, ...claudeFiles(projectDir)];

@@ -59,6 +59,7 @@ func pidsOf(s *snapshot) string {
 }
 
 func TestTakeKeepsTheProjectsProcessesAndASessionsDescendants(t *testing.T) {
+	t.Parallel()
 	f := table()
 	s := newSampler(f, "/p")
 	snap, err := s.take(time.Unix(1000, 0))
@@ -94,6 +95,7 @@ func TestTakeKeepsTheProjectsProcessesAndASessionsDescendants(t *testing.T) {
 }
 
 func TestCPUIsCoresOverTheInterval(t *testing.T) {
+	t.Parallel()
 	f := table()
 	s := newSampler(f, "/p")
 	s.take(time.Unix(1000, 0))
@@ -119,6 +121,7 @@ func TestCPUIsCoresOverTheInterval(t *testing.T) {
 }
 
 func TestAProcessThatMovedIntoTheProjectIsPickedUp(t *testing.T) {
+	t.Parallel()
 	f := table()
 	s := newSampler(f, "/p")
 	s.take(time.Unix(1000, 0))
@@ -134,6 +137,7 @@ func TestAProcessThatMovedIntoTheProjectIsPickedUp(t *testing.T) {
 }
 
 func TestProcTreeParsed(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	plant := func(pid, stat, cwd, cmdline string) {
 		dir := filepath.Join(root, pid)
@@ -165,6 +169,7 @@ func TestProcTreeParsed(t *testing.T) {
 }
 
 func TestPSAndLsofParsed(t *testing.T) {
+	t.Parallel()
 	text := "    1     0  1234   0:03.45 /sbin/launchd\n 5012  4990 20480 1-02:03:04 /opt/homebrew/bin/node --test spin.mjs\nbad line\n"
 	got := parsePS(text)
 	if len(got) != 2 {
@@ -184,6 +189,7 @@ func TestPSAndLsofParsed(t *testing.T) {
 
 // The sampler ends when the pid it was started for is gone, and when its pipe is closed.
 func TestSampleEndsWithItsDaemon(t *testing.T) {
+	t.Parallel()
 	gone := exec.Command("true")
 	gone.Run()
 	var out bytes.Buffer
@@ -202,6 +208,7 @@ func TestSampleEndsWithItsDaemon(t *testing.T) {
 
 // W10b item 1: SIGUSR1 makes the sampler say its Go heap on the stream the daemon logs, and it keeps sampling after.
 func TestMemstatsAnswersSIGUSR1(t *testing.T) {
+	t.Parallel()
 	var buf lockedBuffer
 	stop := watchMemstats(&buf)
 	defer stop()

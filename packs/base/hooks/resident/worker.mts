@@ -60,6 +60,7 @@ async function ensure(name: string): Promise<void> {
 
 /** A preloaded worker (the first few of the pool) imports every hook at start, so the first events of a session find them loaded. */
 async function load(): Promise<void> {
+  // in turn: [deferred] KWB-691: importing the preload at once is unmeasured against a session's first events
   if (data.preload === true) for (const name of data.hooks) await ensure(name);
   say({ type: 'ready', failed: [...loaded].filter(([, v]) => typeof v === 'string').map(([k]) => k), loaded: [...loaded.keys()] });
 }

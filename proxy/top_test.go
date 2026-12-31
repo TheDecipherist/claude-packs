@@ -52,6 +52,7 @@ func topFrame(t *testing.T, dir string, extra ...string) string {
 
 // The planted state renders to the golden frame, every agent with its last action and the time since it.
 func TestTopFrameIsTheGolden(t *testing.T) {
+	t.Parallel()
 	got := topFrame(t, plantTop(t))
 	golden := filepath.Join("testdata", "top-frame.golden")
 	if os.Getenv("UPDATE_GOLDEN") != "" {
@@ -68,6 +69,7 @@ func TestTopFrameIsTheGolden(t *testing.T) {
 
 // Each field of an agent's row is in the frame; a frame that dropped one is named (the plant: the last action cut from every row).
 func TestTopFrameHoldsEveryField(t *testing.T) {
+	t.Parallel()
 	got := topFrame(t, plantTop(t))
 	for _, want := range []string{"a1", "a4", "sonnet", "opus", ".claude/worktrees/a1", "142%", "1.2G", "5p", "2s ago", "Edit src/import.ts", "Bash npm run test:changed", "Write lib/new.ts", "load 2.10 1.80 1.50", "4 agents", "stale"} {
 		if !strings.Contains(got, want) {
@@ -81,6 +83,7 @@ func TestTopFrameHoldsEveryField(t *testing.T) {
 
 // Enter on an agent shows its last 20 actions; the quiet project's lead has one.
 func TestTopOpenShowsActions(t *testing.T) {
+	t.Parallel()
 	got := topFrame(t, plantTop(t), "--open", "shop/a2")
 	if !strings.Contains(got, "a2") || !strings.Contains(got, "Bash npm run test:changed") || strings.Contains(got, "a1 ") {
 		t.Errorf("the agent's page is wrong:\n%s", got)
@@ -88,6 +91,7 @@ func TestTopOpenShowsActions(t *testing.T) {
 }
 
 func TestTopStaleProjectHasNoAgents(t *testing.T) {
+	t.Parallel()
 	got := topFrame(t, plantTop(t))
 	if strings.Contains(got, "z1") {
 		t.Errorf("a stale agent is listed:\n%s", got)
@@ -108,6 +112,7 @@ func missingFields(frame string) []string {
 // A daemon that answers `status` lays its board over the files: its agent is listed with the daemon's usage and last action, and a
 // project with no files of its own is not stale.
 func TestTopReadsTheDaemonsBoard(t *testing.T) {
+	t.Parallel()
 	needNode(t)
 	r, err := newRig("")
 	if err != nil {
@@ -141,6 +146,7 @@ func TestTopReadsTheDaemonsBoard(t *testing.T) {
 
 // Keys: an arrow moves, enter opens the item, q and escape and enter go back, q at the top quits.
 func TestTopKeys(t *testing.T) {
+	t.Parallel()
 	tp := &topper{}
 	s := &topScreen{Projects: []*topProject{{Name: "p", Rows: []*topRow{{Name: leadName}, {Name: "a"}}}}}
 	steps := []struct {

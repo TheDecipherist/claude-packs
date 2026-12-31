@@ -12,6 +12,7 @@ import (
 // The raw system calls read this very process right: its parent, its name, CPU and memory, its working folder and its arguments,
 // with CGO_ENABLED=0 (the probe's claim, d-30), and the offsets agree with `ps` on a child.
 func TestNativeReadsThisProcess(t *testing.T) {
+	t.Parallel()
 	n, err := newNative()
 	if err != nil {
 		t.Fatal(err)
@@ -46,6 +47,7 @@ func TestNativeReadsThisProcess(t *testing.T) {
 
 // The sampler takes the native reader here: its start check agrees with this process (a wrong offset makes it use `ps`, finding 21).
 func TestSelfCheckPassesAndTheNativeReaderIsChosen(t *testing.T) {
+	t.Parallel()
 	src, err := chooseSource("auto")
 	if err != nil {
 		t.Fatal(err)

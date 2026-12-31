@@ -13,7 +13,7 @@ Always do:
 - Build the ops in the loop, run **one** `bulkWrite` after it. Never a database call inside a loop.
 - Make writes idempotent (stable keys, set-to-value over blind `$inc`) so a retry is safe. After a partial `bulkWrite` failure retry only the failed ops (`writeErrors[].index`).
 - Upsert is `updateOne(filter, { $set, $setOnInsert }, { upsert: true })` paired with a unique index. Uniqueness is the index, never check-then-insert: the race window is real traffic.
-- Independent queries go in one `Promise.all` (`parallel-independent-awaits`).
+- Independent queries go in one `Promise.all` (`independent-work-runs-at-once`).
 - `createIndex` runs in a deploy or startup step, never in request code.
 - Count with `estimatedDocumentCount` for "roughly how many"; `countDocuments` only when a filter demands it.
 

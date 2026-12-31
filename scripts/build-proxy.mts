@@ -57,6 +57,7 @@ export function goVersion(root: string, env: Env): string | null {
 /** The signature problems of a built set: a missing binary, and on macOS a darwin binary `codesign -v` does not accept. */
 export function releaseCheck(out: string, targets: readonly Target[] = TARGETS): string[] {
   const problems: string[] = [];
+  // in turn: one codesign -v per target, a few milliseconds each
   for (const t of targets) {
     const file = binaryPath(out, t);
     if (!existsSync(file)) { problems.push(`${t}: no binary at ${file}`); continue; }

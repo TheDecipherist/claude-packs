@@ -53,6 +53,7 @@ export async function eventCases(cases: VerdictRow[]): Promise<void> {
 
     // a judge slower than the grace adds no second reason, and the call is refused all the same: every run refuses, none out of order
     const runs: { code: number; stderr: string }[] = [];
+    // in turn: twenty calls one after another is the case: every run refuses, none out of order
     for (let i = 0; i < 20; i += 1) runs.push(await ask(rig, eventText(rig, 'Ref')));
     const both = 'REFUSED by ref-slow\nREFUSED by ref-fast\n';
     const whole = runs.filter((r) => reasons(r.stderr) === both).length;
@@ -62,6 +63,7 @@ export async function eventCases(cases: VerdictRow[]): Promise<void> {
     cases.push(['and both reasons come back', whole > 0, true]);
     cases.push(['the recorder of a PreToolUse call ran for each refused call', (readText(join(rig.dir, 'rec.txt')) ?? '').split('\n').filter(Boolean).length, 20]);
 
+    // in turn: the case is that serial hooks keep their order across calls made in turn
     for (let i = 0; i < 3; i += 1) await ask(rig, eventText(rig, 'Ser'));
     cases.push(['two serial hooks (30 ms, then 0) keep their order', readText(join(rig.dir, 'ser.txt')), 'ababab']);
 

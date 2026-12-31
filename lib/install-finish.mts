@@ -16,6 +16,7 @@ function houseFiles(dir: string): void {
 export async function finish(dir: string): Promise<number> {
   houseFiles(dir);
   const machine = await machineAtInstall(dir);
+  // in turn: doctor reads what the machine install just put on this machine (Go, the language servers)
   const checked = await doctor(dir, console.log, INSTALLING);
   return Math.max(machine, checked);
 }

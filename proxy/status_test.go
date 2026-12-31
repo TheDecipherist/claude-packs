@@ -29,6 +29,7 @@ func statusRig(t *testing.T) *rig {
 
 // The ask is a status ask that wants the line drawn, carries the session JSON as stdin, and the reply's stdout is the line.
 func TestStatusPrintsTheDaemonsLine(t *testing.T) {
+	t.Parallel()
 	r := statusRig(t)
 	was := statusWait
 	statusWait = 10 * time.Second // the fake daemon answers at once; a machine at load 30 may not schedule it in 50 ms (KWB-458)
@@ -63,6 +64,7 @@ func TestStatusPrintsTheDaemonsLine(t *testing.T) {
 
 // No daemon, a daemon that declines, and a daemon that does not answer in 50 ms: the TypeScript line is printed; no daemon is started.
 func TestStatusFallsBackToTheTypeScriptLine(t *testing.T) {
+	t.Parallel()
 	r := statusRig(t)
 	if code := r.p.runStatus(); code != 0 || r.out.String() != "SLOW" {
 		t.Fatalf("no daemon: exit %d, stdout %q", code, r.out.String())

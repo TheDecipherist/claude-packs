@@ -81,9 +81,11 @@ export function proveOnPath(programs: readonly string[], env: Env, goVersion: st
   if (!shells.some((s) => shellFile(s, env) !== null)) return [`no shell to prove PATH in: none of ${shells.join(', ')} is installed`];
   const script = [...programs.map((p) => `printf '%s=%s\\n' ${p} "$(command -v ${p})"`),
     ...(goVersion ? [`printf 'version=%s\\n' "$(GOTOOLCHAIN=local go env GOVERSION 2>/dev/null)"`] : [])].join('; ');
+  // in turn: each probe is its own login shell with its own timeout; at most two shells, read in order
   for (const shell of shells) {
     const file = shellFile(shell, env);
     if (file === null) continue;
+    // in turn: the interactive form is tried only to compare with the login form, in that order
     for (const form of ['-lc', '-ic']) {
       const r = spawnSync(file, [form, script], { encoding: 'utf8', timeout: SECONDS * 1000, stdio: ['ignore', 'pipe', 'pipe'],
         env: { HOME: homeOf(env), USER: env['USER'] ?? '', LOGNAME: env['LOGNAME'] ?? '', SHELL: file, TERM: 'dumb', PATH: SYSTEM_PATH } });

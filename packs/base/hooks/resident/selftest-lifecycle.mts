@@ -60,6 +60,7 @@ async function folderCase(cases: VerdictRow[]): Promise<void> {
   chmodSync(rig.cache, 0o755);
   try {
     const up = await start(rig);
+    // in turn: the client must find the daemon that refused to start
     const judged = await client(rig, eventText(rig, 'Race'));
     cases.push(['a socket folder at mode 755: the daemon refuses to start', up.kind, 'failed']);
     cases.push(['and the client takes the TypeScript path, judged', judged.path === 'ts' && judged.reply.code === 2, true]);
@@ -71,6 +72,7 @@ async function rotationCase(cases: VerdictRow[]): Promise<void> {
   try {
     await start(rig);
     const done: number[] = [];
+    // in turn: batches of ten at once, in turn, are the load the rotation case measures
     for (let batch = 0; batch < 100; batch += 1) done.push(...(await Promise.all(Array.from({ length: 10 }, () => client(rig, eventText(rig, 'Fast')).then((j) => j.reply.code)))));
     await waitFor(() => readText(filesOf(rig).pid) !== null);
     const rows = readHookLog(rig.dir, { rotated: true }).filter((r) => r.hook !== DAEMON_START);   // the start line is not a call

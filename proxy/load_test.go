@@ -27,6 +27,7 @@ func loadRig(t *testing.T) *rig {
 
 // The ask carries the words in the header's `load`; the daemon's answer is printed and its code is the exit code.
 func TestLoadPrintsTheDaemonsAnswer(t *testing.T) {
+	t.Parallel()
 	r := loadRig(t)
 	seen := make(chan string, 1)
 	f, err := serve(r.socket(), func(c net.Conn) {
@@ -51,6 +52,7 @@ func TestLoadPrintsTheDaemonsAnswer(t *testing.T) {
 
 // No daemon, and a daemon that declines: the TypeScript tool answers the same words, its exit code kept; no daemon is started.
 func TestLoadFallsBackToTheTypeScriptTool(t *testing.T) {
+	t.Parallel()
 	r := loadRig(t)
 	if code := r.p.runLoad([]string{"ask", "--json"}); code != 1 || r.out.String() != "SLOW ask --json" {
 		t.Fatalf("no daemon: exit %d, stdout %q", code, r.out.String())

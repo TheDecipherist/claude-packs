@@ -165,6 +165,7 @@ export function globalDoctor({ home, log = console.log, env = process.env }: Glo
   const problems: string[] = [];
   for (const [, to] of FILES) if (!existsSync(join(p.claude, to))) problems.push(`missing ${to}`);
   const settings = userJsonOrStop<UserSettings>(p.settings, {});
+  // in turn: four global hooks, each selftest a fraction of a second; the problems are listed in table order
   for (const h of HOOKS) {
     const wired = (settings.hooks?.[h.event] ?? []).some((g) => (g.hooks ?? []).some((x) => x.command?.includes(`.claude/${h.rel}`)));
     if (!wired) problems.push(`${h.rel} is not in ~/.claude/settings.json (${h.event})`);

@@ -69,6 +69,7 @@ func FuzzRecordRoundTrip(f *testing.F) {
 // Every seed, served by a daemon that sends it and hangs up (or hangs on), is judged by the TypeScript path: exit 2 from the
 // stand-in runner, never exit 0 and never a wait past the deadline.
 func TestEveryAbusiveReplyIsJudged(t *testing.T) {
+	t.Parallel()
 	needNode(t)
 	for name, seed := range replySeeds() {
 		if name == "whole" {

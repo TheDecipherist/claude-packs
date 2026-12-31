@@ -107,12 +107,14 @@ async function main(args: readonly string[]): Promise<void> {
   const value = (name: string): string => args[args.indexOf(name) + 1] ?? '';
   const projects = args.flatMap((a, i) => (a === '--project' ? [/^(.+)=([^:]+)(:effects)?$/.exec(args[i + 1] ?? '')] : [])).filter((m) => m !== null);
   const out = [];
+  // in turn: a one-off report: each project's rows print in the order asked
   for (const [, folder = '', label = '', effects] of projects) {
     const dir = resolve(folder);
     const commits = commitsOf(dir, effects !== undefined);
     const totals: Totals = { hours: new Map(), days: new Set(), asked: 0, matched: 0, sample: [] };
     const files = transcriptsOf(dir);
     const seen = new Set<string>();
+    // in turn: every transcript adds to the same seen set and totals
     for (const file of files) await read(file, commits, seen, totals);
     const hours = Object.fromEntries(Object.values(TOPIC).map((t) => [t, Math.round((totals.hours.get(t) ?? 0) / 3.6e5) / 10]));
     const days = [...totals.days].sort();

@@ -22,6 +22,7 @@ func needNode(t *testing.T) {
 }
 
 // The selftest is the client's proof: every plant is caught (hook-proxy --selftest runs the same cases).
+// in turn: these tests start node runners and a resident judge that collide when run together (KWB-689)
 func TestSelftest(t *testing.T) {
 	needNode(t)
 	var out bytes.Buffer
@@ -31,6 +32,7 @@ func TestSelftest(t *testing.T) {
 }
 
 // The key and the folder are the TypeScript owner's (proxy-wire.mts daemonKey): the vectors were made by it.
+// in turn: these tests start node runners and a resident judge that collide when run together (KWB-689)
 func TestKeyIsTheTypeScriptKey(t *testing.T) {
 	if got := daemonKey(501, "/work/p", "{\"a\":1}\n", "/usr/local/bin/node"); got != "d77e272e6e58fdfc" {
 		t.Errorf("key %s", got)
@@ -40,6 +42,7 @@ func TestKeyIsTheTypeScriptKey(t *testing.T) {
 	}
 }
 
+// in turn: these tests start node runners and a resident judge that collide when run together (KWB-689)
 func TestCacheFolderOrder(t *testing.T) {
 	env := func(m map[string]string) func(string) string { return func(k string) string { return m[k] } }
 	cases := []struct {
@@ -60,6 +63,7 @@ func TestCacheFolderOrder(t *testing.T) {
 }
 
 // A socket path over 100 bytes (macOS allows 104) moves every file to /tmp/claude-packs-<uid>; a 90-character HOME does too.
+// in turn: these tests start node runners and a resident judge that collide when run together (KWB-689)
 func TestSocketPathStaysUnderTheLimit(t *testing.T) {
 	home := "/Users/" + strings.Repeat("h", 82)
 	f := daemonFiles(cacheFolder(func(string) string { return "" }, home, "darwin"), "0123456789abcdef", 501)
@@ -73,6 +77,7 @@ func TestSocketPathStaysUnderTheLimit(t *testing.T) {
 }
 
 // No prefix of a reply record is a reply: a cut reply is never read as exit 0.
+// in turn: these tests start node runners and a resident judge that collide when run together (KWB-689)
 func TestEveryPrefixOfAReplyIsNotAReply(t *testing.T) {
 	whole := record([]byte(`{"code":2,"stdout":"o","stderr":"e"}`))
 	if r, err := readReply(bytes.NewReader(whole)); err != nil || r.Code != 2 || r.Stdout != "o" || r.Stderr != "e" || r.Fallback {
@@ -91,6 +96,7 @@ func TestEveryPrefixOfAReplyIsNotAReply(t *testing.T) {
 }
 
 // A request over 64 MB is the TypeScript runner's and no connection is made.
+// in turn: these tests start node runners and a resident judge that collide when run together (KWB-689)
 func TestAHugeRequestIsJudgedByTypeScript(t *testing.T) {
 	needNode(t)
 	r, err := newRig("")
@@ -110,6 +116,7 @@ func TestAHugeRequestIsJudgedByTypeScript(t *testing.T) {
 }
 
 // The client's own line in hooks.log: the event's name and tool, its wall, hook proxy and source proxy.
+// in turn: these tests start node runners and a resident judge that collide when run together (KWB-689)
 func TestTheProxyLine(t *testing.T) {
 	needNode(t)
 	r, err := newRig("")
@@ -128,6 +135,7 @@ func TestTheProxyLine(t *testing.T) {
 }
 
 // W10b review finding 15: when Claude kills the client, the TypeScript runner it started and that runner's children go with it.
+// in turn: these tests start node runners and a resident judge that collide when run together (KWB-689)
 func TestTheClientsDeathReachesItsChild(t *testing.T) {
 	r, err := newRig("")
 	if err != nil {
@@ -180,6 +188,7 @@ func runnerWith(t *testing.T, r *rig, text string) {
 }
 
 // KWB-388: a runner whose static import is missing exits 1 from node before its own code runs; the client logs that as a crash.
+// in turn: these tests start node runners and a resident judge that collide when run together (KWB-689)
 func TestARunnerThatCannotLoadIsLoggedAsACrash(t *testing.T) {
 	needNode(t)
 	r, err := newRig("")
@@ -205,6 +214,7 @@ func TestARunnerThatCannotLoadIsLoggedAsACrash(t *testing.T) {
 }
 
 // A hook's real refusal (exit 2) and a clean pass are no crash, and neither is a nonzero exit that answered on stdout.
+// in turn: these tests start node runners and a resident judge that collide when run together (KWB-689)
 func TestARefusalIsNotLoggedAsACrash(t *testing.T) {
 	needNode(t)
 	for name, text := range map[string]string{

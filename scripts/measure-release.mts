@@ -159,6 +159,7 @@ async function main(): Promise<void> {
     run(clone, 'npm', ['ci', '--no-audit', '--no-fund'], env);
     run(clone, 'npm', ['run', 'build'], env);
     const results: Measured[] = [];
+    // in turn: every case checks out its own branch in the one clone
     for (const key of names) {
       const c = CASES[key];
       if (c === undefined) throw new Error(`no case ${key}`);

@@ -164,8 +164,10 @@ export async function serveEvent(d: Served, request: WireRequest, stdin: Buffer,
   if (ev.hook_event_name === 'PostToolUse') {
     // a Post recorder refuses nothing and the call has already happened: the reply does not wait for it (once-only-index took 120 to 148 ms
     // in a worktree). They run in turn, as before, and are logged when each ends, as a hook that answers after the reply is.
+    // in turn: Post recorders run in table order, as the comment above says
     void (async () => { for (const { hook } of record) lateLine(root, ev, hook, await d.pool.run(job(hook))); })();
   } else {
+    // in turn: serial hooks run in table order, each checked against the deadline before it starts
     for (const { hook } of record) {
       if (Date.now() >= request.deadline) { skipped.push(hook); continue; }
       phase.ran.set(hook, await d.pool.run(job(hook)));

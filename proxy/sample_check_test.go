@@ -8,6 +8,7 @@ import (
 
 // Each field a wrong offset could spoil is found, and a right reading passes.
 func TestCheckSelfFindsEachDisagreement(t *testing.T) {
+	t.Parallel()
 	now := time.Unix(1_800_000_000, 0)
 	good := procInfo{Pid: 7, Ppid: 3, Comm: "hook-proxy", Start: now.Unix() - 5, RSS: 20 << 20}
 	if err := checkSelf(good, 7, 3, "/x/hook-proxy", now); err != nil {
