@@ -25,6 +25,11 @@ The measurements, how the Go proxy works and everything added since 1.8.2: [What
 The last five releases: what was added, changed, fixed and made faster.
 
 <!-- generated:changelog:start -->
+**2.1.55** (2026-12-31)
+
+- Fixed: reverse-engineering, recordings-guard: a recording is judged by the file, not by a word in its folder's path, so copying tracked code (a test oracle's modules) into a scratch folder passes; audio, state, run and trace files are still refused (KWB-651).
+- Fixed: synth-creator, time-guard: a worktree is known by its absolute path, so another repository's worktree of the same name is no longer refused as used by another agent (KWB-652).
+
 **2.1.54** (2026-12-31)
 
 - Fixed: base, `kit.mjs worktree add`: a worktree that a live session reads its hooks from, or works in, is never switched to another branch or cleared; the heartbeat hook records it (KWB-649).
@@ -45,19 +50,6 @@ The last five releases: what was added, changed, fixed and made faster.
 - Added: reverse-engineering: recordings live in one folder outside the repo (layout.json "recordings"): the rule, the recordings-guard hook, doctor red for a record variable pointing into a worktree, and no clean-up (build-sweep, the delete guard, clean, prune-builds, clear-scratch) touches that folder (KWB-641)
 - Changed: base, the warm daemon: its idle memory bound is 140 MB (was 130), by the user's decision; the pool stays at 4 warm workers. It read 129 to 130 MB on the last release and 129 to 131 MB on the change after it (KWB-646)
 - Fixed: synth-creator, time-guard: generated caches (__pycache__, *.pyc, .pytest_cache, node_modules) are no unsaved work (KWB-643)
-
-**2.1.50** (2026-12-31)
-
-- Fixed: base, file-size-guard: a git-ignored file, such as a script in out/scratch, is not held to the line limit (KWB-639)
-- Fixed: base: a layout.json "disable" of a hook holds at once, for the checkout the call works in, not only at the next update (KWB-630)
-- Fixed: base, kit-fresh: a session started in a worktree whose .claude lags the trunk is told at its start, with the merge command (KWB-637)
-- Fixed: base, kit.mjs worktree add: one add at a time chooses and switches an idle worktree, so two started together never get the same one (KWB-634)
-- Fixed: base, brief-guard and shape-law: a type or format name before the word (PCM, FM), "a"/"an" before it, a name in shape.json "types" or one a sense names, a file name in a comment, a subtraction and words quoted in a description of the guard are no instance (KWB-629)
-- Fixed: audio-core, sync-probe: a row may be judged by its period, as an echo against the dry strikes or by a duration ("judge"), with its own measured lag and its source ("tolerance"); a long division, such as a recorded loop, makes the cases longer (KWB-633)
-- Fixed: cpp, ctest-reach: a build graph longer than one string holds is read a line at a time (KWB-638)
-- Fixed: synth-creator, protect-vendor: a script writing into the scratch folder it names is let through (KWB-635)
-- Fixed: base, governor: a governed job is held to the cores it was granted, whatever it starts itself (the rest wait their turn), CLAUDE_PACKS_CORES says how many, and a Python script that runs a batch of its own is governed without asking (KWB-636)
-- Fixed: base: doctor names a configuration the kit does not have instead of crashing; a file under .claude answers no rule's named test (KWB-642)
 
 Every release: [CHANGELOG.md](https://github.com/TheDecipherist/claude-packs/blob/main/CHANGELOG.md).
 <!-- generated:changelog:end -->
