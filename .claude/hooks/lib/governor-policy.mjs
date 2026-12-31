@@ -7,6 +7,7 @@
 //   pauseOrder(jobs) / resumeOrder(jobs) -> the order the watchdog pauses and resumes in
 import { DEFAULT_WANT, budgetOf } from './governor-budget.mjs';
 import { DEFAULT_PRIORITY } from './governor-store.mjs';
+import { inLane, laneRoom, quickCores } from './governor-lanes.mjs';
 import { loadWords, pressure } from './governor-cpu.mjs';
 import { passing, roomOf } from './governor-room.mjs';
 import { settingsFor } from './governor-settings.mjs';
@@ -40,7 +41,7 @@ const floorOf = (atLeast, cap, since, now) => (now - since < FLOOR_WAIT_MS ? Mat
 /** The most cores the caller may hold: its priority's share, and for a build that names no priority its own core budget (`upTo`). */
 const capOf = (request, priority, slots) => {
     const share = priorityCap(priority, slots);
-    return request.kind === 'build' && request.priority === undefined ? Math.max(share, Math.min(slots, Math.floor(request.upTo ?? 0))) : share;
+    return (request.kind === 'build' || request.ownBudget) && request.priority === undefined ? Math.max(share, Math.min(slots, Math.floor(request.upTo ?? 0))) : share;
 };
 /** The cores left for the caller once every job queued ahead of it (a higher aged priority, or as high and waiting longer) has its
  *  share held for it; nothing is held for one that waits for more cores than are free (its `atLeast`), since it cannot use them yet. */
@@ -90,11 +91,13 @@ export function answerOn(host, state, request, ticket) {
     // the load: busy cores when the CPU can say (no lag, so no ended job to take off); else the load average less the jobs it still holds
     const seen = pressure(host);
     const load = Math.max(0, seen.busy !== null && !seen.brake ? seen.load : seen.load - endedLoad(state.ended, now));
-    const used = state.jobs.reduce((sum, j) => sum + j.slots, 0);
-    const free = Math.max(0, Math.min(budget.slots - used, Math.floor(budget.ceiling - load - unseenLoad(state.jobs, now))));
-    const me = queuePlace(state.waiting, request, ticket, now);
+    const { used, open: spare } = laneRoom(budget, state.jobs, kind);
+    // a waiter of the other lane holds cores for itself only while its own lane has room for it
+    const waiting = state.waiting.filter((w) => inLane(w.kind, kind) || laneRoom(budget, state.jobs, w.kind).open > 0);
+    const free = Math.max(0, Math.min(spare, Math.floor(budget.ceiling - load - unseenLoad(state.jobs, now))));
+    const me = queuePlace(waiting, request, ticket, now);
     const cap = capOf({ ...request, upTo: request.upTo === undefined ? undefined : upTo }, me.priority, budget.slots);
-    const { left, ahead } = leftAfter(free, state.waiting, me, ticket, budget.slots, now);
+    const { left, ahead } = leftAfter(free, waiting, me, ticket, budget.slots, now);
     const want = request.want === undefined ? null : Math.max(1, Math.min(Math.floor(request.want), cap));
     const floor = floorOf(request.atLeast, Math.min(cap, upTo), me.since, now);
     const most = Math.min(left, cap, Math.max(1, Math.floor(upTo)));
@@ -102,12 +105,15 @@ export function answerOn(host, state, request, ticket) {
     const grant = open === 0 && floor === 1 ? Math.min(cap, passing(state.jobs, want)) : open;
     // the outside-load floor: first in the queue (first come, first granted), waited FLOOR_WAIT_MS, budget left once the kit's own jobs are
     // counted, and still refused: OUTSIDE_FLOOR cores (or what is left of the budget), whatever the load
-    const floored = Math.min(OUTSIDE_FLOOR, cap, budget.slots - used);
-    const starved = grant < 1 && ticket !== null && floored >= 1 && now - me.since >= FLOOR_WAIT_MS && inLineAhead(state.waiting, me, ticket, now) === 0;
-    const given = starved ? floored : grant;
+    const floored = Math.min(OUTSIDE_FLOOR, cap, spare);
+    const starved = grant < 1 && ticket !== null && floored >= 1 && now - me.since >= FLOOR_WAIT_MS && inLineAhead(waiting, me, ticket, now) === 0;
+    const usualGrant = starved ? floored : grant;
+    const atOnce = request.quick && kind === 'build' && !seen.brake ? quickCores(state.jobs, spare, cap) : 0;
+    const quick = atOnce > usualGrant;
+    const given = quick ? atOnce : usualGrant;
     const go = given >= 1;
     // ask with no want: everything this priority may use now; with one: what it would be granted
-    const shown = starved ? given : go && (want !== null || grant > left) ? grant : Math.min(left, cap);
+    const shown = starved || quick ? given : go && (want !== null || grant > left) ? grant : Math.min(left, cap);
     const settings = settingsFor(kind, Math.max(1, shown));
     const tail = `${loadWords(seen, budget.cores)}, ceiling ${budget.ceiling}, ${plural(state.jobs.length, 'job')} running; priority ${me.priority}`;
     const line = go
@@ -115,7 +121,7 @@ export function answerOn(host, state, request, ticket) {
         : `wait: ${waitReason({ seen, budget, load, used, free, want: want ?? (floor > 1 ? floor : null), ahead, left })}; ${plural(left, 'core')} free; ${waitUntil(state.jobs, ahead)}; priority ${me.priority}`;
     const paused = state.jobs.filter((j) => j.pausedAt !== null).length;
     return { go, kind, priority: me.priority, free, grant: go ? given : 0, settings, load, budget, used, running: state.jobs.length,
-        queued: state.waiting.length, paused, starved, grown: room !== null && given > Math.floor(request.upTo ?? 0), line };
+        queued: state.waiting.length, paused, starved, quick, grown: room !== null && given > Math.floor(request.upTo ?? 0), line };
 }
 function waitReason({ seen, budget, load, used, free, want, ahead, left }) {
     if (seen.brake)

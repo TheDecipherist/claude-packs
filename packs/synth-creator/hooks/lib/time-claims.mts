@@ -12,7 +12,7 @@ import { minutesSince } from './time-look.mts';
 import type { MachineSnapshot } from './time-look.mts';
 import { LIMITS, readOnlyCommand } from './time-findings.mts';
 import type { TimeCfg } from './time-findings.mts';
-import { agentFinished, agentRunning, lastCommitMin, unsavedNow } from './time-state.mts';
+import { agentFinished, agentRunning, lastCommitMin, unsavedMin } from './time-state.mts';
 import type { GuardState, Place } from './time-state.mts';
 import type { Env, HookEvent } from './types.d.mts';
 
@@ -87,7 +87,7 @@ function sessionGone(prev: string, session: string | undefined, c: StepContext):
 
 function claimEnded(prev: string, session: string | undefined, c: StepContext): boolean {
   const quiet = c.now - (c.st.seen?.[prev] ?? 0) > CLAIM_LAPSE_MIN * 60;
-  return quiet || sessionGone(prev, session, c) || !agentRunning(prev, c.place.env) || agentFinished(prev, c.place.projectRoot);
+  return quiet || sessionGone(prev, session, c) || !agentRunning(prev, c.place.env) || agentFinished(prev, c.place.projectRoot, c.st.seen?.[prev] ?? 0);
 }
 
 /** The repo's trunk, for the advice to start a worktree from: the branch its main checkout is on (work/2.0.0-release, not `main`, in the kit's repo), else `main`. */
@@ -127,7 +127,7 @@ function clocks(mine: string, since: number | undefined, sinceMin: number, c: St
   // the look only says what to ask about: before anything is said git is asked now, however young the look is, since a look of another
   // worktree renews its age and a commit or a push may be seconds old (KWB-316, KWB-547); not while the finding is held back anyway
   const due = (key: string): boolean => c.now - (c.st.told?.[key] ?? 0) >= LIMITS.repeat * 60;
-  if (unsaved !== null && unsaved > LIMITS.save && due(`unsaved-${mine}`)) unsaved = unsavedNow(mine, c.now, c.place.env, { since, sinceMin, git: c.cfg.git });
+  if (unsaved !== null && unsaved > LIMITS.save && due(`unsaved-${mine}`)) unsaved = unsavedMin(mine, c.now, c.place.env, since);
   if (commit !== null && commit > LIMITS.quiet && due(`quiet-${mine}`)) commit = lastCommitMin(mine, c.now, c.place.env);
   return { unsaved, commit: commit === null ? null : Math.min(commit, sinceMin) };
 }

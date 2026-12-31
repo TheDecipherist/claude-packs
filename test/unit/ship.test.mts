@@ -58,8 +58,20 @@ test('the gate builds, checks and runs the tests the changes reach against the l
   assert.match(gate[2] ?? '', /CLAUDE_PACKS_TEST_CORES=1 node \S*run-tests\.mjs \$failed/, 'through the kit\'s one way to start tests, one file at a time');
   assert.match(gate[2] ?? '', /\[ -n "\$failed" \] \|\| \{ tail/, 'a red naming no test file (a build, the type check) stops at once');
   assert.deepEqual(gate.slice(-4), ['node', 'scripts/test-changed.mjs', '--base', 'v2.0.4']);
-  const quiet = gateFor(process.cwd(), 'v2.0.4').slice(4, 7);
-  assert.deepEqual(quiet.slice(0, 3), ['node', '.claude/tools/quiet-test.mjs', 'node'], 'quiet-test takes the whole command, program first');
+  const quiet = gateFor(process.cwd(), 'v2.0.4');
+  const at = quiet.indexOf('--') + 1;
+  assert.deepEqual(quiet.slice(at, at + 3), ['node', '.claude/tools/quiet-test.mjs', 'node'], 'quiet-test takes the whole command, program first');
+});
+
+// KWB-658: the gate started six test files at once on a machine at load 22 over a ceiling of 14
+test('the gate asks the load governor for its share and runs the tests with what it is given', () => {
+  const picker = gateFor('/nowhere', 'v2.0.4').slice(4);
+  assert.match(picker[1] ?? '', /governed\.mjs$/);
+  assert.deepEqual(picker.slice(2, 5), ['--for', 'test', '--']);
+  const dir = scratchDir('ship-share-');
+  const env = { ...process.env, CLAUDE_PACKS_GOVERNOR_DIR: join(dir, 'state'), CLAUDE_PACKS_GOVERNOR_LOAD: '0', CLAUDE_PACKS_GOVERNED: undefined, CLAUDE_PACKS_TEST_CORES: '2' };
+  const said = spawnSync(picker[0] ?? '', [...picker.slice(1, 5), 'sh', '-c', 'echo "$CLAUDE_PACKS_GOVERNED:$CLAUDE_PACKS_TEST_CORES"'], { cwd: dir, env, encoding: 'utf8' });
+  assert.match(said.stdout, /^g[0-9a-f]+:[12]$/m, said.stderr);
 });
 
 test('tokens are read by name from the env file into the commands\' environment only; the npmrc names the variable, never the value', () => {

@@ -5,11 +5,11 @@
 //   idOf(command) -> 'slow-xxxxxx'   inputsOf(root, env, command)   noteRun(dir, run) -> the row | null   owed(root) -> rows
 import { mkdirSync, appendFileSync, statSync } from 'node:fs';
 import { isAbsolute, join, resolve } from 'node:path';
+import { bugEntries } from './bug-logs.mjs';
 import { readText } from './files.mjs';
 import { gitOut } from './git-run.mjs';
 import { shortHash } from './hash.mjs';
 import { asRecord, parseJson, toJson } from './json.mjs';
-import { readLayout } from './layout.mjs';
 /** A call longer than this owes a fast form; a measurement at least this long, run again over the same inputs, owes a cache. */
 export const SLOW_S = 300;
 export const REPEAT_S = 60;
@@ -67,10 +67,9 @@ export function noteRun(dir, run) {
     } // a row that cannot be kept is only lost
     return row;
 }
-/** The rows no bug entry names: one a command, the latest. */
+/** The rows no bug entry in any checkout names (KWB-661): one a command, the latest. */
 export function owed(root) {
-    const files = readLayout(root).files;
-    const logs = [files?.['bugs'] ?? 'bugs.md', files?.['workflowBugs'] ?? 'workflow-bugs.md'].map((f) => readText(join(root, f)) ?? '').join('\n');
+    const logs = bugEntries(root);
     const open = new Map();
     for (const row of rowsOf(root))
         if (row.why !== null && !logs.includes(row.id))

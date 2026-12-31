@@ -89,7 +89,7 @@ test('an agent start past the budget waits, and starts when a slot is freed', as
   // 4 cores: a budget of 2 slots; a planted job holds both
   const env = plantedEnv('4', '5000');
   const host = machineHost(env);
-  const held = take(host, { kind: 'build', want: 2, priority: 1, pid: process.pid });
+  const held = take(host, { kind: 'test', want: 2, priority: 1, pid: process.pid });
   assert.ok(held.ok);
   const waiting = startAgentAsync(project, env, 'tool-1');
   // the hook's node start under load takes a moment: look for its ticket up to QUEUED_WITHIN_MS

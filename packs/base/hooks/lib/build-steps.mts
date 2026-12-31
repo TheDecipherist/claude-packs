@@ -2,6 +2,7 @@
 // share of the cores on its command line, so two builds never load the machine twice over. How big (KWB-438): a whole build waits for cores worth starting on, a rebuild of a file or two starts
 // at once on what is free. Ninja says it itself (`ninja -n` lists the steps and runs none).
 //   floorFor(args, folder, env) -> the fewest cores worth starting on: WHOLE_BUILD_CORES, 1, or 0 for no work (KWB-615)
+//   laneOf(args) -> 'build' for a compile or a link, else 'test' (KWB-662)
 //   shareFor(cores, builds) -> one build's job count        withJobs(args, n) -> { command, jobs }: what runs, and its count
 import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -77,6 +78,21 @@ export function floorFor(args: readonly string[], folder: string | null, env: En
   const steps = args.includes('--clean-first') ? null : stepsOf(tool === 'cmake' ? args : [], folder, env);
   if (steps === 0) return 0;
   return steps !== null && steps < WHOLE_BUILD_CORES ? 1 : WHOLE_BUILD_CORES;
+}
+
+const TEST_TARGET = /^(?:test|check|ctest|RUN_TESTS)$/i;
+/** The verbs under which a tool that also runs tests compiles only. */
+const COMPILING: ReadonlyMap<string, readonly string[]> = new Map([['cargo', ['build', 'b']], ['swift', ['build']], ['go', ['build']]]);
+
+/** Which lane a command runs in: a compile or a link (cmake --build or a configure, ninja, make, xcodebuild, msbuild, and cargo,
+ *  swift or go building) is 'build'; everything else, a test target of those included, is 'test'. */
+export function laneOf(args: readonly string[]): 'build' | 'test' {
+  const [program = '', ...rest] = args[0]?.endsWith('nice') ? args.slice(args[1] === '-n' ? 3 : 1) : args;
+  const tool = program.split('/').pop() ?? '';
+  if (rest.some((word) => TEST_TARGET.test(word))) return 'test';
+  if (tool === 'cmake') return rest.some((w) => w === '--build' || w === '--preset' || w.startsWith('-B')) ? 'build' : 'test';
+  if (['ninja', 'make', 'gmake', 'xcodebuild', 'msbuild'].includes(tool)) return 'build';
+  return COMPILING.get(tool)?.includes(rest[0] ?? '') ? 'build' : 'test';
 }
 
 /** (cores - 1) / the builds running, this one counted, at least 1: one core is left for everything else. */

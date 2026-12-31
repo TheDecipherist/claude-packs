@@ -44,7 +44,8 @@ function entryOf(v, numbers) {
 function jobOf(v) {
     const e = entryOf(v, ['slots', 'start']);
     return e && { id: e.id, pid: e.pid, kind: e.kind, priority: e.priority, project: e.project, slots: e.slots, start: e.start,
-        pgid: num(e.raw['pgid']), pausedAt: num(e.raw['pausedAt']), command: str(e.raw['command']), grown: e.raw['grown'] === true };
+        pgid: num(e.raw['pgid']), pausedAt: num(e.raw['pausedAt']), command: str(e.raw['command']), grown: e.raw['grown'] === true,
+        quick: e.raw['quick'] === true };
 }
 function waiterOf(v) {
     const e = entryOf(v, ['want', 'since']);

@@ -43,6 +43,7 @@
     "hooks/chart-first.mts": [
       "test/hooks/synth-creator/chart-first.test.mts"
     ],
+    "hooks/lib/fault-logged-selftest.mts": ["test/hooks/synth-creator/fault-logged.test.mts"],
     "hooks/fault-logged.mts": [
       "test/hooks/synth-creator/fault-logged.test.mts"
     ],

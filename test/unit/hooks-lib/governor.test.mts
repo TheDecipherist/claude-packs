@@ -188,12 +188,12 @@ test('a take with no want gets what is free up to its priority\'s share and its 
 
 test('of two asks waiting, the higher priority is granted first, though it queued later', () => {
   const host = planted(0);
-  const big = granted(take(host, { kind: 'build', want: 8, priority: 0.8, pid: 501 }));
+  const big = granted(take(host, { kind: 'test', want: 8, priority: 0.8, pid: 501 }));
   const low = queueUp(host, { kind: 'test', want: 2, priority: 0.3, pid: 502 });
   host.at(1000);
-  const high = queueUp(host, { kind: 'build', want: 2, priority: 0.7, pid: 503 });
+  const high = queueUp(host, { kind: 'test', want: 2, priority: 0.7, pid: 503 });
   assert.equal(take(host, { kind: 'test', want: 2, priority: 0.3, pid: 502, ticket: low }).ok, false, 'the two free cores are held for the higher');
-  granted(take(host, { kind: 'build', want: 2, priority: 0.7, pid: 503, ticket: high }));
+  granted(take(host, { kind: 'test', want: 2, priority: 0.7, pid: 503, ticket: high }));
   free(host, big.id);
   granted(take(host, { kind: 'test', want: 2, priority: 0.3, pid: 502, ticket: low }));
   assert.equal(inFlight(host).waiting.length, 0, 'each ticket left the queue when granted');
@@ -201,7 +201,7 @@ test('of two asks waiting, the higher priority is granted first, though it queue
 
 test('a low-priority ask waiting 15 minutes rises to its aged priority and is granted before a fresher, higher one', () => {
   const host = planted(0);
-  granted(take(host, { kind: 'build', want: 7, priority: 0.7, pid: 601 }));
+  granted(take(host, { kind: 'test', want: 7, priority: 0.7, pid: 601 }));
   const low = queueUp(host, { kind: 'test', want: 3, priority: 0.2, pid: 602 });
   host.at(3 * AGING_EVERY_MS);
   const fresh = queueUp(host, { kind: 'test', want: 3, priority: 0.4, pid: 603 });

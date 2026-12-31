@@ -5,7 +5,7 @@
  "fixed": true,
  "why": "the finish event in the kit's agent ledger is not read, so a finished agent's worktree stays claimed",
  "files": {
-  ".claude/logs/agents.jsonl": "{\"t\":\"2026-01-01T00:00:00.000Z\",\"event\":\"finish\",\"agent\":\"aOld\",\"type\":\"general-purpose\",\"reply\":100}\n"
+  ".claude/logs/agents.jsonl": "{\"t\":\"2099-01-01T00:00:00.000Z\",\"event\":\"finish\",\"agent\":\"aOld\",\"type\":\"general-purpose\",\"reply\":100}\n"
  },
  "checks": [
   {

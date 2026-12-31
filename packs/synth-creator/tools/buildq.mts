@@ -8,6 +8,7 @@
 // BUILDQ_DIR and BUILDQ_SLOTS, the old slot folders, are retired. A job waits in the governor's queue while it says wait.
 // KWB-111: every job takes its share of one core budget (BUILDQ_CORES, layout guards.buildq.cores, or a third of the
 // machine): its -j or --jobs is cut to it and CMake, CTest and make are told it; it runs at a low priority (BUILDQ_PRIORITY=normal: not).
+// KWB-662: compiles and links have their own lane (governor-lanes.mts), apart from test runs and everything else; laneOf says which.
 // KWB-406: one build of a build folder at a time (build-folder.mts): a second job on the same folder waits for the first.
 // KWB-438: a whole build waits up to two minutes for four cores (build-steps.mts), since it keeps what it starts with; a small one never. It takes
 // the whole machine with nobody at it, and 80 % with one project working (governor-room.mts).
@@ -22,7 +23,7 @@ import { coreBudget, gentle, projectLayout } from '../hooks/lib/core-budget.mts'
 import type { Env } from '../hooks/lib/core-budget.mts';
 import { budgetOf, free, grantWhenFree, inFlight, machineHost } from '../hooks/lib/governor.mts';
 import { buildFolderOf, holdFolder } from '../hooks/lib/build-folder.mts';
-import { floorFor, shareFor, withJobs } from '../hooks/lib/build-steps.mts';
+import { floorFor, laneOf, shareFor, withJobs } from '../hooks/lib/build-steps.mts';
 import { settingsFor } from '../hooks/lib/governor-settings.mts';
 import { cpuSecondsOf, holdWhileLoaded, longRun, remember, timed } from '../hooks/lib/long-run.mts';
 import { readText } from '../hooks/lib/files.mts';
@@ -47,11 +48,14 @@ export function run(asked: readonly string[], { env, cwd, pid, platform }: Where
   // may ask for, and KWB-150 holds: a build alone takes all of it, a build beside others takes what is free (at least 1 core)
   // W8.8 0b: the build runs at its agent's priority (CLAUDE_PACKS_PRIORITY, set from the brief), the governor's default without one
   const priority = env['CLAUDE_PACKS_PRIORITY'] ? Number(env['CLAUDE_PACKS_PRIORITY']) : undefined;
-  // KWB-582: held before the folder and the queue, so a long run that waits holds neither a folder nor a share
-  const long = longRun(asked, cwd, project, governorDir(host.env, host.home));
-  if (long !== null) holdWhileLoaded(host, project, long, (line) => console.error(line));
-  // KWB-406: one build of a build folder at a time, held before the cores are asked for, so a job waiting on the folder holds none
   const folder = buildFolderOf(asked, cwd);
+  // KWB-582: held before the folder and the queue, so a long run that waits holds neither a folder nor a share; a compile of a
+  // few steps is never held, however long the same command once took (KWB-662)
+  const long = longRun(asked, cwd, project, governorDir(host.env, host.home));
+  if (long !== null && !(laneOf(asked) === 'build' && folder !== null && floorFor(asked, folder, env) <= 1)) {
+    holdWhileLoaded(host, project, long, (line) => console.error(line));
+  }
+  // KWB-406: one build of a build folder at a time, held before the cores are asked for, so a job waiting on the folder holds none
   const release = folder ? holdFolder(governorDir(host.env, host.home), folder, pid, host.alive, (line) => console.error(line)) : () => {};
   try {
     return runGranted(asked, { env, cwd, pid, platform }, host, { project, priority, atLeast: floorFor(asked, folder, env) });
@@ -75,20 +79,23 @@ function runGranted(asked: readonly string[], { env, pid, platform }: Where, hos
   if (atLeast === 0) return runIdle(asked, env);
   const layout = projectLayout(project);
   const grow = atLeast > 1 && env.BUILDQ_CORES === undefined && layout.guards?.buildq?.cores === undefined;
-  const grant = grantWhenFree(host, { kind: 'build', upTo: coreBudget(env, layout), atLeast, grow, priority, pid, project, command: asked.join(' ') });
+  const kind = laneOf(asked);
+  const grant = grantWhenFree(host, { kind, upTo: coreBudget(env, layout), ownBudget: true, quick: atLeast === 1, atLeast, grow,
+    priority, pid, project, command: asked.join(' ') });
   const started = Date.now();
   // the build's window in the project's hooks.log, so doctor never judges a hook by the time a build took from it
   logHook(project, { event: 'Build', hook: BUILD_START, ms: 0, code: 0, tool: String(pid) });
   const scratch = platform === 'win32' ? null : mkdtempSync(join(tmpdir(), 'buildq-'));
   try {
-    const builds = inFlight(host).jobs.filter((j) => j.kind === 'build' && j.pausedAt === null).length;
+    // a compile shares the cores with the compiles; a test run with every heavy job (KWB-582), so the load is never doubled
+    const builds = inFlight(host).jobs.filter((j) => (j.kind === 'build' || (kind === 'test' && j.kind === 'test')) && j.pausedAt === null).length;
     const share = Math.min(grant.slots, shareFor(host.cores, builds));
     const { command: capped, jobs } = withJobs(asked, share);
     console.error(`buildq: ${jobs} jobs for this run (${host.cores} cores, ${builds} build${builds === 1 ? '' : 's'} running)`);
     const command = gentle(capped, { platform, env });
     const times = scratch === null ? null : join(scratch, 'times');
     const [program = '', ...rest] = times === null ? command : timed(command, times);
-    const r = spawnSync(program, rest, { stdio: 'inherit', env: { ...env, ...settingsFor('build', share).env } });
+    const r = spawnSync(program, rest, { stdio: 'inherit', env: { ...env, ...settingsFor(kind, share).env } });
     if (r.error) console.error(`buildq: ${program}: ${r.error.message}`);
     const used = { seconds: (Date.now() - started) / 1000, cpu: cpuSecondsOf(times === null ? '' : readText(times) ?? '') };
     remember(governorDir(host.env, host.home), project, asked, used, share);

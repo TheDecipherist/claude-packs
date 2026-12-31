@@ -3,7 +3,6 @@
 //   machineFindings(rows, own, cfg) -> [[key, message]]   a panel export, headless Chromes and, among the processes this session
 //     started (own-processes.mts, KWB-87), a build, a ctest run, a probe and a wait loop that has run too long
 //   readOnlyCommand(cmd) -> true when every part of the command only looks (a `cd` first is only where)
-import type { GitGuards } from './remote-heads.mts';
 import { blankQuotes, cutHeredocs, simpleCommands } from './shell-lex.mts';
 
 /** One process: its pid, its age in seconds and its command line. */
@@ -17,8 +16,6 @@ export interface TimeCfg {
   probePattern: string; saveCommand: string; agentsCommit?: boolean;
   /** Worktree names (globs) the controller is never told of: ones the project's prompt says to leave alone (KWB-365). */
   ignoreWorktrees?: readonly string[];
-  /** guards.git: how a worktree's branch is judged against its remote (KWB-547). */
-  git?: GitGuards;
   /** guards.disk.floorGb: the free space under which the disk is warned of (lib/time-disk.mts). */
   diskFloorGb?: number;
 }
@@ -68,13 +65,35 @@ export function machineFindings(rows: readonly Row[], own: ReadonlySet<number> |
 }
 
 // A command that only looks: every segment starts with a read-only program (a `cd` first is only where), no redirect.
-const LOOKS: ReadonlySet<string> = new Set(['ls', 'cat', 'head', 'tail', 'grep', 'rg', 'find', 'wc', 'stat', 'pwd', 'echo', 'file', 'diff', 'du', 'tree', 'sort', 'cut', 'awk', 'ps', 'uptime', 'cmp', 'shasum', 'jq', 'which', 'uniq']);
+const LOOKS: ReadonlySet<string> = new Set(['ls', 'cat', 'head', 'tail', 'grep', 'rg', 'find', 'wc', 'stat', 'pwd', 'echo', 'file', 'diff', 'du', 'tree', 'sort', 'cut', 'awk', 'ps', 'uptime', 'cmp', 'shasum', 'jq', 'which', 'uniq',
+  'basename', 'dirname', 'realpath', 'readlink', 'printf', 'true', 'false', 'test', '[', 'read', 'tr', 'nl', 'column', 'comm']);
 const GIT_LOOKS: ReadonlySet<string> = new Set(['status', 'log', 'diff', 'show', 'branch', 'rev-parse', 'ls-files', 'ls-remote', 'worktree', 'remote', 'blame',
   'rev-list', 'describe', 'cat-file', 'for-each-ref', 'ls-tree', 'merge-base', 'show-ref', 'shortlog', 'grep']);
+
+// A shell's own words before a command, the lines that run nothing, and an assignment (KWB-656).
+const LEADS: ReadonlySet<string> = new Set(['do', 'then', 'else', 'elif', 'if', 'while', 'until', '!', '{']);
+const RUNS_NOTHING: ReadonlySet<string> = new Set(['cd', 'for', 'done', 'fi', 'continue', 'break', '}']);
+const ASSIGNS = /^\w+\+?=/;
+const XARGS_VALUES = /^-[EIPLdns]$/;
+
+/** The words of the program a command runs: past the shell's words, assignments, `timeout N` and `xargs`; none when it runs none. */
+function programOf(words: readonly string[]): readonly string[] {
+  let i = 0;
+  while (LEADS.has(words[i] ?? '') || ASSIGNS.test(words[i] ?? '')) i += 1;
+  const w = words.slice(i);
+  if (RUNS_NOTHING.has(w[0] ?? '')) return [];
+  if (w[0] === 'timeout') return programOf(w.slice(w.findIndex((a, k) => k > 0 && !a.startsWith('-')) + 1));
+  if (w[0] !== 'xargs') return w;
+  let k = 1;
+  while (w[k]?.startsWith('-')) k += XARGS_VALUES.test(w[k] ?? '') ? 2 : 1;
+  const run = programOf(w.slice(k));
+  return run.length ? run : ['echo'];
+}
 
 /** The looks that depend on their arguments (KWB-654): a reflog that is shown, a sed that edits no file, the governor's answer. */
 function looksWith(w: readonly string[], subcommand: string): boolean {
   if (w[0] === 'git' && subcommand === 'reflog') return !w.some((a) => a === 'expire' || a === 'delete' || a === 'drop');
+  if (w[0] === 'date') return !w.some((a) => /^(?:-s|--set)/.test(a));
   if (w[0] === 'sed') return !w.some((a) => /^(?:-[a-zA-Z]*i|--in-place)/.test(a));
   return w[0] === 'node' && /(?:^|\/)load\.mjs$/.test(w[1] ?? '') && w[2] === 'ask';
 }
@@ -83,7 +102,7 @@ function looksWith(w: readonly string[], subcommand: string): boolean {
 export function readOnlyCommand(cmd: string): boolean {
   const body = blankQuotes(cutHeredocs(cmd).text);
   if (/(?:^|[^-=])>|\btee\b|\$\(|`/.test(body.replace(/2>&1|>\s*\/dev\/null/g, ''))) return false;
-  const commands = simpleCommands(cmd).filter((w) => w[0] !== 'cd');
+  const commands = simpleCommands(cmd).map(programOf).filter((w) => w.length > 0);
   return commands.length > 0 && commands.every((w) => {
     const subcommand = w.find((a, i) => i && !a.startsWith('-') && w[i - 1] !== '-C') ?? '';
     return LOOKS.has(w[0] ?? '') || (w[0] === 'git' && GIT_LOOKS.has(subcommand)) || looksWith(w, subcommand);

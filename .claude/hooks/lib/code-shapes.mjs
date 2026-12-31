@@ -16,6 +16,7 @@ const KEYWORDS = new Set(`if else for while do switch case default break continu
   func fn impl pub mut match loop then end elsif unless local nil fi done esac`.split(/\s+/));
 const MIN_STATEMENTS = 4; // with the language's minTokens, about four lines of code: below this, unrelated code has one shape by chance
 const MIN_ROWS = 6;
+const MIN_TAIL = 3; // a run that goes on into the next definition holds this much of the one before it (KWB-659)
 const SETUP_MEMBERS = 3; // distinct members set on one receiver in a row: below this, a set-up says nothing of a copy
 const isName = (t) => t !== undefined && /^[A-Za-z_]/.test(t) && !KEYWORDS.has(t);
 const stripped = (t) => (KEYWORDS.has(t) ? t : /^[A-Za-z_]/.test(t) ? 'i' : /^\d/.test(t) ? 'n' : /^["']/.test(t) && t.length > 1 ? 's' : t);
@@ -178,6 +179,9 @@ function runList(list) {
 /** What a base class makes every derived class declare: an `override` member and an `explicit` constructor. Two types of one
  *  interface share these by its law, never as a copy (KWB-361, vsynthgt KF-950: MicChain against VintageVocoder, both fx::Effect). */
 const isInterfaceDecl = (s) => { const ts = texts(s); return ts.includes('override') || ts[0] === 'explicit'; };
+/** A window that opens on the last line or two of one function and goes on into the next: those lines, the next header and its
+ *  usual opening are the common shape of any two scripts, never a copy (KWB-659). The run from the header itself is still read. */
+const onlyTail = (w) => { const at = w.findIndex(isDefHeader); return at > 0 && at < MIN_TAIL; };
 const isDefOrEnd = (list, i) => { const s = list[i]; return !s || isDefHeader(s) || isMainGuard(s); };
 function runShapes(all, lang) {
     const list = runList(all);
@@ -190,7 +194,7 @@ function runShapes(all, lang) {
             break;
         if (new Set(w.map((s) => s.shape)).size * 2 < w.length)
             continue; // one statement again and again is rows, not a run
-        if (w.every(isConstantDecl))
+        if (w.every(isConstantDecl) || onlyTail(w))
             continue; // a block of named constants of their own values (KWB-343)
         out.push({ id: `r:${hashOf(`${lang.name} ${w.map((s) => s.shape).join(' ')}`)}`, kind: 'run', line: first.line, end: last.end, at: i, what: 'this code', nodes: w.length });
     }
