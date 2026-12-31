@@ -96,6 +96,7 @@
     "hooks/lib/governor.mts": ["test/unit/hooks-lib/governor.test.mts", "test/integration/load-ask.test.mts", "test/tools/base/governed.test.mts"],
     "hooks/lib/governor-agents.mts": ["test/hooks/base/governor-route.test.mts"],
     "hooks/lib/heavy-commands.mts": ["test/hooks/base/governor-route.test.mts"],
+    "hooks/lib/bug-logs.mts": ["test/hooks/synth-creator/fault-logged.test.mts", "test/hooks/synth-creator/fast-form-owed.test.mts"],
     "hooks/lib/slow-calls.mts": ["test/hooks/synth-creator/fast-form-owed.test.mts", "test/hooks/synth-creator/time-guard.test.mts"],
     "hooks/lib/recordings.mts": ["test/unit/lib/recordings-check.test.mts", "test/hooks/reverse-engineering/recordings-guard.test.mts"],
     "hooks/lib/governor-hold.mts": ["test/tools/base/governed-hold.test.mts"],

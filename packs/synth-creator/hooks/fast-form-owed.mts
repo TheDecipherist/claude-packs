@@ -39,6 +39,10 @@ export function selftest(): number {
   const again = stop({ stop_hook_active: true });
   put(join(dir, 'bugs.md'), `# bugs\n- B-1 ${idOf('ctest -R editor.reach')}: the fast form is one page\n`);
   const named = stop();
+  noteRun(dir, { command: 'ctest -R editor.pages', seconds: 3660, inputs: '' });
+  put(join(dir, '.claude/worktrees/agent/.git'), 'gitdir: elsewhere\n');
+  put(join(dir, '.claude/worktrees/agent/workflow-bugs.md'), `- WB-2 ${idOf('ctest -R editor.pages')}: one page is the fast form\n`);
+  const elsewhere = stop();
   noteRun(dir, { command: 'python3 tools/judge.py', seconds: 90, inputs: 'aaaa' });
   const once = stop();
   noteRun(dir, { command: 'cd /x && python3 tools/judge.py', seconds: 90, inputs: 'bbbb' });
@@ -47,6 +51,7 @@ export function selftest(): number {
   const repeat = stop();
   const last = asRecord(parseJson((readText(join(dir, LOG)) ?? '').trim().split('\n').at(-1) ?? ''));
   return verdicts('fast-form-owed', [
+    ['KWB-661: an entry in a worktree\'s log answers it', elsewhere, 0],
     ['a short run is not kept', quick === null, true],
     ['with nothing long the turn ends', before, 0],
     ['KWB-644: a run past five minutes sends the turn back', slow, 2],

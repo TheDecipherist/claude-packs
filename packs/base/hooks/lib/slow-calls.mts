@@ -5,11 +5,11 @@
 //   idOf(command) -> 'slow-xxxxxx'   inputsOf(root, env, command)   noteRun(dir, run) -> the row | null   owed(root) -> rows
 import { mkdirSync, appendFileSync, statSync } from 'node:fs';
 import { isAbsolute, join, resolve } from 'node:path';
+import { bugEntries } from './bug-logs.mts';
 import { readText } from './files.mts';
 import { gitOut } from './git-run.mts';
 import { shortHash } from './hash.mts';
 import { asRecord, parseJson, toJson } from './json.mts';
-import { readLayout } from './layout.mts';
 import type { Env } from './types.d.mts';
 
 /** A call longer than this owes a fast form; a measurement at least this long, run again over the same inputs, owes a cache. */
@@ -68,10 +68,9 @@ export function noteRun(dir: string, run: Run): Row | null {
   return row;
 }
 
-/** The rows no bug entry names: one a command, the latest. */
+/** The rows no bug entry in any checkout names (KWB-661): one a command, the latest. */
 export function owed(root: string): Row[] {
-  const files = readLayout(root).files;
-  const logs = [files?.['bugs'] ?? 'bugs.md', files?.['workflowBugs'] ?? 'workflow-bugs.md'].map((f) => readText(join(root, f)) ?? '').join('\n');
+  const logs = bugEntries(root);
   const open = new Map<string, Row>();
   for (const row of rowsOf(root)) if (row.why !== null && !logs.includes(row.id)) open.set(row.id, row);
   return [...open.values()];

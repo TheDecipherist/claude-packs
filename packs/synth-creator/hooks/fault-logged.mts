@@ -5,15 +5,13 @@
 // test failed as expected", "seen red without the fix", "red first") is the method working, never an admission.
 // The log paths are `files.bugs` and `files.workflowBugs` in `.claude/layout.json` (defaults bugs.md and workflow-bugs.md); a log entry is
 // any write to either file in the turn, or lines added to either in any of the project's worktrees since the turn began, which is
-// how an entry a script wrote is seen (lib/log-changes.mts). It never loops: it sends a turn back once, and a turn already sent back (stop_hook_active) ends.
+// how an entry a script wrote is seen (../base lib/bug-logs.mts). It never loops: it sends a turn back once, and a turn already sent back (stop_hook_active) ends.
 //   node fault-logged.mjs --selftest
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { toJson } from './lib/json.mts';
-import { addedSince, turnStart } from './lib/log-changes.mts';
-import { readText } from './lib/files.mts';
+import { addedSince, bugEntries, logPaths, turnStart } from './lib/bug-logs.mts';
 import { contextOf, isMain, runAsHook } from './lib/hook-log.mts';
-import { readLayout } from './lib/layout.mts';
 import { checkoutRoot } from './lib/project.mts';
 import { put, runHook, scratchProject, verdicts } from './lib/selftest.mts';
 import type { WorktreeCase } from './lib/selftest.mts';
@@ -58,15 +56,9 @@ export function admitsFault(reply: string, logged: (id: string) => boolean = () 
 }
 
 /** Whether an id stands in one of the project's logs, as an entry's own id (`| WB-7 |`, `**WB-7 `, `- WB-7`), read once per call. */
-function loggedIn(root: string, checkout: string): (id: string) => boolean {
-  const texts = logPaths(root).flatMap((rel) => [readText(resolve(root, rel)), readText(resolve(checkout, rel))]).filter((t): t is string => t !== null).join('\n');
+function loggedIn(root: string): (id: string) => boolean {
+  const texts = bugEntries(root);
   return (id: string): boolean => new RegExp(`(?:^\\|\\s*|\\*\\*|^-\\s+\\*{0,2})${id}\\b`, 'm').test(texts);
-}
-
-/** The log files the project keeps, as relative paths. */
-export function logPaths(root: string): string[] {
-  const files = readLayout(root).files ?? {};
-  return [files['bugs'] ?? 'bugs.md', files['workflowBugs'] ?? 'workflow-bugs.md'];
 }
 
 // The project's own log, in its checkout (a worktree has its own): the same file name in another folder is no entry.
@@ -74,14 +66,14 @@ const wroteALog = (event: HookEvent, root: string, checkout: string, env: Env): 
   const logs = logPaths(root);
   const turn = lastTurn(event.transcript_path ?? '');
   return writesOfTurn(turn, root, env).some((w) => logs.some((rel) => w.path === resolve(root, rel) || w.path === resolve(checkout, rel)))
-    || addedSince(root, logs, turnStart(event.transcript_path ?? ''), env);
+    || addedSince(root, turnStart(event.transcript_path ?? ''), env);
 };
 
 export const hook: Hook = (event, ctx) => {
   if (event.hook_event_name !== 'Stop' || event.stop_hook_active) return pass;
   const reply = event.last_assistant_message ?? (event.transcript_path ? lastTurn(event.transcript_path).text : '');
   const checkout = checkoutRoot(ctx.projectDir, join(event.cwd ?? ctx.projectDir, 'x'), ctx.projectDir);
-  if (!admitsFault(reply, loggedIn(ctx.projectDir, checkout)) || wroteALog(event, ctx.projectDir, checkout, ctx.env)) return pass;
+  if (!admitsFault(reply, loggedIn(ctx.projectDir)) || wroteALog(event, ctx.projectDir, checkout, ctx.env)) return pass;
   const [bugs, workflow] = logPaths(ctx.projectDir);
   return refuse(
     `BLOCKED by fault-logged: your last reply admits a fault in the work, and this turn added no entry to ${bugs} or ${workflow}. `
