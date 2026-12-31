@@ -25,6 +25,15 @@ The measurements, how the Go proxy works and everything added since 1.8.2: [What
 The last five releases: what was added, changed, fixed and made faster.
 
 <!-- generated:changelog:start -->
+**2.1.59** (2026-12-31)
+
+- Added: base: the rule `independent-work-runs-at-once`. Work that does not depend on what it waits for runs at once, in every language. Where the work must stay in turn, a comment `in turn: <why>` says why, the same marker in every language [KWB-689]
+- Added: base: the hook `parallel-waits`. It refuses a write that adds an await or blocking call in a loop over items, two independent waits in a row, or a Go test with no `t.Parallel()`, in JavaScript, TypeScript, Python, Go or shell. It also refuses a Bash command that runs a loop of real work one item at a time, pytest on two or more files with no `-n`, `ctest` or `cmake --build` with no `-j`, `go test -p 1`, and `node --test` at a concurrency of 1. It uses one reader per language on one shared shape: the kit's own lexer for JS/TS, Python's `ast` through `python3 -I`, `go/ast` for Go, and the kit's shell lexer [KWB-689]
+- Added: base: the tool `waits-scan` (`node .claude/tools/waits-scan.mjs`), which lists the waits a project already holds. The hook never refuses existing code [KWB-689]
+- Added: base: the skill `parallelize-the-wait`: find the waits that cost the time, tell independent work from dependent work, pick the form for each language, prove the result is identical, and measure before and after [KWB-689]
+- Changed: The kit's own sources pass the new check. proxy/'s Go tests run with `t.Parallel()`, except the node-runner tests, which are marked [KWB-689]
+- Removed: js-ts: the rule `parallel-independent-awaits`. Its law is now the base rule, for every language [KWB-689]
+
 **2.1.58** (2026-12-31)
 
 - Fixed: synth-creator, buildq: a compile or a link (cmake --build, ninja, make, xcodebuild and the like) has its own lane, apart from test runs, so a short rebuild no longer waits behind a test that runs for an hour; compiles queue against each other, and test runs against each other (KWB-662).
@@ -49,11 +58,6 @@ The last five releases: what was added, changed, fixed and made faster.
 
 - Fixed: reverse-engineering, recordings-guard: a recording is judged by the file, not by a word in its folder's path, so copying tracked code (a test oracle's modules) into a scratch folder passes; audio, state, run and trace files are still refused (KWB-651).
 - Fixed: synth-creator, time-guard: a worktree is known by its absolute path, so another repository's worktree of the same name is no longer refused as used by another agent (KWB-652).
-
-**2.1.54** (2026-12-31)
-
-- Fixed: base, `kit.mjs worktree add`: a worktree that a live session reads its hooks from, or works in, is never switched to another branch or cleared; the heartbeat hook records it (KWB-649).
-- Fixed: base, `inside-the-project`: inside a kept worktree, a git-ignored scratch folder or a test's output folder may be removed; the build itself, a tracked path and the worktree are still refused (KWB-650).
 
 Every release: [CHANGELOG.md](https://github.com/TheDecipherist/claude-packs/blob/main/CHANGELOG.md).
 <!-- generated:changelog:end -->
