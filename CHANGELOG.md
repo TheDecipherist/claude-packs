@@ -2,7 +2,7 @@
 
 What each release adds, changes and fixes. KWB numbers are rows of the kit's fault log, `workflow-bugs.md`.
 
-## 2.1.52 (unreleased: work/2.1.52-slow-calls)
+## 2.1.52 (2026-12-31)
 
 ### Added
 
