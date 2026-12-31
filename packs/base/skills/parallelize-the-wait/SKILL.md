@@ -7,6 +7,17 @@ description: Use when a run, a test suite, a build or a judge takes long, when c
 
 The law is `independent-work-runs-at-once`. This is how to find the waits that cost the time, change them, and show nothing changed but the time.
 
+<constraints>
+Always do:
+- Measure first, and change the wait the time goes to.
+- Read each candidate as independent or dependent before changing it.
+- Prove the parallel form gives the serial form's result, and write both timings down.
+
+Never do:
+- Spread work whose items read, write or need each other.
+- Mark a wait `in turn:` without a reason a reader can check.
+</constraints>
+
 ## 1. Find where the time goes, before changing anything
 
 - The slow calls: `.claude/logs/slow-calls.jsonl` holds a row for every call seen past five minutes, with its command. Group them by kind; the biggest group is the first target.

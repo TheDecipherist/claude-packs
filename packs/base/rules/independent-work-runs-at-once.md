@@ -17,7 +17,7 @@ Always do:
 - Batch many writes or calls into one where the service has the form (a bulk write, a batch API).
 - Where the work must stay in turn (order matters, state is shared, a rate limit applies, a timing is measured), say why on the line or the line above, in that language's comment: `// in turn: <why>`, `# in turn: <why>`. On a command, anywhere in it.
 - Prove the parallel form gives the same result as the serial one (byte for byte where it is data) and measure both: the skill `parallelize-the-wait`.
-- List what a project already holds with `node .claude/tools/waits-scan.mjs`, and fix or mark each one you touch.
+- List what a project already holds with `node .claude/tools/waits-scan.mjs`, and fix or mark each one a change touches.
 
 Never do:
 - Await, or make a blocking call, in a loop over items that do not depend on each other.

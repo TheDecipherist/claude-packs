@@ -207,5 +207,5 @@ const GO_WAITS_INDENTED = String.raw`  package main
   	}
   	json.NewEncoder(os.Stdout).Encode(all)
   }
-`;
+  `;
 export const GO_WAITS = GO_WAITS_INDENTED.replace(/^  /gm, '');

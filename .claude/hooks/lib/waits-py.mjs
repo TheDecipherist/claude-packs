@@ -94,7 +94,7 @@ const PY_WAITS_INDENTED = String.raw `
       return sorted(found, key=lambda f: f['line'])
 
   print(json.dumps([waits(s) for s in json.load(sys.stdin)]))
-`;
+  `;
 export const PY_WAITS = PY_WAITS_INDENTED.replace(/^  /gm, '');
 /** The candidate waits of each Python source, or null when this machine has no python3. */
 export function pyWaits(sources, env) {

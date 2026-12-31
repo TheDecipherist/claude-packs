@@ -4,7 +4,7 @@
 `reads-aggregate-writes-bulk`, a rule of the `mongo` pack. [Every rule](../../../rules.md) | [Its file](../../../../packs/mongo/rules/reads-aggregate-writes-bulk.md)
 
 Always do:
-- Read with `.aggregate([{ $match }, { $sort }, { $limit }, { $project }])`: the shaping happens in the database and the pipeline is data you can log, test and compose. `Array.prototype.find` on a plain array is fine; `collection.find()` is not.
+- Read with `.aggregate([{ $match }, { $sort }, { $limit }, { $project }])`: the shaping happens in the database and the pipeline is data to log, test and compose. `Array.prototype.find` on a plain array is fine; `collection.find()` is not.
 - Paginate by keyset: `$match: { sortKey: { $gt: last }, ... }` on an indexed sort with `_id` as tie-breaker. `$skip` rescans everything before the page.
 - Build the ops in the loop, run **one** `bulkWrite` after it. Never a database call inside a loop.
 - Make writes idempotent (stable keys, set-to-value over blind `$inc`) so a retry is safe. After a partial `bulkWrite` failure retry only the failed ops (`writeErrors[].index`).
@@ -18,3 +18,6 @@ Never do:
 - `insertMany` / `updateMany` / `deleteMany` as the multi-document write path (`bulk-over-many` check). `deleteMany` stays for test cleanup.
 - `$skip` for pagination; an unanchored `$regex` (it forces a collection scan; anchor with `^`).
 - `findOne` then `insertOne` as a uniqueness check.
+
+## Check
+The lesson checks `no-find-reads` (an unbounded `collection.find(`) and `bulk-over-many` (`insertMany`, `updateMany`, `deleteMany` as the write path); `parallel-waits` (base) for independent awaits in a row or in a loop.
