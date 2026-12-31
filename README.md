@@ -25,6 +25,11 @@ The measurements, how the Go proxy works and everything added since 1.8.2: [What
 The last five releases: what was added, changed, fixed and made faster.
 
 <!-- generated:changelog:start -->
+**2.1.56** (2026-12-31)
+
+- Fixed: base, the shell reader: a process substitution `<( )` or `>( )` runs its own command and the outer command's words go on after it, so build-guard no longer refuses `diff <(grep ...) build/x.txt`, and now sees a build program run inside one (KWB-653).
+- Fixed: synth-creator, time-guard: a `cd` into a worktree followed only by looks (`git reflog`, `git rev-list`, `ps`, `sed -n`, the governor's question and others) claims nothing, so the worktree's own agent is no longer told it is used by another (KWB-654).
+
 **2.1.55** (2026-12-31)
 
 - Fixed: reverse-engineering, recordings-guard: a recording is judged by the file, not by a word in its folder's path, so copying tracked code (a test oracle's modules) into a scratch folder passes; audio, state, run and trace files are still refused (KWB-651).
@@ -44,12 +49,6 @@ The last five releases: what was added, changed, fixed and made faster.
 - Added: synth-creator, fast-form-owed: a call, test or measurement past five minutes is named by time-guard and the turn's end asks for a bug entry naming it with its fast form (KWB-644)
 - Added: synth-creator: a measurement run again over unchanged inputs is flagged and owes a cache key (KWB-645)
 - Fixed: reverse-engineering: doctor's recordings check reads only what configures a gate (CMake files, the scripts under test and tool folders, package.json, the layout), never a log or evidence of a past run, which made doctor and update exit 1 (KWB-647)
-
-**2.1.51** (2026-12-31)
-
-- Added: reverse-engineering: recordings live in one folder outside the repo (layout.json "recordings"): the rule, the recordings-guard hook, doctor red for a record variable pointing into a worktree, and no clean-up (build-sweep, the delete guard, clean, prune-builds, clear-scratch) touches that folder (KWB-641)
-- Changed: base, the warm daemon: its idle memory bound is 140 MB (was 130), by the user's decision; the pool stays at 4 warm workers. It read 129 to 130 MB on the last release and 129 to 131 MB on the change after it (KWB-646)
-- Fixed: synth-creator, time-guard: generated caches (__pycache__, *.pyc, .pytest_cache, node_modules) are no unsaved work (KWB-643)
 
 Every release: [CHANGELOG.md](https://github.com/TheDecipherist/claude-packs/blob/main/CHANGELOG.md).
 <!-- generated:changelog:end -->
