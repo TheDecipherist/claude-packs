@@ -2,6 +2,12 @@
 
 What each release adds, changes and fixes. KWB numbers are rows of the kit's fault log, `workflow-bugs.md`.
 
+## 2.1.53 (unreleased: work/2.1.53-hook-reach)
+
+### Fixed
+
+- kit: `test:changed` chooses the tests that list every hook when a pack hook is added, renamed or registered, so a hook missing from the hooks page no longer ships (KWB-648)
+
 ## 2.1.52 (2026-12-31)
 
 ### Added
