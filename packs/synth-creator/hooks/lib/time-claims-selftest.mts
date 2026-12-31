@@ -59,6 +59,15 @@ export function extraRows(rows: VerdictRow[], dir: string, call: Call): void {
     call(post('union', { command: `cd ${wt(name)} && ${looked}` }), at(seen, T0));
     told(`KWB-656: ${name}: looks claim nothing, so the worktree's own agent is not told`, call(post('owner', { file_path: `${wt(name)}/a.py` }, 'Write'), at(seen, T0 + 60)), false);
   }
+  // KWB-656: a `cd` claims only for what comes after it: looks claim nothing, a write does
+  for (const [label, after, claims] of [
+    ['git log, status, show and ls after a cd claim nothing', 'git log -1 && git status --short && ls build/evidence && git show HEAD:docs/a.md', false],
+    ['a redirect after a cd claims', 'echo a > f', true],
+  ] as const) {
+    const led: GuardState = {};
+    call(post('first', { command: `cd ${wt('led')} && ${after}` }), at(led, T0));
+    told(`KWB-656: ${label}`, call(post('second', { file_path: `${wt('led')}/b.py` }, 'Write'), at(led, T0 + 60)), claims);
+  }
   rows.push(['KWB-656: xargs of a program that writes is no look', readOnlyCommand('ls | xargs rm -f'), false]);
   rows.push(['KWB-656: date -s writes', readOnlyCommand('cd x && date -s 12:00'), false]);
   rows.push(['KWB-656: a loop that runs a build is no look', readOnlyCommand('for f in a b; do make $f; done'), false]);
