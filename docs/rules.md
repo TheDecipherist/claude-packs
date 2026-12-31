@@ -1,6 +1,6 @@
 # Rules
 
-Part of the [claude-packs README](../README.md). Written by `node scripts/counts.mts` from the packs: 366 rules in 39 packs.
+Part of the [claude-packs README](../README.md). Written by `node scripts/counts.mts` from the packs: 367 rules in 39 packs.
 
 **ai**
 
@@ -363,6 +363,7 @@ Part of the [claude-packs README](../README.md). Written by `node scripts/counts
 - [`house-tools-live-in-the-library`](catalog/rules/reverse-engineering/house-tools-live-in-the-library.md): A disassembler or an emulator is written once, in the reference library, never inside one project
 - [`layout-closes-on-itself`](catalog/rules/reverse-engineering/layout-closes-on-itself.md): A layout is proved by arithmetic that closes and was not used to fit it
 - [`names-before-code`](catalog/rules/reverse-engineering/names-before-code.md): The machine's own names come first: the manual, then the strings, then the code
+- [`recordings-in-one-folder`](catalog/rules/reverse-engineering/recordings-in-one-folder.md): Recordings live in one folder outside the repo, never in a build or a worktree
 - [`reproduction-or-original`](catalog/rules/reverse-engineering/reproduction-or-original.md): Say whether this is a reproduction or an original: the laws differ
 - [`two-sources-before-naming`](catalog/rules/reverse-engineering/two-sources-before-naming.md): Two independent sources before anything is named
 

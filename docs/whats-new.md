@@ -98,10 +98,10 @@ There is nothing to set up. `init` and `update` put the right binary in your cac
 ### Everything added since 1.8.2
 
 <!-- generated:new-since:start -->
-New since 1.8.2: 36 hooks, 92 rules, 8 lesson checks, 71 skills, and 1 pack (`admiral`).
+New since 1.8.2: 37 hooks, 93 rules, 8 lesson checks, 71 skills, and 1 pack (`admiral`).
 
 <details>
-<summary><b>36 new hooks</b></summary>
+<summary><b>37 new hooks</b></summary>
 
 **audio-core**
 
@@ -143,6 +143,7 @@ New since 1.8.2: 36 hooks, 92 rules, 8 lesson checks, 71 skills, and 1 pack (`ad
 
 **reverse-engineering**
 
+- `recordings-guard`: Refuses a capture or emulator run written into a scratch or build folder, and a brief or record pointing into one inside a worktree; recordings live in one folder outside the repo
 - `emulator-in-the-library`: Refuses an emulator or interpreter written in a project's tools or tests, and a brief that asks for one there; the reference library holds it
 - `catalog-entry-exists`: Refuses to tick a step that names a reverse-engineered module until the module has its catalog entry
 
@@ -154,7 +155,7 @@ New since 1.8.2: 36 hooks, 92 rules, 8 lesson checks, 71 skills, and 1 pack (`ad
 </details>
 
 <details>
-<summary><b>92 new rules</b></summary>
+<summary><b>93 new rules</b></summary>
 
 **audio-core**
 
@@ -253,6 +254,7 @@ New since 1.8.2: 36 hooks, 92 rules, 8 lesson checks, 71 skills, and 1 pack (`ad
 - `factory-banks-are-records`: A factory bank lives in the archive, and the library keeps its record: never its bytes, never its names
 - `house-tools-live-in-the-library`: A disassembler or an emulator is written once, in the reference library, never inside one project
 - `layout-closes-on-itself`: A layout is proved by arithmetic that closes and was not used to fit it
+- `recordings-in-one-folder`: Recordings live in one folder outside the repo, never in a build or a worktree
 
 **shell**
 
