@@ -7,7 +7,7 @@ import { git } from '../../../packs/base/hooks/lib/selftest.mts';
 import { fixture } from '../../fixtures/installs.mts';
 
 // the pack's lib imports base's, which sits beside it only in an install: the installed copy is the one judged
-type UnsavedMin = (wt: string, now: number, env: NodeJS.ProcessEnv) => number | null;
+type UnsavedMin = (wt: string, now: number, env: NodeJS.ProcessEnv, untrackedSince?: number) => number | null;
 const { unsavedMin } = await import(join(fixture('synth-creator'), '.claude/hooks/lib/time-state.mjs')) as { unsavedMin: UnsavedMin };
 
 const repo = (): string => {
