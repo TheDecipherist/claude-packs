@@ -11,6 +11,10 @@ import { WIRE } from '../lib/proxy-wire-table.mts';
  *  (6: 147, 3: 113; about 11.5 MB a worker over a daemon of about 79), Bash p50 4 p95 8 ms and Write p50 27 p95 31 (6: 4/5 and 29/34). */
 export const WARM = 4;
 
+/** A worker's heap is kept small: what it makes is short-lived, and a large young generation is memory the daemon holds for nothing.
+ *  The pool's workers, the index's warm builder and the index thread all take it (KWB-646: the two index threads did not). */
+export const WORKER_HEAP = { maxYoungGenerationSizeMb: 1 };
+
 /** At most this many workers import any one hook while the pool is not full (W8.4): every warm worker, and a grown one only after a job's
  *  spread wait. Doctor lets each hook this many cold calls after a start (one per worker). */
 export const SPREAD = WARM;
