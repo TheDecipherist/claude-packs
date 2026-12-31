@@ -3,39 +3,65 @@
 // load governor, across every project on the machine; a job waits for them by itself, and a dead job's are taken back.
 // The exit status is the command's own, so `node .claude/tools/buildq.mjs ninja && next` means what it says. A status read after a pipe or an echo is theirs, not the build's (KF-37).
 //   node .claude/tools/buildq.mjs <command> [args...]    run it once the governor grants it cores
-//   node .claude/tools/buildq.mjs --status               how many of the governor's slots are taken
+//   node .claude/tools/buildq.mjs --status               the slots taken, and each job's lane, project and command
 // W8.8 item 2: the slots are the load governor's (packs/base/hooks/lib/governor.mts), shared with every governed job on the machine;
 // BUILDQ_DIR and BUILDQ_SLOTS, the old slot folders, are retired. A job waits in the governor's queue while it says wait.
 // KWB-111: every job takes its share of one core budget (BUILDQ_CORES, layout guards.buildq.cores, or a third of the
 // machine): its -j or --jobs is cut to it and CMake, CTest and make are told it; it runs at a low priority (BUILDQ_PRIORITY=normal: not).
 // KWB-662: compiles and links have their own lane (governor-lanes.mts), apart from test runs and everything else; laneOf says which.
+// KWB-692: a build of a few steps starts at once whatever else runs, a dry run takes no cores, and no compile waits past
+// FLOOR_WAIT_MS for cores; a wait that reaches the bound is logged with its cause (waits.log beside the governor's state).
 // KWB-406: one build of a build folder at a time (build-folder.mts): a second job on the same folder waits for the first.
-// KWB-438: a whole build waits up to two minutes for four cores (build-steps.mts), since it keeps what it starts with; a small one never. It takes
+// KWB-438: a whole build waits up to two minutes for four cores (build-steps.mts), since it keeps what it starts with. It takes
 // the whole machine with nobody at it, and 80 % with one project working (governor-room.mts).
 // KWB-582: the job count a build is handed is its share of the machine, (cores - 1) / builds running, never over its grant, on the
 // command line and in the environment, and said; a long test run waits while the load is high (long-run.mts).
 // Typed (typescript order W4): the environment, the folder, the pid and the platform are passed to `main`, never read by it.
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { appendFileSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { coreBudget, gentle, projectLayout } from '../hooks/lib/core-budget.mts';
 import type { Env } from '../hooks/lib/core-budget.mts';
 import { budgetOf, free, grantWhenFree, inFlight, machineHost } from '../hooks/lib/governor.mts';
 import { buildFolderOf, holdFolder } from '../hooks/lib/build-folder.mts';
-import { floorFor, laneOf, shareFor, withJobs } from '../hooks/lib/build-steps.mts';
+import { floorFor, isDryRun, laneOf, shareFor, withJobs } from '../hooks/lib/build-steps.mts';
 import { settingsFor } from '../hooks/lib/governor-settings.mts';
 import { cpuSecondsOf, holdWhileLoaded, longRun, remember, timed } from '../hooks/lib/long-run.mts';
 import { readText } from '../hooks/lib/files.mts';
 import { watchedHost } from '../hooks/lib/governor-room.mts';
 import { governorDir } from '../hooks/lib/governor-store.mts';
+import type { GovernorState } from '../hooks/lib/governor-store.mts';
+import { FLOOR_WAIT_MS } from '../hooks/lib/governor-policy.mts';
+import { maskSecrets } from '../hooks/lib/secret-patterns.mts';
 import type { GovernorHost } from '../hooks/lib/governor.mts';
 import { BUILD_END, BUILD_START, isMain, logHook } from '../hooks/lib/hook-log.mts';
 
-/** What `--status` prints: the governor's slots in use of its budget (every governed job, builds and the rest). */
+/** The most of a command a line shows. */
+const SHOWN = 200;
+
+/** One line per job and waiter: its lane, what it holds or wants, who, where and the command. */
+function holderLines({ jobs, waiting }: GovernorState): string[] {
+  const line = (j: { kind: string; pid: number; project: string; command?: string }, holds: string): string =>
+    `${j.kind === 'build' ? 'build' : 'test'} lane: ${holds}, pid ${j.pid}, ${j.project || 'no project'}: `
+    + maskSecrets(j.command || `a ${j.kind} grant taken with load take`).replaceAll('\n', ' ').slice(0, SHOWN);
+  return [...jobs.map((j) => line(j, `${j.slots} slots`)), ...waiting.map((w) => line(w, `waiting for ${w.want}`))];
+}
+
+/** What `--status` prints: the governor's slots in use of its budget, then who holds and who waits (KWB-692). */
 export function statusText(host: GovernorHost, project: string): string {
-  const used = inFlight(host).jobs.reduce((sum, j) => sum + j.slots, 0);
-  return `${used} of ${Math.max(used, budgetOf(host, project).slots)} slots taken`;
+  const state = inFlight(host);
+  const used = state.jobs.reduce((sum, j) => sum + j.slots, 0);
+  return [`${used} of ${Math.max(used, budgetOf(host, project).slots)} slots taken`, ...holderLines(state)].join('\n');
+}
+
+/** A build's wait that reached the bound, said and kept: how long, for what, why, and who held the machine. */
+function logWait(host: GovernorHost, waitedMs: number, project: string, command: string, cause: string): void {
+  const text = `waited ${Math.round(waitedMs / 1000)} s (bound ${FLOOR_WAIT_MS / 1000} s), ${project}: ${maskSecrets(command)}; ${cause}`;
+  console.error(`buildq: ${text}`);
+  try {
+    appendFileSync(join(governorDir(host.env, host.home), 'waits.log'), `${new Date().toISOString()} ${text}\n`);
+  } catch { /* the log never stops a build */ }
 }
 
 /** Where the job runs and with what: the caller's environment, folder, pid and platform. */
@@ -52,22 +78,32 @@ export function run(asked: readonly string[], { env, cwd, pid, platform }: Where
   // KWB-582: held before the folder and the queue, so a long run that waits holds neither a folder nor a share; a compile of a
   // few steps is never held, however long the same command once took (KWB-662)
   const long = longRun(asked, cwd, project, governorDir(host.env, host.home));
-  if (long !== null && !(laneOf(asked) === 'build' && folder !== null && floorFor(asked, folder, env) <= 1)) {
+  // a compile is never held for a quiet machine: its wait is bounded (KWB-692)
+  if (long !== null && laneOf(asked) !== 'build') {
     holdWhileLoaded(host, project, long, (line) => console.error(line));
   }
   // KWB-406: one build of a build folder at a time, held before the cores are asked for, so a job waiting on the folder holds none
-  const release = folder ? holdFolder(governorDir(host.env, host.home), folder, pid, host.alive, (line) => console.error(line)) : () => {};
+  const began = host.now();
+  const release = folder && !isDryRun(asked)
+    ? holdFolder(governorDir(host.env, host.home), folder, pid, host.alive, (line) => console.error(line)) : () => {};
+  if (host.now() - began >= FLOOR_WAIT_MS) {
+    logWait(host, host.now() - began, project, asked.join(' '), `another build of ${folder} held the folder`);
+  }
   try {
-    return runGranted(asked, { env, cwd, pid, platform }, host, { project, priority, atLeast: floorFor(asked, folder, env) });
+    const atLeast = floorFor(asked, folder, env);
+    // short, as its build folder's dry run counts it: a job with no folder to ask is never taken for short
+    const quick = atLeast === 1 && folder !== null;
+    return runGranted(asked, { env, cwd, pid, platform }, host, { project, priority, atLeast, quick });
   } finally {
     release();
   }
 }
 
-/** A build ninja has no work for takes no slot and waits for none (KWB-615): one job, straight away. */
+/** A dry run, or a build ninja has no work for, takes no slot and waits for none (KWB-615): one job, straight away. */
 function runIdle(asked: readonly string[], env: Env): number {
   const [program = '', ...rest] = withJobs(asked, 1).command;
-  console.error('buildq: nothing to build, so it starts at once and takes no cores');
+  const why = isDryRun(asked) ? 'a dry run builds nothing' : 'nothing to build';
+  console.error(`buildq: ${why}, so it starts at once and takes no cores`);
   const r = spawnSync(program, rest, { stdio: 'inherit', env: { ...env, ...settingsFor('build', 1).env } });
   if (r.error) console.error(`buildq: ${program}: ${r.error.message}`);
   return r.status ?? 1;
@@ -75,13 +111,18 @@ function runIdle(asked: readonly string[], env: Env): number {
 
 /** The job on its grant, the grant given back after. */
 function runGranted(asked: readonly string[], { env, pid, platform }: Where, host: GovernorHost,
-  { project, priority, atLeast }: { project: string; priority: number | undefined; atLeast: number }): number {
+  { project, priority, atLeast, quick }: { project: string; priority: number | undefined; atLeast: number; quick: boolean }): number {
   if (atLeast === 0) return runIdle(asked, env);
   const layout = projectLayout(project);
   const grow = atLeast > 1 && env.BUILDQ_CORES === undefined && layout.guards?.buildq?.cores === undefined;
   const kind = laneOf(asked);
-  const grant = grantWhenFree(host, { kind, upTo: coreBudget(env, layout), ownBudget: true, quick: atLeast === 1, atLeast, grow,
-    priority, pid, project, command: asked.join(' ') });
+  const asking = host.now();
+  let cause = '';
+  const grant = grantWhenFree(host, { kind, upTo: coreBudget(env, layout), ownBudget: true, quick, atLeast, grow,
+    priority, pid, project, command: asked.join(' ') }, (answer) => {
+    cause = `${answer.line}; held by: ${holderLines({ ...inFlight(host), waiting: [] }).join(' | ')}`;
+  });
+  if (kind === 'build' && host.now() - asking >= FLOOR_WAIT_MS) logWait(host, host.now() - asking, project, asked.join(' '), cause);
   const started = Date.now();
   // the build's window in the project's hooks.log, so doctor never judges a hook by the time a build took from it
   logHook(project, { event: 'Build', hook: BUILD_START, ms: 0, code: 0, tool: String(pid) });

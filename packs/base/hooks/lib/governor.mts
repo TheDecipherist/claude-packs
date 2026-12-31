@@ -65,9 +65,10 @@ export function take(host: GovernorHost, request: TakeRequest): TakeResult {
       quick: answer.quick });
     state.waiting = state.waiting.filter((w) => w.id !== request.ticket);
     const settings = settingsFor(answer.kind, answer.grant);
+    const why = answer.kind === 'build' ? 'the most a build waits' : 'first in the queue';
     const line = `granted ${id}: ${answer.grant} cores at priority ${answer.priority} (${settings.words}); free it with \`load free ${id}\``
       + ` (freed by itself when pid ${request.pid} ends)`
-      + (answer.starved ? `; floor: first in the queue ${Math.round(FLOOR_WAIT_MS / 60_000)} min under a load over the ceiling that no kit job makes, so ${answer.grant} cores anyway` : '');
+      + (answer.starved ? `; floor: ${why} ${Math.round(FLOOR_WAIT_MS / 60_000)} min, so ${answer.grant} cores anyway` : '');
     if (answer.starved) logFloor(host, `${answer.kind} ${id} pid ${request.pid} project ${request.project ?? ''}: ${answer.grant} cores; ${answer.line}`);
     return { ok: true, grant: { id, kind: answer.kind, slots: answer.grant, priority: answer.priority, pid: request.pid, settings, line } };
   });
@@ -88,12 +89,12 @@ export function free(host: GovernorHost, id: string): boolean {
 
 /** Puts a job that must wait in the queue (so the status line counts it, and later asks of lower priority do not pass it); its ticket.
  *  It is served by its priority, which rises the longer it waits (agedPriority). */
-export function queueUp(host: GovernorHost, request: Request & { pid: number }): string {
+export function queueUp(host: GovernorHost, request: Request & { pid: number; command?: string }): string {
   return changeState(dirOf(host), host.alive, (state) => {
     const id = newId('w');
     const kind = request.kind ?? 'other';
     state.waiting.push({ id, pid: request.pid, kind, want: request.want ?? request.upTo ?? DEFAULT_WANT[kind], priority: priorityOf(request),
-      project: request.project ?? '', since: host.now(), atLeast: request.atLeast ?? 1 });
+      project: request.project ?? '', since: host.now(), atLeast: request.atLeast ?? 1, command: request.command ?? '' });
     return id;
   });
 }

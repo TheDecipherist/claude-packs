@@ -2,6 +2,7 @@
 // share of the cores on its command line, so two builds never load the machine twice over. How big (KWB-438): a whole build waits for cores worth starting on, a rebuild of a file or two starts
 // at once on what is free. Ninja says it itself (`ninja -n` lists the steps and runs none).
 //   floorFor(args, folder, env) -> the fewest cores worth starting on: WHOLE_BUILD_CORES, 1, or 0 for no work (KWB-615)
+//   isDryRun(args) -> whether ninja or make only says what it would do (KWB-692)
 //   laneOf(args) -> 'build' for a compile or a link, else 'test' (KWB-662)
 //   shareFor(cores, builds) -> one build's job count        withJobs(args, n) -> { command, jobs }: what runs, and its count
 import { spawnSync } from 'node:child_process';
@@ -12,10 +13,26 @@ import type { Env } from './types.d.mts';
 
 /** The cores a whole build waits for. */
 export const WHOLE_BUILD_CORES = 4;
+/** The most steps a short build has: it starts at once (KWB-692). */
+export const SHORT_STEPS = 4;
 const ASK_MS = 20_000;
 
-/** The targets a `cmake --build` names after --target or -t. */
+/** ninja's and make's flags whose value is the next word, so it is no target. */
+const VALUED = new Set(['-C', '-f', '-j', '-k', '-l', '-d', '-w', '-t', '-o', '-W']);
+const toolOf = (args: readonly string[]): string => (args[0] ?? '').split('/').pop() ?? '';
+
+/** ninja or make asked only what it would do: it writes nothing, so it takes no cores and waits for none (KWB-692). */
+export function isDryRun(args: readonly string[]): boolean {
+  const tool = toolOf(args);
+  if (tool === 'ninja') return args.includes('-n');
+  return (tool === 'make' || tool === 'gmake') && ['-n', '--dry-run', '--just-print', '-q'].some((flag) => args.includes(flag));
+}
+
+/** The targets a build names: ninja's bare words, or what `cmake --build` names after --target or -t. */
 function targetsOf(args: readonly string[]): string[] {
+  if (toolOf(args) === 'ninja') {
+    return args.slice(1).filter((word, i) => !word.startsWith('-') && !VALUED.has(args[i] ?? ''));
+  }
   const at = args.findIndex((a) => a === '--target' || a === '-t');
   if (at < 0) return [];
   const rest = args.slice(at + 1);
@@ -70,14 +87,15 @@ export function stepsOf(args: readonly string[], folder: string, env: Env): numb
   return steps.length > 0 ? Math.max(1, work) : 0;
 }
 
-/** 0 cores for a build with no work (it waits for none), 1 for one of fewer steps than WHOLE_BUILD_CORES, for a configure and for a
+/** 0 cores for a dry run or a build with no work (it waits for none), 1 for one of at most SHORT_STEPS steps, for a configure and for a
  *  job that builds no folder; a build whose size nobody can say counts as a whole one. */
 export function floorFor(args: readonly string[], folder: string | null, env: Env): number {
-  const tool = (args[0] ?? '').split('/').pop() ?? '';
+  const tool = toolOf(args);
+  if (isDryRun(args)) return 0;
   if (folder === null || (tool === 'cmake' && !args.includes('--build'))) return 1;
-  const steps = args.includes('--clean-first') ? null : stepsOf(tool === 'cmake' ? args : [], folder, env);
+  const steps = args.includes('--clean-first') ? null : stepsOf(args, folder, env);
   if (steps === 0) return 0;
-  return steps !== null && steps < WHOLE_BUILD_CORES ? 1 : WHOLE_BUILD_CORES;
+  return steps !== null && steps <= SHORT_STEPS ? 1 : WHOLE_BUILD_CORES;
 }
 
 const TEST_TARGET = /^(?:test|check|ctest|RUN_TESTS)$/i;

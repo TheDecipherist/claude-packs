@@ -18,12 +18,15 @@ function folderOf(steps: number): string {
   return dir;
 }
 
-test('a build of four steps or more waits for its cores; one of fewer, or one small target of a big folder, does not', { skip: NO_NINJA }, () => {
-  const big = folderOf(9), small = folderOf(3);
+test('a build of more than four steps waits for its cores; one of four or fewer, or one small target of a big folder, does not', { skip: NO_NINJA }, () => {
+  const big = folderOf(9), small = folderOf(4);
   assert.equal(floorFor(['cmake', '--build', big], big, process.env), WHOLE_BUILD_CORES);
   assert.equal(floorFor(['ninja', '-C', big], big, process.env), WHOLE_BUILD_CORES);
   assert.equal(floorFor(['cmake', '--build', small], small, process.env), 1);
   assert.equal(floorFor(['cmake', '--build', big, '--target', 'one', '-j', '8'], big, process.env), 1);
+  assert.equal(floorFor(['ninja', '-C', big, '-j', '3', 'one'], big, process.env), 1, 'ninja names its targets bare');
+  assert.equal(floorFor(['ninja', '-C', big, '-n'], big, process.env), 0, 'a dry run builds nothing');
+  assert.equal(floorFor(['make', '-C', big, '--dry-run'], big, process.env), 0);
 });
 
 test('a size nobody can say counts as a whole build; a configure and a job with no build folder start on any core', () => {

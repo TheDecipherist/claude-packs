@@ -38,7 +38,7 @@ export interface Job extends Entry {
 }
 
 /** A job waiting for slots: first in, first served. */
-export interface Waiter extends Entry { want: number; since: number; atLeast: number }
+export interface Waiter extends Entry { want: number; since: number; atLeast: number; command?: string }
 
 /** A job that ended: what it held and when, kept while the load average still holds it (KWB-437). */
 export interface Ended { slots: number; start: number; end: number }
@@ -87,7 +87,7 @@ function jobOf(v: unknown): Job | null {
 function waiterOf(v: unknown): Waiter | null {
   const e = entryOf(v, ['want', 'since'] as const);
   return e && { id: e.id, pid: e.pid, kind: e.kind, priority: e.priority, project: e.project, want: e.want, since: e.since,
-    atLeast: num(e.raw['atLeast']) ?? 1 };
+    atLeast: num(e.raw['atLeast']) ?? 1, command: str(e.raw['command']) };
 }
 
 function endedOf(v: unknown): Ended | null {

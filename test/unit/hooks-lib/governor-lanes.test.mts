@@ -5,8 +5,9 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import { laneOf } from '../../../packs/base/hooks/lib/build-steps.mts';
 import { scratchDir } from '../../../packs/base/hooks/lib/files.mts';
-import { inFlight, take } from '../../../packs/base/hooks/lib/governor.mts';
+import { inFlight, queueUp, take } from '../../../packs/base/hooks/lib/governor.mts';
 import type { GovernorHost, TakeRequest } from '../../../packs/base/hooks/lib/governor.mts';
+import { FLOOR_WAIT_MS } from '../../../packs/base/hooks/lib/governor-policy.mts';
 import { Pauser, QUICK_SPARED_MS } from '../../../packs/base/hooks/resident/governor-pause.mts';
 
 const START_MS = 1_000_000;
@@ -39,13 +40,27 @@ test('test runs holding the whole budget leave the compile lane open, up to the 
   assert.equal(slotsOf(host, { kind: 'test', want: 1, priority: 1, pid: 3 }), 0, 'the test lane is full');
 });
 
-test('a short compile starts on 2 cores under a load over the ceiling, and the next one queues behind it', () => {
+test('a short compile starts on 2 cores under a load over the ceiling, whatever else runs (KWB-692)', () => {
   const host = planted();
   host.loaded(17);
   assert.equal(slotsOf(host, { kind: 'build', upTo: 6, pid: 1 }), 0, 'a whole build still waits');
   assert.equal(slotsOf(host, { kind: 'test', want: 1, quick: true, pid: 2 }), 0, 'a test run never passes the load');
   assert.equal(slotsOf(host, compile(3)), 2);
-  assert.equal(slotsOf(host, compile(4)), 0, 'one compile holds the lane\'s way past the load');
+  assert.equal(slotsOf(host, compile(4)), 2, 'another compile running holds no short one up');
+});
+
+test('a short compile starts with every grantable slot held, and a whole build at the two-minute bound (KWB-692)', () => {
+  const host = planted();
+  assert.equal(slotsOf(host, tests(1)), 10);
+  host.at(10 * 60_000);
+  assert.equal(slotsOf(host, { kind: 'build', upTo: 6, pid: 2 }), 4);
+  assert.equal(slotsOf(host, compile(3)), 2, 'no slot is open, and it starts');
+  const ticket = queueUp(host, { kind: 'build', upTo: 6, pid: 4 });
+  const whole = { kind: 'build', upTo: 6, atLeast: 4, pid: 4, ticket } as const;
+  host.at(10 * 60_000 + FLOOR_WAIT_MS - 1);
+  assert.equal(slotsOf(host, whole), 0);
+  host.at(10 * 60_000 + FLOOR_WAIT_MS);
+  assert.equal(slotsOf(host, whole), 2, 'the bound holds with every slot taken');
 });
 
 test('the watchdog leaves a short compile running while it is young, and pauses it after', () => {

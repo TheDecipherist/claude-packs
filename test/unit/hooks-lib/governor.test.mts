@@ -250,24 +250,23 @@ test('under outside load over the ceiling, the job first in the queue waits FLOO
   host.at(FLOOR_WAIT_MS);
   const r = take(host, { kind: 'build', want: 4, pid: 701, ticket: t, project: 'p' });
   assert.equal(granted(r).slots, OUTSIDE_FLOOR, 'the floor, not its four');
-  assert.match(r.ok ? r.grant.line : '', /floor: first in the queue 2 min/);
+  assert.match(r.ok ? r.grant.line : '', /floor: the most a build waits 2 min/);
   assert.match(readFileSync(join(String(host.env['CLAUDE_PACKS_GOVERNOR_DIR']), 'floor.log'), 'utf8'), /build g[0-9a-f]+ pid 701 project p: 2 cores/);
 });
 
-test('the floor keeps the queue fair: the second to wait gets it only after the first has taken its own; the kit\'s own jobs still count against the budget', () => {
+test('the floor at the bound: a build\'s wait is bounded with every slot held', () => {
   const host = planted(40);
   const first = queueUp(host, { kind: 'build', want: 4, pid: 711 });
   host.at(1000);
   const second = queueUp(host, { kind: 'build', want: 4, pid: 712 });
   host.at(FLOOR_WAIT_MS + 1000);
-  assert.equal(take(host, { kind: 'build', want: 4, pid: 712, ticket: second }).ok, false, 'first come, first granted');
   assert.equal(granted(take(host, { kind: 'build', want: 4, pid: 711, ticket: first })).slots, OUTSIDE_FLOOR);
   assert.equal(granted(take(host, { kind: 'build', want: 4, pid: 712, ticket: second })).slots, OUTSIDE_FLOOR);
   const busy = planted(0);
   granted(take(busy, { kind: 'build', want: 10, priority: 1, pid: 801 }));   // every slot held by a kit job
   const w = queueUp(busy, { kind: 'build', want: 4, pid: 802 });
   busy.at(FLOOR_WAIT_MS * 3);
-  assert.equal(take(busy, { kind: 'build', want: 4, pid: 802, ticket: w }).ok, false, 'a kit job holds the whole budget: its end frees the slots');
+  assert.equal(granted(take(busy, { kind: 'build', want: 4, pid: 802, ticket: w })).slots, OUTSIDE_FLOOR, 'KWB-692');
 });
 
 test('`load take` asked again from one session keeps its place in the queue, and after the wait is granted the floor under outside load', () => {

@@ -28,7 +28,7 @@ export interface Request { kind?: JobKind; priority?: number; want?: number; pro
   grow?: boolean;
   /** `upTo` is the job's own core budget, which may pass its priority's share (a compile's always is). */
   ownBudget?: boolean;
-  /** A compile of a few steps: with no other compile running it starts at once (governor-lanes.mts, KWB-662). */
+  /** A compile of a few steps: it starts at once, whatever else runs (governor-lanes.mts, KWB-662, KWB-692). */
   quick?: boolean }
 
 /** The straight answer: whether the job may start now (`go`), the cores free now, what a take would be granted at which priority and
@@ -85,7 +85,7 @@ function queuePlace(waiting: readonly Waiter[], request: Request, ticket: string
 }
 
 /** How long a job waits for its `atLeast` before it takes whatever is free: a build keeps the cores it starts with to its end, so two
- *  minutes for four cores beats a whole build on one (KWB-438). */
+ *  minutes for four cores beats a whole build on one (KWB-438). It is also the bound on a build's wait (KWB-692). */
 export const FLOOR_WAIT_MS = 2 * 60_000;
 
 /** The fewest cores a job that has waited since `since` starts on now. */
@@ -111,7 +111,7 @@ function leftAfter(free: number, waiting: readonly Waiter[], me: Place, ticket: 
   return { left: Math.max(0, free - held), ahead: ahead.length };
 }
 
-/** The floor a waiting job is granted after FLOOR_WAIT_MS when the load over the ceiling is not the kit's own (KWB-460, vsynthgt
+/** The floor a compile is granted at FLOOR_WAIT_MS whatever holds the slots, and any other waiting job when the load over the ceiling is not the kit's own (KWB-460, vsynthgt
  *  KF-1662): a machine whose own background holds the load over the ceiling for hours would starve every build, so the job first in the
  *  queue takes this many cores (fewer when the kit's own jobs leave fewer of the budget) whatever the outside load. */
 export const OUTSIDE_FLOOR = 2;
@@ -169,9 +169,12 @@ export function answerOn(host: GovernorHost, state: GovernorState, request: Requ
   // the outside-load floor: first in the queue (first come, first granted), waited FLOOR_WAIT_MS, budget left once the kit's own jobs are
   // counted, and still refused: OUTSIDE_FLOOR cores (or what is left of the budget), whatever the load
   const floored = Math.min(OUTSIDE_FLOOR, cap, spare);
-  const starved = grant < 1 && ticket !== null && floored >= 1 && now - me.since >= FLOOR_WAIT_MS && inLineAhead(waiting, me, ticket, now) === 0;
-  const usualGrant = starved ? floored : grant;
-  const atOnce = request.quick && kind === 'build' && !seen.brake ? quickCores(state.jobs, spare, cap) : 0;
+  const waited = grant < 1 && ticket !== null && now - me.since >= FLOOR_WAIT_MS;
+  // KWB-692: FLOOR_WAIT_MS is the most any compile waits: then it takes its floor with every slot held, whoever is queued with it
+  const overdue = waited && kind === 'build';
+  const starved = overdue || (waited && floored >= 1 && inLineAhead(waiting, me, ticket, now) === 0);
+  const usualGrant = overdue ? Math.min(OUTSIDE_FLOOR, cap) : starved ? floored : grant;
+  const atOnce = request.quick && kind === 'build' ? quickCores(cap) : 0;
   const quick = atOnce > usualGrant;
   const given = quick ? atOnce : usualGrant;
   const go = given >= 1;
