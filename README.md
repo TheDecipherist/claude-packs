@@ -25,6 +25,14 @@ The measurements, how the Go proxy works and everything added since 1.8.2: [What
 The last five releases: what was added, changed, fixed and made faster.
 
 <!-- generated:changelog:start -->
+**2.1.60** (2026-12-31)
+
+- Added: synth-creator, buildq: `--status` names each job's lane, project and command; a wait that reaches the bound is logged with its cause in `waits.log` beside the governor's state (KWB-692).
+- Fixed: synth-creator, buildq: a build of at most 4 compile steps (its dry run) starts at once on up to 2 cores, whatever else runs: it no longer waits for a test run to end when tests hold every slot (KWB-692).
+- Fixed: synth-creator, buildq: a dry run (`ninja -n`, `make -n`) takes no cores and waits for none (KWB-692).
+- Fixed: base, the load governor: no compile waits past 2 minutes for cores; then it takes 2 with every slot held (KWB-692).
+- Fixed: synth-creator, buildq: a compile is no longer held for a quiet machine because the same command once ran long (KWB-692).
+
 **2.1.59** (2026-12-31)
 
 - Added: base: the rule `independent-work-runs-at-once`. Work that does not depend on what it waits for runs at once, in every language. Where the work must stay in turn, a comment `in turn: <why>` says why, the same marker in every language [KWB-689]
@@ -53,11 +61,6 @@ The last five releases: what was added, changed, fixed and made faster.
 
 - Fixed: base, the shell reader: a process substitution `<( )` or `>( )` runs its own command and the outer command's words go on after it, so build-guard no longer refuses `diff <(grep ...) build/x.txt`, and now sees a build program run inside one (KWB-653).
 - Fixed: synth-creator, time-guard: a `cd` into a worktree followed only by looks (`git reflog`, `git rev-list`, `ps`, `sed -n`, the governor's question and others) claims nothing, so the worktree's own agent is no longer told it is used by another (KWB-654).
-
-**2.1.55** (2026-12-31)
-
-- Fixed: reverse-engineering, recordings-guard: a recording is judged by the file, not by a word in its folder's path, so copying tracked code (a test oracle's modules) into a scratch folder passes; audio, state, run and trace files are still refused (KWB-651).
-- Fixed: synth-creator, time-guard: a worktree is known by its absolute path, so another repository's worktree of the same name is no longer refused as used by another agent (KWB-652).
 
 Every release: [CHANGELOG.md](https://github.com/TheDecipherist/claude-packs/blob/main/CHANGELOG.md).
 <!-- generated:changelog:end -->
