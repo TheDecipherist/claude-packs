@@ -21,11 +21,10 @@ test('an install that copied the old paint pattern gets the new one; a project p
 });
 
 // 0.10.0 (STEP 3 item 2): base gains secrets-guard (KWB-33) and the SHA-256 boundary law, untrusted-boundary (KWB-34), each with a
-// rule that states it. A new project gets both (base-pack-laws.test.mts); a project that had base before gets neither until it names them in "enable" (a new
-// law never switches on by itself), and a rule that states a hook's law ("# hook:" in its frontmatter) is held back with its hook.
+// rule that states it. A new project gets both (base-pack-laws.test.mts); a project that had base before gets both on update (KWB-626), unless it declines one, and a rule that states a hook's law ("# hook:" in its frontmatter) is held back with its hook.
 const NEW_LAWS = [['hooks/secrets-guard.mjs', 'rules/secrets-never-committed.md'], ['hooks/untrusted-boundary.mjs', 'rules/untrusted-content-boundary.md']] as const;
 
-test('a project that had base before 0.10.0 gets neither law until it enables it; the rule waits with its hook', () => {
+test('a project that had base before 0.10.0 gets both laws on update, but for one it declines; that rule waits with its hook', () => {
   const dir = fixture('audio-core');
   // what a 0.9.15 install looks like: neither hook, rule, lock entry nor settings entry
   const lockFile = join(dir, '.claude/claude-packs.lock.json');
@@ -34,16 +33,16 @@ test('a project that had base before 0.10.0 gets neither law until it enables it
   writeFileSync(lockFile, JSON.stringify(lock, null, 2));
   const sf = join(dir, '.claude/settings.json');
   writeFileSync(sf, readFileSync(sf, 'utf8').replace(/ \.claude\/hooks\/(secrets-guard|untrusted-boundary)\.mjs/g, ''));
-  const out = run(dir, 'update');
-  assert.match(out, /held back, not switched on .*hooks\/secrets-guard\.mjs, hooks\/untrusted-boundary\.mjs/);
-  for (const [hook, rule] of NEW_LAWS) {
-    assert.ok(!existsSync(join(dir, '.claude', hook)), hook);
-    assert.ok(!existsSync(join(dir, '.claude', rule)), `${rule} waits with its hook`);
-  }
   const lf = join(dir, '.claude/layout.json');
-  writeFileSync(lf, JSON.stringify({ ...(JSON.parse(readFileSync(lf, 'utf8')) as Record<string, unknown>), enable: ['hooks/secrets-guard.mjs'] }, null, 2));
-  run(dir, 'update');
+  const declined = (value: Record<string, string>): void => writeFileSync(lf, JSON.stringify({ ...(JSON.parse(readFileSync(lf, 'utf8')) as Record<string, unknown>), declined: value }, null, 2));
+  declined({ 'hooks/untrusted-boundary.mjs': 'no model call is made here' });
+  const out = run(dir, 'update');
+  assert.match(out, /switching on \(new to this project\): hooks\/secrets-guard\.mjs/);
   assert.ok(existsSync(join(dir, '.claude/hooks/secrets-guard.mjs')));
   assert.ok(existsSync(join(dir, '.claude/rules/secrets-never-committed.md')), 'the rule comes with its hook');
-  assert.ok(!existsSync(join(dir, '.claude/rules/untrusted-content-boundary.md')));
+  assert.ok(!existsSync(join(dir, '.claude/hooks/untrusted-boundary.mjs')));
+  assert.ok(!existsSync(join(dir, '.claude/rules/untrusted-content-boundary.md')), 'the rule waits with its hook');
+  declined({});
+  run(dir, 'update');
+  assert.ok(existsSync(join(dir, '.claude/hooks/untrusted-boundary.mjs')) && existsSync(join(dir, '.claude/rules/untrusted-content-boundary.md')));
 });

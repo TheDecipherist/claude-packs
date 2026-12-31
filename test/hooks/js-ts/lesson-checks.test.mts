@@ -3,7 +3,7 @@
 // Moved from the old lookup, review-packs and stored-text root tests. (v7 additions, 0.11.0: the js-ts, mongo, fastify, ai, docker,
 // shell-hooks and html-ui packs, the node configuration and the presets that pick its packs; v8: web, tui, nginx.)
 import assert from 'node:assert/strict';
-import { readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import test from 'node:test';
 import { put } from '../../../packs/base/hooks/lib/files.mts';
@@ -72,7 +72,8 @@ test('a check for one major version leaves a project on an older one alone', () 
 test('the stack choice is the full-stack configuration\'s, not every node project\'s', () => {
   const dir = fixture('js-ts');
   assertTaken(dir, 'src/s.ts', "import express from 'express';\n");
-  assert.doesNotMatch(readFileSync(join(dir, '.claude/claude-packs.lock.json'), 'utf8'), /no-express-no-vite/);
+  // the lock lists every item the kit holds (KWB-626); what is installed is the file
+  assert.ok(!existsSync(join(dir, '.claude/checks/no-express-no-vite.json')));
 });
 
 test('presets install the packs a stack needs; docker, fastify, ai, shell-hooks and html-ui checks fire', () => {

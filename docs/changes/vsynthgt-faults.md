@@ -8,3 +8,4 @@
 - cpp, ctest-reach: a build graph longer than one string holds is read a line at a time (KWB-638)
 - synth-creator, protect-vendor: a script writing into the scratch folder it names is let through (KWB-635)
 - base, governor: a governed job is held to the cores it was granted, whatever it starts itself (the rest wait their turn), CLAUDE_PACKS_CORES says how many, and a Python script that runs a batch of its own is governed without asking (KWB-636)
+- base: doctor names a configuration the kit does not have instead of crashing; a file under .claude answers no rule's named test (KWB-642)

@@ -19,7 +19,9 @@ const smallFileText = (file: string): string => {
   const text = readText(file);
   return text === null || Buffer.byteLength(text) > MAX_BYTES ? '' : text;
 };
-const inTestFolder = (rel: string, folders: readonly string[]): boolean => TEST_PLACE.test(rel) || folders.some((f) => rel === f || rel.startsWith(`${f}/`));
+// the kit's own files under .claude are no test of the project: a rule named crash-test-... answered another rule's (KWB-642)
+const inTestFolder = (rel: string, folders: readonly string[]): boolean =>
+  !rel.startsWith('.claude/') && (TEST_PLACE.test(rel) || folders.some((f) => rel === f || rel.startsWith(`${f}/`)));
 
 /** A project's layout with the one key this check reads. */
 type RuleTestsLayout = Layout & { ruleTests?: Record<string, string> };

@@ -10,7 +10,7 @@ const sql = (dir: string, text: string): number | null => lessonWrite(dir, 'db/m
 
 test('the checks that need a live table stay off until the project chooses them', () => {
   const dir = installed();
-  for (const id of ['pg-index-concurrently', 'pg-fk-not-valid', 'pg-timestamptz']) assert.ok(!existsSync(join(dir, `.claude/checks/${id}.json`)), id);
+  for (const id of ['pg-index-concurrently', 'pg-fk-not-valid']) assert.ok(!existsSync(join(dir, `.claude/checks/${id}.json`)), id);
   assert.equal(sql(dir, 'CREATE INDEX i ON orders (a);\n'), 0);
   withLayout(dir, { enable: ['checks/pg-index-concurrently.json'] });
   const updated = cli(dir, 'update');

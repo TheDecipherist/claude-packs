@@ -14,13 +14,18 @@ import { readLayout } from '../packs/base/hooks/lib/layout.mts';
 
 export const LEVEL = '`node .claude/tools/kit.mjs update --all`';
 
+/** The project's configuration; null for one the kit does not have, which is doctor's own finding, not a crash here (KWB-642). */
+function configOf(projectDir: string, packs: readonly string[]): ReturnType<typeof resolveConfig>['config'] | null {
+  try { return resolveConfig({ named: null, layout: readLayout(projectDir), packs: [...packs] }).config; } catch { return null; }
+}
+
 /** The pieces held back that nobody answered for: not enabled, not declined with a reason, not opt-in. */
 export function unanswered(projectDir: string): { piece: string; pack: string }[] {
   const lock = readLock(join(projectDir, '.claude'));
   const layout = readLayout(projectDir);
   const stock = new Set(availablePacks());
   const packs = (lock.installed ?? lock.packs).filter((p) => stock.has(p));
-  const out = new Set(resolveConfig({ named: null, layout, packs: lock.packs }).config.leaveOut ?? []);
+  const out = new Set(configOf(projectDir, lock.packs)?.leaveOut ?? []);
   const owner = (piece: string): string => packs.find((p) => readPack(p).name === p && switches(projectDir, [p], layout, { ...lock, packs }).asks.includes(piece)) ?? '';
   return switches(projectDir, packs, layout, { ...lock, packs }).asks.filter((piece) => !out.has(piece)).map((piece) => ({ piece, pack: owner(piece) }));
 }
@@ -29,7 +34,8 @@ export function unanswered(projectDir: string): { piece: string; pack: string }[
 function missingPacks(projectDir: string): { always: string[]; usual: string[] } {
   const lock = readLock(join(projectDir, '.claude'));
   const have = new Set(lock.installed ?? lock.packs);
-  const { config } = resolveConfig({ named: null, layout: readLayout(projectDir), packs: lock.packs });
+  const config = configOf(projectDir, lock.packs);
+  if (!config) return { always: [], usual: [] };
   const lacks = (list: readonly string[]): string[] => list.filter((p) => !have.has(p));
   return { always: lacks(config.packs.always), usual: lacks(config.packs.default).filter((p) => !config.packs.always.includes(p)) };
 }

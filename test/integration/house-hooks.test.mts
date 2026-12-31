@@ -8,10 +8,10 @@ import { runnerHooks, settingsOf } from './house-rig.mts';
 test('the house hooks install where they belong, project-neutral', () => {   // was: "the house hooks install where they belong, project-neutral, and pass their selftests" (the selftests: house-hooks-selftests.test.mts)
   const dir = fresh('cph-');
   const out = run(dir, 'init', 'audio-core', 'gpu-painter');
-  assert.match(out, /held back, not switched on .*hooks\/idle-wake\.mjs, hooks\/user-asks\.mjs/, 'the opt-in hooks wait for "enable"');
-  assert.ok(!existsSync(join(dir, '.claude/hooks/user-asks.mjs')) && !existsSync(join(dir, '.claude/hooks/idle-wake.mjs')));
-  withLayout(dir, { enable: ['hooks/user-asks.mjs', 'hooks/idle-wake.mjs'] });
-  assert.match(run(dir, 'update'), /switching on \(new to this project\): hooks\/idle-wake\.mjs, hooks\/user-asks\.mjs/);
+  assert.match(out, /off, each by a decision with its reason .*hooks\/idle-wake\.mjs/, 'idle-wake is off by the pack\'s decision');
+  assert.ok(existsSync(join(dir, '.claude/hooks/user-asks.mjs')) && !existsSync(join(dir, '.claude/hooks/idle-wake.mjs')));
+  withLayout(dir, { enable: ['hooks/idle-wake.mjs'] });
+  assert.match(run(dir, 'update'), /switching on \(new to this project\): hooks\/idle-wake\.mjs/);
   const hooks = readdirSync(join(dir, '.claude/hooks'));
   assert.deepEqual(hooks.filter((h) => h.endsWith('.py')), [], 'every kit hook is Node: browser-guard was ported (W4), so no installed settings.json runs python3');
   for (const h of ['git-guard.mjs', 'build-guard.mjs', 'time-guard.mjs', 'user-asks.mjs', 'idle-wake.mjs', 'browser-guard.mjs', 'protect-vendor.mjs']) {

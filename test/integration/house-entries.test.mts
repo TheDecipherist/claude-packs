@@ -41,8 +41,8 @@ test('a Node hook is on in a project that ran its Python forerunner, and the for
   writeFileSync(sf, JSON.stringify(s));
   const out = run(dir, 'update');
   assert.ok(existsSync(join(dir, '.claude/hooks/git-guard.mjs')) && existsSync(join(dir, '.claude/hooks/user-asks.mjs')), 'had under the Python name');
-  assert.ok(!existsSync(join(dir, '.claude/hooks/time-guard.mjs')), 'a hook it never had stays off');
-  assert.match(out, /held back, not switched on .*hooks\/time-guard\.mjs/);
+  assert.ok(existsSync(join(dir, '.claude/hooks/time-guard.mjs')), 'a hook it never had is switched on too (KWB-626)');
+  assert.match(out, /switching on \(new to this project\): .*hooks\/time-guard\.mjs/);
   assert.match(out, /retired settings entries .*git-guard\.py/);
   const all = readFileSync(sf, 'utf8');
   assert.ok(runnerHooks(dir).includes('git-guard'), 'the Node hook runs (a row of the runner\'s table, W8.1)');

@@ -44,7 +44,7 @@ test('doctor is red when typescript is removed from the project, and when the de
   assert.match(cli(dir, 'doctor').stdout, /PROBLEM: typescript-only is installed, but .claude\/settings.json does not enable/);
 });
 
-test('an existing project: an update changes nothing until layout.json enable names the check, then takes all of it', () => {
+test('an existing project: a declined check changes nothing on update; without the decline the update takes all of it', () => {
   const dir = fixture('js-ts');
   // the install as an older kit left it: no check, no typescript, no tsconfig, no declaration
   rmSync(join(dir, '.claude/checks/typescript-only.json'));
@@ -59,15 +59,16 @@ test('an existing project: an update changes nothing until layout.json enable na
   writeJson(join(dir, '.claude/claude-packs.lock.json'), { ...lock, files });
 
   const before = { pkg: readFileSync(join(dir, 'package.json'), 'utf8'), settings: settingsOf(dir) };
+  withLayout(dir, (layout) => ({ ...layout, declined: { 'checks/typescript-only.json': 'an old project, converted later' } }));
   const said = run(dir, 'update');
-  assert.match(said, /held back[^\n]*checks\/typescript-only\.json/);
+  assert.match(said, /off, each by a decision[^\n]*checks\/typescript-only\.json/);
   assert.equal(readFileSync(join(dir, 'package.json'), 'utf8'), before.pkg);
   assert.deepEqual(settingsOf(dir), before.settings, 'settings.json holds the same keys (an update may reformat it)');
   assert.ok(!existsSync(join(dir, 'tsconfig.json')));
   assert.ok(!existsSync(join(dir, '.claude/checks/typescript-only.json')));
   assert.equal(lessonWrite(dir, 'src/helper.mjs', 'export const answer = 42;\n').status, 0, 'not switched on: a new .mjs passes');
 
-  withLayout(dir, (layout) => ({ ...layout, enable: [...((layout['enable'] as string[] | undefined) ?? []), 'checks/typescript-only.json'] }));
+  withLayout(dir, (layout) => ({ ...layout, declined: {} }));
   run(dir, 'update');
   assert.deepEqual(pkgOf(dir).devDependencies, { 'left-pad': '1.3.0', 'typescript': '7.0.2' }, 'the project\'s own entry is kept');
   assert.equal(settingsOf(dir).enabledPlugins?.[PLUGIN], true);

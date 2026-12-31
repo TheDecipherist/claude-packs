@@ -20,14 +20,15 @@ test('a unit cannot write a second clock, and a project that draws in code canno
   const image = 'g.drawImageAt (knob, 0, 0);\n';
   assert.equal(write(image), 2, 'on in a new synth-creator install (1.5.0)');
   assert.equal(write('g.fillEllipse (bounds);\n'), 0);
-  // a project installed before 1.5.0 never had it: update holds it back, and only "enable" switches it on
+  // a project installed before 1.5.0 never had it: update switches it on (KWB-626), unless the project declines it with a reason
   const lock = lockOf(dir);
   delete lock.files?.['.claude/checks/ui-drawn-in-code.json'];
   put(join(dir, '.claude/claude-packs.lock.json'), `${JSON.stringify(lock, null, 2)}\n`);
   rmSync(join(dir, '.claude/checks/ui-drawn-in-code.json'));
+  withLayout(dir, { declined: { 'checks/ui-drawn-in-code.json': 'its knobs are photographs' } });
   assert.equal(cli(dir, 'update').status, 0);
-  assert.equal(write(image), 0, 'held back in a project that had the configuration already');
-  withLayout(dir, { enable: ['checks/ui-drawn-in-code.json'] });
+  assert.equal(write(image), 0, 'declined with its reason: off');
+  withLayout(dir, { declined: {} });
   assert.equal(cli(dir, 'update').status, 0);
   assert.equal(write(image), 2);
   assert.equal(write('g.fillEllipse (bounds);\n'), 0);
