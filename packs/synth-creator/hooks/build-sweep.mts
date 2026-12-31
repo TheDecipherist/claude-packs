@@ -25,6 +25,7 @@ import { fileURLToPath } from 'node:url';
 import { appendRotated, isMain, projectRoot, runAsHook } from './lib/hook-log.mts';
 import { toJson } from './lib/json.mts';
 import { readLayout, scratchFolder } from './lib/layout.mts';
+import { recordingsOf } from './lib/recordings.mts';
 import { poolConfig, reusePool } from './lib/reuse-pool.mts';
 import type { WorktreeCase } from './lib/selftest.mts';
 import { buildTreesIn } from './lib/sweep-trees.mts';
@@ -118,7 +119,7 @@ export function sweep(root: string, { now, quietMin, env = {}, dryRun = false, m
     if (!w.isDirectory() || keep.has(w.name) || !quiet(w.name)) continue;
     const dir = join(wts, w.name);
     const tops = entriesOf(dir).filter((b) => b.isDirectory() && isBuild(b.name)).map((b) => b.name);
-    for (const tree of buildTreesIn(dir, tops, buildGlobs(root), scratchFolder(readLayout(root)), env)) {
+    for (const tree of buildTreesIn(dir, tops, buildGlobs(root), scratchFolder(readLayout(root)), env, recordingsOf(root, env['HOME']))) {
       const p = join(dir, tree);
       const gb = measure(p);
       gone.push({ worktree: w.name, folder: tree, gb });

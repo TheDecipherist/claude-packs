@@ -9,6 +9,7 @@
     "hooks/catalog-entry-exists.mts": ["test/hooks/reverse-engineering/catalog-entry-exists.test.mts"],
     "hooks/emulator-in-the-library.mts": ["test/hooks/reverse-engineering/emulator-in-the-library.test.mts"],
     "hooks/firmware-out-of-git.mts": ["test/hooks/reverse-engineering/firmware-out-of-git.test.mts"],
+    "hooks/recordings-guard.mts": ["test/hooks/reverse-engineering/recordings-guard.test.mts"],
     "tools/byte-profile.mts": ["test/tools/reverse-engineering/byte-profile.test.mts"],
     "tools/dump-triage.mts": ["test/tools/reverse-engineering/dump-triage.test.mts"],
     "tools/lib/multi-find.mts": ["test/tools/reverse-engineering/multi-find.test.mts"],
@@ -42,6 +43,18 @@
   },
   "hooks": {
     "PreToolUse": [
+      {
+        "matcher": "Write|Edit|MultiEdit|NotebookEdit|Bash|Agent|Task",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/recordings-guard.mjs\"",
+            "role": "judge",
+            "order": 115,
+            "timeout": 10
+          }
+        ]
+      },
       {
         "matcher": "Write|Edit|MultiEdit|NotebookEdit|Bash|Agent|Task",
         "hooks": [

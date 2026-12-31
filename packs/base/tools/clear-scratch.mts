@@ -10,6 +10,7 @@ import { isAbsolute, join, relative, resolve } from 'node:path';
 import { contextOf, isMain } from '../hooks/lib/hook-log.mts';
 import { readLayout, scratchFolder } from '../hooks/lib/layout.mts';
 import { checkoutRoot } from '../hooks/lib/project.mts';
+import { reaches, recordingsOf } from '../hooks/lib/recordings.mts';
 
 const within = (base: string, path: string): boolean => {
   const rel = relative(base, path);
@@ -32,6 +33,7 @@ export function clearScratch(root: string, dir: string, cwd: string, say: (line:
     say(`clear-scratch: ${asked}${link} is outside the scratch folder ${base}: refused, nothing removed`);
     return 1;
   }
+  if (reaches(target, recordingsOf(root, process.env['HOME']))) { say(`clear-scratch: ${target} holds the recordings (layout.json "recordings"): refused, nothing removed`); return 1; }
   let removed = 0;
   for (const name of readdirSync(target)) {
     const path = join(target, name);

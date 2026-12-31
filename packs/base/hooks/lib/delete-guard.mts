@@ -11,6 +11,7 @@ import { cacheFinder } from './kept-caches.mts';
 import type { Kept } from './kept-caches.mts';
 import { scan } from './program-read.mts';
 import { programOf, programWrites } from './program-writes.mts';
+import { reaches, recordingsOf } from './recordings.mts';
 import type { Program } from './program-writes.mts';
 import { commonGitDir, real } from './project.mts';
 import { baseTree, reusePool } from './reuse-pool.mts';
@@ -147,6 +148,13 @@ export function judgeDelete(command: string, at: { root: string; cwd: string; ho
   const common = commonGitDir(at.root);
   if (!common) return null;
   const main = dirname(resolve(at.root, common));
+  // the recordings folder is never emptied by a command (KWB-641)
+  const recordings = recordingsOf(main, at.home);
+  const taken = targets.filter((t) => reaches(t, recordings));
+  if (taken.length && !asked(prompt(), (s) => /\b(?:delete|remove|clear|wipe|empty)\b[^.?!\n]{0,60}\brecordings?\b/i.test(s))) {
+    return `BLOCKED by inside-the-project: this would delete recordings (${recordings}): ${taken.join(', ')}. They cannot all be made again. ` +
+      'To delete them anyway, the user says so in their own prompt, for example "delete the recordings".';
+  }
   const pool = reusePool(main);
   const hit = [...new Set(targets.flatMap((t) => reached(t, pool.filter((w) => w.kept))))];
   const reachedCaches = cachesReached(main, targets, env);

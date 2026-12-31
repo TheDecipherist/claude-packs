@@ -1,6 +1,7 @@
 // Checks a project's install: lock present, rule paths current, lesson checks pass their own
 // examples, every layout folder exists, hooks registered, and which managed files were edited.
 import { heldProblems } from './held.mts';
+import { recordingsProblems } from './recordings-check.mts';
 import { execFileSync, spawn } from 'node:child_process';
 import { existsSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
@@ -186,6 +187,7 @@ export async function doctor(projectDir: string, log: Logger = console.log, { st
 
   for (const name of packs) problems.push(...manifestProblems(readPack(name), name));
   problems.push(...heldProblems(projectDir, log));   // a piece shipped and not running (KWB-610, KWB-611)
+  problems.push(...recordingsProblems(projectDir, env));   // recordings a clean-up can take (KWB-641)
   problems.push(...await hookProofProblems(projectDir, settings)); // a guard that fails open fails silently (0.18.0)
   problems.push(...unshippedProblems(projectDir, settings), ...importProblems(projectDir), ...kitDriftProblems(projectDir)); // files a call needs, and the kit that runs (KWB-385)
   problems.push(...proxyProblems(projectDir, env, log, fresh)); // the proxy's own selftest, and which path an event takes (W8.2)

@@ -28,3 +28,15 @@ test('a worktree holding only a tool\'s .cache folder is clean; an edited tracke
   const age = unsavedMin(dir, Date.now() / 1000 + 60, process.env);
   assert.ok(age !== null && age >= 0.9, `an edited file is unsaved: ${String(age)}`);
 });
+
+test('KWB-643: a worktree holding only generated caches is clean; an edited .py is unsaved', () => {
+  const dir = repo();
+  put(join(dir, 'tool.py'), 'x = 1\n');
+  git(dir, 'add', 'tool.py');
+  git(dir, 'commit', '-q', '-m', 'tool');
+  for (const made of ['toolchain/emu/__pycache__/a.cpython-314.pyc', 'b.pyc', '.pytest_cache/v/x', 'node_modules/m/i.js']) put(join(dir, made), 'x');
+  const later = Date.now() / 1000 + 60;
+  assert.equal(unsavedMin(dir, later, process.env, 0), null);
+  put(join(dir, 'tool.py'), 'x = 2\n');
+  assert.ok((unsavedMin(dir, later, process.env, 0) ?? 0) >= 0.9);
+});

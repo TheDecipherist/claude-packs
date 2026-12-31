@@ -14,6 +14,7 @@ import { folderSizes, gigabytes, listWorktrees } from '../packs/base/hooks/lib/d
 import { gitRun } from '../packs/base/hooks/lib/git-run.mts';
 import { buildTrees, hasOwnCommit } from '../packs/base/hooks/lib/idle-worktree.mts';
 import { poolConfig, reusePool } from '../packs/base/hooks/lib/reuse-pool.mts';
+import { reaches, recordingsOf } from '../packs/base/hooks/lib/recordings.mts';
 import { cacheFinder } from '../packs/base/hooks/lib/kept-caches.mts';
 import type { Kept } from '../packs/base/hooks/lib/kept-caches.mts';
 import { isWorktreeOfProject, real } from '../packs/base/hooks/lib/project.mts';
@@ -103,8 +104,10 @@ export function pruneBuilds(main: string, gitGuards: HeadsOptions, dryRun: boole
     const why = kept.has(worktree) ? 'it is in the reuse pool: the next task builds in it' : keptBecause(main, worktree, trunk);
     if (why !== null) { log(`kept ${basename(worktree)}: ${why}`); continue; }
     const sizes = folderSizes(trees, process.env);
+    const recordings = recordingsOf(main, process.env['HOME']);
     const keep = staying(worktree, caches);
     for (const tree of trees) {
+      if (reaches(tree, recordings)) { log(`kept ${relative(main, tree)}: it holds the recordings`); continue; }
       if (!dryRun) clear(worktree, tree, keep);
       const bytes = Math.max((sizes.get(tree) ?? 0) - keptIn(tree, held), 0);
       total += bytes;

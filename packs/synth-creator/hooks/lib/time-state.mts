@@ -59,6 +59,8 @@ export function saveState({ stateDir }: Place, st: GuardState): void {
 export const readLate = ({ stateDir }: Place): Late | null => readJson<Late>(join(stateDir, 'late.json'));
 
 const GIT_WAIT_MS = 10_000;
+/** What a tool makes and nobody commits, ignored by the project or not. */
+const GENERATED = /(?:^|\/)(?:\.cache|__pycache__|\.pytest_cache|node_modules)\/|\.pyc$/;
 
 /** Minutes since the last commit of the repo at `cwd`, or null when it has none. */
 export function lastCommitMin(cwd: string, now: number, env: Env): number | null {
@@ -76,8 +78,8 @@ export function unsavedMin(wt: string, now: number, env: Env, untrackedSince?: n
   let oldest: number | null = null;
   for (const line of r.stdout.split('\n')) {
     const f = line.slice(3).trim().replace(/^"|"$/g, '');
-    // a tool's cache folder (.cache/) is no work a commit would take: a clean worktree read as stalled for one (KWB-269)
-    if (!f || /^(build|listen\/|screenshots\/)/.test(f) || f.includes('/build') || /(?:^|\/)\.cache\//.test(f)) continue;
+    // a tool's cache is no work a commit would take: a clean worktree read as stalled for one (KWB-269, KWB-643: __pycache__ held 612 min)
+    if (!f || /^(build|listen\/|screenshots\/)/.test(f) || f.includes('/build') || GENERATED.test(f)) continue;
     // ctime, when the file last changed on this disk: a copy keeps its source's mtime (KWB-317: a kit update's files read as 1,444 min unsaved)
     const untracked = line.startsWith('??');
     try { const t = statSync(join(wt, f)).ctimeMs / 1000; if (untracked && (untrackedSince === undefined || t < untrackedSince)) continue; oldest = oldest === null ? t : Math.min(oldest, t); } catch { /* gone */ }

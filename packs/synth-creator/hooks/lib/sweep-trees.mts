@@ -7,6 +7,7 @@ import type { Dirent } from 'node:fs';
 import { join } from 'node:path';
 import { gitRun } from './git-run.mts';
 import { matchesAny } from './glob.mts';
+import { reaches } from './recordings.mts';
 import type { Env } from './types.d.mts';
 
 /** What a build tool writes at the top of its tree (CMake, Ninja, cargo). */
@@ -36,11 +37,14 @@ function holdsTracked(worktree: string, rel: string, env: Env): boolean {
 
 /** The build trees under the worktree's build folders (`tops`), inside what `globs` (layout.json buildOutput) covers. Links are
  *  never followed, and a tree that holds something that stays is left whole. */
-export function buildTreesIn(worktree: string, tops: readonly string[], globs: readonly string[], scratch: string, env: Env): string[] {
+export function buildTreesIn(worktree: string, tops: readonly string[], globs: readonly string[], scratch: string, env: Env,
+  recordings: string | null = null): string[] {
   const found: string[] = [];
   const walk = (rel: string, depth: number): void => {
     if (rel === scratch || KEPT_NAMES.has(rel.split('/').pop() ?? '')) return;
     const dir = join(worktree, rel);
+    // never a folder that holds the recordings, or lies in them, whatever the layout calls build output (KWB-641)
+    if (isBuildTree(dir) && reaches(dir, recordings)) return;
     if (isBuildTree(dir)) {
       if (matchesAny(`${rel}/x`, [...globs]) && !holdsKept(dir, rel, scratch) && !holdsTracked(worktree, rel, env)) found.push(rel);
       return;

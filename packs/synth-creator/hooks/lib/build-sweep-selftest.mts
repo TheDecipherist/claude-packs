@@ -4,6 +4,7 @@ import { spawnSync } from 'node:child_process';
 import { existsSync, utimesSync } from 'node:fs';
 import { join } from 'node:path';
 import { put, readText } from './files.mts';
+import { toJson } from './json.mts';
 import { runHook, scratchProject, verdicts } from './selftest.mts';
 import type { VerdictRow } from './types.d.mts';
 
@@ -29,6 +30,7 @@ const PLANTED: readonly (readonly [rel: string, age: number])[] = [
   ['.claude/worktrees/editing/src/a.cpp', 10 * MIN], ['.claude/worktrees/editing/out/dev/CMakeCache.txt', 5 * HOUR],
   ['.claude/worktrees/building/src/a.cpp', 5 * HOUR], ['.claude/worktrees/building/out/.ninja_log', 10 * MIN],
   ['.claude/worktrees/night/src/a.cpp', 6 * HOUR], ['.claude/worktrees/night/out/dev/CMakeCache.txt', 6 * HOUR],   // named in keepWorktrees
+  ['.claude/worktrees/taped/src/a.cpp', 5 * HOUR], ['.claude/worktrees/taped/out/runs/CMakeCache.txt', 5 * HOUR],   // holds the recordings
   ['.claude/worktrees/latest/src/a.cpp', 5 * HOUR], ['.claude/worktrees/latest/out/dev/CMakeCache.txt', 5 * HOUR - MIN],   // the newest build, quiet
 ];
 
@@ -36,6 +38,8 @@ const PLANT_LAYOUT = { folders: {}, concepts: {}, buildOutput: ['out/**', 'build
 
 function planted(now: number, guards: Record<string, unknown> = {}): string {
   const root = scratchProject({}, { ...PLANT_LAYOUT, guards });
+  // the recordings, wrongly kept in a build tree: named in the layout, they stay (KWB-641)
+  put(join(root, '.claude/layout.json'), toJson({ ...PLANT_LAYOUT, guards, recordings: join(root, '.claude/worktrees/taped/out/runs') }));
   const stamp = (rel: string, age: number): void => { const t = (now - age) / 1000; utimesSync(join(root, rel), t, t); };
   for (const [rel, age] of PLANTED) { put(join(root, rel), 'x'); stamp(rel, age); }
   // each folder as old as its file (a file written 10 min ago, the edit or the running build, leaves its folder old: the file says so)
@@ -61,6 +65,7 @@ function sweepRows({ sweep, log }: Law): VerdictRow[] {
     ['KWB-640: it keeps out/scratch', has('.claude/worktrees/done/out/scratch/x'), 1],
     ['and a folder of the build output that is no build tree', has('.claude/worktrees/done/out/captures/run.wav'), 1],
     ['a build tree that holds scratch stays whole', has('.claude/worktrees/whole/out/scratch/x'), 1],
+    ['KWB-641: the recordings folder is never taken', has('.claude/worktrees/taped/out/runs/CMakeCache.txt'), 1],
     ['the base worktree is never touched', has('.claude/worktrees/base/out/dev/CMakeCache.txt'), 1],
     ['but keeps its sources', has('.claude/worktrees/done/src/a.cpp'), 1],
     ['and a folder that only starts like a build name', has('.claude/worktrees/done/outside/build.ninja'), 1],
