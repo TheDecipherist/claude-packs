@@ -39,9 +39,9 @@ export const blankPaths = (text: string): string => text.replace(PATH, (p) => ' 
 const LABELS = /"labels"\s*:\s*\[[^\]]*\]/g;
 export const blankLabelLists = (text: string): string => text.replace(LABELS, (m) => m.replace(/[^\n]/g, ' '));
 
-// KWB-629: words that say what kind of thing follows, never which one ("the PCM oscillator", "an FM voice")
-export const TYPE_NAMES: ReadonlySet<string> = new Set(['PCM', 'FM', 'PM', 'VA', 'USB', 'DSP', 'SYSEX']);
-/** "a XT patch", "an XT patch": any one of them, never one in particular (KWB-629). */
+// KWB-629: words that say what kind of thing follows, never which one (a signal or bus format: "the PCM data", "an FM part")
+export const TYPE_NAMES: ReadonlySet<string> = new Set(['PCM', 'FM', 'PM', 'VA', 'USB']);
+/** "a XT slot", "an XT slot": any one of them, never one in particular (KWB-629). */
 export const afterArticle = (line: string, at: number): boolean => /(?:^|[^\w'])an?\s+$/i.test(line.slice(0, at));
 const COMMENT_LINE = /^\s*(?:\/\/|\/\*|\*|#)/;
 // a file's name in a comment names a file, as a path does in a brief (out/scratch/sync/phrase2.txt, KWB-629)
