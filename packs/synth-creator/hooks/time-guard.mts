@@ -24,7 +24,6 @@
 import { fileURLToPath } from 'node:url';
 import { matchesAny } from './lib/glob.mts';
 import { contextOf, isMain, runAsHook } from './lib/hook-log.mts';
-import type { GitGuards } from './lib/remote-heads.mts';
 import { cutHeredocs } from './lib/shell-lex.mts';
 import { isRecord, parseJson } from './lib/json.mts';
 import type { WorktreeCase } from './lib/selftest.mts';
@@ -133,7 +132,7 @@ export function run(event: HookEvent, opts: RunOptions): string[] {
   const told = (entry: string): boolean => !matchesAny(entry.split(' ')[0] ?? '', cfg.ignoreWorktrees ?? []);
   const tell = (all: readonly string[], old = false): void => {
     const news = lateNews(all, st, now).filter(told);   // one worktree is said when new, not at every scan while it stays as it was (KWB-451)
-    const list = old ? stillLate(place, news, st, now, cfg.git) : news;
+    const list = old ? stillLate(place, news, st, now) : news;
     if (list.length) said.push(`worktrees holding work unsaved for more than ${LIMITS.save} min: ${list.join(', ')}. Ask their agents to save (${cfg.saveCommand}), or find why they stall`);
   };
   if (controller && (now - (st.scanned ?? 0) >= LIMITS.scan * 60 || scan !== null)) {
@@ -151,18 +150,17 @@ export function run(event: HookEvent, opts: RunOptions): string[] {
   return said;
 }
 
-/** guards.time from the layout (the two strings it may set and its switches), and guards.git, which says how a branch is judged against its remote. */
+/** guards.time from the layout (the two strings it may set and its switches), and guards.disk's free-space floor. */
 function timeCfg(guards: Readonly<Record<string, unknown>> | undefined): Partial<TimeCfg> {
-  const git = guards?.['git'];
   const disk = guards?.['disk'];
   const floor = isRecord(disk) ? disk['floorGb'] : undefined;
-  const remote = { ...(isRecord(git) ? { git: git as GitGuards } : {}), ...(typeof floor === 'number' ? { diskFloorGb: floor } : {}) };
+  const volume = typeof floor === 'number' ? { diskFloorGb: floor } : {};
   const time = guards?.['time'];
-  if (time === null || typeof time !== 'object') return remote;
+  if (time === null || typeof time !== 'object') return volume;
   const { probePattern, saveCommand, agentsCommit, ignoreWorktrees } = time as Record<string, unknown>;
   const ignored = Array.isArray(ignoreWorktrees) ? ignoreWorktrees.filter((g): g is string => typeof g === 'string') : [];
   return {
-    ...remote,
+    ...volume,
     ...(typeof probePattern === 'string' ? { probePattern } : {}), ...(typeof saveCommand === 'string' ? { saveCommand } : {}),
     ...(typeof agentsCommit === 'boolean' ? { agentsCommit } : {}), ...(ignored.length ? { ignoreWorktrees: ignored } : {}),
   };
@@ -193,7 +191,7 @@ export async function selftest(): Promise<number> {
 if (isMain(import.meta.url)) {
   await runAsHook(import.meta.url, 'time-guard', hook, selftest, {
     flags: {
-      '--scan-worktrees': () => { const ctx = contextOf(); return scanNow(placeOf(ctx.projectDir, ctx.env), Date.now() / 1000, timeCfg(ctx.layout.guards).git); },
+      '--scan-worktrees': () => { const ctx = contextOf(); return scanNow(placeOf(ctx.projectDir, ctx.env), Date.now() / 1000); },
       '--scan-disk': () => scanDisk(placeOf(contextOf().projectDir, contextOf().env), Date.now() / 1000),
       '--look': (args) => {
         const ask = parseJson<LookAsk>(args[args.indexOf('--look') + 1]);

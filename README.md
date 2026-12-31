@@ -25,6 +25,16 @@ The measurements, how the Go proxy works and everything added since 1.8.2: [What
 The last five releases: what was added, changed, fixed and made faster.
 
 <!-- generated:changelog:start -->
+**2.1.57** (2026-12-31)
+
+- Changed: the kit's ship gate takes its share from the load governor before its tests start (KWB-658).
+- Fixed: synth-creator, time-guard: an agent resumed after its finish row keeps its worktree claim, so another agent writing there is told (KWB-655).
+- Fixed: synth-creator, time-guard: looks such as `ls | xargs -n1 basename`, `date` and a `for` loop over `diff` claim no worktree, so its own agent is no longer told it is used by another (KWB-656).
+- Fixed: synth-creator, fault-logged: an entry a script wrote in any of the project's worktrees this turn counts (KWB-657).
+- Fixed: base, template-law: the last lines of one function followed by the next function's usual opening are no copy (KWB-659).
+- Fixed: synth-creator, time-guard: a worktree counts as holding unsaved work only while its tree is dirty; the age of a commit, pushed or not, is no longer counted (KWB-660).
+- Fixed: synth-creator, fast-form-owed: a slow run named in any worktree's bug log is answered; it and fault-logged read the logs with one reader (KWB-661).
+
 **2.1.56** (2026-12-31)
 
 - Fixed: base, the shell reader: a process substitution `<( )` or `>( )` runs its own command and the outer command's words go on after it, so build-guard no longer refuses `diff <(grep ...) build/x.txt`, and now sees a build program run inside one (KWB-653).
@@ -43,12 +53,6 @@ The last five releases: what was added, changed, fixed and made faster.
 **2.1.53** (2026-12-31)
 
 - Fixed: kit: `test:changed` chooses the tests that list every hook when a pack hook is added, renamed or registered, so a hook missing from the hooks page no longer ships (KWB-648)
-
-**2.1.52** (2026-12-31)
-
-- Added: synth-creator, fast-form-owed: a call, test or measurement past five minutes is named by time-guard and the turn's end asks for a bug entry naming it with its fast form (KWB-644)
-- Added: synth-creator: a measurement run again over unchanged inputs is flagged and owes a cache key (KWB-645)
-- Fixed: reverse-engineering: doctor's recordings check reads only what configures a gate (CMake files, the scripts under test and tool folders, package.json, the layout), never a log or evidence of a past run, which made doctor and update exit 1 (KWB-647)
 
 Every release: [CHANGELOG.md](https://github.com/TheDecipherist/claude-packs/blob/main/CHANGELOG.md).
 <!-- generated:changelog:end -->

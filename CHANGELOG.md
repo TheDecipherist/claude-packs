@@ -2,6 +2,21 @@
 
 What each release adds, changes and fixes. KWB numbers are rows of the kit's fault log, `workflow-bugs.md`.
 
+## 2.1.57 (2026-12-31)
+
+### Changed
+
+- the kit's ship gate takes its share from the load governor before its tests start (KWB-658).
+
+### Fixed
+
+- synth-creator, time-guard: an agent resumed after its finish row keeps its worktree claim, so another agent writing there is told (KWB-655).
+- synth-creator, time-guard: looks such as `ls | xargs -n1 basename`, `date` and a `for` loop over `diff` claim no worktree, so its own agent is no longer told it is used by another (KWB-656).
+- synth-creator, fault-logged: an entry a script wrote in any of the project's worktrees this turn counts (KWB-657).
+- base, template-law: the last lines of one function followed by the next function's usual opening are no copy (KWB-659).
+- synth-creator, time-guard: a worktree counts as holding unsaved work only while its tree is dirty; the age of a commit, pushed or not, is no longer counted (KWB-660).
+- synth-creator, fast-form-owed: a slow run named in any worktree's bug log is answered; it and fault-logged read the logs with one reader (KWB-661).
+
 ## 2.1.56 (2026-12-31)
 
 ### Fixed
