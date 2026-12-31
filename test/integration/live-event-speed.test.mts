@@ -155,18 +155,24 @@ const burstEvent = (r: Live, n: number): string => (n % STOP_EVERY === STOP_EVER
   ? toJson({ session_id: 's', cwd: r.project, hook_event_name: 'Stop', stop_hook_active: false, transcript_path: r.transcript })
   : event(r, n % 2 === 0 ? 'Write' : 'Bash', n));
 
+/** What the daemon holds, not what it held at the instant of one read: the lowest of five reads a second apart (KWB-459; the idle
+ *  read was still one, and 129 and 130 MB on a 130 MB bound were collector timing, KWB-646). */
+async function held(r: Awaited<ReturnType<typeof started>>): Promise<number> {
+  let mb = rssOf(pidOf(r));
+  for (let i = 0; i < 4; i += 1) { await sleep(1000); mb = Math.min(mb, rssOf(pidOf(r))); }
+  return mb;
+}
+
 test(`a pool of ${POOL} workers busy through ${ROUNDS * POOL} events (Bash, Write and Stop) holds under ${RSS_BUDGET_MB} MB, and the warm pool under ${IDLE_BUDGET_MB} MB`, { skip, timeout: 600_000 }, async () => {
   const r = await started();
   try {
-    const idle = rssOf(pidOf(r));
+    const idle = await held(r);
     for (let round = 0; round < ROUNDS; round += 1) {
       await Promise.all(Array.from({ length: POOL }, (_, i) => fireAsync(r, burstEvent(r, round * 100 + i))));
     }
     await sleep(SETTLE_MS);
     const status = spawnSync('node', [CLI, 'daemon', 'status', '--dir', r.project], { env: r.env, encoding: 'utf8' }).stdout.split('\n')[0] ?? '';
-    // what the daemon holds, not what it held at the instant of one read: the lowest of five reads a second apart (a reading moves 10 MB with the collector's timing: 243 to 258 MB on the same code; the bound is unchanged, KWB-459)
-    let mb = rssOf(pidOf(r));
-    for (let i = 0; i < 4; i += 1) { await sleep(1000); mb = Math.min(mb, rssOf(pidOf(r))); }
+    const mb = await held(r);
     process.stdout.write(`# ${ROUNDS * POOL} events: ${mb.toFixed(0)} MB (${idle.toFixed(0)} MB before them); ${status.trim()}\n`);
     assert.ok(idle < IDLE_BUDGET_MB, `the daemon holds ${idle.toFixed(0)} MB before the burst`);
     assert.ok(mb < RSS_BUDGET_MB, `the daemon holds ${mb.toFixed(0)} MB after it: ${status}`);
