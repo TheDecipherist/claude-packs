@@ -2,7 +2,7 @@
 
 What each release adds, changes and fixes. KWB numbers are rows of the kit's fault log, `workflow-bugs.md`.
 
-## 2.1.59 (unreleased: work/2.1.59-parallel-waits)
+## 2.1.59 (2026-12-31)
 
 ### Added
 
