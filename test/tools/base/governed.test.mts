@@ -17,7 +17,9 @@ const TOOL = fileURLToPath(new URL('../../../packs/base/tools/governed.mjs', imp
 
 /** A planted machine: `cores` at load 0, its governor folder its own. 10 cores give a budget of 6 slots. */
 const planted = (cores = '10'): Record<string, string> => ({ CLAUDE_PACKS_GOVERNOR_DIR: fresh('governed-'), XDG_CONFIG_HOME: fresh('governed-config-'), CLAUDE_PACKS_GOVERNOR_CORES: cores,
-  CLAUDE_PACKS_GOVERNOR_LOAD: '0', CLAUDE_PACKS_PRIORITY: '1' });
+  CLAUDE_PACKS_GOVERNOR_LOAD: '0', CLAUDE_PACKS_PRIORITY: '1',
+  // the caps of the grant this test run is itself under, which governed would keep (KWB-693)
+  CLAUDE_PACKS_TEST_CORES: '', CMAKE_BUILD_PARALLEL_LEVEL: '', GOMAXPROCS: '' });
 
 /** governed run to its end, beside the test. */
 function governedRun(env: Record<string, string>, args: readonly string[]): Promise<{ code: number | null; stderr: string }> {
