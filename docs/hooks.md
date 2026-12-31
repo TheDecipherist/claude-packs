@@ -161,7 +161,7 @@ This project has no working language server for Go, so finding a definition or a
 ## Every hook
 
 <!-- generated:all-hooks:start -->
-80 hooks in 10 packs.
+81 hooks in 10 packs.
 
 **audio-core**
 
@@ -246,6 +246,7 @@ This project has no working language server for Go, so finding a definition or a
 
 **reverse-engineering**
 
+- [`recordings-guard`](catalog/hooks/reverse-engineering/recordings-guard.md): Refuses a capture or emulator run written into a scratch or build folder, and a brief or record pointing into one inside a worktree; recordings live in one folder outside the repo
 - [`emulator-in-the-library`](catalog/hooks/reverse-engineering/emulator-in-the-library.md): Refuses an emulator or interpreter written in a project's tools or tests, and a brief that asks for one there; the reference library holds it
 - [`catalog-entry-exists`](catalog/hooks/reverse-engineering/catalog-entry-exists.md): Refuses to tick a step that names a reverse-engineered module until the module has its catalog entry
 - [`firmware-out-of-git`](catalog/hooks/reverse-engineering/firmware-out-of-git.md): 

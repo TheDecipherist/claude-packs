@@ -25,6 +25,25 @@ The measurements, how the Go proxy works and everything added since 1.8.2: [What
 The last five releases: what was added, changed, fixed and made faster.
 
 <!-- generated:changelog:start -->
+**2.1.51** (2026-12-31)
+
+- Added: reverse-engineering: recordings live in one folder outside the repo (layout.json "recordings"): the rule, the recordings-guard hook, doctor red for a record variable pointing into a worktree, and no clean-up (build-sweep, the delete guard, clean, prune-builds, clear-scratch) touches that folder (KWB-641)
+- Changed: base, the warm daemon: its idle memory bound is 140 MB (was 130), by the user's decision; the pool stays at 4 warm workers. It read 129 to 130 MB on the last release and 129 to 131 MB on the change after it (KWB-646)
+- Fixed: synth-creator, time-guard: generated caches (__pycache__, *.pyc, .pytest_cache, node_modules) are no unsaved work (KWB-643)
+
+**2.1.50** (2026-12-31)
+
+- Fixed: base, file-size-guard: a git-ignored file, such as a script in out/scratch, is not held to the line limit (KWB-639)
+- Fixed: base: a layout.json "disable" of a hook holds at once, for the checkout the call works in, not only at the next update (KWB-630)
+- Fixed: base, kit-fresh: a session started in a worktree whose .claude lags the trunk is told at its start, with the merge command (KWB-637)
+- Fixed: base, kit.mjs worktree add: one add at a time chooses and switches an idle worktree, so two started together never get the same one (KWB-634)
+- Fixed: base, brief-guard and shape-law: a type or format name before the word (PCM, FM), "a"/"an" before it, a name in shape.json "types" or one a sense names, a file name in a comment, a subtraction and words quoted in a description of the guard are no instance (KWB-629)
+- Fixed: audio-core, sync-probe: a row may be judged by its period, as an echo against the dry strikes or by a duration ("judge"), with its own measured lag and its source ("tolerance"); a long division, such as a recorded loop, makes the cases longer (KWB-633)
+- Fixed: cpp, ctest-reach: a build graph longer than one string holds is read a line at a time (KWB-638)
+- Fixed: synth-creator, protect-vendor: a script writing into the scratch folder it names is let through (KWB-635)
+- Fixed: base, governor: a governed job is held to the cores it was granted, whatever it starts itself (the rest wait their turn), CLAUDE_PACKS_CORES says how many, and a Python script that runs a batch of its own is governed without asking (KWB-636)
+- Fixed: base: doctor names a configuration the kit does not have instead of crashing; a file under .claude answers no rule's named test (KWB-642)
+
 **2.1.49** (2026-12-30)
 
 - Fixed: synth-creator, build-sweep: only a build tree goes (a folder with CMakeCache.txt, build.ninja or the like), never scratch, evidence, a tracked file, the base worktree or the reuse pool; it removes nothing until layout.json says "guards": { "disk": { "sweep": true } }, saying what it would take; each removal is logged in .claude/logs/build-sweep.jsonl (KWB-640)
@@ -42,20 +61,6 @@ The last five releases: what was added, changed, fixed and made faster.
 - Added: base, git-guard: credential.helper store, and an echo, printf, cat or tee of a token into git's config or a credentials file, are refused (KWB-627)
 - Fixed: base, git-guard: a push of a branch whose name holds a word such as config is no longer refused as a token stored in a config file (KWB-627)
 - Fixed: base, git-guard: the end-of-session check asks only for a push the guard itself takes; one it would refuse is told to the user instead (KWB-627)
-
-**2.1.46** (2026-12-30)
-
-- Added: audio-core: `design/time.json`, the time destinations manifest every audio project keeps (each timed parameter and block: rhythm or timbre, host then internal then MIDI, divisions, default, probe); `init` writes it and its first probe into a new project and `doctor` fails an audio project without them (KWB-625).
-- Added: audio-core: the tool `sync-probe`: the project renders a case, the kit judges it in audio at the clock's absolute beats (90, 120, 140 BPM, a tempo change with no click, a transport jump, internal, MIDI clock, a planted dead clock) (KWB-625).
-- Fixed: audio-core: sync was rules without enforcement, and is now built in and gated: `time-law` refuses a timed part with no row or a rhythm block off the one clock, `time-gate` refuses a landing or a release without a passing probe for every rhythm row; both are on by default. An existing project: write `design/time.json` (a row for every timed parameter and block), name its renderer under "render", run `sync-probe.mjs --all`, commit the reports, and put each rhythm block on `core::CoreHost` (KWB-625).
-
-**2.1.45** (2026-12-30)
-
-- Added: cpp pack: the rule `cpp-generators-declare-their-inputs` and the tool `build-idle`, which judges a built Ninja folder: every generator has `restat` and declares its script and imports, a build with nothing changed does nothing, one touched file is one compile (KWB-616).
-- Fixed: synth-creator pack, `buildq`: a build of a project with `CONFIGURE_DEPENDS` globs is sized (the glob check runs first), links are not counted, and a build with no work starts at once and takes no cores (KWB-615).
-- Fixed: `inside-the-project`, `clean`, `worktree add`: a process working in a worktree is seen on a machine whose process list is over 1 MB (KWB-622).
-- Fixed: `clean`: each tracked content is read once, only worktrees with something to clear are judged, it says what it is reading, stops at 60 s with nothing deleted, and one run at a time (KWB-617).
-- Fixed: global `version-pin-guard`: a copy of a dependency file into a git-ignored folder pins nothing (KWB-618).
 
 Every release: [CHANGELOG.md](https://github.com/TheDecipherist/claude-packs/blob/main/CHANGELOG.md).
 <!-- generated:changelog:end -->
@@ -272,11 +277,11 @@ A few things are worth knowing:
 ## What's inside
 
 <!-- generated:inside:start -->
-40 packs hold 366 rules, 365 lesson checks, 80 hooks and 164 skills, with 8 configurations to start a project from.
+40 packs hold 367 rules, 365 lesson checks, 81 hooks and 164 skills, with 8 configurations to start a project from.
 
-- **366 rules**: how this kind of project is done, read by Claude in every session. [Every rule, each on its own page](https://github.com/TheDecipherist/claude-packs/blob/main/docs/rules.md)
+- **367 rules**: how this kind of project is done, read by Claude in every session. [Every rule, each on its own page](https://github.com/TheDecipherist/claude-packs/blob/main/docs/rules.md)
 - **365 lesson checks**: patterns that refuse an edit bringing back a bug the house already met. [Every check, each on its own page](https://github.com/TheDecipherist/claude-packs/blob/main/docs/checks.md)
-- **80 hooks**: code that runs on Claude's tool calls and refuses a bad write before it reaches the disk. [Every hook, each on its own page](https://github.com/TheDecipherist/claude-packs/blob/main/docs/hooks.md#every-hook)
+- **81 hooks**: code that runs on Claude's tool calls and refuses a bad write before it reaches the disk. [Every hook, each on its own page](https://github.com/TheDecipherist/claude-packs/blob/main/docs/hooks.md#every-hook)
 - **164 skills**: step-by-step procedures Claude loads for one job. [Every skill, each on its own page](https://github.com/TheDecipherist/claude-packs/blob/main/docs/skills.md)
 - **40 packs**: the bundles that carry them. [Every pack, configuration and preset](https://github.com/TheDecipherist/claude-packs/blob/main/docs/packs.md)
 <!-- generated:inside:end -->

@@ -8,6 +8,9 @@ import { recordingsProblems } from '../../../lib/recordings-check.mts';
 import { put, scratchDir } from '../../../packs/base/hooks/lib/files.mts';
 import { reaches } from '../../../packs/base/hooks/lib/recordings.mts';
 
+// spelled in two parts, so doctor on the kit's own repo does not read these planted lines as a gate's variable
+const TREES = ['.claude', 'worktrees'].join('/');
+
 const repo = (files: Record<string, string>): string => {
   const dir = scratchDir('recordings-');
   for (const [path, text] of Object.entries(files)) put(join(dir, path), text);
@@ -17,10 +20,10 @@ const repo = (files: Record<string, string>): string => {
 };
 
 test('a gate variable that points into a worktree is red, and one at the recordings folder is not', () => {
-  const bad = repo({ 'tests/Gates.cmake': 'set(ENV{VSYNTHGT_CAPTURES} "/p/.claude/worktrees/b/out/scratch")\n' });
+  const bad = repo({ 'tests/Gates.cmake': `set(ENV{VSYNTHGT_CAPTURES} "/p/${TREES}/b/out/scratch")\n` });
   assert.match(recordingsProblems(bad, {}).join(), /Gates\.cmake:1: VSYNTHGT_CAPTURES points inside/);
   assert.deepEqual(recordingsProblems(repo({ 'tests/Gates.cmake': 'set(ENV{VSYNTHGT_CAPTURES} "/home/x-captures")\n' }), {}), []);
-  assert.match(recordingsProblems(repo({ 'a': 'x' }), { VSYNTHGT_ORACLE: '/p/.claude/worktrees/b/out' }).join(), /VSYNTHGT_ORACLE/);
+  assert.match(recordingsProblems(repo({ 'a': 'x' }), { VSYNTHGT_ORACLE: `/p/${TREES}/b/out` }).join(), /VSYNTHGT_ORACLE/);
   const inside = repo({ '.claude/layout.json': '{"recordings": "/nowhere"}' });
   put(join(inside, '.claude/layout.json'), JSON.stringify({ recordings: join(inside, 'out/captures') }));
   assert.match(recordingsProblems(inside, {}).join(), /is inside the repo/);

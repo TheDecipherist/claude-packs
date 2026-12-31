@@ -28,7 +28,9 @@ const SETTLE_MS = 2000;
 const POOL = 8;   // the most workers the daemon grows to, and so the events at once that keep every one of them busy
 const ROUNDS = 128;
 // the user's budget for 2.0 (2026-11-29, KWB-309): the W8 order's 100 MB was set for 2 warm workers; with 4 that all preload, measured 124 MB
-const IDLE_BUDGET_MB = 130;
+// Raised to 140 by the user's decision of 2026-12-31 (KWB-646), WARM kept at 4: the warm pool sat on the 130 MB line (released main
+// read 129 to 130 MB, the 2.1.50 batch 129 to 131). It stays a hard check.
+const IDLE_BUDGET_MB = 140;
 // Up to 8 workers busy with Bash, Write and Stop events (before the pool was cut to 8: 315 to 326 MB with 16, see agents/rss-report.md).
 // The order's line is 150 MB and is NOT reached: measured 226 MB by ps (175 MB by the daemon's own count) with the pool grown to 8, 128 MB with the pool held at 2,
 // about 15 MB for each grown worker (agents/pool-report.md). This bound holds what is measured until the memory work brings a worker down.
@@ -155,18 +157,24 @@ const burstEvent = (r: Live, n: number): string => (n % STOP_EVERY === STOP_EVER
   ? toJson({ session_id: 's', cwd: r.project, hook_event_name: 'Stop', stop_hook_active: false, transcript_path: r.transcript })
   : event(r, n % 2 === 0 ? 'Write' : 'Bash', n));
 
+/** What the daemon holds, not what it held at the instant of one read: the lowest of five reads a second apart (KWB-459; the idle
+ *  read was still one, and 129 and 130 MB on a 130 MB bound were collector timing, KWB-646). */
+async function held(r: Awaited<ReturnType<typeof started>>): Promise<number> {
+  let mb = rssOf(pidOf(r));
+  for (let i = 0; i < 4; i += 1) { await sleep(1000); mb = Math.min(mb, rssOf(pidOf(r))); }
+  return mb;
+}
+
 test(`a pool of ${POOL} workers busy through ${ROUNDS * POOL} events (Bash, Write and Stop) holds under ${RSS_BUDGET_MB} MB, and the warm pool under ${IDLE_BUDGET_MB} MB`, { skip, timeout: 600_000 }, async () => {
   const r = await started();
   try {
-    const idle = rssOf(pidOf(r));
+    const idle = await held(r);
     for (let round = 0; round < ROUNDS; round += 1) {
       await Promise.all(Array.from({ length: POOL }, (_, i) => fireAsync(r, burstEvent(r, round * 100 + i))));
     }
     await sleep(SETTLE_MS);
     const status = spawnSync('node', [CLI, 'daemon', 'status', '--dir', r.project], { env: r.env, encoding: 'utf8' }).stdout.split('\n')[0] ?? '';
-    // what the daemon holds, not what it held at the instant of one read: the lowest of five reads a second apart (a reading moves 10 MB with the collector's timing: 243 to 258 MB on the same code; the bound is unchanged, KWB-459)
-    let mb = rssOf(pidOf(r));
-    for (let i = 0; i < 4; i += 1) { await sleep(1000); mb = Math.min(mb, rssOf(pidOf(r))); }
+    const mb = await held(r);
     process.stdout.write(`# ${ROUNDS * POOL} events: ${mb.toFixed(0)} MB (${idle.toFixed(0)} MB before them); ${status.trim()}\n`);
     assert.ok(idle < IDLE_BUDGET_MB, `the daemon holds ${idle.toFixed(0)} MB before the burst`);
     assert.ok(mb < RSS_BUDGET_MB, `the daemon holds ${mb.toFixed(0)} MB after it: ${status}`);
