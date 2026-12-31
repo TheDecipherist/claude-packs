@@ -2,12 +2,14 @@
 // holds a built build folder. Planted: an idle built one, a dirty one, one a process runs in, one an agent just beat in, one just made,
 // an unpushed one, and none built. Nothing with work in it is ever switched.
 import assert from 'node:assert/strict';
-import { spawn } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { existsSync, realpathSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { addWorktree } from '../../lib/kit-worktree.mts';
 import { put } from '../../packs/base/hooks/lib/files.mts';
+import { hook as heartbeat } from '../../packs/base/hooks/heartbeat.mts';
+import { contextOf } from '../../packs/base/hooks/lib/hook-log.mts';
 import { running, survey } from '../../packs/base/hooks/lib/idle-worktree.mts';
 import { git, projectWith } from '../kit-cli.mts';
 
@@ -116,4 +118,54 @@ test('KWB-634: a second add waits for the one that is switching, and never takes
   assert.equal(added.reused, null);
   assert.equal(branchOf(idle), 'work/first');
   assert.equal(existsSync(lock), false);
+});
+
+/** A session's tool call as Claude Code hands it to the heartbeat: its hooks are read from `from`. */
+function sessionCall(from: string, { pid = process.pid as number | null, session = 'lead-1', now = Date.now(), cwd = from } = {}): void {
+  const env = { CLAUDE_PROJECT_DIR: from, ...(pid === null ? {} : { CLAUDE_PID: String(pid) }) };
+  const event = { hook_event_name: 'PreToolUse', session_id: session, cwd, tool_name: 'Read', tool_input: {} };
+  void heartbeat(event, { ...contextOf({ projectDir: from, cwd, env }), now });
+}
+
+const whyAll = (dir: string, env: NodeJS.ProcessEnv = process.env): (string | null)[] =>
+  [...survey(dir, { env, processes: NOBODY })].map((s) => s.why);
+
+test('KWB-649: the worktree a live session runs its hooks from is never switched; the only idle one gives a new one', () => {
+  const dir = repo();
+  const own = tree(dir, 'own');
+  sessionCall(own, { cwd: dir });
+  const added = addWorktree(dir, 'next', 'work/next', 'main', { processes: NOBODY });
+  assert.equal(added.reused, null);
+  assert.equal(added.tree, join(dir, '.claude/worktrees/next'));
+  assert.match(added.because.join('\n'), /own: a live session runs from it/);
+  assert.equal(branchOf(own), 'work/own');
+});
+
+test('KWB-649: beside a session\'s worktree another idle one is given', () => {
+  const dir = repo();
+  const own = tree(dir, 'own');
+  const other = tree(dir, 'other');
+  sessionCall(own);
+  assert.equal(addWorktree(dir, 'next', 'work/next', 'main', { processes: NOBODY }).tree, other);
+  assert.equal(branchOf(own), 'work/own');
+});
+
+test('KWB-649: a lead working in a worktree holds it; an ended session and a long silent one with no pid hold none', () => {
+  const dir = repo();
+  const own = tree(dir, 'own');
+  sessionCall(dir, { cwd: join(own, 'out') });
+  assert.match(whyAll(dir)[0] ?? '', /a live session runs from it/);
+  const ended = spawnSync(process.execPath, ['-e', '']).pid;
+  sessionCall(own, { pid: ended });
+  assert.deepEqual(whyAll(dir), [null]);
+  sessionCall(own, { pid: null });
+  assert.match(whyAll(dir)[0] ?? '', /a live session runs from it/);
+  sessionCall(own, { pid: null, now: Date.now() - 13 * 60 * 60_000 });
+  assert.deepEqual(whyAll(dir), [null]);
+});
+
+test('KWB-649: the asking session\'s own CLAUDE_PROJECT_DIR holds its worktree before any beat', () => {
+  const dir = repo();
+  const own = tree(dir, 'own');
+  assert.deepEqual(whyAll(dir, { ...process.env, CLAUDE_PROJECT_DIR: own }), ['a live session runs from it']);
 });
