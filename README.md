@@ -25,6 +25,11 @@ The measurements, how the Go proxy works and everything added since 1.8.2: [What
 The last five releases: what was added, changed, fixed and made faster.
 
 <!-- generated:changelog:start -->
+**2.1.54** (2026-12-31)
+
+- Fixed: base, `kit.mjs worktree add`: a worktree that a live session reads its hooks from, or works in, is never switched to another branch or cleared; the heartbeat hook records it (KWB-649).
+- Fixed: base, `inside-the-project`: inside a kept worktree, a git-ignored scratch folder or a test's output folder may be removed; the build itself, a tracked path and the worktree are still refused (KWB-650).
+
 **2.1.53** (2026-12-31)
 
 - Fixed: kit: `test:changed` chooses the tests that list every hook when a pack hook is added, renamed or registered, so a hook missing from the hooks page no longer ships (KWB-648)
@@ -53,10 +58,6 @@ The last five releases: what was added, changed, fixed and made faster.
 - Fixed: synth-creator, protect-vendor: a script writing into the scratch folder it names is let through (KWB-635)
 - Fixed: base, governor: a governed job is held to the cores it was granted, whatever it starts itself (the rest wait their turn), CLAUDE_PACKS_CORES says how many, and a Python script that runs a batch of its own is governed without asking (KWB-636)
 - Fixed: base: doctor names a configuration the kit does not have instead of crashing; a file under .claude answers no rule's named test (KWB-642)
-
-**2.1.49** (2026-12-30)
-
-- Fixed: synth-creator, build-sweep: only a build tree goes (a folder with CMakeCache.txt, build.ninja or the like), never scratch, evidence, a tracked file, the base worktree or the reuse pool; it removes nothing until layout.json says "guards": { "disk": { "sweep": true } }, saying what it would take; each removal is logged in .claude/logs/build-sweep.jsonl (KWB-640)
 
 Every release: [CHANGELOG.md](https://github.com/TheDecipherist/claude-packs/blob/main/CHANGELOG.md).
 <!-- generated:changelog:end -->
