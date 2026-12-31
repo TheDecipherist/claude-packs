@@ -70,6 +70,18 @@ test('a new hook with its test and its pack.json row chooses under 5% of the sui
   assert.ok(r.chosen > 0 && r.chosen < r.total * 0.05, `${r.chosen} of ${r.total}\n${r.out}`);
 });
 
+// KWB-648: a hook added with no line on the hooks page shipped, because the test that lists every hook was not chosen. Only the
+// packs' own hooks are on that list, so the hook planted here is not base's.
+test('a new, renamed or newly registered pack hook chooses the tests that list every hook', () => {
+  const listing = ['test/kit-docs.test.mts', 'test/unit/lib/hook-matchers.test.mts'];
+  const at = 'packs/synth-creator/hooks/scratch-reach.mts';
+  const added = pick({ [at]: '// a scratch hook\nexport const scratch = 1;\n' });
+  const json = 'packs/synth-creator/pack.json';
+  const registered = pick({ [json]: `${read(json)}\n` });
+  for (const t of listing) for (const r of [added, registered]) assert.ok(r.out.includes(`  ${t}\n`), `${t}\n${r.out}`);
+  assert.ok(added.chosen < added.total * 0.05, added.out);
+});
+
 test('a new script in package.json chooses the tests of the script it names, an unnamed one every test', () => {
   const add = (cmd: string): string => read('package.json').replace('"release": ', `"scratch": "${cmd}",\n    "release": `);
   const named = pick({ 'package.json': add('node scripts/test-changed.mjs') });
