@@ -1,7 +1,7 @@
 // slow-calls (KWB-644, KWB-645): the five-minute law and the cached-measurement law were text, and a 61 minute test and two-hour
 // judges ran again and again with nothing asking for a fast form. Every run that is seen to be long, and every measurement run
 // again over unchanged inputs, is a row of .claude/logs/slow-calls.jsonl; a bug entry that names the row's id answers it, and
-// the turn's end asks for the ones nobody answered (synth-creator's fast-form-owed).
+// the turn's end asks for the ones nobody answered (the fast-form-owed hook).
 //   idOf(command) -> 'slow-xxxxxx'   inputsOf(root, env, command)   noteRun(dir, run) -> the row | null   owed(root) -> rows
 import { mkdirSync, appendFileSync, statSync } from 'node:fs';
 import { isAbsolute, join, resolve } from 'node:path';
