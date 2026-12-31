@@ -2,6 +2,7 @@
 // the guard is about to say it, never a time the last look of the machine kept.
 import { join } from 'node:path';
 import { git, put, scratchProject } from './selftest.mts';
+import { real } from './project.mts';
 import type { RunOptions } from '../time-guard.mts';
 import { takeLook } from './time-look.mts';
 import { DEFAULTS } from './time-findings.mts';
@@ -31,7 +32,7 @@ export function unsavedRows(rows: VerdictRow[], call: Call): void {
   // an agent that has written in the worktree long ago, judged by the look on disk (rows null: the hook's own way)
   const ask = (r: ReturnType<typeof rig>): string => call({ hook_event_name: 'PostToolUse', tool_name: 'Write', agent_id: 'a1', tool_input: { file_path: join(r.wt, 'a.txt') } }, {
     place: r.place, rows: null, now: r.later,
-    state: { looked: r.later, checked: { [r.wt]: r.later }, firstIn: { 'a1 w1': r.later - 90 * 60 } },
+    state: { looked: r.later, checked: { [r.wt]: r.later }, firstIn: { [`a1 ${real(r.wt)}`]: r.later - 90 * 60 } },
   }).join(' ');
   const told = (label: string, said: string, want: boolean): void => { rows.push([label, /unsaved/.test(said), want]); };
   const change = (wt: string): void => { put(join(wt, 'a.txt'), 'two\n'); };

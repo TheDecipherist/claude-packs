@@ -82,7 +82,7 @@ export function run(event: HookEvent, opts: RunOptions): string[] {
   const said: string[] = [];
   const tid = typeof event['tool_use_id'] === 'string' ? event['tool_use_id'] : '';
   const input = event.tool_input ?? {};
-  declareShared(event, st, now);
+  declareShared(event, st, now, place);
   if (event.hook_event_name === 'PreToolUse') {
     const cmd = (event.tool_name === 'Bash' ? cutHeredocs(String(input.command ?? '')).text : '');   // a heredoc body is text, not a loop
     if (/until\s+!\s*pgrep\s+-[a-z]*f\s+(['"])(?!\[)/.test(cmd)) {

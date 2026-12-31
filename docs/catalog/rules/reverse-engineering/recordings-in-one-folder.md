@@ -15,4 +15,4 @@ Never do:
 - Remove anything in the recordings folder in a clean-up.
 
 ## Check
-The `recordings-guard` hook refuses a capture written into a scratch or build folder, and a brief or record pointing into a worktree's; `doctor` is red for a record variable pointing inside `.claude/worktrees`.
+The `recordings-guard` hook refuses a capture written into a scratch or build folder, and a brief or record pointing into a worktree's. It judges the file, never a folder's name: audio, state, run and trace files are recordings, code and anything git holds are not. `doctor` is red for a record variable pointing inside `.claude/worktrees`.

@@ -1,10 +1,12 @@
 // time-guard's step 3: each agent's own worktree. Where a call works is where it writes or runs (a file tool's file; a command's
 // leading `cd`, else its cwd), never a path it only names: an argument, a `-D` option holding another worktree's sources, an
-// environment value (KWB-314). Only a write claims a worktree, and a claim ends with its agent: its finish in the kit's agent
+// environment value (KWB-314). A worktree is its absolute path, never its folder's name: another repository's worktree of the same
+// name is another worktree (KWB-652). Only a write claims a worktree, and a claim ends with its agent: its finish in the kit's agent
 // ledger, the agent-cap state, or CLAIM_LAPSE_MIN quiet (KWB-315). The clocks are the agent's own: quiet counts from its first
 // call in that worktree, a look older than a minute is asked again before it speaks (KWB-316), and an agent of a project whose
 // agents never commit is told to hand its work over (KWB-319).
 import { gitOut } from './git-run.mts';
+import { real } from './project.mts';
 import { writesOf } from './writes.mts';
 import { minutesSince } from './time-look.mts';
 import type { MachineSnapshot } from './time-look.mts';
@@ -52,13 +54,17 @@ export function workOf(event: HookEvent, base: string, env: Env): Work | null {
 /** KWB-450: a brief the lead gives an agent may carry a line `shared worktree: <path or name>`: the lead put several agents in that one
  *  worktree on purpose (each owns only its files and commits by name), so the guard does not call it used by another agent. Read from the
  *  Agent call's prompt; without the line the claim check says what it always said. */
-export function declareShared(event: HookEvent, st: GuardState, now: number): void {
+export function declareShared(event: HookEvent, st: GuardState, now: number, place: Pick<Place, 'projectRoot' | 'env'>): void {
   if (event.tool_name !== 'Agent' && event.tool_name !== 'Task') return;
   const prompt = event.tool_input?.prompt;
   if (typeof prompt !== 'string') return;
   for (const m of prompt.matchAll(/^[ \t>*-]*shared worktree:[ \t]*`?([^\s`]+)/gim)) {
-    const name = /worktrees\/([\w.-]+)/.exec(m[1] ?? '')?.[1] ?? /^([\w.-]+)\/?$/.exec(m[1] ?? '')?.[1];
-    if (name) (st.shared ??= {})[name] = now;
+    const given = (m[1] ?? '').replace(/^~(?=\/)/, place.env['HOME'] ?? '~');
+    const absolute = given.startsWith('/') ? worktreeAt(given)?.path : undefined;
+    // a name or a relative path means this project's worktree
+    const name = /worktrees\/([\w.-]+)/.exec(given)?.[1] ?? /^([\w.-]+)\/?$/.exec(given)?.[1];
+    const path = absolute ?? (name ? `${real(place.projectRoot)}/.claude/worktrees/${name}` : undefined);
+    if (path) (st.shared ??= {})[real(path)] = now;
   }
 }
 
@@ -90,22 +96,23 @@ export const trunkOf = (c: Pick<StepContext, 'place'>): string => gitOut(['symbo
 /** The agent's worktree after this call, claimed if it wrote there; a finding when another live agent works in it. */
 function claim(who: string, session: string | undefined, work: Work, c: StepContext, said: string[]): string | null {
   const st = c.st;
-  ((st.firstIn ??= {})[`${who} ${work.name}`] ??= c.now);
+  const at = real(work.path);
+  ((st.firstIn ??= {})[`${who} ${at}`] ??= c.now);
   const owner = (st.owner ??= {});
-  let prev = owner[work.name];
+  let prev = owner[at];
   if (prev && prev !== who && claimEnded(prev, session, c)) prev = undefined;
-  if (work.writes && prev && prev !== who && !st.shared?.[work.name]) {
-    const s = c.sayOnce(`shared-${work.name}`, `the worktree .claude/worktrees/${work.name} is already used by another agent (${prev}). Each agent works only in its own: ` +
+  if (work.writes && prev && prev !== who && !st.shared?.[at]) {
+    const s = c.sayOnce(`shared-${at}`, `the worktree ${work.path} is already used by another agent (${prev}). Each agent works only in its own: ` +
       `make yours (git worktree add --detach .claude/worktrees/<yours> ${trunkOf(c)}) and move your files there`);
     if (s) said.push(s);
     return null;
   }
   if (work.writes) {
-    owner[work.name] = who;
+    owner[at] = who;
     (st.wt ??= {})[who] = work.path;
     ((st.wrote ??= {})[who] ??= {})[work.path] = true;
   }
-  return owner[work.name] === who ? work.path : null;
+  return owner[at] === who ? work.path : null;
 }
 
 /** The commit and unsaved ages of the agent's worktree, in minutes, from the look (asked of git again before anything is said) or the selftest's. */
@@ -141,7 +148,7 @@ export function worktreeStep(event: HookEvent, c: StepContext): { said: string[]
   let ask: string | null = null;
   if (c.real && c.now - (st.checked?.[mine] ?? 0) >= LIMITS.lookEveryS) { (st.checked ??= {})[mine] = c.now; ask = mine; }
   const name = mine.split('/').pop() ?? '';
-  const since = st.firstIn?.[`${who} ${name}`];
+  const since = st.firstIn?.[`${who} ${real(mine)}`];
   if (c.real && !c.look) return { said, ask, since };
   const sinceMin = (c.now - (since ?? c.now)) / 60;
   const { unsaved, commit } = clocks(mine, since, sinceMin, c);

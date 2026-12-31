@@ -77,7 +77,7 @@ export function extraRows(rows: VerdictRow[], dir: string, call: Call): void {
     call(asIn('S2', 'next2', `cd ${wt('dead')} && make`), at(owned, T0 + 120)), false);
   const trunkRepo = scratchProject();
   git(trunkRepo, 'init', '-q', '-b', 'work/2.0.0-release');
-  const advice = call(asIn('S1', 'live3', `cd ${wt('dead')} && make`), at({ owner: { dead: 'dead1' }, session: { dead1: 'S1' }, seen: { dead1: T0 } }, T0 + 60, { place: placeOf(trunkRepo, {}) })).join(' ');
+  const advice = call(asIn('S1', 'live3', `cd ${wt('dead')} && make`), at({ owner: { [wt('dead')]: 'dead1' }, session: { dead1: 'S1' }, seen: { dead1: T0 } }, T0 + 60, { place: placeOf(trunkRepo, {}) })).join(' ');
   rows.push(["KWB-387: the advice starts the agent's worktree from the repo's trunk, the branch its main checkout is on", /worktrees\/<yours> work\/2\.0\.0-release\)/.test(advice), true]);
   // KWB-461: an agent is registered by the worktree its writes land in, never by the folder its session started in
   const began: GuardState = {};
@@ -119,10 +119,20 @@ export function extraRows(rows: VerdictRow[], dir: string, call: Call): void {
   rows.push(['KWB-451: the scan leaves out a worktree whose only change is an untracked file', list.includes('W17U'), false]);
   // KWB-450: a brief that declares a shared worktree lets several agents write in it; without the line the second is told
   const brief = (text: string): HookEvent => ({ hook_event_name: 'PreToolUse', tool_name: 'Agent', tool_input: { prompt: text } });
+  const ours = (name: string): string => join(dir, '.claude/worktrees', name);   // a name or a relative path declares this project's worktree
   const shared: GuardState = {};
   call(brief('Work in the research worktree.\nshared worktree: .claude/worktrees/W18VC\nCommit by name.'), at(shared, T0));
-  call(post('r1', { file_path: `${wt('W18VC')}/a.md` }, 'Write'), at(shared, T0 + 10));
-  told('KWB-450: a second agent writing in a worktree its brief declares shared is not told it is used by another', call(post('r2', { file_path: `${wt('W18VC')}/b.md` }, 'Write'), at(shared, T0 + 20)), false);
+  call(post('r1', { file_path: `${ours('W18VC')}/a.md` }, 'Write'), at(shared, T0 + 10));
+  told('KWB-450: a second agent writing in a worktree its brief declares shared is not told it is used by another', call(post('r2', { file_path: `${ours('W18VC')}/b.md` }, 'Write'), at(shared, T0 + 20)), false);
   call(post('r3', { file_path: `${wt('other')}/c.md` }, 'Write'), at(shared, T0 + 26));
   told('KWB-450: a worktree with no declaration still tells the second agent', call(post('r4', { file_path: `${wt('other')}/d.md` }, 'Write'), at(shared, T0 + 30)), true);
+  // KWB-652: a worktree is its absolute path; another repository's worktree of the same name is another worktree
+  const two: GuardState = {};
+  const lib = '/y/.claude/worktrees/wsp-rooms';
+  call(post('w1', { file_path: `${wt('wsp-rooms')}/a.cpp` }, 'Write'), at(two, T0));
+  told("KWB-652: a cd into another repository's worktree of a taken name is not told", call(post('w2', { command: `cd ${lib} && make` }), at(two, T0 + 60)), false);
+  told('KWB-652: and a second agent writing in that same other worktree is', call(post('w3', { file_path: `${lib}/b.cpp` }, 'Write'), at(two, T0 + 90)), true);
+  call(post('r5', { file_path: '/y/.claude/worktrees/W18VC/a.md' }, 'Write'), at(shared, T0 + 40));
+  told("KWB-652: a declared share is this project's, not another repository's worktree of that name",
+    call(post('r6', { file_path: '/y/.claude/worktrees/W18VC/b.md' }, 'Write'), at(shared, T0 + 50)), true);
 }

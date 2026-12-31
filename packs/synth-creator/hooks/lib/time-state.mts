@@ -35,17 +35,17 @@ export interface GuardState {
   looked?: number;                                 // when the machine was last looked at
   seen?: Record<string, number>;                   // agent -> when it last ran anything
   session?: Record<string, string>;                // agent -> the session its last call was made in (KWB-387)
-  owner?: Record<string, string>;                  // worktree name -> the agent that works in it
+  owner?: Record<string, string>;                  // worktree's absolute path -> the agent that works in it (KWB-652)
   wt?: Record<string, string>;                     // agent -> its worktree's path
   wrote?: Record<string, Record<string, boolean>>; // agent -> worktree -> it has written there
   checked?: Record<string, number>;                // worktree -> when its git was last asked
-  firstIn?: Record<string, number>;                // "<agent> <worktree>" -> the agent's first call there (KWB-316)
+  firstIn?: Record<string, number>;                // "<agent> <worktree path>" -> the agent's first call there (KWB-316)
   told?: Record<string, number>;                   // finding key -> when it was last said
   scanned?: number;
   lateTold?: number;
   lookTold?: number;                               // the last look (time-look.mts) whose findings were said
   lateSeen?: Record<string, number>;               // worktree name -> when the controller was last told it holds unsaved work (KWB-451)
-  shared?: Record<string, number>;                 // worktree name -> when a brief declared it shared by design (KWB-450)
+  shared?: Record<string, number>;                 // worktree path -> when a brief declared it shared by design (KWB-450)
   [key: string]: unknown;
 }
 
