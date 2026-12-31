@@ -3,7 +3,7 @@
 // an unpushed one, and none built. Nothing with work in it is ever switched.
 import assert from 'node:assert/strict';
 import { spawn, spawnSync } from 'node:child_process';
-import { existsSync, realpathSync } from 'node:fs';
+import { existsSync, realpathSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { addWorktree } from '../../lib/kit-worktree.mts';
@@ -127,8 +127,11 @@ function sessionCall(from: string, { pid = process.pid as number | null, session
   void heartbeat(event, { ...contextOf({ projectDir: from, cwd, env }), now });
 }
 
-const whyAll = (dir: string, env: NodeJS.ProcessEnv = process.env): (string | null)[] =>
-  [...survey(dir, { env, processes: NOBODY })].map((s) => s.why);
+/** Each worktree's verdict with the agents' beats gone, so only what holds it besides them speaks. */
+function whyAll(dir: string, env: NodeJS.ProcessEnv = process.env): (string | null)[] {
+  rmSync(join(dir, '.claude/logs/heartbeats'), { recursive: true, force: true });
+  return [...survey(dir, { env, processes: NOBODY })].map((s) => s.why);
+}
 
 test('KWB-649: the worktree a live session runs its hooks from is never switched; the only idle one gives a new one', () => {
   const dir = repo();
@@ -145,6 +148,10 @@ test('KWB-649: beside a session\'s worktree another idle one is given', () => {
   const dir = repo();
   const own = tree(dir, 'own');
   const other = tree(dir, 'other');
+  put(join(other, 'far.txt'), 'far');                 // the farther of the two: without the lease the session's own is taken first
+  git(other, 'add', 'far.txt');
+  git(other, 'commit', '-q', '-m', 'far');
+  git(other, 'push', '-q', 'origin', 'work/other');
   sessionCall(own);
   assert.equal(addWorktree(dir, 'next', 'work/next', 'main', { processes: NOBODY }).tree, other);
   assert.equal(branchOf(own), 'work/own');

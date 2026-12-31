@@ -21,6 +21,8 @@
     "hooks/lib/shared-sources.mts": ["test/tools/cpp/cmake-shared.test.mts"],
     "hooks/lib/built.mts": ["test/unit/idle-worktree.test.mts"],
     "hooks/lib/idle-worktree.mts": ["test/unit/idle-worktree.test.mts"],
+    "hooks/lib/session-lease.mts": ["test/unit/idle-worktree.test.mts"],
+    "hooks/lib/spare-output.mts": ["test/unit/hooks-lib/delete-guard.test.mts"],
     "hooks/lib/reuse-pool.mts": ["test/unit/hooks-lib/delete-guard.test.mts", "test/unit/kit-prune.test.mts"],
     "hooks/lib/delete-guard.mts": ["test/unit/hooks-lib/delete-guard.test.mts"],
     "hooks/lib/worktree-advice.mts": ["test/unit/hooks-lib/delete-guard.test.mts"],

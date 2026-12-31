@@ -1,5 +1,6 @@
 // delete-guard: a command that would delete or empty the base worktree or a build folder of the reuse pool is refused with a plain
 // warning of what it costs (KWB-586), and so is one that reaches a test's input cache (lib/kept-caches.mts, KWB-598). Deliberate: the user asks for it in their own prompt that turn. Judged by inside-the-project.
+// Scratch and a test's output inside a build folder cost no build, so they pass (lib/spare-output.mts, KWB-650).
 //   deletedPaths(command, cwd, home)     each path a command deletes or empties
 //   judgeDelete(command, at, prompt)     the warning, or null
 import { existsSync, readdirSync } from 'node:fs';
@@ -17,6 +18,7 @@ import { commonGitDir, real } from './project.mts';
 import { baseTree, reusePool } from './reuse-pool.mts';
 import type { Pooled } from './reuse-pool.mts';
 import { commandsWithInput } from './shell-lex.mts';
+import { spared } from './spare-output.mts';
 import type { Env } from './types.d.mts';
 
 /** A path with `*` in a segment, as the paths that exist there; a plain path as it is. */
@@ -105,9 +107,14 @@ export function deletedPaths(command: string, cwd: string, home: string | undefi
 const under = (child: string, parent: string): boolean => child === parent || child.startsWith(`${parent}/`);
 
 /** The kept worktrees a deletion reaches: the path holds the worktree or a build folder of it, or lies inside a build folder. */
-function reached(path: string, pool: readonly Pooled[]): Pooled[] {
+function reached(path: string, pool: readonly Pooled[], env: Env): Pooled[] {
   const at = real(path);
-  return pool.filter((w) => under(real(w.tree), at) || w.built.map((f) => real(f)).some((f) => under(f, at) || under(at, f)));
+  return pool.filter((w) => {
+    const tree = real(w.tree);
+    const built = w.built.map((f) => real(f));
+    if (under(tree, at)) return true;
+    return built.some((f) => under(f, at) || under(at, f)) && !spared(at, tree, built, env);
+  });
 }
 
 // The user's own words for it: a request to delete, not a question and not a "do not"
@@ -156,7 +163,7 @@ export function judgeDelete(command: string, at: { root: string; cwd: string; ho
       'To delete them anyway, the user says so in their own prompt, for example "delete the recordings".';
   }
   const pool = reusePool(main);
-  const hit = [...new Set(targets.flatMap((t) => reached(t, pool.filter((w) => w.kept))))];
+  const hit = [...new Set(targets.flatMap((t) => reached(t, pool.filter((w) => w.kept), env)))];
   const reachedCaches = cachesReached(main, targets, env);
   if (!hit.length && !reachedCaches.length) return null;
   const words = prompt();

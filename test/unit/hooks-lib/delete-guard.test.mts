@@ -2,7 +2,7 @@
 // refused with the warning, an unrelated delete passes, and the user's own words allow it. KWB-585: a new worktree asked for by git or
 // a brief is met with the idle built one. The base is made by the kit, and prune-builds keeps the pool.
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync, realpathSync, utimesSync } from 'node:fs';
+import { chmodSync, existsSync, readFileSync, realpathSync, utimesSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { ensureBase } from '../../../lib/kit-base.mts';
@@ -114,4 +114,24 @@ test('prune-builds keeps the pool, and clears nothing while the compiler cache i
   assert.equal(existsSync(join(dir, '.claude/worktrees/old/out/dev')), false);
   assert.equal(existsSync(join(dir, '.claude/worktrees/new/out/dev')), true);
   assert.equal(existsSync(join(dir, '.claude/worktrees/base/out/dev')), true);
+});
+
+test('KWB-650: scratch and a test\'s output folder inside a kept worktree may go; the build itself may not', () => {
+  const { dir, base } = project();
+  put(join(base, 'out/scratch/lib-copy/build.ninja'), '');
+  put(join(base, 'out/scratch/lib-copy/a.o'), 'o');
+  put(join(base, 'out/dev/editor-reach/shot.png'), 'p');
+  put(join(base, 'out/dev/bin/tool'), 'x');
+  chmodSync(join(base, 'out/dev/bin/tool'), 0o755);
+  put(join(base, 'out/dev/fixtures/kept.txt'), 'k');
+  git(base, 'add', '-f', 'out/dev/fixtures/kept.txt');
+  const judge = (command: string) => judgeDelete(command, { root: dir, cwd: base, home: undefined }, () => '', process.env);
+  for (const command of [
+    'rm -rf out/scratch/lib-copy', `rm -rf ${base}/out/scratch/lib-copy out/scratch/patch.py`, 'rm -rf out/scratch',
+    'rm -rf out/dev/editor-reach; echo done', 'rm out/dev/editor-reach/shot.png',
+  ]) assert.equal(judge(command), null, command);
+  for (const command of [
+    'rm -rf out', 'rm -rf out/dev', 'rm -rf out/dev/CMakeFiles', 'rm -rf out/dev/*', 'rm out/dev/CMakeCache.txt',
+    'rm -rf out/dev/bin', 'rm -rf out/dev/fixtures', 'rm -rf .', 'rm -rf out/scratch/../dev',
+  ]) assert.match(judge(command) ?? '', /would delete or empty/, command);
 });

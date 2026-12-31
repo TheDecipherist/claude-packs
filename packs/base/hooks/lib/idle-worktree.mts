@@ -5,7 +5,7 @@
 //   hasOwnCommit(tree, env, branch)     whether the branch was ever worked on (a commit in its reflog)
 //   survey(main, how)                   each worktree with a built folder: idle, or why it is not
 //   whyBusy(main, tree, how)            one worktree judged now (`clean`, just before it removes anything)
-// Idle: not the base, not the caller's, not locked, nothing uncommitted, no process in it, no agent's heartbeat lately, HEAD on the remote, and
+// Idle: not the base, not the caller's, not one a live session runs from (lib/session-lease.mts, KWB-649), not locked, nothing uncommitted, no process in it, no agent's heartbeat lately, HEAD on the remote, and
 // not one just made or switched that nobody has committed in yet.
 import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
@@ -21,6 +21,7 @@ import { real } from './project.mts';
 import { target, urlOf } from './remote-heads.mts';
 import type { GitEnv, GitGuards } from './remote-heads.mts';
 import { baseTree } from './reuse-pool.mts';
+import { sessionOn } from './session-lease.mts';
 
 export { buildTrees, builtFolders } from './built.mts';
 
@@ -89,12 +90,14 @@ function busy(main: string, tree: string, locked: boolean, how: Survey & { proce
   if (at === here || at.startsWith(`${here}/`)) return 'this session works in it';
   if (here === real(baseTree(main))) return 'it is the base worktree, which stays on the trunk';
   if (locked) return 'git has it locked';
+  const now = how.now ?? Date.now();
+  const session = sessionOn(main, tree, env, now);
+  if (session !== null) return session;
   const status = git(tree, env, ['--no-optional-locks', 'status', '--porcelain']);
   if (!status.ok) return 'git status fails in it';
   if (status.stdout.trim()) return 'it holds uncommitted work';
   const pid = processIn(tree, how.processes);
   if (pid !== null) return `a process runs in it (pid ${pid})`;
-  const now = how.now ?? Date.now();
   const minutes = beating(main, tree, now);
   if (minutes !== null) return `an agent worked in it ${minutes} min ago`;
   const branch = git(tree, env, ['symbolic-ref', '-q', '--short', 'HEAD']).stdout.trim();
