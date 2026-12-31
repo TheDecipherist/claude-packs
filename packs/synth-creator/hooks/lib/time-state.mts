@@ -12,7 +12,7 @@ import { failed } from './remote-heads.mts';
 import type { GitGuards } from './remote-heads.mts';
 import { listWorktrees } from './disk.mts';
 import { readText } from './files.mts';
-import { readJson, toJson, writeJson } from './json.mts';
+import { parseJson, readJson, toJson, writeJson } from './json.mts';
 import { LIMITS } from './time-findings.mts';
 import type { Env } from './types.d.mts';
 
@@ -121,12 +121,14 @@ export function agentRunning(aid: string, env: Env): boolean {
   return !sessions.some((s) => aid in (s.known ?? {}));
 }
 
-/** Whether the kit's agent ledger (agent-ledger's `.claude/logs/agents.jsonl`) holds this agent's finish: an agent id is used once, so
- *  any finish of it means it has ended (KWB-315: the agent-cap state agentRunning reads is no longer written). */
-export function agentFinished(aid: string, projectRoot: string): boolean {
+/** Whether the kit's agent ledger (agent-ledger's `.claude/logs/agents.jsonl`) holds a finish of this agent made at or after
+ *  `heard` (seconds: its last tool call). A resumed agent keeps its id, so a call after a finish reopens its claim (KWB-655); the
+ *  agent-cap state agentRunning reads is no longer written (KWB-315). */
+export function agentFinished(aid: string, projectRoot: string, heard: number): boolean {
   const ledger = readText(join(projectRoot, '.claude/logs/agents.jsonl')) ?? '';
   const id = toJson(aid);   // the ledger's own spelling of the id, as agent-ledger wrote it
-  return ledger.split('\n').some((line) => line.includes('"event":"finish"') && line.includes(`"agent":${id}`));
+  return ledger.split('\n').some((line) => line.includes('"event":"finish"') && line.includes(`"agent":${id}`)
+    && !(Date.parse(parseJson<{ t?: string }>(line)?.t ?? '') / 1000 < Math.floor(heard)));
 }
 
 /** What the controller tells of worktrees holding work unsaved for long. */

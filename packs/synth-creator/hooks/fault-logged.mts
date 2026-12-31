@@ -4,11 +4,13 @@
 // not be explained, work lost. A sentence about a planted fault or an expected failure ("the planted fault turned the gate red", "the
 // test failed as expected", "seen red without the fix", "red first") is the method working, never an admission.
 // The log paths are `files.bugs` and `files.workflowBugs` in `.claude/layout.json` (defaults bugs.md and workflow-bugs.md); a log entry is
-// any write to either file in the turn. It never loops: it sends a turn back once, and a turn already sent back (stop_hook_active) ends.
+// any write to either file in the turn, or lines added to either in any of the project's worktrees since the turn began, which is
+// how an entry a script wrote is seen (lib/log-changes.mts). It never loops: it sends a turn back once, and a turn already sent back (stop_hook_active) ends.
 //   node fault-logged.mjs --selftest
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { toJson } from './lib/json.mts';
+import { addedSince, turnStart } from './lib/log-changes.mts';
 import { readText } from './lib/files.mts';
 import { contextOf, isMain, runAsHook } from './lib/hook-log.mts';
 import { readLayout } from './lib/layout.mts';
@@ -16,6 +18,7 @@ import { checkoutRoot } from './lib/project.mts';
 import { put, runHook, scratchProject, verdicts } from './lib/selftest.mts';
 import type { WorktreeCase } from './lib/selftest.mts';
 import { lastTurn, writesOfTurn } from './lib/turn.mts';
+import { worktreeRows } from './lib/fault-logged-selftest.mts';
 import type { Env, Hook, HookEvent, VerdictRow } from './lib/types.d.mts';
 import { pass, refuse } from './lib/verdict.mts';
 
@@ -70,7 +73,8 @@ export function logPaths(root: string): string[] {
 const wroteALog = (event: HookEvent, root: string, checkout: string, env: Env): boolean => {
   const logs = logPaths(root);
   const turn = lastTurn(event.transcript_path ?? '');
-  return writesOfTurn(turn, root, env).some((w) => logs.some((rel) => w.path === resolve(root, rel) || w.path === resolve(checkout, rel)));
+  return writesOfTurn(turn, root, env).some((w) => logs.some((rel) => w.path === resolve(root, rel) || w.path === resolve(checkout, rel)))
+    || addedSince(root, logs, turnStart(event.transcript_path ?? ''), env);
 };
 
 export const hook: Hook = (event, ctx) => {
@@ -137,6 +141,7 @@ export function selftest(): number {
     ['an id the logs lack is still an admission', stop('The stage-guard hook blocked correct work on that commit (WB-99).'), 2],
     ...must.map((m): VerdictRow => [`must pass: ${m}`, stop(m), 0]),
     ['a hook event that is not Stop', other_event(), 0],
+    ...worktreeRows(fileURLToPath(import.meta.url)),
   ];
   return verdicts('fault-logged', rows);
 }

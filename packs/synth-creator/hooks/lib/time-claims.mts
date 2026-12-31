@@ -87,7 +87,7 @@ function sessionGone(prev: string, session: string | undefined, c: StepContext):
 
 function claimEnded(prev: string, session: string | undefined, c: StepContext): boolean {
   const quiet = c.now - (c.st.seen?.[prev] ?? 0) > CLAIM_LAPSE_MIN * 60;
-  return quiet || sessionGone(prev, session, c) || !agentRunning(prev, c.place.env) || agentFinished(prev, c.place.projectRoot);
+  return quiet || sessionGone(prev, session, c) || !agentRunning(prev, c.place.env) || agentFinished(prev, c.place.projectRoot, c.st.seen?.[prev] ?? 0);
 }
 
 /** The repo's trunk, for the advice to start a worktree from: the branch its main checkout is on (work/2.0.0-release, not `main`, in the kit's repo), else `main`. */

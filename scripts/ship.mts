@@ -25,13 +25,15 @@ import { leaveMainCheckout } from './ship-checkout.mts';
 const KIT = fileURLToPath(new URL('..', import.meta.url));
 /** The kit's one way to start its tests (scripts/run-tests.mts: the preload, files that run alone, no nested test context). */
 const RUN_TESTS = fileURLToPath(new URL('./run-tests.mjs', import.meta.url));
+/** The load governor's door: the gate's tests take their share of the machine and run that many files at once (KWB-658). */
+const GOVERNED = fileURLToPath(new URL('../packs/base/tools/governed.mjs', import.meta.url));
 type Say = (line: string) => void;
 
 /** The gate: build, the type check, then the tests the changes reach against the last release tag, all output kept in a file whose
  *  tail names what is red. quiet-test keeps a window or browser off the desktop where the project has it. */
 export function gateFor(root: string, tag: string | null): string[] {
   const quiet = existsSync(join(root, '.claude/tools/quiet-test.mjs')) ? ['node', '.claude/tools/quiet-test.mjs'] : [];
-  const picker = [...quiet, 'node', 'scripts/test-changed.mjs', '--base', tag ?? 'origin/main'];
+  const picker = ['node', GOVERNED, '--for', 'test', '--', ...quiet, 'node', 'scripts/test-changed.mjs', '--base', tag ?? 'origin/main'];
   // A red is read, not shrugged off: the test files named in it run again alone, one at a time (the kit's rule: after a red, run again only
   // what failed), and only a file that fails alone too is a red gate (a timing test that fails beside five others and passes alone is
   // load, KWB-469). A red with no test file named (a build, the type check) stops here. The files are the run's own list of test

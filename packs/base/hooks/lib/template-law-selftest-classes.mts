@@ -21,12 +21,19 @@ const effect = (cls: string, own: string): string =>
   `    void process (fx::Stereo io) noexcept override;\n\nprivate:\n    void allocate (const fx::Context& context) override;\n` +
   `    void changed (std::size_t param, bool snap) noexcept override;\n    void ${own} (bool snap) noexcept;\n};\n`;
 
+// KWB-659: two report builders that only end alike, each followed by a main that starts as every script here does.
+const report = (name: string, line: string, work: string): string => `def ${name}(rows):\n    out = []\n    for r in rows:\n` +
+  `        out += [${work}]\n    out.append(f"${line}: {sum(out)} of {len(out)}: {out}")\n    return out\n\n\n` +
+  'def main(argv: list[str]) -> int:\n    import gfit\n    plant = argv[argv.index("--plant") + 1] if "--plant" in argv else ""\n' +
+  `    jobs, fill = gfit.loaded(argv[1])\n`;
+
 /** The rows: data and the template's use pass, a copied function is refused. */
 export function templateUseRows(hookFile: string): VerdictRow[] {
   const dir = scratchProject({
     'src/a/offsets.h': consts(['kHead', 'kName', 'kTone', 'kLevel', 'kPan', 'kTune', 'kFine', 'kEnv'], 0x10),
     'tools/decide_a.py': script('a', 'the a table'), 'tools/decided.py': 'def write_decided(argv, table, rows, fields, title, states):\n    return 0\n',
     'src/a/lane.cpp': setup('Lane', 'filter', 'amp'), 'src/a/sum.cpp': sum('sumSquares', 'values', 'count'), 'src/a/Plate.h': effect('PlateEcho', 'setTone'),
+    'tools/fold_a.py': `${report('offsets', '{name} step {step}', 'r.low, r.high')}    offsets.judge(jobs, fill)\n    return 0\n`,
   });
   git(dir, 'init', '-q');
   const w = (file: string, content: string): number | null => runHook(hookFile, dir, writeOf(join(dir, file), content)).status;
@@ -36,6 +43,10 @@ export function templateUseRows(hookFile: string): VerdictRow[] {
     ['KWB-345: prepare and reset on two other parts is no copied set-up', w('src/b/chorus.cpp', setup('Chorus', 'delay', 'lfo')), 0],
     ['KWB-346: a move is no copy of itself', runHook(hookFile, dir, bashOf('mv src/a/sum.cpp src/a/sum_squares.cpp', dir)).status, 0],
     ['KWB-361: a class declaring the same interface overrides as another is no copy', w('src/b/Spring.h', effect('SpringEcho', 'setEq')), 0],
+    ['KWB-659: a last line, the next header and two common lines are no copy',
+      w('tools/fold_b.py', `${report('lines', '{label}', 'described(r)')}    set_mid(jobs, fill, plant)\n    print(jobs)\n    return 1\n`), 0],
+    ['KWB-659: and the two files whole, the names changed, are still a copy',
+      w('tools/fold_c.py', `${report('again', '{title}', 'r.low, r.high')}    again.judge(jobs, fill)\n    return 0\n`), 2],
     ['KWB-343 to 346: and a function copied with other names is still a copy', w('src/b/energy.cpp', sum('energyOf', 'samples', 'length')), 2],
   ];
 }

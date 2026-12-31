@@ -3,6 +3,7 @@
 // agents in one worktree, a worktree really quiet, a Bash call really slow) is in time-guard-selftest.mts.
 import { utimesSync } from 'node:fs';
 import { join } from 'node:path';
+import { toJson } from './json.mts';
 import { git, put, scratchProject } from './selftest.mts';
 import type { RunOptions } from '../time-guard.mts';
 import { DEFAULTS, readOnlyCommand } from './time-findings.mts';
@@ -41,6 +42,26 @@ export function extraRows(rows: VerdictRow[], dir: string, call: Call): void {
   call(post('done1', { file_path: `${wt('handed2')}/a.cpp` }, 'Write'), at(handed, T0));
   told("KWB-315: a successor a minute after its predecessor's finish takes the worktree",
     call(post('next1', { file_path: `${wt('handed2')}/b.cpp` }, 'Write'), at(handed, T0 + 60)), false);
+  // KWB-655: a finish ends a claim until the same id is heard from again (a resume keeps the agent's id)
+  const finish = (who: string, atS: number): string =>
+    `${toJson({ t: new Date(atS * 1000).toISOString(), event: 'finish', agent: who })}\n`;
+  put(join(dir, '.claude/logs/agents.jsonl'), finish('done1', Date.UTC(2026, 0, 1) / 1000) + finish('res1', T0 + 30));
+  const resumed: GuardState = {};
+  call(post('res1', { file_path: `${wt('rooms')}/a.cpp` }, 'Write'), at(resumed, T0));
+  told('KWB-655: an agent resumed after its finish row writes in its own worktree', call(post('res1', { file_path: `${wt('rooms')}/b.cpp` }, 'Write'), at(resumed, T0 + 60)), false);
+  told('KWB-655: and another id writing there is still told', call(post('new1', { file_path: `${wt('rooms')}/c.cpp` }, 'Write'), at(resumed, T0 + 90)), true);
+  // KWB-656: the two looks that claimed other agents' worktrees
+  for (const [name, looked] of [
+    ['chorus', "git log --oneline -1 | cut -c1-100; ls out/*.txt | xargs -n1 basename; git show HEAD:d.md | grep -n 'round 12' | tail -6"],
+    ['rooms2', 'cat times.txt; ls -l *.part; date +%T; B=/x/e; ls $B | grep bar; for f in *-R7.txt; do n=${f%-R7.txt}; [ $n = bar ] && continue; r=$B/$n; echo "$n"; diff <(sed s/R6/S/g $r) <(sed s/R7/S/g $f) | grep -c x; done; cat k.py'],
+  ] as const) {
+    const seen: GuardState = {};
+    call(post('union', { command: `cd ${wt(name)} && ${looked}` }), at(seen, T0));
+    told(`KWB-656: ${name}: looks claim nothing, so the worktree's own agent is not told`, call(post('owner', { file_path: `${wt(name)}/a.py` }, 'Write'), at(seen, T0 + 60)), false);
+  }
+  rows.push(['KWB-656: xargs of a program that writes is no look', readOnlyCommand('ls | xargs rm -f'), false]);
+  rows.push(['KWB-656: date -s writes', readOnlyCommand('cd x && date -s 12:00'), false]);
+  rows.push(['KWB-656: a loop that runs a build is no look', readOnlyCommand('for f in a b; do make $f; done'), false]);
   // KWB-316: a look with a quoted pipe is a look; a fresh agent's first call is not quiet; a Read claims nothing
   rows.push(['KWB-316: a grep whose quoted pattern holds a pipe only looks', readOnlyCommand("cd x && grep -n 'a\\|b' f.cpp"), true]);
   told("KWB-316: an agent's first call in a worktree made from an old commit is not quiet",
