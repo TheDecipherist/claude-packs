@@ -31,6 +31,7 @@ export function placeOf(projectDir: string, env: Env): Place {
 /** What the guard remembers between calls, per agent and per worktree. */
 export interface GuardState {
   starts?: Record<string, number>;                 // tool call id -> when it started
+  inputs?: Record<string, string>;                 // tool call id -> what a measurement read, at its start (KWB-645)
   looked?: number;                                 // when the machine was last looked at
   seen?: Record<string, number>;                   // agent -> when it last ran anything
   session?: Record<string, string>;                // agent -> the session its last call was made in (KWB-387)

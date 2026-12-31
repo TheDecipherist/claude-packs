@@ -3,7 +3,8 @@
 //
 // PreToolUse + PostToolUse on every tool, for the session and every agent it starts. After a call it tells the caller
 // (exit 2 on PostToolUse: the call has run, nothing is blocked, the words reach the agent) when:
-//   1. THE CALL ITSELF TOOK LONG: more than SLOW_CALL_MIN minutes (a question to the user never counts);
+//   1. THE CALL ITSELF TOOK LONG: more than SLOW_CALL_MIN minutes (a question to the user never counts): it owes a logged fast
+//      form, and a measurement run again over unchanged inputs a cache (KWB-644, KWB-645: fast-form-owed asks at the turn's end);
 //   2. SOMETHING ON THE MACHINE IS SLOW (looked at once a minute at most): a panel export older than EXPORT_MIN, more than
 //      CHROME_MAX headless Chromes or one older than CHROME_MIN, whoever started them; and, among the processes this session
 //      started (lib/own-processes.mts, KWB-87: unattended sessions were told to kill the runners that started them), a build
@@ -27,6 +28,7 @@ import type { GitGuards } from './lib/remote-heads.mts';
 import { cutHeredocs } from './lib/shell-lex.mts';
 import { isRecord, parseJson } from './lib/json.mts';
 import type { WorktreeCase } from './lib/selftest.mts';
+import { asks, idOf, inputsOf, measures, noteRun } from './lib/slow-calls.mts';
 import { declareShared, worktreeStep } from './lib/time-claims.mts';
 import { diskFindings, scanDisk } from './lib/time-disk.mts';
 import { DEFAULTS, LIMITS, machineFindings } from './lib/time-findings.mts';
@@ -88,14 +90,24 @@ export function run(event: HookEvent, opts: RunOptions): string[] {
         "with run_in_background and wait for its notification; or, if you must poll, make the pattern unable to match itself: pgrep -f '[T]abulaFaceProbe --x'"];
     }
     if (tid) (st.starts ??= {})[tid] = now;
+    const ran = String(input.command ?? '');   // a measurement's inputs are read before it runs: it may write what it read
+    if (tid && event.tool_name === 'Bash' && measures(ran)) (st.inputs ??= {})[tid] = inputsOf(String(event.cwd ?? place.projectRoot), place.env, ran);
     keep();
     return [];
   }
   // 1. the call itself
   const started = tid ? st.starts?.[tid] : undefined;
   if (tid && st.starts) delete st.starts[tid];
-  if (started !== undefined && !WAITS_BY_DESIGN.has(event.tool_name ?? '') && (now - started) / 60 > LIMITS.slowCall) {
-    said.push(`this call took ${((now - started) / 60).toFixed(0)} min (more than ${LIMITS.slowCall}): \`${String(input.command ?? event.tool_name ?? '').slice(0, 80)}\`. Find what made it slow before running it again; never wait on it as normal`);
+  const inputs = st.inputs?.[tid] ?? '';
+  if (tid && st.inputs) delete st.inputs[tid];
+  if (started !== undefined && !WAITS_BY_DESIGN.has(event.tool_name ?? '')) {
+    const command = String(input.command ?? event.tool_name ?? '');
+    // kept for the turn's end (lib/slow-calls.mts); a governed command is kept by `governed` itself
+    const row = rows === null && !/\b(?:governed|buildq)\.m?js\b/.test(command)
+      ? noteRun(String(event.cwd ?? place.projectRoot), { command, seconds: now - started, inputs, at: now * 1000 }) : null;
+    if ((now - started) / 60 > LIMITS.slowCall) {
+      said.push(`this call took ${((now - started) / 60).toFixed(0)} min (more than ${LIMITS.slowCall}): \`${command.slice(0, 80)}\`. It owes a logged fast form: name ${row?.id ?? idOf(command)} in a bug entry, and never wait on it as normal`);
+    } else if (row?.why === 'repeat') said.push(`${asks(row)}: name ${row.id} in a bug entry`);
   }
   // 2. the machine, once a minute at most: looked at in a process of its own (W8.3: `ps` and a git call per worktree are 40 to 500 ms),
   //    the finding said by the event after it. A selftest hands its own table and looks at once.

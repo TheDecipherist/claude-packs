@@ -10,6 +10,7 @@ import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { readJson, writeJson } from './json.mts';
 import { ownProcesses, processTable } from './own-processes.mts';
+import { SLOW_S, idOf, measures, noteRun, owed } from './slow-calls.mts';
 import { machineFindings } from './time-findings.mts';
 import type { Finding, Row, TimeCfg } from './time-findings.mts';
 import { lastCommitMin, unsavedNow } from './time-state.mts';
@@ -35,7 +36,9 @@ const asTime = (minutes: number | null, now: number): number | null => (minutes 
 
 export function takeLook(place: Place, ask: LookAsk, now: number): number {
   const table = processTable();
-  const findings = machineFindings(table.map((r): Row => [r.pid, r.age, r.cmd]), ownProcesses(table, ask.sessionPid), ask.cfg);
+  const own = ownProcesses(table, ask.sessionPid);
+  const findings = machineFindings(table.map((r): Row => [r.pid, r.age, r.cmd]), own, ask.cfg);
+  noteStillRunning(place.projectRoot, table, own, now);
   const before = readLook(place);
   const unsaved: MachineSnapshot['unsaved'] = { ...before?.unsaved };
   const commit: MachineSnapshot['commit'] = { ...before?.commit };
@@ -45,6 +48,16 @@ export function takeLook(place: Place, ask: LookAsk, now: number): number {
   }
   try { mkdirSync(place.stateDir, { recursive: true }); writeJson(lookFile(place), { at: now, findings, unsaved, commit } satisfies MachineSnapshot); } catch { /* next time */ }
   return 0;
+}
+
+/** A test run or a measurement of this session's still running past five minutes is kept too, however it was started: a background
+ *  judge ends no tool call of its own (KWB-644). Kept once: an entry that names its id answers it. */
+function noteStillRunning(root: string, table: readonly { pid: number; age: number; cmd: string }[], own: ReadonlySet<number> | null, now: number): void {
+  const kept = new Set(owed(root).map((r) => r.id));
+  for (const { pid, age, cmd } of table) {
+    if (age <= SLOW_S || (own && !own.has(pid)) || !(measures(cmd) || /^\S*ctest\b/.test(cmd))) continue;
+    if (!kept.has(idOf(cmd))) { noteRun(root, { command: cmd, seconds: age, inputs: '', at: now * 1000 }); kept.add(idOf(cmd)); }
+  }
 }
 
 /** Starts the look detached, so the event never waits on it; `self` is the hook's own file, run with `--look`. */

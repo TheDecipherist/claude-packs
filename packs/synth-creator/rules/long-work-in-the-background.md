@@ -9,6 +9,7 @@ Always do:
 - When `time-guard` says something is slow, look at it now: find what is running, say so, and stop it if it is not needed.
 - Commit an agent's work when `time-guard` says it has gone unsaved.
 - Give every shell-out to a browser or renderer a deadline, and check the artefact it should have made before believing its error.
+- Log every call that ran past five minutes in a bug entry that names the id `time-guard` gives it, with its fast form; and cache a measurement by a key of its inputs, never run it again over unchanged ones (`fast-form-owed` asks at the turn's end).
 - After each batch, list the calls that ran past five minutes, group them by kind and fix the cause (a test with no fast form, a cache that misses, a build of too much), not the one case.
 
 Never do:

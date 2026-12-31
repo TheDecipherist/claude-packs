@@ -13,6 +13,7 @@ import { basename } from 'node:path';
 import { constants } from 'node:os';
 import { adopt, free, grantWhenFree, machineHost } from '../hooks/lib/governor.mts';
 import { holdGroup } from '../hooks/lib/governor-hold.mts';
+import { asks, inputsOf, measures, noteRun } from '../hooks/lib/slow-calls.mts';
 import type { Answer, GovernorHost, Grant, JobKind } from '../hooks/lib/governor.mts';
 import { DEFAULT_WANT } from '../hooks/lib/governor-budget.mts';
 import { isKind } from '../hooks/lib/governor-store.mts';
@@ -138,12 +139,18 @@ export async function governed(args: readonly string[], caller: GovernedCaller, 
     adopt(host, grant.id, pgid);
     if (caller.platform !== 'win32' && caller.env['CLAUDE_PACKS_HOLD'] !== '0') release = holdGroup(pgid, grant.slots);
   };
+  // a long run, or a measurement run again over the same inputs, is kept for the turn's end (KWB-644, KWB-645)
+  const ran = p.command.join(' ');
+  const inputs = measures(ran) ? inputsOf(caller.cwd, caller.env, ran) : '';
+  const since = host.now();
   try {
     const command = lowPriority(withFlags(p.command, grant), caller.platform);
     return await runGroup(command, grantedEnv(caller.env, grant), caller.cwd, started);
   } finally {
     release();
     free(host, grant.id);
+    const row = noteRun(project, { command: ran, seconds: (host.now() - since) / 1000, inputs });
+    if (row?.why) caller.say(`governed: ${asks(row)}: name ${row.id} in a bug entry`);
   }
 }
 

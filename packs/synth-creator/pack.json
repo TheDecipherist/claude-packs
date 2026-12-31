@@ -92,6 +92,7 @@
     "hooks/stage-guard.mts": [
       "test/hooks/synth-creator/stage-guard.test.mts"
     ],
+    "hooks/fast-form-owed.mts": ["test/hooks/synth-creator/fast-form-owed.test.mts"],
     "hooks/time-guard.mts": [
       "test/hooks/synth-creator/time-guard.test.mts"
     ],
@@ -228,6 +229,13 @@
             "order": 10,
             "asyncRewake": true,
             "timeout": 1000
+          },
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/fast-form-owed.mjs\"",
+            "role": "judge",
+            "order": 45,
+            "timeout": 10
           },
           {
             "type": "command",
