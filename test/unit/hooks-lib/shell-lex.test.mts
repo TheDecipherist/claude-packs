@@ -11,6 +11,12 @@ test('simpleCommands splits where the shell does, never in a quote, and keeps a 
   assert.deepEqual(simpleCommands('cmake --preset dev \\\n  -DA=1 > out.txt 2>&1'), [['cmake', '--preset', 'dev', '-DA=1']]);
 });
 
+test("a process substitution runs its own command, and the outer command's words go on after it (KWB-653)", () => {
+  assert.deepEqual(simpleCommands('diff <(grep -v x build/e/a.txt) build/e/b.txt'), [['grep', '-v', 'x', 'build/e/a.txt'], ['diff', 'build/e/b.txt']]);
+  assert.deepEqual(simpleCommands('while read l; do echo "$l"; done < <(ls w) build/x'), [['while', 'read', 'l'], ['do', 'echo', '$l'], ['ls', 'w'], ['done', 'build/x']]);
+  assert.deepEqual(simpleCommands('cat f > >(tee log) build/x'), [['tee', 'log'], ['cat', 'f', 'build/x']]);
+});
+
 test('commandsIn follows every cd in order, whatever joins it (KWB-322)', () => {
   assert.deepEqual(commandsIn('cd /w/wt; ls; cd out && make', '/p', '/h').map((r) => r.cwd), ['/w/wt', '/w/wt/out']);
   assert.deepEqual(commandsIn('cd ~/x || exit; pwd', '/p', '/h').map((r) => r.cwd), ['/h/x', '/h/x']);

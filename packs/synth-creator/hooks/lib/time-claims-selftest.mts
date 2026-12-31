@@ -126,6 +126,17 @@ export function extraRows(rows: VerdictRow[], dir: string, call: Call): void {
   told('KWB-450: a second agent writing in a worktree its brief declares shared is not told it is used by another', call(post('r2', { file_path: `${ours('W18VC')}/b.md` }, 'Write'), at(shared, T0 + 20)), false);
   call(post('r3', { file_path: `${wt('other')}/c.md` }, 'Write'), at(shared, T0 + 26));
   told('KWB-450: a worktree with no declaration still tells the second agent', call(post('r4', { file_path: `${wt('other')}/d.md` }, 'Write'), at(shared, T0 + 30)), true);
+  // KWB-654: a look claims nothing, so it never makes the worktree's own agent "another"; a resumed agent keeps its id and its claim
+  const own: GuardState = {};
+  const looks = `cd ${wt('b2949')} && git reflog show --date=iso HEAD | head -15; echo ---; git reflog show work/x | tail -8`;
+  call(post('kitAgent', { command: looks }), at(own, T0));
+  told('KWB-654: the agent whose worktree another only ran git reflog in is not told it is used', call(post('dyn', { file_path: `${wt('b2949')}/a.py` }, 'Write'), at(own, T0 + 60)), false);
+  told('KWB-654: and resumed later under the same id it is not told either', call(post('dyn', { command: `cd ${wt('b2949')} && make` }), at(own, T0 + 3 * MINUTE_S)), false);
+  told('KWB-654: a second live agent that writes there, on whatever branch, still is', call(post('two', { command: `cd ${wt('b2949')} && git switch -c other` }), at(own, T0 + 4 * MINUTE_S)), true);
+  rows.push(['KWB-654: reflog, ps, sed -n, rev-list and the load question only look',
+    readOnlyCommand('cd x && git reflog; git rev-list -1 HEAD; ps aux | sed -n 1,5p; node /p/.claude/tools/load.mjs ask --for test'), true]);
+  rows.push(['KWB-654: expiring a reflog writes', readOnlyCommand('cd x && git reflog expire --all'), false]);
+  rows.push(['KWB-654: sed -i writes', readOnlyCommand("cd x && sed -i 's/a/b/' f"), false]);
   // KWB-652: a worktree is its absolute path; another repository's worktree of the same name is another worktree
   const two: GuardState = {};
   const lib = '/y/.claude/worktrees/wsp-rooms';

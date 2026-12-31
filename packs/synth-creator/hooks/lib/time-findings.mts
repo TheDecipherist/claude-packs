@@ -68,8 +68,16 @@ export function machineFindings(rows: readonly Row[], own: ReadonlySet<number> |
 }
 
 // A command that only looks: every segment starts with a read-only program (a `cd` first is only where), no redirect.
-const LOOKS: ReadonlySet<string> = new Set(['ls', 'cat', 'head', 'tail', 'grep', 'rg', 'find', 'wc', 'stat', 'pwd', 'echo', 'file', 'diff', 'du', 'tree', 'sort', 'cut', 'awk']);
-const GIT_LOOKS: ReadonlySet<string> = new Set(['status', 'log', 'diff', 'show', 'branch', 'rev-parse', 'ls-files', 'ls-remote', 'worktree', 'remote', 'blame']);
+const LOOKS: ReadonlySet<string> = new Set(['ls', 'cat', 'head', 'tail', 'grep', 'rg', 'find', 'wc', 'stat', 'pwd', 'echo', 'file', 'diff', 'du', 'tree', 'sort', 'cut', 'awk', 'ps', 'uptime', 'cmp', 'shasum', 'jq', 'which', 'uniq']);
+const GIT_LOOKS: ReadonlySet<string> = new Set(['status', 'log', 'diff', 'show', 'branch', 'rev-parse', 'ls-files', 'ls-remote', 'worktree', 'remote', 'blame',
+  'rev-list', 'describe', 'cat-file', 'for-each-ref', 'ls-tree', 'merge-base', 'show-ref', 'shortlog', 'grep']);
+
+/** The looks that depend on their arguments (KWB-654): a reflog that is shown, a sed that edits no file, the governor's answer. */
+function looksWith(w: readonly string[], subcommand: string): boolean {
+  if (w[0] === 'git' && subcommand === 'reflog') return !w.some((a) => a === 'expire' || a === 'delete' || a === 'drop');
+  if (w[0] === 'sed') return !w.some((a) => /^(?:-[a-zA-Z]*i|--in-place)/.test(a));
+  return w[0] === 'node' && /(?:^|\/)load\.mjs$/.test(w[1] ?? '') && w[2] === 'ask';
+}
 
 // Read with the shell's own quoting (KWB-316: `grep -n 'A\|B'` was split at its quoted pipe, and the look counted as a write).
 export function readOnlyCommand(cmd: string): boolean {
@@ -78,6 +86,6 @@ export function readOnlyCommand(cmd: string): boolean {
   const commands = simpleCommands(cmd).filter((w) => w[0] !== 'cd');
   return commands.length > 0 && commands.every((w) => {
     const subcommand = w.find((a, i) => i && !a.startsWith('-') && w[i - 1] !== '-C') ?? '';
-    return LOOKS.has(w[0] ?? '') || (w[0] === 'git' && GIT_LOOKS.has(subcommand));
+    return LOOKS.has(w[0] ?? '') || (w[0] === 'git' && GIT_LOOKS.has(subcommand)) || looksWith(w, subcommand);
   });
 }

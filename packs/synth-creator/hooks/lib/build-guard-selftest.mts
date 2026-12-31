@@ -41,6 +41,10 @@ const OFFENDING: readonly Plant[] = [
   ['for n in a b; do echo "$n now $(node h.mjs --key $n) report $(python3 -c "import json;print(json.load(open(\'build/evidence/app/$n.json\'))[\'code\'])")"; done', false],
   ['python3 -c "open(\'build/x.json\')"', false], ['cat build/x.json', false], ['jq . build/x.json', false],
   ['echo "$(cat build/x.json) and $(jq -r \'.a\' \"build/y.json\")"', false],
+  // KWB-653: a path after a process substitution is the outer command's argument; a reading tool's argument is never a program
+  ['diff build/evidence/a.txt build/evidence/b.txt', false], ['diff <(grep -v x build/evidence/j2.txt) build/evidence/j.txt', false],
+  ['cmp <(head -3 a) build/evidence/b.bin', false], ['wc -l < <(cat a) build/evidence/b.txt', false],
+  ['diff <(build/dev/x) a.txt', true], ['./build/bin/test_x', true], ['timeout 60 build/foo', true],
   ['build/dev/x', true], ['./build/dev/x', true], ['echo $(build/dev/x)', true], ['a && build/dev/x', true], ['timeout 60 build/dev/x', true],
   ['for i in 1 2; do build/dev/x; done', true], ['echo "r: $(build/dev/x)"', true],
 ];
