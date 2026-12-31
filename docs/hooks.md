@@ -161,7 +161,7 @@ This project has no working language server for Go, so finding a definition or a
 ## Every hook
 
 <!-- generated:all-hooks:start -->
-81 hooks in 10 packs.
+82 hooks in 10 packs.
 
 **audio-core**
 
@@ -266,6 +266,7 @@ This project has no working language server for Go, so finding a definition or a
 - [`build-guard`](catalog/hooks/synth-creator/build-guard.md): 
 - [`time-guard`](catalog/hooks/synth-creator/time-guard.md): 
 - [`idle-wake`](catalog/hooks/synth-creator/idle-wake.md): 
+- [`fast-form-owed`](catalog/hooks/synth-creator/fast-form-owed.md): Sends a turn back once when a run past five minutes, or a measurement over unchanged inputs, has no bug entry naming its fast form or cache key
 - [`fault-logged`](catalog/hooks/synth-creator/fault-logged.md): Sends a turn back once when its reply admits a fault that no bug log entry records
 - [`user-asks`](catalog/hooks/synth-creator/user-asks.md): 
 - [`build-sweep`](catalog/hooks/synth-creator/build-sweep.md): 

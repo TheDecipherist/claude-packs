@@ -98,10 +98,10 @@ There is nothing to set up. `init` and `update` put the right binary in your cac
 ### Everything added since 1.8.2
 
 <!-- generated:new-since:start -->
-New since 1.8.2: 37 hooks, 93 rules, 8 lesson checks, 71 skills, and 1 pack (`admiral`).
+New since 1.8.2: 38 hooks, 93 rules, 8 lesson checks, 71 skills, and 1 pack (`admiral`).
 
 <details>
-<summary><b>37 new hooks</b></summary>
+<summary><b>38 new hooks</b></summary>
 
 **audio-core**
 
@@ -150,6 +150,7 @@ New since 1.8.2: 37 hooks, 93 rules, 8 lesson checks, 71 skills, and 1 pack (`ad
 **synth-creator**
 
 - `app-proof`: Refuses to tick, finish or land a synth step that changed the app until fresh proofs exist from the app the user opens
+- `fast-form-owed`: Sends a turn back once when a run past five minutes, or a measurement over unchanged inputs, has no bug entry naming its fast form or cache key
 - `fault-logged`: Sends a turn back once when its reply admits a fault that no bug log entry records
 
 </details>

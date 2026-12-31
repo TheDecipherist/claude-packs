@@ -44,6 +44,7 @@ export const PACK_CASES: Record<string, PackCase> = {
   'firmware-out-of-git.mjs': await caseOf('firmware-out-of-git.mjs'),
   'emulator-in-the-library.mjs': await caseOf('emulator-in-the-library.mjs'),
   'recordings-guard.mjs': await caseOf('recordings-guard.mjs'),
+  'fast-form-owed.mjs': await caseOf('fast-form-owed.mjs'),
   'catalog-entry-exists.mjs': await caseOf('catalog-entry-exists.mjs'),
   'release-lock.mjs': await caseOf('release-lock.mjs'),
   'census-first.mjs': await caseOf('census-first.mjs'),

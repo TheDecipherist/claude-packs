@@ -29,6 +29,20 @@ test('a gate variable that points into a worktree is red, and one at the recordi
   assert.match(recordingsProblems(inside, {}).join(), /is inside the repo/);
 });
 
+// KWB-647: only what configures a gate now is read; a recorded log of an old run is past evidence.
+test('a worktree path in recorded evidence or a log passes; the same in a gate file is red', () => {
+  const line = `DVSYNTHGT_VOICE_RUNS=/p/${TREES}/b/out\n`;
+  const past = ['build/evidence/x.txt', 'build/evidence/x.cmake', 'tests/run.log', 'docs/x.txt', 'out.txt'];
+  assert.deepEqual(recordingsProblems(repo(Object.fromEntries(past.map((path) => [path, line]))), {}), []);
+  const gates = [
+    'tests/x.cmake', 'CMakeLists.txt', 'CMakePresets.json', 'tests/run.sh', 'tools/gate.py', 'package.json',
+    '.claude/layout.json',
+  ];
+  for (const path of gates) {
+    assert.match(recordingsProblems(repo({ [path]: line }), {}).join(), /VOICE_RUNS points inside/, path);
+  }
+});
+
 test('a path that holds the recordings, or lies in them, is reached', () => {
   assert.equal(reaches('/a/captures/run', '/a/captures'), true);
   assert.equal(reaches('/a', '/a/captures'), true);
