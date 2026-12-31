@@ -25,6 +25,12 @@ The measurements, how the Go proxy works and everything added since 1.8.2: [What
 The last five releases: what was added, changed, fixed and made faster.
 
 <!-- generated:changelog:start -->
+**2.1.51** (2026-12-31)
+
+- Added: reverse-engineering: recordings live in one folder outside the repo (layout.json "recordings"): the rule, the recordings-guard hook, doctor red for a record variable pointing into a worktree, and no clean-up (build-sweep, the delete guard, clean, prune-builds, clear-scratch) touches that folder (KWB-641)
+- Changed: base, the warm daemon: its idle memory bound is 140 MB (was 130), by the user's decision; the pool stays at 4 warm workers. It read 129 to 130 MB on the last release and 129 to 131 MB on the change after it (KWB-646)
+- Fixed: synth-creator, time-guard: generated caches (__pycache__, *.pyc, .pytest_cache, node_modules) are no unsaved work (KWB-643)
+
 **2.1.50** (2026-12-31)
 
 - Fixed: base, file-size-guard: a git-ignored file, such as a script in out/scratch, is not held to the line limit (KWB-639)
@@ -55,12 +61,6 @@ The last five releases: what was added, changed, fixed and made faster.
 - Added: base, git-guard: credential.helper store, and an echo, printf, cat or tee of a token into git's config or a credentials file, are refused (KWB-627)
 - Fixed: base, git-guard: a push of a branch whose name holds a word such as config is no longer refused as a token stored in a config file (KWB-627)
 - Fixed: base, git-guard: the end-of-session check asks only for a push the guard itself takes; one it would refuse is told to the user instead (KWB-627)
-
-**2.1.46** (2026-12-30)
-
-- Added: audio-core: `design/time.json`, the time destinations manifest every audio project keeps (each timed parameter and block: rhythm or timbre, host then internal then MIDI, divisions, default, probe); `init` writes it and its first probe into a new project and `doctor` fails an audio project without them (KWB-625).
-- Added: audio-core: the tool `sync-probe`: the project renders a case, the kit judges it in audio at the clock's absolute beats (90, 120, 140 BPM, a tempo change with no click, a transport jump, internal, MIDI clock, a planted dead clock) (KWB-625).
-- Fixed: audio-core: sync was rules without enforcement, and is now built in and gated: `time-law` refuses a timed part with no row or a rhythm block off the one clock, `time-gate` refuses a landing or a release without a passing probe for every rhythm row; both are on by default. An existing project: write `design/time.json` (a row for every timed parameter and block), name its renderer under "render", run `sync-probe.mjs --all`, commit the reports, and put each rhythm block on `core::CoreHost` (KWB-625).
 
 Every release: [CHANGELOG.md](https://github.com/TheDecipherist/claude-packs/blob/main/CHANGELOG.md).
 <!-- generated:changelog:end -->
