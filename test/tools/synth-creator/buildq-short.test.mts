@@ -1,7 +1,7 @@
 // buildq under a full machine (KWB-692, vsynthgt KF-1939): test runs held every slot and a one-file rebuild waited 559 s, its quick start
 // and the two-minute floor both cut to the slots left open. A short build starts at once whatever runs, any build's wait is bounded and
 // a wait that reaches the bound is logged with its cause, and --status names who holds the slots. Planted: 8 cores, every slot taken.
-import { chmodSync } from 'node:fs';
+import { chmodSync, cpSync } from 'node:fs';
 import { assert, fresh, join, readFileSync, spawnSync, test } from '../../kit-cli.mts';
 import { put } from '../../../packs/base/hooks/lib/files.mts';
 import { plantGovernorJobs } from '../../governor-plant.mts';
@@ -37,7 +37,9 @@ const buildq = (governor: string, args: readonly string[]) =>
 test('a build of four compiles starts at once while a compile and a test hold every slot, the machine loaded (KWB-692)', () => {
   const governor = full();
   folderWith(governor, 4);
+  const began = Date.now();
   const r = buildq(governor, [join(BIN, 'cmake'), '--build', 'out']);
+  assert.ok(Date.now() - began < 5000, 'started within 5 s');
   assert.equal(r.stdout.trim(), 'built', r.stderr);
   assert.match(r.stderr, /buildq: 2 jobs/);
 });
@@ -75,4 +77,19 @@ test('a whole build waits no longer than the bound, and the wait is logged with 
   assert.match(logged, /waited \d+ s .*make -s/);
   assert.match(logged, /slots in use|over the ceiling/);
   assert.match(logged, /python3 judge\.py/);
+});
+
+test('a worktree on an older kit builds through the main checkout\'s newer buildq (KWB-694)', () => {
+  const governor = full();
+  const main = fresh('buildq-main-');
+  put(join(main, '.git', 'worktrees', 'old', 'commondir'), '../..\n');
+  put(join(main, '.claude', 'claude-packs.lock.json'), '{"kit":"9.0.0"}\n');
+  put(join(main, '.claude', 'tools', 'buildq.mjs'), 'console.log(`newer ${process.argv.slice(2).join(" ")}`);\n');
+  const old = join(main, 'old');
+  put(join(old, '.git'), 'gitdir: ../.git/worktrees/old\n');
+  cpSync(join(fixture('synth-creator'), '.claude'), join(old, '.claude'), { recursive: true });
+  put(join(old, '.claude', 'claude-packs.lock.json'), '{"kit":"1.0.0"}\n');
+  const r = spawnSync('node', [join(old, '.claude', 'tools', 'buildq.mjs'), 'make', '-s'],
+    { encoding: 'utf8', env: envOf(governor), cwd: old, timeout: 8000 });
+  assert.equal(r.stdout.trim(), 'newer make -s', r.stderr);
 });

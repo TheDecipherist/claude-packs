@@ -26,7 +26,13 @@ export function parallelWaitsSelftest(hookUrl: string): number {
   const sh = (cmd: string): number | null => runHook(hookFile, dir, bashOf(cmd)).status;
   const py = spawnSync('python3', ['-I', '-c', 'pass']).status === 0 ? 2 : 0;
   const go = goFound(process.env) === null ? 0 : 2;
+  // the advice names the governor's share, never every core (KWB-695)
+  const advice = (cmd: string): string => runHook(hookFile, dir, bashOf(cmd)).stderr;
+  const said = advice('for f in a.py b.py; do python3 tools/j.py "$f"; done') + advice('ctest --test-dir build -R unit');
   const rows: VerdictRow[] = [
+    ['KWB-695: the advice runs a loop at the governor\'s share', said.includes('xargs -P "$CLAUDE_PACKS_TEST_CORES"'), true],
+    ['KWB-695: the advice names governed, which gives the share', said.includes('governed.mjs'), true],
+    ['KWB-695: the advice never names every core', said.includes('nproc'), false],
     ['JS: an await in a for loop', run('src/a.ts', JS_LOOP), 2],
     ['JS: the loop marked in turn', run('src/a.ts', marked('//', JS_LOOP, 'for (')), 0],
     ['JS: for await over a stream', run('src/a.ts', 'for await (const c of stream) {\n  await handle(c);\n}\n'), 0],

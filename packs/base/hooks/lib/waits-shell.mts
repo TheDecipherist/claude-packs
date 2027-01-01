@@ -12,10 +12,13 @@ import type { Found, Wait, WaitReader } from './waits.mts';
 import { withFix } from './waits.mts';
 
 const FIXES = {
-  loop: 'run the items at once: `printf "%s\\n" "${items[@]}" | xargs -P "$(nproc)" -I{} <cmd> {}`, or `<cmd> "$x" &` in the ' +
-    'loop and one `wait` after it',
-  command: 'run the work at once: `pytest -n auto` (pytest-xdist), `ctest -j "$(nproc)"`, `cmake --build <dir> -j`, ' +
-    '`go test` with its default -p, `node --test` with its default concurrency',
+  loop: 'run the items at once, as many as the load governor grants and never every core: run the script as ' +
+    '`node .claude/tools/governed.mjs --for test --want <n> -- bash <script>` and in it ' +
+    '`printf "%s\\n" "${items[@]}" | xargs -P "$CLAUDE_PACKS_TEST_CORES" -I{} <cmd> {}`',
+  command: 'run the work at once, on the governor\'s share and never every core: `<n>` is what ' +
+    '`node .claude/tools/load.mjs ask --for test` gives (`ctest -j <n>`, `cmake --build <dir> -j <n>`, `pytest -n <n>` ' +
+    'with pytest-xdist), and `$CLAUDE_PACKS_TEST_CORES` in a script run through `governed.mjs`; `go test` with its ' +
+    'default -p and `node --test` with its default concurrency are cut to the share by `governed`',
   row: 'start both with `&`, then one `wait`', test: 'run the tests beside each other',
 } as const;
 

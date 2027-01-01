@@ -45,9 +45,11 @@ A write followed by a read of the same thing is dependent even when no variable 
 | JavaScript, TypeScript | `Promise.all(items.map(async ...))`, a bounded pool | `worker_threads`, or child processes |
 | Python | `ThreadPoolExecutor().map` | `ProcessPoolExecutor`, `multiprocessing.Pool`, numpy |
 | Go | goroutines, `sync.WaitGroup`, `errgroup` with `SetLimit` | the same |
-| Shell | `xargs -P "$(nproc)"`, `&` and one `wait` | the same |
+| Shell | `xargs -P "$CLAUDE_PACKS_TEST_CORES"`, `&` and one `wait` | the same |
 
-Test runners and builds: `pytest -n auto`, `node --test` at its default concurrency, `go test` at its default `-p` and `t.Parallel()`, `ctest -j "$(nproc)"`, `cmake --build <dir> -j`. Bound the workers by what the governor gives (`node .claude/tools/load.mjs ask`), never by a fixed number past it.
+Test runners and builds: `pytest -n <n>`, `node --test` at its default concurrency, `go test` at its default `-p` and `t.Parallel()`, `ctest -j <n>`, `cmake --build <dir> -j <n>`.
+
+The number of workers is the load governor's share, never the machine's core count (`nproc`) and never a fixed number past the share: `<n>` is what `node .claude/tools/load.mjs ask` gives. A script that fans out runs as `node .claude/tools/governed.mjs --want <n> -- bash <script>` and reads `$CLAUDE_PACKS_TEST_CORES`, the cores it was granted.
 
 Keep output in input order (collect by index, or `map`, which keeps order), so a report or a file is the same as before.
 

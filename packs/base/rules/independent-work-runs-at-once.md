@@ -11,8 +11,9 @@ Always do:
   - JavaScript and TypeScript: `await Promise.all(items.map(...))`, `Promise.allSettled` where a partial failure is fine, a bounded pool where a rate limit applies.
   - Python: `concurrent.futures.ThreadPoolExecutor` for subprocesses and I/O, a `ProcessPoolExecutor` (or `multiprocessing`) for Python CPU work, `asyncio.gather` for awaits.
   - Go: a goroutine per item with a `sync.WaitGroup`, or an `errgroup.Group` (`SetLimit` for a bound); `t.Parallel()` in every test that shares nothing.
-  - Shell: `xargs -P "$(nproc)"`, or `cmd &` in the loop and one `wait` after it.
-  - Test runners and builds: `pytest -n auto` (pytest-xdist), `node --test` at its default concurrency, `go test` at its default `-p`, `ctest -j "$(nproc)"`, `cmake --build <dir> -j`.
+  - Shell: `xargs -P "$CLAUDE_PACKS_TEST_CORES"` in a script run through `node .claude/tools/governed.mjs`, or `cmd &` for at most that many and one `wait` after them.
+  - Test runners and builds: `pytest -n <n>` (pytest-xdist), `node --test` at its default concurrency, `go test` at its default `-p`, `ctest -j <n>`, `cmake --build <dir> -j <n>`.
+- Size the parallel run by the load governor's share, never by the machine's core count: `<n>` is what `node .claude/tools/load.mjs ask` gives, and `$CLAUDE_PACKS_TEST_CORES` inside a governed job.
 - Make a per-item loop of interpreted code (per sample, per pixel, per row) vectorised or compiled when it is what the run's time goes to: measure first, then change only that loop.
 - Batch many writes or calls into one where the service has the form (a bulk write, a batch API).
 - Where the work must stay in turn (order matters, state is shared, a rate limit applies, a timing is measured), say why on the line or the line above, in that language's comment: `// in turn: <why>`, `# in turn: <why>`. On a command, anywhere in it.

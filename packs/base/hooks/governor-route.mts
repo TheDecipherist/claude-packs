@@ -4,11 +4,14 @@
 //                        and runs with the concurrency it was granted. Claude Code checks its permission rules against the rewritten
 //                        command; no permissionDecision is given, so the user's own rules still decide. A light command, a command
 //                        already governed and a pipe whose heavy part is not first are left alone.
+//                        A queue tool (buildq, governed, load) of a worktree on an older kit is swapped for the main
+//                        checkout's newer one (lib/queue-tool.mts, KWB-694).
 //   PreToolUse Agent     an agent's start holds one slot (lib/governor-agents.mts), waiting for one when the budget is full, and is
 //                        refused with the governor's answer when none comes in time.
 //   SubagentStop         the session's oldest agent slot is freed.
 // The governor's state is the machine's (the user's cache folder), never the project's: this hook writes nothing in the project.
 import { existsSync } from 'node:fs';
+import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { readText } from './lib/files.mts';
 import { agentSlot, AGENT_WAIT_MS, freeAgentSlot } from './lib/governor-agents.mts';
@@ -18,6 +21,7 @@ import type { DeclaredHeavy } from './lib/heavy-commands.mts';
 import { readLayout } from './lib/layout.mts';
 import { isMain, runAsHook } from './lib/hook-log.mts';
 import { claudeRoot } from './lib/project.mts';
+import { newerQueueTool, swapQueueTools } from './lib/queue-tool.mts';
 import { bashStep } from './lib/selftest.mts';
 import type { WorktreeCase } from './lib/selftest.mts';
 import type { Hook, HookContext, HookEvent, Verdict } from './lib/types.d.mts';
@@ -30,7 +34,7 @@ const AGENT_TOOLS = new Set(['Agent', 'Task']);
 function governedTool(ctx: HookContext): string | null {
   for (const root of [claudeRoot(ctx.projectDir, ctx.cwd, ctx.cwd), ctx.projectDir]) {
     const tool = join(root, TOOL);
-    if (existsSync(tool)) return tool;
+    if (existsSync(tool)) return newerQueueTool(tool) ?? tool;
   }
   return null;
 }
@@ -47,9 +51,12 @@ function declaredHeavy(root: string): DeclaredHeavy[] {
 function route(event: HookEvent, ctx: HookContext): Verdict {
   const input = event.tool_input ?? {};
   const command = typeof input['command'] === 'string' ? input['command'] : '';
-  const tool = command === '' ? null : governedTool(ctx);
-  const routed = tool === null ? null : routeCommand(command, tool, declaredHeavy(ctx.projectDir),
-    (dir, script) => readText(resolve(event.cwd ?? ctx.cwd, dir, script)));
+  const cwd = event.cwd ?? ctx.cwd;
+  const swapped = command === '' ? null : swapQueueTools(command, cwd, ctx.env['HOME'] ?? homedir());
+  const line = swapped ?? command;
+  const tool = line === '' ? null : governedTool(ctx);
+  const routed = (tool === null ? null : routeCommand(line, tool, declaredHeavy(ctx.projectDir),
+    (dir, script) => readText(resolve(cwd, dir, script)))) ?? swapped;
   if (routed === null) return pass;
   return say({ hookSpecificOutput: { hookEventName: 'PreToolUse', updatedInput: { ...input, command: routed } } });
 }

@@ -20,6 +20,12 @@ function rewritten(stdout: string): string {
 export function selftest(): number {
   const dir = scratchProject({ '.claude/tools/governed.mjs': '// planted\n', 'tools/judges.py': 'from concurrent.futures import ProcessPoolExecutor\n', 'tools/one.py': 'print(1)\n' });
   const bare = scratchProject({ 'a.txt': 'x\n' });
+  // a main checkout on a newer kit and a worktree of it on an older one (KWB-694)
+  const lock = (kit: string): string => `{"kit":"${kit}"}\n`;
+  const tools = { '.claude/tools/buildq.mjs': '// planted\n', '.claude/tools/governed.mjs': '// planted\n' };
+  const main = scratchProject({ ...tools, '.claude/claude-packs.lock.json': lock('2.1.60'), '.git/HEAD': 'ref: refs/heads/main\n',
+    '.git/worktrees/old/commondir': '../..\n', 'old/.git': 'gitdir: ../.git/worktrees/old\n', 'old/.claude/claude-packs.lock.json': lock('2.1.54'),
+    'old/.claude/tools/buildq.mjs': '// planted\n', 'old/.claude/tools/governed.mjs': '// planted\n' });
   const before = snapshot(dir);
   const saved = { ...process.env };
   Object.assign(process.env, PLANT, { CLAUDE_PACKS_GOVERNOR_DIR: scratchDir('cp-governor-') });
@@ -40,6 +46,11 @@ export function selftest(): number {
       ['ls is left alone', sh('ls -la'), ''],
       ['a command already governed is left alone', sh(`node ${dir}/.claude/tools/governed.mjs --for test -- npm test`), ''],
       ['a pipe whose heavy part is not first is left alone', sh('cat list | npm test'), ''],
+      ['KWB-694: an older worktree\'s buildq is swapped for the project\'s newer one',
+        sh('cd old && node .claude/tools/buildq.mjs cmake --build out -- -j3', main).includes(`node ${main}/.claude/tools/buildq.mjs cmake`), true],
+      ['KWB-694: a test run in that worktree goes through the newer governed',
+        sh('cd old && npm test', main).includes(`${main}/.claude/tools/governed.mjs`), true],
+      ['the main checkout\'s own buildq stays as written', sh('node .claude/tools/buildq.mjs cmake --build out', main), ''],
       ['a heredoc is left alone', sh("cat <<'EOF' > f\nnpm test\nEOF"), ''],
       ['no governed installed: left alone', sh('npm test', bare), ''],
       ['the first agent takes the one slot', agent('t1'), 0],

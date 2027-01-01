@@ -107,7 +107,8 @@
       "test/tools/synth-creator/docs-current.test.mts"
     ],
     "tools/buildq.mts": [
-      "test/tools/synth-creator/buildq.test.mts"
+      "test/tools/synth-creator/buildq.test.mts",
+      "test/tools/synth-creator/buildq-short.test.mts"
     ],
     "tools/freeze.mts": [
       "test/tools/synth-creator/freeze.test.mts"

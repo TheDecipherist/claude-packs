@@ -11,6 +11,7 @@
 // KWB-662: compiles and links have their own lane (governor-lanes.mts), apart from test runs and everything else; laneOf says which.
 // KWB-692: a build of a few steps starts at once whatever else runs, a dry run takes no cores, and no compile waits past
 // FLOOR_WAIT_MS for cores; a wait that reaches the bound is logged with its cause (waits.log beside the governor's state).
+// KWB-694: a worktree's buildq of an older kit runs the main checkout's newer one.
 // KWB-406: one build of a build folder at a time (build-folder.mts): a second job on the same folder waits for the first.
 // KWB-438: a whole build waits up to two minutes for four cores (build-steps.mts), since it keeps what it starts with. It takes
 // the whole machine with nobody at it, and 80 % with one project working (governor-room.mts).
@@ -21,6 +22,7 @@ import { spawnSync } from 'node:child_process';
 import { appendFileSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { coreBudget, gentle, projectLayout } from '../hooks/lib/core-budget.mts';
 import type { Env } from '../hooks/lib/core-budget.mts';
 import { budgetOf, free, grantWhenFree, inFlight, machineHost } from '../hooks/lib/governor.mts';
@@ -33,6 +35,7 @@ import { watchedHost } from '../hooks/lib/governor-room.mts';
 import { governorDir } from '../hooks/lib/governor-store.mts';
 import type { GovernorState } from '../hooks/lib/governor-store.mts';
 import { FLOOR_WAIT_MS } from '../hooks/lib/governor-policy.mts';
+import { newerQueueTool } from '../hooks/lib/queue-tool.mts';
 import { maskSecrets } from '../hooks/lib/secret-patterns.mts';
 import type { GovernorHost } from '../hooks/lib/governor.mts';
 import { BUILD_END, BUILD_START, isMain, logHook } from '../hooks/lib/hook-log.mts';
@@ -161,4 +164,11 @@ export function main(args: readonly string[], where: Where): number {
   return run(args, where);
 }
 
-if (isMain(import.meta.url)) process.exit(main(process.argv.slice(2), { env: process.env, cwd: process.cwd(), pid: process.pid, platform: process.platform }));
+/** A worktree on an older kit hands the job to the main checkout's newer buildq (KWB-694), else this one runs it. */
+function fromShell(args: readonly string[]): number {
+  const newer = newerQueueTool(fileURLToPath(import.meta.url));
+  if (newer !== null) return spawnSync(process.execPath, [newer, ...args], { stdio: 'inherit' }).status ?? 1;
+  return main(args, { env: process.env, cwd: process.cwd(), pid: process.pid, platform: process.platform });
+}
+
+if (isMain(import.meta.url)) process.exit(fromShell(process.argv.slice(2)));
