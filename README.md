@@ -25,6 +25,12 @@ The measurements, how the Go proxy works and everything added since 1.8.2: [What
 The last five releases: what was added, changed, fixed and made faster.
 
 <!-- generated:changelog:start -->
+**2.1.61** (2027-01-01)
+
+- Fixed: base, the load governor: a worktree on an older kit now builds and runs tests through the main checkout's newer `buildq`, `governed` and `load`, so a queue fix reaches it without its branch taking the update: `governor-route` swaps the path in the command (KWB-694).
+- Fixed: synth-creator, buildq: run from a worktree on an older kit by a script, it hands the job to the main checkout's newer `buildq` (worktrees holding this release or later; KWB-694).
+- Fixed: base, parallel-waits and parallelize-the-wait: the advice sizes a parallel run by the load governor's share, no longer by the machine's core count (`nproc`) (KWB-695).
+
 **2.1.60** (2026-12-31)
 
 - Added: synth-creator, buildq: `--status` names each job's lane, project and command; a wait that reaches the bound is logged with its cause in `waits.log` beside the governor's state (KWB-692).
@@ -56,11 +62,6 @@ The last five releases: what was added, changed, fixed and made faster.
 - Fixed: base, template-law: the last lines of one function followed by the next function's usual opening are no copy (KWB-659).
 - Fixed: synth-creator, time-guard: a worktree counts as holding unsaved work only while its tree is dirty; the age of a commit, pushed or not, is no longer counted (KWB-660).
 - Fixed: synth-creator, fast-form-owed: a slow run named in any worktree's bug log is answered; it and fault-logged read the logs with one reader (KWB-661).
-
-**2.1.56** (2026-12-31)
-
-- Fixed: base, the shell reader: a process substitution `<( )` or `>( )` runs its own command and the outer command's words go on after it, so build-guard no longer refuses `diff <(grep ...) build/x.txt`, and now sees a build program run inside one (KWB-653).
-- Fixed: synth-creator, time-guard: a `cd` into a worktree followed only by looks (`git reflog`, `git rev-list`, `ps`, `sed -n`, the governor's question and others) claims nothing, so the worktree's own agent is no longer told it is used by another (KWB-654).
 
 Every release: [CHANGELOG.md](https://github.com/TheDecipherist/claude-packs/blob/main/CHANGELOG.md).
 <!-- generated:changelog:end -->
