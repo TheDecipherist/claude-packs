@@ -25,6 +25,15 @@ The measurements, how the Go proxy works and everything added since 1.8.2: [What
 The last five releases: what was added, changed, fixed and made faster.
 
 <!-- generated:changelog:start -->
+**2.1.62** (2027-01-01)
+
+- Fixed: base: a shell heredoc whose closing line is the command's last no longer loops until the memory is gone, which `parallel-waits` reported as a crashed worker and then let the call through [KWB-700].
+- Fixed: base: a hook worker that dies now says why in its crash [KWB-700].
+- Fixed: base: `parallel-waits` judges a `ctest` only where it runs tests, so `ctest --version` passes [KWB-699].
+- Fixed: cpp: `ctest-reach` no longer fails with "unknown target" when a test is handed a source file that CMake re-reads [KWB-698].
+- Fixed: reverse-engineering: `emulator-in-the-library` no longer reads a tool run by its path as where a core is written [KWB-697].
+- Fixed: base: `worktree add` holds a worktree another agent's call named in the last 30 minutes, by its path or as `../<name>` [KWB-696].
+
 **2.1.61** (2027-01-01)
 
 - Fixed: base, the load governor: a worktree on an older kit now builds and runs tests through the main checkout's newer `buildq`, `governed` and `load`, so a queue fix reaches it without its branch taking the update: `governor-route` swaps the path in the command (KWB-694).
@@ -52,16 +61,6 @@ The last five releases: what was added, changed, fixed and made faster.
 
 - Fixed: synth-creator, buildq: a compile or a link (cmake --build, ninja, make, xcodebuild and the like) has its own lane, apart from test runs, so a short rebuild no longer waits behind a test that runs for an hour; compiles queue against each other, and test runs against each other (KWB-662).
 - Fixed: base, the load governor: compiles hold their own slots, each lane up to the budget and both together never past 80 % of the cores; a rebuild of a few steps with no other compile running starts on 2 cores even over the load ceiling, and the watchdog leaves it running for 2 minutes. Test runs are no longer counted as builds in a build's job share (KWB-662).
-
-**2.1.57** (2026-12-31)
-
-- Changed: the kit's ship gate takes its share from the load governor before its tests start (KWB-658).
-- Fixed: synth-creator, time-guard: an agent resumed after its finish row keeps its worktree claim, so another agent writing there is told (KWB-655).
-- Fixed: synth-creator, time-guard: looks such as `ls | xargs -n1 basename`, `date` and a `for` loop over `diff` claim no worktree, so its own agent is no longer told it is used by another (KWB-656).
-- Fixed: synth-creator, fault-logged: an entry a script wrote in any of the project's worktrees this turn counts (KWB-657).
-- Fixed: base, template-law: the last lines of one function followed by the next function's usual opening are no copy (KWB-659).
-- Fixed: synth-creator, time-guard: a worktree counts as holding unsaved work only while its tree is dirty; the age of a commit, pushed or not, is no longer counted (KWB-660).
-- Fixed: synth-creator, fast-form-owed: a slow run named in any worktree's bug log is answered; it and fault-logged read the logs with one reader (KWB-661).
 
 Every release: [CHANGELOG.md](https://github.com/TheDecipherist/claude-packs/blob/main/CHANGELOG.md).
 <!-- generated:changelog:end -->
