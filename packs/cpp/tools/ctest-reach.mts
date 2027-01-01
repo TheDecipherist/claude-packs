@@ -32,8 +32,8 @@ export function reach(buildDir: string, base: string, from: string): Reach {
   const tests = testsOf(build);
   if (tests.size === 0) throw new Unmeasured(`no tests in ${build}: no CTestTestfile.cmake holds an add_test`);
   const changed = changedFiles(root, build, base);
-  const program = programReader(build, root);
   const built = builtFiles(build);
+  const program = programReader(build, root, built);
   const used = new Set<string>();
   const reached = new Map<string, string[]>();
   for (const [name, { command, builds }] of [...tests].sort(([a], [b]) => (a < b ? -1 : 1))) {

@@ -15,9 +15,11 @@ const FILES: Readonly<Record<string, string>> = {
     'cmake_minimum_required(VERSION 3.20)', 'project(fixture CXX)', 'set(CMAKE_EXPORT_COMPILE_COMMANDS ON)', 'enable_testing()',
     'foreach(name one two)', '  add_executable(${name} src/${name}.cpp)', '  target_include_directories(${name} PRIVATE include)',
     '  add_test(NAME unit.${name} COMMAND ${name})', 'endforeach()',
+    // a source file CMake re-reads is a target of build.ninja too, and no program inside the build folder (KWB-698)
+    'set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${CMAKE_SOURCE_DIR}/design/table.json)',
     'find_program(PY python3 REQUIRED)', 'add_test(NAME "script (python)" COMMAND ${PY} ${CMAKE_SOURCE_DIR}/tests/check.py)',
     // a runner handed the program it judges by its path (so CMake records no build dependency), and a file it writes, which is no target
-    'add_test(NAME handed COMMAND ${PY} ${CMAKE_SOURCE_DIR}/tests/run.py ${CMAKE_BINARY_DIR}/one --out=${CMAKE_BINARY_DIR}/result.txt)', '',
+    'add_test(NAME handed COMMAND ${PY} ${CMAKE_SOURCE_DIR}/tests/run.py ${CMAKE_BINARY_DIR}/one --out=${CMAKE_BINARY_DIR}/result.txt --table=${CMAKE_SOURCE_DIR}/design/table.json)', '',
   ].join('\n'),
   '.gitignore': '__pycache__/\n',
   'include/shared.h': '#include "deep.h"\n',
@@ -27,6 +29,7 @@ const FILES: Readonly<Record<string, string>> = {
   'tests/run.py': 'import sys\n',
   'tests/check.py': 'import sys\nimport helper\n',
   'tools/helper.py': 'VALUE = 1\n',
+  'design/table.json': '{}\n',
   'README.md': 'fixture\n',
 };
 

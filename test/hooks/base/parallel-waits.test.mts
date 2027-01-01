@@ -35,3 +35,13 @@ test('a command through a wrapper is read for what it runs', () => {
   assert.equal(commandWaits('node .claude/tools/buildq.mjs ctest --test-dir build').length, 1);
   assert.equal(commandWaits('node .claude/tools/quiet-test.mjs python3 -m pytest -n auto a/test_a.py a/test_b.py').length, 0);
 });
+
+test('only a ctest that runs tests is a serial run: not a version, a listing or a word of another command (KWB-699)', () => {
+  const none = ['ctest --version | head -1', 'node .claude/tools/ctest-reach.mjs out/dev origin/main; ctest --version',
+    'ctest --help', 'ctest --print-labels', 'which ctest', 'echo ctest', 'v=$(ctest --version)',
+    'node tools/buildq.mjs ctest --test-dir build -j 4'];
+  for (const ok of none) assert.deepEqual(commandWaits(ok), [], ok);
+  const serial = ['ctest', 'cd build && ctest -R unit', 'timeout 600 ctest -R unit', 'node tools/buildq.mjs ctest --test-dir build',
+    'node tools/governed.mjs --for test --want 4 -- ctest -R unit', 'n=$(ctest -R unit)', 'if ctest; then echo; fi'];
+  for (const red of serial) assert.equal(commandWaits(red).length, 1, red);
+});

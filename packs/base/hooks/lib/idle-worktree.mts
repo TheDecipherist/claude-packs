@@ -29,6 +29,7 @@ const MINUTE = 60_000;
 const BEAT_QUIET = 10 * MINUTE;        // an agent beats at every tool call: this long without one, it is done
 const CALL_RUNNING = 120 * MINUTE;     // a beat that began a call and saw no end of it: the call may still run
 const UNTOUCHED = 120 * MINUTE;        // a branch with no commit of its own, made or switched this lately: its agent has not committed yet
+const NAMED = 30 * MINUTE;             // another agent's call named it this lately: it may read or run from it again (KWB-696)
 
 const git = (cwd: string, env: GitEnv, args: readonly string[]) => gitRun([...args], { cwd, env, timeoutMs: 30_000 });
 
@@ -78,6 +79,17 @@ function beating(main: string, tree: string, now: number): number | null {
   }
 }
 
+/** Minutes since another agent's call named the worktree, when lately; else null. */
+function named(main: string, tree: string, now: number): number | null {
+  try {
+    const note = parseJson<{ t?: string }>(readFileSync(join(main, '.claude', 'logs', 'heartbeats', 'named', `${basename(tree)}.json`), 'utf8'));
+    const since = now - Date.parse(note?.t ?? '');
+    return since < NAMED ? Math.max(0, Math.round(since / MINUTE)) : null;
+  } catch {
+    return null;   // no note: no other agent named it
+  }
+}
+
 export interface Survey { env: GitEnv; guards?: GitGuards; caller?: string; now?: number; processes?: Running;
   /** git's locked worktrees, read once by a caller that judges many (KWB-617): listing 200 takes 200 ms each time. */
   locked?: ReadonlySet<string> }
@@ -100,6 +112,8 @@ function busy(main: string, tree: string, locked: boolean, how: Survey & { proce
   if (pid !== null) return `a process runs in it (pid ${pid})`;
   const minutes = beating(main, tree, now);
   if (minutes !== null) return `an agent worked in it ${minutes} min ago`;
+  const seen = named(main, tree, now);
+  if (seen !== null) return `an agent named it ${seen} min ago`;
   const branch = git(tree, env, ['symbolic-ref', '-q', '--short', 'HEAD']).stdout.trim();
   if (branch && !hasOwnCommit(tree, env, branch)) {
     const moved = Number(git(tree, env, ['log', '-g', '-1', '--date=unix', '--format=%gd', 'HEAD']).stdout.match(/\{(\d+)\}/)?.[1] ?? 0) * 1000;

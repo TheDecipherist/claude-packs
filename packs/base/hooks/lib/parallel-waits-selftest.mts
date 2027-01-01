@@ -58,6 +58,8 @@ export function parallelWaitsSelftest(hookUrl: string): number {
     ['command: pytest on two files with no -n', sh('python3 -m pytest tests/test_a.py tests/test_b.py -q'), 2],
     ['command: pytest -n auto', sh('python3 -m pytest -n auto tests/test_a.py tests/test_b.py'), 0],
     ['command: ctest with no -j', sh('ctest --test-dir build -R unit'), 2],
+    ['command: ctest only asked its version', sh('ctest --version'), 0],
+    ['command: a heredoc that closes on the last line', sh("cat >> notes.md <<'E'\ntext\nE"), 0],
     ['command: ctest -j 8', sh('ctest --test-dir build -j 8'), 0],
     ['command: cmake --build with no jobs flag', sh('cmake --build build --target app'), 2],
     ['command: go test -p 1', sh('go test -p 1 ./...'), 2],

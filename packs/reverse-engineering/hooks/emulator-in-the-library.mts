@@ -74,6 +74,7 @@ export function selftest(): number {
     ['KWB-475: a brief to write an SH-4 interpreter under tools/', brief(sample.BRIEF_RED_2), 2],
     ['KWB-475: a brief that puts the core in the library', brief(sample.BRIEF_LIBRARY), 0],
     ['KWB-475: a brief for a rig that drives a library emulator', brief(sample.BRIEF_RIG), 0],
+    ['KWB-697: a brief that builds the core through a tool invoked by its path', brief(sample.BRIEF_BUILDQ), 0],
     ['an unrelated brief that names tools/', brief(sample.BRIEF_PLAIN), 0],
     ['a judge writes no file (the write trap)', writtenSince(dir, before).join(','), ''],
   ]);

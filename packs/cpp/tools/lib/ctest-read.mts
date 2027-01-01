@@ -129,15 +129,19 @@ function follow(start: string, named: (path: string) => string[]): Set<string> {
 const found = (file: string, folders: readonly string[]): string[] =>
   folders.map((f) => join(f, file)).filter(isFile).slice(0, 1).map(canonical);
 
-/** The files the build makes, by canonical path: what `ninja -t inputs` can be asked about. */
-export function builtFiles(build: string): Set<string> {
-  const made = new Set<string>();
-  eachLine('ninja', ['-t', 'targets', 'all'], build, (line) => { if (line) made.add(canonical(resolve(build, line.slice(0, line.lastIndexOf(': '))))); });
+/** The files the build makes, by canonical path, each with ninja's own name for it: what `ninja -t inputs` is asked about. A
+ *  target may lie outside the build folder (a source file CMake re-reads), so the name is never cut from the path (KWB-698). */
+export function builtFiles(build: string): Map<string, string> {
+  const made = new Map<string, string>();
+  eachLine('ninja', ['-t', 'targets', 'all'], build, (line) => {
+    const name = line.slice(0, line.lastIndexOf(': '));
+    if (line) made.set(canonical(resolve(build, name)), name);
+  });
   return made;
 }
 
 /** Reads every file a built program is made of: its sources and their headers. */
-export function programReader(build: string, root: string): (program: string) => Set<string> {
+export function programReader(build: string, root: string, made: ReadonlyMap<string, string>): (program: string) => Set<string> {
   const logged = loggedHeaders(build);
   const roots = includeRoots(build);
   const cache = new Map<string, Set<string>>();
@@ -149,7 +153,7 @@ export function programReader(build: string, root: string): (program: string) =>
     let files = cache.get(program);
     if (files) return files;
     files = new Set<string>();
-    for (const item of run('ninja', ['-t', 'inputs', program.slice(build.length + 1)], build).split('\n').filter(Boolean)) {
+    for (const item of run('ninja', ['-t', 'inputs', made.get(program) ?? program], build).split('\n').filter(Boolean)) {
       const path = canonical(isAbsolute(item) ? item : resolve(build, item));
       files.add(path);
       for (const header of logged.get(path) ?? includes(path)) files.add(header);

@@ -207,11 +207,12 @@ function hooksDir(): string {
   say('leaves', 'process.exit(3);');
   say('writes-stream', "process.stderr.write('stray');\nreturn { code: 0, stdout: '', stderr: 'verdict only;' };");
   say('no-verdict', 'return 0;');
+  say('dies', "process.removeAllListeners('uncaughtException');\nsetImmediate(() => { throw new Error('heap gone'); });\nreturn new Promise(() => {});");
   say('logs', "ctx.log('a line');\nreturn { code: 0, stdout: '', stderr: '' };");
   return dir;
 }
 const poolOf = (dir: string, over: Partial<Parameters<typeof startPool>[0]> = {}, log: string[] = []): ReturnType<typeof startPool> =>
-  startPool({ workerUrl: WORKER, data: { dir, hooks: ['ok', 'slow', 'leaves', 'writes-stream', 'no-verdict', 'logs', 'absent'], ext: '.mjs' }, warm: 2, preload: 1, max: 4, idleMs: 60_000, recycleAfter: 500, growAfterMs: 10, candidates: () => [], log: (l) => log.push(l), ...over });
+  startPool({ workerUrl: WORKER, data: { dir, hooks: ['ok', 'slow', 'leaves', 'writes-stream', 'no-verdict', 'logs', 'dies', 'absent'], ext: '.mjs' }, warm: 2, preload: 1, max: 4, idleMs: 60_000, recycleAfter: 500, growAfterMs: 10, candidates: () => [], log: (l) => log.push(l), ...over });
 const ctx = { projectDir: '/p', cwd: '/p', env: {}, sessionPid: 1, now: 0, layout: { folders: {}, concepts: {} } };
 const job = (hook: string) => ({ hook, event: { hook_event_name: 'PreToolUse' }, ctx });
 
@@ -238,6 +239,8 @@ test('the pool: a worker that exits is replaced, its hook counted a crash, the s
     assert.ok(left.code === 1 && left.stderr.includes('its worker exited (3) while it ran'));
     assert.equal(pool.size(), 2);
     assert.ok(log.some((l) => l.includes('replaced')));
+    // KWB-700: the daemon has no stderr, so the crash itself says why its worker died
+    assert.match((await pool.run(job('dies'))).stderr, /while it ran: heap gone/);
     for (let i = 0; i < 12; i += 1) assert.equal((await pool.run(job('ok'))).code, 0);
     assert.equal(pool.size(), 2, 'recycled workers are replaced, never lost');
   } finally { await pool.close(); }

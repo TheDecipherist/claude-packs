@@ -49,3 +49,11 @@ test('a row\'s define pattern finds the function names it should', () => {
   assert.deepEqual(names('.rs', 'pub fn one() {}\nfn two() {}\n'), ['one', 'two']);
   assert.deepEqual(names('.js', 'export async function load() {}\nconst f = (x) => x\n'), ['load', 'f']);
 });
+
+test('a shell heredoc whose closing line is the text\'s last, with no newline after it, ends there (KWB-700)', () => {
+  for (const text of ["cat >> a.md <<'E'\nbody\nE", 'cat <<-END\n\tbody\n\tEND']) {
+    const out = languageOf('.sh')?.blank(text) ?? '';
+    assert.equal(out.length, text.length, text);
+    assert.equal(out.includes('body'), false, text);
+  }
+});

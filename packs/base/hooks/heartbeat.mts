@@ -7,7 +7,7 @@
 // else the worktree its agent id last worked in. It refuses nothing, and writes only inside the project.
 // It also writes the session's lease (lib/session-lease.mts, KWB-649): the folders a live session holds, so none is switched.
 // A recorder on the hook contract (typescript order W4): it writes files and refuses nothing; the time is the event's (`ctx.now`).
-import { mkdirSync } from 'node:fs';
+import { existsSync, mkdirSync } from 'node:fs';
 import { isAbsolute, join, resolve } from 'node:path';
 import { contextOf, isMain, runAsHook } from './lib/hook-log.mts';
 import { readJson, writeJson } from './lib/json.mts';
@@ -45,6 +45,15 @@ export function agentOf(ev: HookEvent, main: string, project: string = main): st
   return cwd === main || cwd.startsWith(`${main}/`) ? 'lead' : null;
 }
 
+/** Every worktree of the project a call names: by its path, or as `../<name>` from beside it (KWB-696). The beat holds only
+ *  the one the agent works in; an agent that reads or runs from another is seen here. */
+export function namedIn(ev: HookEvent, main: string): string[] {
+  const input: ToolInput = ev.tool_input ?? {};
+  const text = [input.command, input.file_path, input.notebook_path, input['path']].filter((p) => typeof p === 'string').join(' ');
+  const names = [...text.matchAll(/(?:\.claude\/worktrees|(?<![\w.])\.\.)\/([\w.-]+)/g)].map((m) => m[1] ?? '');
+  return [...new Set(names)].filter((n) => n !== '..' && existsSync(join(main, '.claude', 'worktrees', n)));
+}
+
 const what = (input: ToolInput = {}): string => {
   const v = WHAT_FIELDS.map((f) => input[f]).find((x): x is string => typeof x === 'string' && x.trim() !== '');
   return v ? v.replace(/\s+/g, ' ').trim().slice(0, 120) : '';
@@ -62,6 +71,9 @@ export const hook: Hook = (ev, ctx) => {
   try { mkdirSync(dir, { recursive: true }); } catch { return pass; }   // not a refusal: no heartbeat is no harm
   writeJson(join(dir, `${name}.json`), { t: new Date(ctx.now).toISOString(), event: kind, tool: ev.tool_name ?? '', what: what(ev.tool_input), agent: ev.agent_id ?? null });
   if (ev.agent_id && name !== 'lead') writeJson(join(dir, `agent-${ev.agent_id}.json`), { name });
+  const others = ev.agent_id ? namedIn(ev, root).filter((tree) => tree !== name) : [];
+  if (others.length) mkdirSync(join(dir, 'named'), { recursive: true });
+  for (const tree of others) writeJson(join(dir, 'named', `${tree}.json`), { t: new Date(ctx.now).toISOString(), agent: ev.agent_id });
   return pass;
 };
 
@@ -80,6 +92,11 @@ export function selftest(): number {
   const hookFile = fileURLToPath(import.meta.url);
   const dir = scratchProject({ 'README.md': '# x\n' });
   const beat = (name: string): Beat | null => readJson<Beat>(join(dir, '.claude', 'logs', 'heartbeats', `${name}.json`));
+  const named = (name: string): string | null =>
+    readJson<{ agent?: string }>(join(dir, '.claude', 'logs', 'heartbeats', 'named', `${name}.json`))?.agent ?? null;
+  for (const name of ['web', 'docs']) mkdirSync(join(dir, '.claude', 'worktrees', name), { recursive: true });
+  const names = (cwd: string, command: string, name: string): string =>
+    String(call({ cwd, tool_name: 'Bash', tool_input: { command }, agent_id: 'a1' }) && named(name));
   const call = (ev: Record<string, unknown>): true => { runHook(hookFile, dir, { hook_event_name: 'PreToolUse', ...ev }); return true; };
   const tree = join(dir, '.claude', 'worktrees', 'api');
   mkdirSync(tree, { recursive: true });
@@ -98,6 +115,8 @@ export function selftest(): number {
     ['a command from the main checkout that names a worktree is that agent\'s', call({ cwd: dir, tool_name: 'Bash', tool_input: { command: 'cd .claude/worktrees/docs && make' } }) && String(beat('docs')?.tool), 'Bash'],
     ['a call naming no worktree is its agent id\'s last worktree', call({ cwd: dir, tool_name: 'Read', tool_input: { file_path: join(dir, 'README.md') }, agent_id: 'a1' }) && String(beat('api')?.tool), 'Read'],
     ['the lead\'s own call is the lead\'s', call({ cwd: dir, tool_name: 'Grep', tool_input: { pattern: 'parseRow' } }) && String(beat('lead')?.what), 'parseRow'],
+    ['a worktree an agent names by a relative path is held for it (KWB-696)', names(tree, '../web/out/app --run', 'web'), 'a1'],
+    ['the lead\'s own naming holds nothing', call({ cwd: dir, tool_name: 'Bash', tool_input: { command: 'ls .claude/worktrees/docs' } }) && String(named('docs')), 'null'],
     ['a call in a sibling project writes nothing', call({ cwd: join(dir, '..', 'sibling'), tool_name: 'Read', tool_input: { file_path: '/elsewhere/x' } }) && (beat('sibling') === null ? 'none' : 'a beat'), 'none'],
     ['a broken event lets the call through', runHook(hookFile, dir, null).status, 0],
     ['a strange event never throws', strange(), 0],

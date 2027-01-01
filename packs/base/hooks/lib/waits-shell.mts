@@ -6,6 +6,7 @@
 //   command: a test or build command told to run one at a time, or never told to run at once: pytest on two or more test
 //            files with no `-n` (pytest-xdist), `ctest` with no `-j`/`--parallel`, `cmake --build` with no `-j`/`--parallel`,
 //            `go test` with `-p 1` or `-parallel 1`, `node --test` with `--test-concurrency=1`.
+import { bareWords } from './command-prefix.mts';
 import { lineAt } from './cpp-scan.mts';
 import { languageOf } from './languages.mts';
 import type { Found, Wait, WaitReader } from './waits.mts';
@@ -53,18 +54,33 @@ const TEST_FILE = /(?:^|\s)\S+\.py(?:::\S*)?(?=\s|$)/g;
 // A test or build segment that runs its work one at a time: the test of the segment, and what says it runs at once.
 const SERIAL: readonly { runs: RegExp; atOnce: RegExp; many?: boolean }[] = [
   { runs: /(?:^|[\s/])(?:pytest|py\.test)(?=\s|$)|python3?\s+-m\s+pytest(?=\s|$)/, atOnce: /\s(?:-n\s*\S|--numprocesses|-p\s+xdist)/, many: true },
-  { runs: /(?:^|[\s/])ctest(?=\s|$)/, atOnce: /\s(?:-j|--parallel)|CTEST_PARALLEL_LEVEL=|\s(?:-N|--show-only)\b/ },
   { runs: /(?:^|[\s/])cmake\s+--build(?=\s|$)/, atOnce: /\s(?:-j|--parallel)|CMAKE_BUILD_PARALLEL_LEVEL=/ },
   { runs: /(?:^|[\s/])go\s+test\s+.*-(?:p|parallel)[= ]1(?=\s|$)/, atOnce: /$^/ },
   { runs: /--test-concurrency[= ]1(?=\s|$)/, atOnce: /$^/ },
 ];
 
+// A ctest is judged only where it is the command that runs, and runs tests (KWB-699): not a word after `which` or `echo`, not
+// its version, its help or a listing.
+const QUEUE = /(?:^|\/)(?:buildq|governed|quiet-test)\.mjs$/;
+const NO_RUN = /^(?:--version|--help|-h|-N|--show-only(?:=.*)?|--print-labels)$/;
+const AT_ONCE = /^(?:-j.*|--parallel.*|CTEST_PARALLEL_LEVEL=.*)$/;
+
+function serialCtest(segment: string): boolean {
+  const all = segment.trim().split(/\s+/);
+  let words = bareWords(all);
+  while (/(?:^|\/)node$/.test(words[0] ?? '') && QUEUE.test(words[1] ?? '')) {
+    const dashes = words.indexOf('--');
+    words = bareWords(words.slice(dashes < 0 ? 2 : dashes + 1));
+  }
+  return /(?:^|\/)ctest$/.test(words[0] ?? '') && !all.some((w) => AT_ONCE.test(w)) && !words.some((w) => NO_RUN.test(w));
+}
+
 function commands(code: string): Found[] {
   let at = 0;
-  return code.split(/(&&|\|\||[;|\n])/).flatMap((seg) => {
+  return code.split(/(&&|\|\||\$\(|[;|\n()`])/).flatMap((seg) => {
     const start = at;
     at += seg.length;
-    const serial = SERIAL.some(({ runs, atOnce, many }) =>
+    const serial = serialCtest(seg) || SERIAL.some(({ runs, atOnce, many }) =>
       runs.test(seg) && !atOnce.test(seg) && (!many || (seg.match(TEST_FILE) ?? []).length >= 2));
     return serial ? [{ kind: 'command' as const, line: lineAt(code, start) }] : [];
   });

@@ -41,6 +41,11 @@ test('a brief: building or extending under a project path is red; the library\'s
   assert.ok(emulatorBrief('Build the SH-4 emulator in tools/sh4/ and run it on the dump.'));
   assert.ok(emulatorBrief('Then build an emulator under tests/build/ for the chip.'), 'a real build verb next to a build folder stays red');
   // KWB-501: `build` as a path segment is not the verb
+  // KWB-697: a tool invoked by its path is not where the core is written
+  const invoked = [sample.BRIEF_BUILDQ, 'Build the core by running `python3 tools/build_wsp.py`.',
+    'Extend the core, then python3 -I tests/check.py.'];
+  for (const ok of invoked) assert.equal(emulatorBrief(ok), null, ok);
+  assert.ok(emulatorBrief('Write the core in tools/core/cpu.cpp, then run `node .claude/tools/buildq.mjs ninja`.'));
   for (const ok of [sample.BRIEF_PROBE_RUN, sample.BRIEF_PROBE_RUN_2]) assert.equal(emulatorBrief(ok), null, ok);
   for (const ok of [sample.BRIEF_LIBRARY, sample.BRIEF_RIG, sample.BRIEF_PLAIN, 'Run the sh4a emulator over tools/boot.bin and list the writes.']) assert.equal(emulatorBrief(ok), null, ok);
 });

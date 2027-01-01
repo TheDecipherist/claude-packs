@@ -58,7 +58,9 @@ function blanker({ line = [], block = [], quotes = ['"', "'"], raw = [], hashWor
       else if (doc) {
         const end = src.slice(i).search(new RegExp(`\\n[ \\t]*${doc[1] ?? ''}[ \\t]*(?:\\n|$)`));
         out += src.slice(i, i + doc[0].length); i += doc[0].length;
-        skipTo(end === -1 ? src.length : src.indexOf('\n', i + end - doc[0].length + 1), false);
+        // the closing line may be the text's last, with no newline after it: -1 looped until the heap was gone (KWB-700)
+        const closed = end === -1 ? -1 : src.indexOf('\n', i + end - doc[0].length + 1);
+        skipTo(closed === -1 ? src.length : closed, false);
       } else if (quotes.includes(here)) {
         let j = i + 1;
         while (j < src.length && src[j] !== here && (src[j] !== '\n' || heredoc)) j += src[j] === '\\' ? 2 : 1;

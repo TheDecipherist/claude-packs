@@ -176,3 +176,20 @@ test('KWB-649: the asking session\'s own CLAUDE_PROJECT_DIR holds its worktree b
   const own = tree(dir, 'own');
   assert.deepEqual(whyAll(dir, { ...process.env, CLAUDE_PROJECT_DIR: own }), ['a live session runs from it']);
 });
+
+test('a clean built worktree another agent named lately is held, by a relative path; hours later it is free (KWB-696)', async () => {
+  const dir = repo();
+  const other = tree(dir, 'other');
+  const mine = tree(dir, 'mine', { built: false });
+  const call = async (command: string, at: number): Promise<void> => {
+    const ctx = { ...contextOf({ projectDir: dir, cwd: dir, env: { CLAUDE_PROJECT_DIR: dir } }), now: at };
+    await heartbeat({ hook_event_name: 'PostToolUse', cwd: mine, agent_id: 'b2', tool_name: 'Bash', tool_input: { command } }, ctx);
+  };
+  await call('../other/out/dev/app --render', Date.now());
+  const held = addWorktree(dir, 'next', 'work/next', 'origin/main', { processes: NOBODY });
+  assert.equal(held.reused, null);
+  assert.match(held.because.join('\n'), /other: an agent named it \d+ min ago/);
+  assert.equal(branchOf(other), 'work/other');
+  await call(`ls ${other}`, Date.now() - 3 * 3600_000);
+  assert.equal(addWorktree(dir, 'later', 'work/later', 'origin/main', { processes: NOBODY }).tree, other);
+});

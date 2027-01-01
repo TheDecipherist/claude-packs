@@ -33,7 +33,7 @@ export interface PoolOptions {
 }
 
 /** `has`: the hooks this worker has imported; a job goes to an idle worker that has its hook, and a hook new to the pool to the one holding the fewest. */
-interface Slot { worker: Worker; ready: boolean; busy: { id: number; job: Job; take: (d: Done) => void } | null; events: number; idleSince: number; gone: boolean; preload: boolean; has: Set<string>; groups: Set<number> }
+interface Slot { worker: Worker; ready: boolean; busy: { id: number; job: Job; take: (d: Done) => void } | null; events: number; idleSince: number; gone: boolean; preload: boolean; has: Set<string>; groups: Set<number>; fault?: string }
 interface Waiting { id: number; job: Job; take: (d: Done) => void; at: number }
 
 export interface Pool {
@@ -110,14 +110,15 @@ export function startPool(o: PoolOptions): Pool {
       }
       else if (m.type === 'log') o.log(m.line);
     });
-    worker.on('error', (e) => o.log(`worker error: ${e.stack ?? e.message}`));
+    // the daemon has no stderr: why a worker died goes into the crash it causes (KWB-700)
+    worker.on('error', (e) => { s.fault = e.message; o.log(`worker error: ${e.stack ?? e.message}`); });
     worker.on('exit', (code) => {
       if (s.gone) return;
       slots.delete(s);
       s.gone = true;
       killGroups(s);
       const held = s.busy;
-      if (held) held.take(crash(held.job, `its worker exited (${code}) while it ran`));
+      if (held) held.take(crash(held.job, `its worker exited (${code}) while it ran${s.fault ? `: ${s.fault}` : ''}`));
       if (!s.ready && warming > 0 && (warming -= 1) === 0) onWarm?.();
       if (!closing) { o.log(`worker exited (${code}); replaced`); spawn(s.preload); }
     });
