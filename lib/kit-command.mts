@@ -2,7 +2,8 @@
 // fetches it, and the --no-install form every installed file names fails with "npx canceled due to missing packages" (KWB-76).
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
-import { KIT, KIT_FORMS } from '../packs/base/hooks/lib/kit-version.mts';
+import { KIT } from '../packs/base/hooks/lib/kit-version.mts';
+import { KIT_FORMS } from '../packs/base/hooks/lib/workorder-text.mts';
 
 /** True when the project's own node_modules holds the kit. */
 export const hasLocalKit = (dir: string): boolean => existsSync(join(dir, 'node_modules', KIT, 'package.json'));

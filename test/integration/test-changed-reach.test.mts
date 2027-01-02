@@ -136,6 +136,14 @@ test('a change inside one hook\'s selftest chooses under 5% of the suite, not ev
   assert.doesNotMatch(r.out, /through test\/hooks\/hook-rig\.mts/);
 });
 
+// KWB-702: run.sh and PROMPT.md are names many fixtures use for files of their own; they name no file of the kit
+test('a change to the work order runner chooses under 5% of the suite, never by its bare name', () => {
+  const at = 'packs/base/hooks/lib/workorder/run.sh';
+  const r = pick({ [at]: `${read(at)}# scratch\n` });
+  assert.ok(r.chosen > 0 && r.chosen < r.total * 0.05, `${r.chosen} of ${r.total}\n${r.out}`);
+  assert.doesNotMatch(r.out, /names run\.sh/);
+});
+
 // KWB-465: the kit's own install (.claude/) is rewritten by every update; tests that only name its files install into temp folders
 test('a refresh of the kit\'s own install chooses under 5% of the suite, and only the tests that open it', () => {
   const tracked = (re: RegExp): string => files.find((f) => re.test(f)) ?? '';

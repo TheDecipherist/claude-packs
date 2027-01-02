@@ -11,7 +11,7 @@ export const HOOK = /^packs\/[\w-]+\/hooks\/[\w-]+\.(?:mjs|mts|py)$/;
 // the CLI: it imports nearly all of lib/, so a chain through it reaches everything (KWB-166); and how far an import chain counts
 export const HUBS: ReadonlySet<string> = new Set(['bin/claude-packs.mjs', 'bin/claude-packs.mts']);
 export const MAX_HOPS = 2;
-export const GENERIC: ReadonlySet<string> = new Set(['SKILL.md', 'pack.json', 'package.json', 'layout.json', 'settings.json', 'README.md', 'CHANGELOG.md', 'CLAUDE.md', 'selftest.mjs', 'selftest.mts', 'index.mjs']);
+export const GENERIC: ReadonlySet<string> = new Set(['SKILL.md', 'pack.json', 'package.json', 'layout.json', 'settings.json', 'README.md', 'CHANGELOG.md', 'CLAUDE.md', 'selftest.mjs', 'selftest.mts', 'index.mjs', 'run.sh', 'PROMPT.md']);
 export const SKIP_DIRS: ReadonlySet<string> = new Set(['.git', 'node_modules', 'worktrees', '.claude-packs-backup']);
 
 /** One row of the table: the files it is about, what kind of change counts, why, and which tests it picks (by a test's text). */

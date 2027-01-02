@@ -3,10 +3,13 @@
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { readText } from './files.mts';
-import { KIT_FORMS } from './kit-version.mts';
+import { KIT } from './kit-version.mts';
 
 const SOURCES = fileURLToPath(new URL('./workorder/', import.meta.url));
 const ORDER_FILE = /^docs\/workorders\/(\w[\w.-]*)\/(run\.sh|PROMPT\.md)$/;
+
+/** The two commands the kit's files name it by: where the project has its own copy, and where npx fetches it. */
+export const KIT_FORMS = [`npx --no-install ${KIT}`, `npx ${KIT}`] as const;
 
 export interface OrderValues { name: string; date: string; kit: string }
 

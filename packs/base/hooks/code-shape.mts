@@ -13,7 +13,6 @@ import { functionsOf } from './lib/function-shapes.mts';
 import type { FunctionShape } from './lib/function-shapes.mts';
 import { matchesAny } from './lib/glob.mts';
 import { isMain, runAsHook } from './lib/hook-log.mts';
-import { KIT_FORMS } from './lib/kit-version.mts';
 import { languageOf } from './lib/languages.mts';
 import type { Language } from './lib/languages.mts';
 import { oneOffLines } from './lib/repo-index.mts';
@@ -21,7 +20,7 @@ import { inScratch } from './lib/scratch-advice.mts';
 import { bashOf, editOf, runHook, scratchProject, snapshot, verdicts, writeOf, writtenSince } from './lib/selftest.mts';
 import type { WorktreeCase } from './lib/selftest.mts';
 import type { FileWrite, Hook } from './lib/types.d.mts';
-import { fillOrder, isGeneratedOrderFile } from './lib/workorder-text.mts';
+import { KIT_FORMS, fillOrder, isGeneratedOrderFile } from './lib/workorder-text.mts';
 import { layoutOfWrite } from './lib/write-layout.mts';
 import { judgeVerdict } from './lib/writes.mts';
 

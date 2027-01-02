@@ -3,10 +3,9 @@
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { put, readText } from './files.mts';
-import { KIT_FORMS } from './kit-version.mts';
 import { bashOf, git, runHook, scratchProject, writeOf } from './selftest.mts';
 import type { VerdictRow } from './types.d.mts';
-import { fillOrder } from './workorder-text.mts';
+import { KIT_FORMS, fillOrder } from './workorder-text.mts';
 
 const consts = (names: readonly string[], base: number): string =>
   `namespace n {\n${names.map((n, i) => `inline constexpr std::uint32_t ${n} = 0x${(base + i * 4).toString(16)}u, ${n}End = 0x${(base + i * 4 + 2).toString(16)}u;`).join('\n')}\n}\n`;

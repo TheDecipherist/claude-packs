@@ -11,8 +11,6 @@ import { readJson } from './json.mts';
 import type { Lock } from './types.d.mts';
 
 export const KIT = '@thedecipherist/claude-packs';
-/** The two commands the kit's files name it by: where the project has its own copy, and where npx fetches it. */
-export const KIT_FORMS = [`npx --no-install ${KIT}`, `npx ${KIT}`] as const;
 
 /** The fields of a package.json this module reads; the file is outside data, so each is narrowed. */
 interface PackageFields { name?: unknown; version?: unknown }
