@@ -4,11 +4,13 @@ import { existsSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { readText } from '../packs/base/hooks/lib/files.mts';
+import { fillOrder } from '../packs/base/hooks/lib/workorder-text.mts';
 import type { Logger } from '../packs/base/hooks/lib/types.d.mts';
 import { kitCommand } from './kit-command.mts';
 
-const PROMPTS = fileURLToPath(new URL('../prompts/workorder/', import.meta.url));
-export const TEMPLATES: string = join(PROMPTS, 'templates');
+export const TEMPLATES: string = fileURLToPath(new URL('../prompts/workorder/templates/', import.meta.url));
+// the runner and the prompt sit with the hooks' library, which knows them by it (KWB-701)
+const ORDER_SOURCES = fileURLToPath(new URL('../packs/base/hooks/lib/workorder/', import.meta.url));
 const FILES: readonly string[] = ['workorder.md', 'PROMPT.md', 'run.sh'];
 export const DEFAULT_TEMPLATE = 'generic';
 
@@ -44,8 +46,8 @@ export function newWorkorder(dir: string, name: unknown, { log = console.log, te
   mkdirSync(folder, { recursive: true });
   const date = now.toISOString().slice(0, 10);
   for (const file of FILES) {
-    const source = file === 'workorder.md' ? join(TEMPLATES, `${template}.md`) : join(PROMPTS, file);
-    const text = required(source).replaceAll('{{name}}', name).replaceAll('{{date}}', date).replaceAll('{{kit}}', kitCommand(dir));
+    const source = file === 'workorder.md' ? join(TEMPLATES, `${template}.md`) : join(ORDER_SOURCES, file);
+    const text = fillOrder(required(source), { name, date, kit: kitCommand(dir) });
     writeFileSync(join(folder, file), text, { mode: file.endsWith('.sh') ? 0o755 : 0o644 });
   }
   log(`Work order: docs/workorders/${name}/ (template ${template})`);

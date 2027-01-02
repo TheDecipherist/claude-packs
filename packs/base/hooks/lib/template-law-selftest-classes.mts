@@ -1,8 +1,12 @@
 // template-law's selftest rows for the kit-faults work order's W6 (KWB-343 to KWB-346): what is the template's use or data, never a
 // copy, each beside a real copy that is still refused. Its own project: each row's twin is already in it.
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { put, readText } from './files.mts';
+import { KIT_FORMS } from './kit-version.mts';
 import { bashOf, git, runHook, scratchProject, writeOf } from './selftest.mts';
 import type { VerdictRow } from './types.d.mts';
+import { fillOrder } from './workorder-text.mts';
 
 const consts = (names: readonly string[], base: number): string =>
   `namespace n {\n${names.map((n, i) => `inline constexpr std::uint32_t ${n} = 0x${(base + i * 4).toString(16)}u, ${n}End = 0x${(base + i * 4 + 2).toString(16)}u;`).join('\n')}\n}\n`;
@@ -27,6 +31,12 @@ const report = (name: string, line: string, work: string): string => `def ${name
   'def main(argv: list[str]) -> int:\n    import gfit\n    plant = argv[argv.index("--plant") + 1] if "--plant" in argv else ""\n' +
   `    jobs, fill = gfit.loaded(argv[1])\n`;
 
+// KWB-701: the runner of a work order as the command writes it for one name.
+const runner = (name: string): string => {
+  const template = readText(fileURLToPath(new URL('./workorder/run.sh', import.meta.url))) ?? '';
+  return fillOrder(template, { name, date: '', kit: KIT_FORMS[1] });
+};
+
 /** The rows: data and the template's use pass, a copied function is refused. */
 export function templateUseRows(hookFile: string): VerdictRow[] {
   const dir = scratchProject({
@@ -35,9 +45,12 @@ export function templateUseRows(hookFile: string): VerdictRow[] {
     'src/a/lane.cpp': setup('Lane', 'filter', 'amp'), 'src/a/sum.cpp': sum('sumSquares', 'values', 'count'), 'src/a/Plate.h': effect('PlateEcho', 'setTone'),
     'tools/fold_a.py': `${report('offsets', '{name} step {step}', 'r.low, r.high')}    offsets.judge(jobs, fill)\n    return 0\n`,
   });
+  put(join(dir, 'docs/workorders/orderA/run.sh'), runner('orderA'));
   git(dir, 'init', '-q');
   const w = (file: string, content: string): number | null => runHook(hookFile, dir, writeOf(join(dir, file), content)).status;
   return [
+    ["KWB-701: another order's runner, as the command writes it", w('docs/workorders/orderB/run.sh', runner('orderB')), 0],
+    ['KWB-701: the same with one line changed is a copy', w('docs/workorders/orderB/run.sh', runner('orderB').replace('set -euo', 'set -eu')), 2],
     ['KWB-343: a block of named constants of other values is data', w('src/b/offsets.h', consts(['kStart', 'kLoop', 'kLength', 'kRoot', 'kRate', 'kGain', 'kShift', 'kFlags'], 0x100)), 0],
     ['KWB-344: a script whose main is one call of the shared helper, with its own arguments', w('tools/decide_b.py', script('b', 'the b table')), 0],
     ['KWB-345: prepare and reset on two other parts is no copied set-up', w('src/b/chorus.cpp', setup('Chorus', 'delay', 'lfo')), 0],

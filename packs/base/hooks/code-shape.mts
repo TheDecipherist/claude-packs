@@ -8,10 +8,12 @@ import { fileURLToPath } from 'node:url';
 import { statementsOf } from './lib/code-shapes.mts';
 import { isContent } from './lib/content.mts';
 import { TESTS } from './lib/elements.mts';
+import { readText } from './lib/files.mts';
 import { functionsOf } from './lib/function-shapes.mts';
 import type { FunctionShape } from './lib/function-shapes.mts';
 import { matchesAny } from './lib/glob.mts';
 import { isMain, runAsHook } from './lib/hook-log.mts';
+import { KIT_FORMS } from './lib/kit-version.mts';
 import { languageOf } from './lib/languages.mts';
 import type { Language } from './lib/languages.mts';
 import { oneOffLines } from './lib/repo-index.mts';
@@ -19,6 +21,7 @@ import { inScratch } from './lib/scratch-advice.mts';
 import { bashOf, editOf, runHook, scratchProject, snapshot, verdicts, writeOf, writtenSince } from './lib/selftest.mts';
 import type { WorktreeCase } from './lib/selftest.mts';
 import type { FileWrite, Hook } from './lib/types.d.mts';
+import { fillOrder, isGeneratedOrderFile } from './lib/workorder-text.mts';
 import { layoutOfWrite } from './lib/write-layout.mts';
 import { judgeVerdict } from './lib/writes.mts';
 
@@ -76,7 +79,8 @@ function shapeFault(w: FileWrite, rel: string, guard: CodeShapeGuard, content: b
   if (matchesAny(rel, guard.exclude ?? []) || content) return null;
   // KWB-432: the scratch folder holds throwaway scripts and data (an edit script, a table of rows, a run script): never project source
   if (scratch()) return null;
-  if (KIT_BUILT.test(rel)) return null;
+  // KWB-701: a work order's runner as the kit's command wrote it is the kit's code, long lines and all
+  if (KIT_BUILT.test(rel) || isGeneratedOrderFile(rel, w.after)) return null;
   const limits: Limits = { ...LIMITS, ...guard };
   const before = w.before ?? '';
   const off = oneOffLines(w.after);
@@ -122,7 +126,11 @@ export function selftest(): number {
   const heredoc = "cat > src/h.cpp <<'EOF'\nvoid f() { a(); b(); c(); }\nEOF";
   const scratchHeredoc = (file: string): string => `cat > ${file} <<'EOF'\nrows = [${'"a", '.repeat(40)}"b"]\nEOF`;
   const manyParams = 'void f(int a, int b, int c, int d, int e, int f, int g) {\n  run(a);\n}\n';
+  const template = readText(fileURLToPath(new URL('./lib/workorder/run.sh', import.meta.url))) ?? '';
+  const runner = fillOrder(template, { name: 'orderA', date: '', kit: KIT_FORMS[1] });
   return verdicts('code-shape', [
+    ["a work order's runner as the command writes it (KWB-701)", w('docs/workorders/orderA/run.sh', runner), 0],
+    ['the same runner with one line changed (KWB-701)', w('docs/workorders/orderA/run.sh', runner.replace('set -euo', 'set -eu')), 2],
     ['a function over the limit', w('src/a.cpp', long), 2],
     ['the same in python', w('src/a.py', `def big(rows):\n${pyBody}`), 2],
     ['too many parameters', w('src/b.cpp', manyParams), 2],

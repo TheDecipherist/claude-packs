@@ -26,6 +26,7 @@ import type { IndexEntry, RepoIndex, TextShapes } from './lib/repo-index.mts';
 import { bashOf, editOf, runHook, scratchProject, snapshot, verdicts, writeOf, writtenSince } from './lib/selftest.mts';
 import type { WorktreeCase } from './lib/selftest.mts';
 import type { FileWrite, HookContext, Hook } from './lib/types.d.mts';
+import { isGeneratedOrderFile } from './lib/workorder-text.mts';
 import { judgeVerdict } from './lib/writes.mts';
 import { templateUseRows } from './lib/template-law-selftest-classes.mts';
 
@@ -96,6 +97,8 @@ const countById = (list: readonly Shape[]): Map<string, number> => list.reduce((
 export function judgeWrite(w: FileWrite, rel: string, ctx: Pick<HookContext, 'projectDir' | 'cwd'> & { env?: HookContext['env'] }, asked: RepoIndex | null = null): string | null {
   // a move takes its source away in the same call: the file is one file under a new name, never a copy of itself (KWB-346)
   if (w.op === 'delete' || w.op === 'move' || w.after === null || !EXTS.has(extname(w.path)) || matchesAny(rel, TESTS)) return null;
+  // KWB-701: a work order's runner as the kit's command wrote it is every order's runner: the template is the kit's
+  if (isGeneratedOrderFile(rel, w.after)) return null;
   const before = shapesOfText(w.before ?? '', rel);
   const after = shapesOfText(w.after, rel);
   const was = countById(before.shapes);

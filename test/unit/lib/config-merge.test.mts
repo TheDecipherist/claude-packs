@@ -48,7 +48,7 @@ test('mergeConfig: own sections replace the shared ones, null takes an entry out
 });
 
 test('no literal npx kit command stays in work order templates and planner text (kitCommand is the one place)', () => {
-  const files = [...walk(join(KIT, 'prompts', 'workorder')), ...walk(join(KIT, 'planner')), join(KIT, 'lib', 'planner.mts')].filter((f) => /\.(?:md|sh|mts)$/.test(f));
+  const files = [...walk(join(KIT, 'prompts', 'workorder')), ...walk(join(KIT, 'packs/base/hooks/lib/workorder')), ...walk(join(KIT, 'planner')), join(KIT, 'lib', 'planner.mts')].filter((f) => /\.(?:md|sh|mts)$/.test(f));
   assert.ok(files.length > 8);
   for (const f of files) assert.ok(!/\bnpx\s/.test(readFileSync(f, 'utf8')), `${f} names npx: use {{kit}} or kitCommand`);
 });

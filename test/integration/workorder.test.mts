@@ -55,7 +55,7 @@ test('the prompt holds what two builds taught: nobody asked, decisions recorded,
 });
 
 test('the runner says what it switches off, and stops when nothing moves', () => {
-  const run = readFileSync(join(KIT, 'prompts/workorder/run.sh'), 'utf8');
+  const run = readFileSync(join(KIT, 'packs/base/hooks/lib/workorder/run.sh'), 'utf8');
   assert.match(run, /permission prompts off/);
   assert.match(run, /three sessions moved nothing/);
   // KWB-124: its sessions say nobody is there, so agents-held keeps their agents in the foreground
@@ -65,7 +65,7 @@ test('the runner says what it switches off, and stops when nothing moves', () =>
 
 test('the runner dates its log with a format BSD and GNU date both take (KWB-95)', () => {
   // The user starts run.sh from their own terminal, which on a Mac has the BSD tools: GNU-only flags leave the log undated
-  const run = readFileSync(join(KIT, 'prompts/workorder/run.sh'), 'utf8');
+  const run = readFileSync(join(KIT, 'packs/base/hooks/lib/workorder/run.sh'), 'utf8');
   for (const call of run.match(/\bdate\b[^)"|]*/g) ?? []) assert.doesNotMatch(call, /\s-(I|-iso|d\b|-date|R\b|-rfc)/, `GNU-only: ${call}`);
   assert.match(run, /date \+%Y-%m-%dT%H:%M:%S%z/);
 });
@@ -181,7 +181,7 @@ test('the rebuild template keeps every [if marker its source has, the HTML line 
 
 // KWB-128: the prompt held a branch per step and a full suite at the end, both against the kit's own laws.
 test('the prompt lands one branch per order and gates it with the tests the branch reaches (KWB-128)', () => {
-  const prompt = readFileSync(join(KIT, 'prompts/workorder/PROMPT.md'), 'utf8');
+  const prompt = readFileSync(join(KIT, 'packs/base/hooks/lib/workorder/PROMPT.md'), 'utf8');
   assert.doesNotMatch(prompt, /work\/W<n>|full test suite|whole suite/);
   assert.match(prompt, /one branch for this order, `work\/\{\{name\}\}`/);
   assert.match(prompt, /tests the branch's changes reach/);

@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { assert, fresh, mkdirSync, test, writeFileSync } from '../kit-cli.mts';
 
-const TEMPLATE = readFileSync(join(import.meta.dirname, '../../prompts/workorder/run.sh'), 'utf8');
+const TEMPLATE = readFileSync(join(import.meta.dirname, '../../packs/base/hooks/lib/workorder/run.sh'), 'utf8');
 
 /** The template's numbering lines: from its comment to the end of the loop that reads the logs. */
 const numbering = (): string => {
