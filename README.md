@@ -25,6 +25,11 @@ The measurements, how the Go proxy works and everything added since 1.8.2: [What
 The last five releases: what was added, changed, fixed and made faster.
 
 <!-- generated:changelog:start -->
+**2.1.63** (2027-01-02)
+
+- Fixed: base, code-shape and template-law: a work order's run.sh as `workorder <name>` wrote it passes both; with anything in it changed it is judged as before (KWB-701)
+- Fixed: the kit's own test picker: a bare run.sh or PROMPT.md no longer chooses the tests that only mention a file of that name (KWB-702)
+
 **2.1.62** (2027-01-01)
 
 - Fixed: base: a shell heredoc whose closing line is the command's last no longer loops until the memory is gone, which `parallel-waits` reported as a crashed worker and then let the call through [KWB-700].
@@ -56,11 +61,6 @@ The last five releases: what was added, changed, fixed and made faster.
 - Added: base: the skill `parallelize-the-wait`: find the waits that cost the time, tell independent work from dependent work, pick the form for each language, prove the result is identical, and measure before and after [KWB-689]
 - Changed: The kit's own sources pass the new check. proxy/'s Go tests run with `t.Parallel()`, except the node-runner tests, which are marked [KWB-689]
 - Removed: js-ts: the rule `parallel-independent-awaits`. Its law is now the base rule, for every language [KWB-689]
-
-**2.1.58** (2026-12-31)
-
-- Fixed: synth-creator, buildq: a compile or a link (cmake --build, ninja, make, xcodebuild and the like) has its own lane, apart from test runs, so a short rebuild no longer waits behind a test that runs for an hour; compiles queue against each other, and test runs against each other (KWB-662).
-- Fixed: base, the load governor: compiles hold their own slots, each lane up to the budget and both together never past 80 % of the cores; a rebuild of a few steps with no other compile running starts on 2 cores even over the load ceiling, and the watchdog leaves it running for 2 minutes. Test runs are no longer counted as builds in a build's job share (KWB-662).
 
 Every release: [CHANGELOG.md](https://github.com/TheDecipherist/claude-packs/blob/main/CHANGELOG.md).
 <!-- generated:changelog:end -->
